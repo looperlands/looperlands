@@ -1,7 +1,14 @@
 /* Keep the atlas and its 480x17 footprint. The phone strip occupies
    a separate 240x17 row in the same sheet. All coordinates are sprite pixels. */
-#bar-container {
+#canvasborder {
     --px: calc(1px * var(--hud-scale));
+    --hud-frame: calc(5 * var(--px));
+    --chat-badge-size: calc(8px + 4 * var(--px));
+    --chat-badge-offset: calc(var(--chat-badge-size) - 2 * var(--px));
+    /* Leave room for the badge outline and a gap without moving controls on arrival. */
+    --hud-bottom: calc(17 * var(--px) + var(--hud-frame) + var(--chat-badge-offset) + 4px);
+}
+#bar-container {
     --sheet: url(../img/1/barsheet.png);
     position: relative;
     top: calc(-1 * var(--px));
@@ -60,7 +67,7 @@
     font-size: .86em;
     text-shadow: 1px 1px #421825, -1px -1px #421825, -1px 1px #421825, 1px -1px #421825;
 }
-#bar-container :is(#weapon, #armor) {
+#bar-container :is(#weapon, #armor, #companion) {
     width: calc(16 * var(--px));
     height: calc(16 * var(--px));
     padding: var(--px);
@@ -70,7 +77,48 @@
 }
 #weapon { left: calc(104 * var(--px)); }
 #armor { left: calc(121 * var(--px)); }
-#bar-container :is(#weapon, #armor, #emoteMenuToggle):is(:hover, :focus-visible, .active) {
+#companion { left: calc(138 * var(--px)); }
+/* Copy one framed slot from the bar atlas behind the extra portrait. */
+#bar-container:has(> #companion:not([hidden]))::before {
+    content: "";
+    position: absolute;
+    left: calc(137 * var(--px));
+    width: calc(21 * var(--px));
+    height: 100%;
+    background: var(--sheet) calc(-120 * var(--px)) 0 / calc(480 * var(--px)) auto no-repeat;
+    pointer-events: none;
+}
+#companion[data-recovering]::after {
+    content: "";
+    position: absolute;
+    inset: var(--px);
+    background: #261b2899;
+    pointer-events: none;
+}
+#companion-timer:not([hidden]) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    box-sizing: border-box;
+    position: absolute;
+    bottom: calc(100% + 13px);
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 4px 8px;
+    min-width: 65px;
+    height: 29px;
+    font-size: 13px;
+    white-space: nowrap;
+    text-shadow: none;
+    box-shadow: 0 0 0 2px #ac7352, 0 0 0 4px #251929;
+    background: #322432;
+    color: #ffda8b;
+    pointer-events: none;
+}
+#companion-timer img { width: 19px; height: 19px; }
+#companion[aria-expanded=true] { outline: 3px solid #ffdc84; outline-offset: -1px; }
+#bar-container :is(#weapon, #armor, #companion, #emoteMenuToggle):is(:hover, :focus-visible, .active) {
     filter: brightness(1.18);
     box-shadow: inset 0 0 0 var(--px) #ffdc84;
 }
@@ -100,7 +148,8 @@
     padding: 8px 14px;
     pointer-events: none;
 }
-@media (min-width: 801px) {
+@media (min-width: 1001px), (min-width: 801px) and (pointer: fine) {
+    #companion:not([hidden]) + #bar-status { left: calc(158 * var(--px)); }
     #notifications {
         position: absolute;
         inset: auto 0 0;
@@ -119,6 +168,24 @@
 #notifications, #bar-status:has(.showing:not(.expanded)) #hud-progress { opacity: 0; pointer-events: none; }
 #notifications.showing { opacity: 1; }
 #notifications.showing:not(.expanded) { pointer-events: auto; }
+#player-online {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: .35em;
+    white-space: nowrap;
+    pointer-events: none;
+}
+#player-online:not(.showing), #notifications.showing + #player-online { display: none; }
+#player-online::before {
+    content: "";
+    flex: none;
+    width: .45em;
+    height: .45em;
+    background: #85d9b1;
+    box-shadow: 0 2px #386453;
+}
+#player-online bdi { color: #ffda8a; overflow: hidden; text-overflow: ellipsis; }
 #bar-container #emoteMenuToggle {
     right: calc(141 * var(--px));
     width: calc(14 * var(--px));
@@ -137,7 +204,7 @@
 #population:not([hidden]) {
     position: absolute;
     right: calc(36px * var(--hud-scale));
-    bottom: calc(17px * var(--hud-scale) + 10px);
+    bottom: var(--hud-bottom);
     z-index: 96;
     padding: 10px 24px;
     color: var(--field-text);
@@ -168,6 +235,14 @@
     background: var(--sheet) calc(var(--x) * var(--px)) calc(-17 * var(--px)) / calc(480 * var(--px)) auto no-repeat;
 }
 #chatbutton { --x: -102; }
+#chatbutton.sc-unread::after {
+    position: absolute;
+    top: calc(-1 * var(--chat-badge-offset));
+    right: 2px;
+    min-width: var(--chat-badge-size);
+    height: var(--chat-badge-size);
+    font-size: calc(10px + 2 * var(--px));
+}
 #achievementsbutton { --x: -144; }
 #inventorybutton { --x: -186; }
 #field-menu-toggle { --x: -228; }
@@ -176,15 +251,26 @@
 #barbuttons button:is(:active, .active, [aria-expanded=true]) { background-position-x: calc((var(--x) - 28) * var(--px)); }
 #field-menu button { position: relative; padding: 0 12px; }
 
-#consumable-hud-anchor { position: relative; height: 0; z-index: 11; }
-#consumable-hud {
+/* Leave the bar and frame below the stack. Only controls capture map input. */
+#field-hud {
+    --slot-size: 44px;
     position: absolute;
-    right: 8px;
-    bottom: 6px;
+    inset: 5px 0 var(--hud-bottom);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    pointer-events: none;
+}
+#consumable-hud {
+    min-height: var(--slot-size);
+    margin: auto calc(var(--hud-frame) + 8px) 0;
+    z-index: 11;
+    pointer-events: auto;
     display: flex;
     align-items: flex-end;
     gap: 6px;
-    max-width: calc(100% - 16px);
+    max-width: calc(100% - 2 * var(--hud-frame) - 16px);
     font: 14px GraphicPixel, sans-serif;
     color: #ffe3a1;
 }
@@ -193,20 +279,24 @@
 /* Keep timed effects clear of right-hand windows. The bag has its own slots. */
 body.inventory #consumable-hud,
 body:has(> .progression-cards > .lc-deck > .lc-card:not([hidden])) #consumable-hud,
-#consumable-hud-anchor:has(~ #field-menu:not([hidden]), ~ #population:not([hidden]), ~ #emoteMenu.active) #consumable-hud {
-    left: 8px;
-    right: auto;
+#field-hud:has(~ #field-menu:not([hidden]), ~ #population:not([hidden]), ~ #emoteMenu.active) #consumable-hud {
+    align-self: flex-start;
+}
+@media (max-width: 760px) {
+    /* The card deck is on the left at this breakpoint. */
+    body:has(> .progression-cards > .lc-deck > .lc-card:not([hidden])) #consumable-hud { align-self: flex-end; }
 }
 body.inventory .hud-consumables,
+body:has(> .progression-cards .lc-companion:not([hidden])) .hud-effect[data-effect^="companion:"],
 body:is(.settings, .field-guide-open) #consumable-hud,
-#instructions.active ~ #consumable-hud-anchor,
-#consumable-hud-anchor:has(~ #chatbox.active) {
+#instructions.active ~ #field-hud #consumable-hud,
+#field-hud:has(~ #chatbox.active) #consumable-hud {
     display: none;
 }
 .hud-consumable {
     position: relative;
-    width: 44px;
-    height: 44px;
+    width: var(--slot-size);
+    height: var(--slot-size);
     padding: 4px;
     border: 2px solid #b99761;
     border-radius: 2px;
@@ -216,7 +306,7 @@ body:is(.settings, .field-guide-open) #consumable-hud,
     font: inherit;
     cursor: pointer;
 }
-.hud-consumable img { width: 32px; height: 32px; object-fit: cover; object-position: 100% 0; image-rendering: pixelated; }
+.hud-consumable :is(img, .bag-art) { display:block; width: 32px; height: 32px; object-fit: cover; object-position: 100% 0; image-rendering: pixelated; }
 .hud-consumable:hover:not(:disabled) { border-color: #ffe3a1; }
 .hud-consumable:focus-visible { outline: 2px solid #fff2bf; outline-offset: 2px; }
 .hud-consumable:disabled { cursor: default; }
@@ -226,8 +316,10 @@ body:is(.settings, .field-guide-open) #consumable-hud,
 .hud-key { top: -2px; left: -2px; }
 .hud-count { bottom: -2px; right: -2px; }
 .hud-cooldown { position: absolute; inset: 9px 0; text-align: center; padding: 3px 0; background: rgba(52, 30, 40, .7); color: #fff2bf; }
-.hud-effects { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; max-height: min(240px, 45vh); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #b99761 #341e28; }
-.hud-effect { display: flex; flex: none; align-items: center; gap: 6px; height: 44px; box-sizing: border-box; max-width: 220px; padding: 4px 8px; border: 2px solid #b99761; border-radius: 2px; background: #341e28; line-height: 16px; }
+.hud-consumable.extendable .hud-cooldown { background: #16483e; color: #b6ffcc; }
+.hud-effects { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; max-height: min(240px, 45vh, 100%); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #b99761 #341e28; }
+.hud-effect { display: flex; flex: none; align-items: center; gap: 6px; height: var(--slot-size); box-sizing: border-box; max-width: 220px; padding: 4px 8px; border: 2px solid #b99761; border-radius: 2px; background: #341e28; line-height: 16px; }
+.hud-effect[data-effect="shimmer"] { position: sticky; top: 0; border-color: #ffb95e; background: #522831; color: #ffdf97; }
 .hud-effect-name { min-width: 0; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .hud-effect-time { display: inline-flex; align-items: center; flex: none; gap: 6px; white-space: nowrap; }
 .hud-effect-timer { display: inline-flex; flex: none; white-space: pre; }
@@ -239,7 +331,7 @@ body:is(.settings, .field-guide-open) #consumable-hud,
 
 #field-menu {
     position: absolute;
-    bottom: calc(24px * var(--hud-scale));
+    bottom: var(--hud-bottom);
     right: calc(9px * var(--hud-scale));
     width: calc(132px + 32px * var(--hud-scale));
     padding: 8px 6px;
@@ -250,7 +342,7 @@ body:is(.settings, .field-guide-open) #consumable-hud,
     color: var(--field-text);
     font: calc(11px + 3px * var(--hud-scale))/1 GraphicPixel, monospace;
     text-shadow: 0 2px #1f1520;
-    max-height: calc(100% - 34px * var(--hud-scale));
+    max-height: calc(100% - var(--hud-bottom) - 8px);
     overflow: auto;
     scrollbar-width: thin;
     scrollbar-color: #9c6647 var(--field-panel);
@@ -305,30 +397,62 @@ body:is([data-menu-input=keyboard],[data-menu-input=gamepad])
     color: var(--field-gold);
 }
 .progression-cards .lc-swap:hover { background: var(--field-active); }
-.lc-deck .lc-card { max-height: calc(100dvh - 112px); min-height: 0; overflow-y: auto; scrollbar-width: thin; }
 
 /* Small desktop frames and phones share a 480-pixel world but different bars. */
 @media (max-width: 1000px) {
     #bar-container { font-size: 11px; text-shadow: 0 1px #1f1520; }
+    /* A 480px world has room for either a badge or the full quick-slot and effect strip. */
+    body:has(> .progression-cards .lc-card:not([hidden])) #companion-timer:not([hidden]),
+    #field-hud:has(.hud-consumable):has(.hud-effect) + #bar-container #companion-timer:not([hidden]) { display: none; }
     #health-amount { font-size: 9px; }
-    .hud-consumable { width: 34px; height: 34px; padding: 0; }
-    .hud-consumable img { width: 26px; height: 26px; }
+    #field-hud { --slot-size: 34px; gap: 6px; }
+    .hud-consumable { padding: 0; }
+    .hud-consumable :is(img, .bag-art) { width: 26px; height: 26px; }
     .hud-cooldown { inset: 5px 0; }
-    .hud-effect { font-size: 12px; height: 34px; }
-    #field-menu { padding: 2px 3px; width: 166px; bottom: calc(16px * var(--hud-scale) + 7px); right: 8px; max-height: calc(100% - 48px); font-size: 14px; }
+    .hud-effect { font-size: 12px; }
+    #objective-guide:not([hidden]) + #consumable-hud .hud-effect[data-effect="shimmer"] { position: static; }
+    #field-menu { padding: 2px 3px; width: 166px; right: 8px; font-size: 14px; }
     #field-menu button:not([hidden]) { height: 22px; }
     #field-menu hr { margin: 3px 8px; }
 }
-@media (max-width: 800px) {
+@media (max-width: 800px), (max-width: 1000px) and (pointer: coarse) {
     #bar-container { background-position-y: calc(-48 * var(--px)); font-size: 15px; }
+    /* On the phone strip add the slot on the health side, keeping player count
+       and chat in place. The health feedback code caches the unscaled width. */
+    #bar-container:has(> #companion:not([hidden]))::before {
+        left: calc(81 * var(--px));
+        width: calc(23 * var(--px));
+        background-position: calc(-98 * var(--px)) calc(-48 * var(--px));
+    }
+    #bar-container:has(> #companion:not([hidden])) #vitals { width: calc(85 * var(--px)); }
+    #vitals:has(~ #companion:not([hidden]))::after {
+        background-image: var(--sheet), var(--sheet);
+        background-position-x: 0, calc(-17 * var(--px));
+    }
+    #vitals:has(~ #companion:not([hidden])) #healthbar { transform-origin: left; transform: scaleX(calc(71 / 88)); }
+    #vitals:has(~ #companion:not([hidden])) #health-amount { width: calc(71 * var(--px)); }
+    #weapon:has(~ #companion:not([hidden])) { left: calc(87 * var(--px)); }
+    #armor:has(~ #companion:not([hidden])) { left: calc(104 * var(--px)); }
+    #companion { left: calc(121 * var(--px)); }
     #health-amount { font-size: 13px; }
     #bar-container #playercount { left: calc(137 * var(--px)); right: auto; width: calc(28 * var(--px)); font-size: 13px; }
     #bar-container #emoteMenuToggle { right: calc(61 * var(--px)); }
     #playercount .people-label, #hud-progress { display: none; }
-    #bar-status { top: auto; bottom: calc(100% + 6px); left: 8px; right: 8px; height: auto; pointer-events: none; }
+    #bar-status { top: auto; bottom: calc(100% + var(--chat-badge-offset) + 2px); left: 8px; right: 8px; height: auto; pointer-events: none; }
     #notifications { padding: 4px 8px; background: #301f29ef; }
+    #player-online { justify-self: center; max-width: 100%; box-sizing: border-box; padding: 4px 8px; background: #301f29ef; }
     #notifications.showing:not(.expanded) { pointer-events: none; }
-    #consumable-hud-anchor:has(+ #bar-container .showing) #consumable-hud { bottom: 36px; }
+    #bar-container:has(#bar-status .showing) #companion-timer { display: none; }
+    #canvasborder { --hud-frame: 0px; }
+    /* A phone notification takes a row below the slots. Wrap the clue onto fewer lines. */
+    #field-hud:has(+ #bar-container .showing) { margin-bottom: 30px; }
+    #field-hud:has(+ #bar-container .showing) #objective-guide { width: 280px; }
+}
+/* Allow a full touch target for the browser fullscreen action and its label. */
+.mobile-fullscreen #field-menu { width: 210px; box-sizing: border-box; }
+@media (orientation: portrait) and (max-width: 1000px) {
+    .mobile-fullscreen #field-menu { width: 238px; font-size: 18px; }
+    .mobile-fullscreen #field-menu button:not([hidden]) { height: 48px; }
 }
 @media (prefers-reduced-motion: no-preference) {
     #field-menu, #population, #emoteMenu.active { animation: field-menu-in 150ms ease-out; }
@@ -346,3 +470,101 @@ body:is([data-menu-input=keyboard],[data-menu-input=gamepad])
 @keyframes field-menu-in { from { opacity: 0; translate: 0 6px; } }
 @keyframes field-pointer { from { translate: -6px 0; } }
 @keyframes field-hit { 50% { filter: brightness(1.35); } }
+
+#objective-guide:not([hidden]) {
+    margin-right: calc(var(--hud-frame) + 8px);
+    z-index: 3;
+    width: min(265px, 42%);
+    color: #fff1be;
+    background: #34242bef;
+    border: 2px solid #d5a367;
+    box-shadow: 0 2px #241a1e;
+    font: 16px/1.15 GraphicPixel, monospace;
+}
+#canvasborder:has(#bubbles .dialogue-bubble) #objective-guide:not([hidden]) {
+    margin-top: auto;
+}
+#canvasborder:has(#bubbles .dialogue-bubble) #objective-guide:not([hidden]) + #consumable-hud {
+    margin-top: 0;
+}
+#objective-guide button:not([hidden]),
+#objective-guide select {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 6px 8px;
+    background: #573735;
+    border: 0;
+    color: #ffd48b;
+    font: inherit;
+    pointer-events: auto;
+    cursor: pointer;
+}
+#objective-guide select[hidden] { display: none; }
+#objective-guide span { display: block; padding: 6px 9px; }
+@media (max-width: 1000px), (max-height: 390px) {
+    #objective-guide:not([hidden]) { font-size: 14px; line-height: 1; }
+    #objective-guide select, #objective-guide button:not([hidden]) { padding: 4px 8px; }
+    #objective-guide span { padding: 3px 6px; }
+}
+
+
+/* One compact transport next to the clock and camera, inside the scaled game frame. */
+#now-playing {
+    display: none;
+    position: absolute;
+    top: 10px;
+    left: 116px;
+    z-index: 3;
+    height: 36px;
+    box-sizing: border-box;
+    background: #2b202cef;
+    color: #fff0c1;
+    border: 2px solid #d59a5f;
+    box-shadow: inset 0 -2px #654039, inset 0 2px #865335;
+    filter: drop-shadow(0 2px #1e1522);
+    font: 16px/1 GraphicPixel, monospace;
+    text-shadow: 0 2px #1b1221;
+    image-rendering: pixelated;
+}
+body.game:not(.death, .settings, .inventory) #now-playing:not([hidden]) {
+    display: flex;
+    align-items: center;
+}
+#now-playing button {
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    background: transparent;
+    color: #ffda80;
+    width: 36px;
+    height: 100%;
+    flex: none;
+    touch-action: manipulation;
+}
+#now-playing :is([hidden], .track-home:disabled svg + svg, .track-home:enabled svg:first-child) { display: none; }
+#now-playing svg { width: 20px; height: 20px; shape-rendering: crispEdges; filter: drop-shadow(0 2px #201221); }
+#now-playing .track-home:disabled svg:first-child { width: 26px; height: 26px; }
+#now-playing .track-next { border-right: 2px solid #956344; background: #653d34; }
+#now-playing button:enabled { cursor: pointer; }
+#now-playing button:enabled:hover { background: #8c5135; color: #fff7da; }
+#now-playing button:focus-visible { outline: 2px solid white; outline-offset: -3px; }
+#now-playing button:active svg { translate: 0 2px; }
+#now-playing .track-info { padding: 1px 2px 0 9px; }
+#now-playing .track-progress { background: #72504b; height: 2px; margin-top: 3px; }
+#now-playing .track-progress i { display: block; height: 100%; background: #85d9b1; transform-origin: left; }
+@media (max-width: 1000px) {
+    #now-playing {
+        top: 56px;
+        left: 10px;
+        max-width: calc(58% - 22px);
+        height: auto;
+        min-height: 32px;
+        font-size: 14px;
+    }
+    #now-playing .track-info { padding-block: 4px; }
+    #now-playing button { height: auto; align-self: stretch; }
+}
+#shadow-preview.active ~ #now-playing { top: 60px; left: 10px; }

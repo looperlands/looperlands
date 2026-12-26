@@ -20,6 +20,19 @@ test('a missing namespaced plot begins at its own revision without falling back 
     await expect(Persistence.read(platform, 'one', 2, 3, 'bad')).rejects.toThrow('identity');
 });
 
+test('cooldown lists verify the personal namespace and return only completed timed plots', async () => {
+    const mapId = Persistence.namespace('one', signature, 'avatar');
+    const plot = {mapId, x: 4, y: 3, state: 'sequence', signature: mapId.split(':').pop(),
+        sequenceStage: null, tile: 0, success: true, readyAt: 4000};
+    const platform = {getFarmPlots: jest.fn(async () => [plot, {...plot, x: 6, sequenceStage: 'use'}, {...plot, x: 8, readyAt: 0}])};
+    const list = owner => Persistence.cooldowns(platform, 'one', signature, owner);
+    await expect(list('avatar')).resolves.toEqual([{x: 4, y: 3, readyAt: 4000}]);
+    expect(platform.getFarmPlots).toHaveBeenCalledWith(mapId);
+    await expect(list('other')).rejects.toThrow('location');
+    platform.getFarmPlots.mockResolvedValueOnce([{...plot, readyAt: -1}]);
+    await expect(list('avatar')).rejects.toThrow('Invalid tile sequence');
+});
+
 test('equal costs and rewards keep the inventory requirement without requesting a missing zero-delta receipt', async () => {
     const platform = {commitFarmTransaction: jest.fn(async request => ({revision: 1, plot: request.plot, xp: 3, quantities: {}}))};
     const result = await Persistence.commit(platform, {...transaction, items: [{item: '100', amount: -2}, {item: '100', amount: 2}]});

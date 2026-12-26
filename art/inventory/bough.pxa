@@ -1,0 +1,29 @@
+PXA 2
+SIZE 12 17
+NAME "Inventory · Laurel"
+PAL #0a3035 #a75220 #e38c28 #ffcb45 #fff495
+LAYER ink "Ink" 1 0
+PART bough 12 17
+SPAN 8 0 40..
+SPAN 7 1 430..
+SPAN 6 2 4430..
+SPAN 6 3 3320..
+SPAN 2 4 4...220...
+SPAN 2 5 43...2..44
+SPAN 2 6 433..2.443
+SPAN 3 7 331.23332
+SPAN 4 8 22.2221.
+SPAN 6 9 32....
+SPAN 6 10 2..34.
+SPAN 4 11 3.2.443.
+SPAN 4 12 3213332.
+SPAN 4 13 231221..
+SPAN 3 14 2322.....
+SPAN 2 15 322.......
+SPAN 1 16 32.........
+ENDPART
+ANIM atlas "Inventory" 1
+FRAME detail 1000 CLEAR
+CEL ink
+USE bough bough 0 0
+END

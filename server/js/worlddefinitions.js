@@ -37,8 +37,14 @@ class WorldDefinitions {
         return {...sources[0], npcs: sources.flatMap(source => source.npcs || []),
             conversations: sources.flatMap(source => source.conversations || [])};
     }
+    questDrop(map) {
+        return this.maps.get(map)?.find(entry => entry.questDrop)?.questDrop;
+    }
     missingRodHint(map) {
         return this.maps.get(map)?.find(entry => entry.missingRodHint)?.missingRodHint;
+    }
+    fishingToolLevel(map, kind, data) {
+        return this.maps.get(map)?.find(entry => entry.fishingToolLevel)?.fishingToolLevel(kind, data);
     }
     installHttp(app, services) {
         for (const definitions of this.maps.values()) {
@@ -51,11 +57,27 @@ class WorldDefinitions {
         return new WorldScenes(entries);
     }
 }
-// Scene scripts provide lifecycle and presentation only. Quest progress remains
-// in the existing quest/event consumer and dialogue actions.
+// Scenes own local lifecycle and presentation. A world can also supply item
+// effects for combat and fishing. Quest progress stays with the quest engine.
 class WorldScenes {
-    constructor(entries) {this.entries = entries; this.snapshots = new WeakMap();}
+    constructor(entries) {
+        this.entries = entries;
+        this.snapshots = new WeakMap();
+        this.inventoryGifts = entries.find(entry => entry.scene.inventoryGifts)?.scene.inventoryGifts;
+        this.itemEffects = entries.find(entry => entry.scene.itemEffects)?.scene.itemEffects;
+    }
     get(id) {return this.entries.find(entry => entry.id === id)?.scene;}
+    inventoryItems(player) {
+        const items = {};
+        for (const {scene} of this.entries) Object.assign(items, scene.inventoryItems?.(player));
+        return items;
+    }
+    consumeInventoryItem(player, item) {
+        for (const {scene} of this.entries) {
+            const result = scene.consumeInventoryItem?.(player, item);
+            if (result) return result;
+        }
+    }
     tick() {for (const entry of this.entries) entry.scene.tick?.();}
     // NPC behavior normally sends the combined ambience packet. Maps without
     // that engine still need scene presentation, including parallax layers.

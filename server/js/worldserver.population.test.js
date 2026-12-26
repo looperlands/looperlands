@@ -10,6 +10,7 @@ function createWorlds() {
         require: name => {
             if (name === './lib/class') return {Class: {extend: methods => methods}};
             if (name === 'underscore') return _;
+            if (name === './worlddefinitions') return require(name);
             if (name === './flows/worldeventbroker.js') return {WorldEventBroker: function () {}};
             if (name === './message') return {
                 Population: function (mapCount, totalCount) {

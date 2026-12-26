@@ -1,0 +1,1146 @@
+PXA 2
+SIZE 16 16
+NAME "Burrwood · wild infusions"
+PAL #4f6951 #765278 #934331 #d46b39 #ffb737 #ffdf71 #fff9ce #266044 #48a55f #b5d968 #2b85a8 #81e2d5 #b4a1ef #9154a6 #ec5462 #fa883c
+LAYER foliage "Foliage" 1 0
+LAYER flower "Bloom" 1 0
+LAYER glint "Dew" 1 0
+PART leaf 13 7
+SPAN 0 1 ..9....8...9
+SPAN 0 2 .988..87..89
+SPAN 0 3 .7998.78.987
+SPAN 0 4 ..778787877
+SPAN 0 5 ....77787
+ENDPART
+PART rush 13 7
+SPAN 0 1 .8....9....8
+SPAN 0 2 ..9...8...87
+SPAN 0 3 ...8878.987
+SPAN 0 4 ...7787877
+SPAN 0 5 .....77
+ENDPART
+PART stem 4 7
+SPAN 0 1 .96
+SPAN 0 2 .88
+SPAN 0 3 ..8
+SPAN 0 4 ..7
+SPAN 0 5 ..7
+ENDPART
+PART goldthistle 9 8
+SPAN 0 1 .45.5.54
+SPAN 0 2 .4566554
+SPAN 0 3 .355554
+SPAN 0 4 .4454443
+SPAN 0 5 ..33332
+SPAN 0 6 ...737
+ENDPART
+PART prismcap 13 8
+SPAN 0 1 ....C66CC
+SPAN 0 2 ..C6CBBBCD1
+SPAN 0 3 .C6BBAACDDD1
+SPAN 0 4 .BAACC6D5DD1
+SPAN 0 5 .A6CADDDDC11
+SPAN 0 6 ..11.CD1.11
+SPAN 0 7 .....11
+ENDPART
+PART toastroot 11 9
+SPAN 0 1 .44...9
+SPAN 0 2 .354..8.45
+SPAN 0 3 ...344533
+SPAN 0 4 ..4565332
+SPAN 0 5 ..3544332
+SPAN 0 6 ...33332
+SPAN 0 7 ....342
+SPAN 0 8 .....1
+ENDPART
+PART hearthrose 11 8
+SPAN 0 1 .E6E...56E
+SPAN 0 2 .F5EE.FEEF
+SPAN 0 3 .EFEEEFEED
+SPAN 0 4 ..EEEEEDD
+SPAN 0 5 ...EEDD1
+SPAN 0 6 ....ED1
+ENDPART
+PART tidecurl 11 10
+SPAN 0 1 .....B66B
+SPAN 0 2 ...BBBAAB6
+SPAN 0 3 ..BBA..AAB
+SPAN 0 4 ..6A..B.BA
+SPAN 0 5 .BB7...AA
+SPAN 0 6 .BA7
+SPAN 0 7 .AA7
+SPAN 0 8 ..A7
+ENDPART
+PART glasslotus 13 9
+SPAN 0 1 ......6
+SPAN 0 2 ..6..6B6..6
+SPAN 0 3 ..B6.BBC.6B
+SPAN 0 4 ..6BCBACBC6
+SPAN 0 5 .6BBCC6CBBB6
+SPAN 0 6 ..AB66566BA
+SPAN 0 7 ...AAC5CAA
+ENDPART
+PART quillstar 11 10
+SPAN 0 1 .....56
+SPAN 0 2 .....65
+SPAN 0 3 ....665C
+SPAN 0 4 .C56666CC5
+SPAN 0 5 ..CC66CCC
+SPAN 0 6 ...C6CCC
+SPAN 0 7 ...5C.CC
+SPAN 0 8 ..CC...CC
+ENDPART
+PART sudsbell 11 10
+SPAN 0 1 ..6C...BB
+SPAN 0 2 ..BC...BA
+SPAN 0 3 ....6CC
+SPAN 0 4 ...6BCC1
+SPAN 0 5 ...BCCD1
+SPAN 0 6 ..6CCCDD1
+SPAN 0 7 .B655565B1
+SPAN 0 8 ....555
+ENDPART
+PART pot 11 6
+SPAN 0 0 .222222222
+SPAN 0 1 23545543332
+SPAN 0 2 .333333332
+SPAN 0 3 ..3244332
+SPAN 0 4 ..2333322
+SPAN 0 5 ...22222
+ENDPART
+PART pad 13 6
+SPAN 0 1 ...996698
+SPAN 0 2 .9998887777
+SPAN 0 3 .9877888777
+SPAN 0 4 ..77777.77
+ENDPART
+PART foamflower 11 7
+SPAN 0 1 ....66
+SPAN 0 2 .B66556C6
+SPAN 0 3 .BC65455B
+SPAN 0 4 ..B6556C
+SPAN 0 5 ...B6BB
+ENDPART
+PART whorlweed 12 10
+SPAN 0 1 ..9....6B9
+SPAN 0 2 .988.99889
+SPAN 0 3 .B7.987..7
+SPAN 0 4 ..7.98
+SPAN 0 5 ...789
+SPAN 0 6 ..98.79..9
+SPAN 0 7 ..78887987
+SPAN 0 8 ...777777
+ENDPART
+PART lotusberry 10 10
+SPAN 0 1 ..9...9
+SPAN 0 2 ...7.7
+SPAN 0 3 ...E.E
+SPAN 0 4 .65E.5EF
+SPAN 0 5 .EE1.EE1
+SPAN 0 6 ....E5
+SPAN 0 7 ...EEFD
+SPAN 0 8 ....D1
+ENDPART
+PART fallstar 12 10
+SPAN 0 1 .....66
+SPAN 0 2 .....6B
+SPAN 0 3 ..66.6C.B6
+SPAN 0 4 ..C66B666B
+SPAN 0 5 ...BC55BC
+SPAN 0 6 ...5666BB
+SPAN 0 7 ..6BCB5C6B
+SPAN 0 8 ....C6C
+ENDPART
+PART rudderleaf 12 10
+SPAN 0 1 .....566
+SPAN 0 2 ....5655
+SPAN 0 3 ...45453
+SPAN 0 4 ..455332
+SPAN 0 5 .4543333354
+SPAN 0 6 .554334553
+SPAN 0 7 ..3334533
+SPAN 0 8 ...2222
+ENDPART
+PART minnowpea 12 10
+SPAN 0 1 ..95...69
+SPAN 0 2 ..89.8989
+SPAN 0 3 ...86998
+SPAN 0 4 ....78.EE
+SPAN 0 5 ....F..5E
+SPAN 0 6 ..6FF.EE1
+SPAN 0 7 ..EF..5E
+SPAN 0 8 ...1F.E
+SPAN 0 9 ....1
+ENDPART
+PART rainbell 11 10
+SPAN 0 1 ....6B
+SPAN 0 2 ...6CB1
+SPAN 0 3 ...BCDD
+SPAN 0 4 ..6CCCC1
+SPAN 0 5 .B66566C1
+SPAN 0 6 ....5
+SPAN 0 7 ....5
+SPAN 0 8 ....B
+SPAN 0 9 ....6
+ENDPART
+PART batberry 13 9
+SPAN 0 1 .DC.......CD
+SPAN 0 2 .DDDC...CDDD
+SPAN 0 3 ..D..E.E..D
+SPAN 0 4 ...E6565E
+SPAN 0 5 ...FEFEFE
+SPAN 0 6 ....DEED
+SPAN 0 7 .....DD
+ENDPART
+PART glow 5 5
+SPAN 0 0 ..5
+SPAN 0 1 ..6
+SPAN 0 2 56665
+SPAN 0 3 ..6
+SPAN 0 4 ..5
+ENDPART
+ANIM goldthistle "goldthistle" 6
+FRAME goldthistle0 160 CLEAR KEY
+CEL foliage
+USE stalk stem 6 7
+USE leaves rush 1 9
+CEL flower
+USE bud goldthistle 3 2
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+FRAME goldthistle1 160 CLEAR INBETWEEN
+CEL foliage
+USE stalk stem 6 7
+USE leaves rush 1 9
+CEL flower
+USE bud goldthistle 3 2
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+FRAME goldthistle2 160 CLEAR INBETWEEN
+CEL foliage
+USE stalk stem 6 7
+USE leaves rush 1 9
+CEL flower
+USE bud goldthistle 4 2
+CEL glint
+USE star glow 12 3
+RESIZE star 3 3
+FRAME goldthistle3 160 CLEAR INBETWEEN
+CEL foliage
+USE stalk stem 6 7
+USE leaves rush 1 9
+CEL flower
+USE bud goldthistle 4 3
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+FRAME goldthistle4 160 CLEAR KEY
+CEL foliage
+USE stalk stem 6 7
+USE leaves rush 1 9
+CEL flower
+USE bud goldthistle 3 3
+FRAME goldthistle5 160 CLEAR INBETWEEN
+CEL foliage
+USE stalk stem 6 7
+USE leaves rush 1 9
+CEL flower
+USE bud goldthistle 3 3
+FRAME goldthistle6 160 CLEAR INBETWEEN
+CEL foliage
+USE stalk stem 6 7
+USE leaves rush 1 9
+CEL flower
+USE bud goldthistle 2 2
+FRAME goldthistle7 160 CLEAR INBETWEEN
+CEL foliage
+USE stalk stem 6 7
+USE leaves rush 1 9
+CEL flower
+USE bud goldthistle 2 2
+ANIM prismcap "prismcap" 6
+FRAME prismcap0 160 CLEAR KEY
+CEL foliage
+USE stalk stem 6 7
+USE leaves leaf 1 9
+CEL flower
+USE bud prismcap 1 2
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+FRAME prismcap1 160 CLEAR INBETWEEN
+CEL foliage
+USE stalk stem 6 7
+USE leaves leaf 1 9
+CEL flower
+USE bud prismcap 1 2
+CEL glint
+USE star glow 12 3
+RESIZE star 3 3
+FRAME prismcap2 160 CLEAR INBETWEEN
+CEL foliage
+USE stalk stem 6 7
+USE leaves leaf 1 9
+CEL flower
+USE bud prismcap 2 2
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+FRAME prismcap3 160 CLEAR INBETWEEN
+CEL foliage
+USE stalk stem 6 7
+USE leaves leaf 1 9
+CEL flower
+USE bud prismcap 2 3
+FRAME prismcap4 160 CLEAR KEY
+CEL foliage
+USE stalk stem 6 7
+USE leaves leaf 1 9
+CEL flower
+USE bud prismcap 1 3
+FRAME prismcap5 160 CLEAR INBETWEEN
+CEL foliage
+USE stalk stem 6 7
+USE leaves leaf 1 9
+CEL flower
+USE bud prismcap 1 3
+FRAME prismcap6 160 CLEAR INBETWEEN
+CEL foliage
+USE stalk stem 6 7
+USE leaves leaf 1 9
+CEL flower
+USE bud prismcap 0 2
+FRAME prismcap7 160 CLEAR INBETWEEN
+CEL foliage
+USE stalk stem 6 7
+USE leaves leaf 1 9
+CEL flower
+USE bud prismcap 0 2
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+ANIM toastroot "toastroot" 6
+FRAME toastroot0 160 CLEAR KEY
+CEL foliage
+USE planter pot 2 10
+USE leaves leaf 1 6
+USE stalk stem 6 6
+CEL flower
+USE bud toastroot 2 1
+CEL glint
+USE star glow 12 3
+RESIZE star 3 3
+FRAME toastroot1 160 CLEAR INBETWEEN
+CEL foliage
+USE planter pot 2 10
+USE leaves leaf 1 6
+USE stalk stem 6 6
+CEL flower
+USE bud toastroot 2 1
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+FRAME toastroot2 160 CLEAR INBETWEEN
+CEL foliage
+USE planter pot 2 10
+USE leaves leaf 1 6
+USE stalk stem 6 6
+CEL flower
+USE bud toastroot 3 1
+FRAME toastroot3 160 CLEAR INBETWEEN
+CEL foliage
+USE planter pot 2 10
+USE leaves leaf 1 6
+USE stalk stem 6 6
+CEL flower
+USE bud toastroot 3 2
+FRAME toastroot4 160 CLEAR KEY
+CEL foliage
+USE planter pot 2 10
+USE leaves leaf 1 6
+USE stalk stem 6 6
+CEL flower
+USE bud toastroot 2 2
+FRAME toastroot5 160 CLEAR INBETWEEN
+CEL foliage
+USE planter pot 2 10
+USE leaves leaf 1 6
+USE stalk stem 6 6
+CEL flower
+USE bud toastroot 2 2
+FRAME toastroot6 160 CLEAR INBETWEEN
+CEL foliage
+USE planter pot 2 10
+USE leaves leaf 1 6
+USE stalk stem 6 6
+CEL flower
+USE bud toastroot 1 1
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+FRAME toastroot7 160 CLEAR INBETWEEN
+CEL foliage
+USE planter pot 2 10
+USE leaves leaf 1 6
+USE stalk stem 6 6
+CEL flower
+USE bud toastroot 1 1
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+ANIM hearthrose "hearthrose" 6
+FRAME hearthrose0 160 CLEAR KEY
+CEL foliage
+USE planter pot 2 10
+USE leaves leaf 1 6
+USE stalk stem 6 6
+CEL flower
+USE bud hearthrose 2 2
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+FRAME hearthrose1 160 CLEAR INBETWEEN
+CEL foliage
+USE planter pot 2 10
+USE leaves leaf 1 6
+USE stalk stem 6 6
+CEL flower
+USE bud hearthrose 2 2
+FRAME hearthrose2 160 CLEAR INBETWEEN
+CEL foliage
+USE planter pot 2 10
+USE leaves leaf 1 6
+USE stalk stem 6 6
+CEL flower
+USE bud hearthrose 3 2
+FRAME hearthrose3 160 CLEAR INBETWEEN
+CEL foliage
+USE planter pot 2 10
+USE leaves leaf 1 6
+USE stalk stem 6 6
+CEL flower
+USE bud hearthrose 3 3
+FRAME hearthrose4 160 CLEAR KEY
+CEL foliage
+USE planter pot 2 10
+USE leaves leaf 1 6
+USE stalk stem 6 6
+CEL flower
+USE bud hearthrose 2 3
+FRAME hearthrose5 160 CLEAR INBETWEEN
+CEL foliage
+USE planter pot 2 10
+USE leaves leaf 1 6
+USE stalk stem 6 6
+CEL flower
+USE bud hearthrose 2 3
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+FRAME hearthrose6 160 CLEAR INBETWEEN
+CEL foliage
+USE planter pot 2 10
+USE leaves leaf 1 6
+USE stalk stem 6 6
+CEL flower
+USE bud hearthrose 1 2
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+FRAME hearthrose7 160 CLEAR INBETWEEN
+CEL foliage
+USE planter pot 2 10
+USE leaves leaf 1 6
+USE stalk stem 6 6
+CEL flower
+USE bud hearthrose 1 2
+CEL glint
+USE star glow 12 3
+RESIZE star 3 3
+ANIM tidecurl "tidecurl" 6
+FRAME tidecurl0 160 CLEAR KEY
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud tidecurl 4 3
+FRAME tidecurl1 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud tidecurl 4 3
+FRAME tidecurl2 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud tidecurl 5 3
+FRAME tidecurl3 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud tidecurl 5 4
+FRAME tidecurl4 160 CLEAR KEY
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud tidecurl 4 4
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+FRAME tidecurl5 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud tidecurl 4 4
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+FRAME tidecurl6 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud tidecurl 3 3
+CEL glint
+USE star glow 12 3
+RESIZE star 3 3
+FRAME tidecurl7 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud tidecurl 3 3
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+ANIM glasslotus "glasslotus" 6
+FRAME glasslotus0 160 CLEAR KEY
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud glasslotus 1 3
+FRAME glasslotus1 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud glasslotus 1 3
+FRAME glasslotus2 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud glasslotus 2 3
+FRAME glasslotus3 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud glasslotus 2 4
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+FRAME glasslotus4 160 CLEAR KEY
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud glasslotus 1 4
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+FRAME glasslotus5 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud glasslotus 1 4
+CEL glint
+USE star glow 12 3
+RESIZE star 3 3
+FRAME glasslotus6 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud glasslotus 0 3
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+FRAME glasslotus7 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud glasslotus 0 3
+ANIM quillstar "quillstar" 6
+FRAME quillstar0 160 CLEAR KEY
+CEL foliage
+USE planter pot 2 10
+USE leaves leaf 1 6
+USE stalk stem 6 6
+CEL flower
+USE bud quillstar 2 0
+FRAME quillstar1 160 CLEAR INBETWEEN
+CEL foliage
+USE planter pot 2 10
+USE leaves leaf 1 6
+USE stalk stem 6 6
+CEL flower
+USE bud quillstar 2 0
+FRAME quillstar2 160 CLEAR INBETWEEN
+CEL foliage
+USE planter pot 2 10
+USE leaves leaf 1 6
+USE stalk stem 6 6
+CEL flower
+USE bud quillstar 3 0
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+FRAME quillstar3 160 CLEAR INBETWEEN
+CEL foliage
+USE planter pot 2 10
+USE leaves leaf 1 6
+USE stalk stem 6 6
+CEL flower
+USE bud quillstar 3 1
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+FRAME quillstar4 160 CLEAR KEY
+CEL foliage
+USE planter pot 2 10
+USE leaves leaf 1 6
+USE stalk stem 6 6
+CEL flower
+USE bud quillstar 2 1
+CEL glint
+USE star glow 12 3
+RESIZE star 3 3
+FRAME quillstar5 160 CLEAR INBETWEEN
+CEL foliage
+USE planter pot 2 10
+USE leaves leaf 1 6
+USE stalk stem 6 6
+CEL flower
+USE bud quillstar 2 1
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+FRAME quillstar6 160 CLEAR INBETWEEN
+CEL foliage
+USE planter pot 2 10
+USE leaves leaf 1 6
+USE stalk stem 6 6
+CEL flower
+USE bud quillstar 1 0
+FRAME quillstar7 160 CLEAR INBETWEEN
+CEL foliage
+USE planter pot 2 10
+USE leaves leaf 1 6
+USE stalk stem 6 6
+CEL flower
+USE bud quillstar 1 0
+ANIM sudsbell "sudsbell" 6
+FRAME sudsbell0 160 CLEAR KEY
+CEL foliage
+USE planter pot 2 10
+USE leaves leaf 1 6
+USE stalk stem 6 6
+CEL flower
+USE bud sudsbell 2 0
+FRAME sudsbell1 160 CLEAR INBETWEEN
+CEL foliage
+USE planter pot 2 10
+USE leaves leaf 1 6
+USE stalk stem 6 6
+CEL flower
+USE bud sudsbell 2 0
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+FRAME sudsbell2 160 CLEAR INBETWEEN
+CEL foliage
+USE planter pot 2 10
+USE leaves leaf 1 6
+USE stalk stem 6 6
+CEL flower
+USE bud sudsbell 3 0
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+FRAME sudsbell3 160 CLEAR INBETWEEN
+CEL foliage
+USE planter pot 2 10
+USE leaves leaf 1 6
+USE stalk stem 6 6
+CEL flower
+USE bud sudsbell 3 1
+CEL glint
+USE star glow 12 3
+RESIZE star 3 3
+FRAME sudsbell4 160 CLEAR KEY
+CEL foliage
+USE planter pot 2 10
+USE leaves leaf 1 6
+USE stalk stem 6 6
+CEL flower
+USE bud sudsbell 2 1
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+FRAME sudsbell5 160 CLEAR INBETWEEN
+CEL foliage
+USE planter pot 2 10
+USE leaves leaf 1 6
+USE stalk stem 6 6
+CEL flower
+USE bud sudsbell 2 1
+FRAME sudsbell6 160 CLEAR INBETWEEN
+CEL foliage
+USE planter pot 2 10
+USE leaves leaf 1 6
+USE stalk stem 6 6
+CEL flower
+USE bud sudsbell 1 0
+FRAME sudsbell7 160 CLEAR INBETWEEN
+CEL foliage
+USE planter pot 2 10
+USE leaves leaf 1 6
+USE stalk stem 6 6
+CEL flower
+USE bud sudsbell 1 0
+ANIM foamflower "foamflower" 6
+FRAME foamflower0 160 CLEAR KEY
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud foamflower 2 5
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+FRAME foamflower1 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud foamflower 2 5
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+FRAME foamflower2 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud foamflower 3 5
+CEL glint
+USE star glow 12 3
+RESIZE star 3 3
+FRAME foamflower3 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud foamflower 3 6
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+FRAME foamflower4 160 CLEAR KEY
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud foamflower 2 6
+FRAME foamflower5 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud foamflower 2 6
+FRAME foamflower6 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud foamflower 1 5
+FRAME foamflower7 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud foamflower 1 5
+ANIM whorlweed "whorlweed" 6
+FRAME whorlweed0 160 CLEAR KEY
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud whorlweed 2 2
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+FRAME whorlweed1 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud whorlweed 2 2
+CEL glint
+USE star glow 12 3
+RESIZE star 3 3
+FRAME whorlweed2 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud whorlweed 3 2
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+FRAME whorlweed3 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud whorlweed 3 3
+FRAME whorlweed4 160 CLEAR KEY
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud whorlweed 2 3
+FRAME whorlweed5 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud whorlweed 2 3
+FRAME whorlweed6 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud whorlweed 1 2
+FRAME whorlweed7 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud whorlweed 1 2
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+ANIM lotusberry "lotusberry" 6
+FRAME lotusberry0 160 CLEAR KEY
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud lotusberry 3 2
+CEL glint
+USE star glow 12 3
+RESIZE star 3 3
+FRAME lotusberry1 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud lotusberry 3 2
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+FRAME lotusberry2 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud lotusberry 4 2
+FRAME lotusberry3 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud lotusberry 4 3
+FRAME lotusberry4 160 CLEAR KEY
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud lotusberry 3 3
+FRAME lotusberry5 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud lotusberry 3 3
+FRAME lotusberry6 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud lotusberry 2 2
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+FRAME lotusberry7 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud lotusberry 2 2
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+ANIM fallstar "fallstar" 6
+FRAME fallstar0 160 CLEAR KEY
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud fallstar 2 2
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+FRAME fallstar1 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud fallstar 2 2
+FRAME fallstar2 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud fallstar 3 2
+FRAME fallstar3 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud fallstar 3 3
+FRAME fallstar4 160 CLEAR KEY
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud fallstar 2 3
+FRAME fallstar5 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud fallstar 2 3
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+FRAME fallstar6 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud fallstar 1 2
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+FRAME fallstar7 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud fallstar 1 2
+CEL glint
+USE star glow 12 3
+RESIZE star 3 3
+ANIM rudderleaf "rudderleaf" 6
+FRAME rudderleaf0 160 CLEAR KEY
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud rudderleaf 2 2
+FRAME rudderleaf1 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud rudderleaf 2 2
+FRAME rudderleaf2 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud rudderleaf 3 2
+FRAME rudderleaf3 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud rudderleaf 3 3
+FRAME rudderleaf4 160 CLEAR KEY
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud rudderleaf 2 3
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+FRAME rudderleaf5 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud rudderleaf 2 3
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+FRAME rudderleaf6 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud rudderleaf 1 2
+CEL glint
+USE star glow 12 3
+RESIZE star 3 3
+FRAME rudderleaf7 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud rudderleaf 1 2
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+ANIM minnowpea "minnowpea" 6
+FRAME minnowpea0 160 CLEAR KEY
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud minnowpea 2 2
+FRAME minnowpea1 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud minnowpea 2 2
+FRAME minnowpea2 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud minnowpea 3 2
+FRAME minnowpea3 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud minnowpea 3 3
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+FRAME minnowpea4 160 CLEAR KEY
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud minnowpea 2 3
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+FRAME minnowpea5 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud minnowpea 2 3
+CEL glint
+USE star glow 12 3
+RESIZE star 3 3
+FRAME minnowpea6 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud minnowpea 1 2
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+FRAME minnowpea7 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves pad 2 10
+CEL flower
+USE bud minnowpea 1 2
+ANIM rainbell "rainbell" 6
+FRAME rainbell0 160 CLEAR KEY
+CEL foliage
+USE leaves leaf 1 1
+USE stalk stem 6 1
+CEL flower
+USE bud rainbell 2 5
+FRAME rainbell1 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves leaf 1 1
+USE stalk stem 6 1
+CEL flower
+USE bud rainbell 2 5
+FRAME rainbell2 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves leaf 1 1
+USE stalk stem 6 1
+CEL flower
+USE bud rainbell 3 5
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+FRAME rainbell3 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves leaf 1 1
+USE stalk stem 6 1
+CEL flower
+USE bud rainbell 3 6
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+FRAME rainbell4 160 CLEAR KEY
+CEL foliage
+USE leaves leaf 1 1
+USE stalk stem 6 1
+CEL flower
+USE bud rainbell 2 6
+CEL glint
+USE star glow 12 3
+RESIZE star 3 3
+FRAME rainbell5 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves leaf 1 1
+USE stalk stem 6 1
+CEL flower
+USE bud rainbell 2 6
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+FRAME rainbell6 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves leaf 1 1
+USE stalk stem 6 1
+CEL flower
+USE bud rainbell 1 5
+FRAME rainbell7 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves leaf 1 1
+USE stalk stem 6 1
+CEL flower
+USE bud rainbell 1 5
+ANIM batberry "batberry" 6
+FRAME batberry0 160 CLEAR KEY
+CEL foliage
+USE leaves leaf 1 1
+USE stalk stem 6 1
+CEL flower
+USE bud batberry 1 5
+FRAME batberry1 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves leaf 1 1
+USE stalk stem 6 1
+CEL flower
+USE bud batberry 1 5
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+FRAME batberry2 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves leaf 1 1
+USE stalk stem 6 1
+CEL flower
+USE bud batberry 2 5
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+FRAME batberry3 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves leaf 1 1
+USE stalk stem 6 1
+CEL flower
+USE bud batberry 2 6
+CEL glint
+USE star glow 12 3
+RESIZE star 3 3
+FRAME batberry4 160 CLEAR KEY
+CEL foliage
+USE leaves leaf 1 1
+USE stalk stem 6 1
+CEL flower
+USE bud batberry 1 6
+CEL glint
+USE star glow 13 4
+RESIZE star 1 1
+FRAME batberry5 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves leaf 1 1
+USE stalk stem 6 1
+CEL flower
+USE bud batberry 1 6
+FRAME batberry6 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves leaf 1 1
+USE stalk stem 6 1
+CEL flower
+USE bud batberry 0 5
+FRAME batberry7 160 CLEAR INBETWEEN
+CEL foliage
+USE leaves leaf 1 1
+USE stalk stem 6 1
+CEL flower
+USE bud batberry 0 5
+END

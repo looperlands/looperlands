@@ -22,23 +22,28 @@ function dynamicWeapon(options, assetType = 'weapon') {
     return GameTypes.addDynamicNFT({nftId: `0xweapon-layer-${assetId++}`, assetType, options});
 }
 
-function drawOrder(weaponName, orientation, animation = 'walk_up', actionToolName, canHoldWeapon = true) {
+function drawEquipment(weaponName, orientation, animation = 'walk_up', actionToolName, canHoldWeapon = true,
+    {weaponGrip, index = 0, scale = 2} = {}) {
     const actor = Object.assign(new Character(), {
         id: 1, x: 32, y: 48, orientation, actionToolName, canHoldWeapon,
-        sprite: {id: 'body', name: 'body', width: 32, height: 32, offsetX: -8, offsetY: -12},
-        currentAnimation: {name: animation, currentFrame: {x: 0, y: 0, index: 0}},
+        sprite: {id: 'body', name: 'body', weaponGrip, width: 32, height: 32, offsetX: -8, offsetY: -12},
+        currentAnimation: {name: animation, currentFrame: {x: index * 32, y: 0, index}},
         hasShadow: () => false, hasWeapon: () => true,
         getWeaponName: () => weaponName, isVisible: () => true,
     });
     const equipmentName = actionToolName || weaponName;
     const host = {
-        scale: 2, tilesize: 16, upscaledRendering: true, drawEntityName: () => [],
+        scale, tilesize: 16, upscaledRendering: true, drawEntityName: () => [],
         game: {shadows: {}, sprites: {[equipmentName]: {
             id: equipmentName, width: 48, height: 48, offsetX: -16, offsetY: -20,
             animationData: {[animation]: {length: 4, row: 0}},
         }}},
     };
-    return Array.from(renderer.drawEntity.call(host, actor)[1].drawData, draw => draw.spriteName);
+    return renderer.drawEntity.call(host, actor)[1].drawData;
+}
+
+function drawOrder(...args) {
+    return Array.from(drawEquipment(...args), draw => draw.spriteName);
 }
 
 test.each([
@@ -125,4 +130,32 @@ test('a player render pose keeps the body and equipment together outside the ori
     expect(host.drawEntities()[1]).toHaveLength(0);
     host.playerRenderPose = null;
     expect(host.drawEntities()[1][0]).toMatchObject({translateX: 96, translateY: 96, depthY: 64});
+});
+
+const woodland = require('../sprites/NFT_33ac5e2db1593cbf6f55d44314113970f5370fb6f943e380d4a7cd533269f4db.json');
+
+test.each([1, 2, 3])('Woodland Folk melee grip follows the paw up one pixel while breathing at scale %i', scale => {
+    const weapon = dynamicWeapon();
+    const [rest, inhale] = [0, 1].map(index => drawEquipment(weapon, GameTypes.Orientations.DOWN,
+        'idle_down', undefined, true, {weaponGrip: woodland.weaponGrip, index, scale}));
+    // Grip in each 48px weapon frame relative to the 32px body's top left.
+    const paw = ([body, item], gripY) => [
+        (item.dx - body.dx) / scale + 20,
+        (item.dy - body.dy) / scale + gripY
+    ];
+    expect(paw(rest, 30)).toEqual([9, 22]);
+    expect(paw(inhale, 31)).toEqual([9, 21]);
+    expect(inhale[1].sx).toBe(48);
+});
+
+test('the walking adjustment moves only melee artwork and preserves upward draw order', () => {
+    const walk = (item, weaponGrip, tool) => drawEquipment(item, GameTypes.Orientations.UP,
+        'walk_up', tool, true, {weaponGrip, index: 1});
+    const [weapon, body] = walk('sword1', woodland.weaponGrip);
+    expect(weapon).toMatchObject({spriteName: 'sword1', dx: -32, dy: -34});
+    expect(walk('sword1')).toEqual([{...weapon, dy: -40}, body]);
+    for (const item of [dynamicWeapon({}, 'fishingrod'), dynamicWeapon({}, 'ranged_weapon')]) {
+        expect(walk(item, woodland.weaponGrip)).toEqual(walk(item));
+    }
+    expect(walk('sword1', woodland.weaponGrip, 'tool-shovel')).toEqual(walk('sword1', undefined, 'tool-shovel'));
 });

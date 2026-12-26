@@ -8,6 +8,7 @@ class PlayerClassModifiers {
         this._meleeDamageDealt = 1;
         this._meleeDamageTaken = 1;
         this._moveSpeed = 1;
+        this.movementSpeedMultiplier = 1;
         this._rangedDamageDealt = 1;
         this._hpRegen = 1;
         this._maxHp = 1;
@@ -17,9 +18,7 @@ class PlayerClassModifiers {
         this._xp = 1;
         this._fishing = 1
 
-        this._temporaryModifiers = {};
-        this._temporaryModifierExpirations = {};
-        this._temporaryModifierTimeouts = {};
+        this._temporaryModifiers = new Map();
         this.loadModifierData();
     }
 
@@ -112,15 +111,22 @@ class PlayerClassModifiers {
         }
     }
 
-    _applyTemporaryModifier(baseValue, modifierName) {
-        if (this._temporaryModifiers[modifierName]) {
-            return baseValue * this._temporaryModifiers[modifierName];
-        }
-        return baseValue;
+    pvpDamageDealt(ranged) {
+        return ranged ? this._applyTemporaryModifier(this._rangedDamageDealt, 'rangedDamageDealt', 'pvp')
+            : this._applyTemporaryModifier(this._meleeDamageDealt, 'meleeDamageDealt', 'pvp');
+    }
+
+    get pvpDamageTaken() {
+        return this._applyTemporaryModifier(this._meleeDamageTaken, 'meleeDamageTaken', 'pvp');
+    }
+
+    _applyTemporaryModifier(baseValue, modifierName, context) {
+        const modifier = this._temporaryModifiers.get(modifierName);
+        return modifier && (!modifier.enabled || modifier.enabled(context)) ? baseValue * modifier.value : baseValue;
     }
 
     isModiferActive(modifierName) {
-        return this._temporaryModifiers[modifierName] !== undefined
+        return this._temporaryModifiers.has(modifierName);
     }
 
     async getAllModifiers() {
@@ -129,7 +135,8 @@ class PlayerClassModifiers {
             playerClass: this._playerClass,
             meleeDamageDealt: this.meleeDamageDealt,
             meleeDamageTaken: this.meleeDamageTaken,
-            moveSpeed: this.moveSpeed,
+            moveSpeed: this.movementSpeedMultiplier === 1 ? this.moveSpeed
+                : Number((this.moveSpeed * this.movementSpeedMultiplier).toFixed(6)),
             rangedDamageDealt: this.rangedDamageDealt,
             hpRegen: this.hpRegen,
             maxHp: this.maxHp,
@@ -142,21 +149,54 @@ class PlayerClassModifiers {
         };
     }
 
-    applyTemporaryModifierWithTimeout(modifierName, value, duration) {
-        clearTimeout(this._temporaryModifierTimeouts[modifierName]);
-        this._temporaryModifiers[modifierName] = value;
-        this._temporaryModifierExpirations[modifierName] = Date.now() + duration;
-        this._temporaryModifierTimeouts[modifierName] = setTimeout(() => {
-            delete this._temporaryModifiers[modifierName];
-            delete this._temporaryModifierExpirations[modifierName];
-            delete this._temporaryModifierTimeouts[modifierName];
-        }, duration);
+    applyTemporaryModifierWithTimeout(name, value, duration, enabled) {
+        this._setModifier(name, value, Date.now() + duration, {enabled});
+    }
+
+    applyItemModifier(sourceItem, name, value, duration) {
+        this._setModifier(name, value, Date.now() + duration, {sourceItem});
+    }
+
+    applyExtendableModifiers(item, effects, timing) {
+        const expiresAt = Date.now() + effects[0].duration;
+        const extension = {item: String(item), ...timing};
+        for (const effect of effects) this._setModifier(effect.stat, effect.multiplier, expiresAt, {extension});
+    }
+
+    _setModifier(name, value, expiresAt, {extension, enabled, sourceItem} = {}) {
+        const previous = this._temporaryModifiers.get(name);
+        if (previous) {
+            clearTimeout(previous.timer);
+            // Replacing even one downside invalidates the entire item's extension.
+            if (previous.extension) this._clearExtension(previous.extension);
+        }
+        const timer = setTimeout(() => this._temporaryModifiers.delete(name), expiresAt - Date.now());
+        this._temporaryModifiers.set(name, {value, expiresAt, timer, extension, enabled, sourceItem});
+    }
+
+    _clearExtension(extension) {
+        for (const modifier of this._temporaryModifiers.values()) {
+            if (modifier.extension === extension) delete modifier.extension;
+        }
+    }
+
+    extendOnce(item) {
+        const now = Date.now();
+        const active = [...this._temporaryModifiers].filter(([, mod]) => mod.extension?.item === String(item));
+        if (!active.length) return null;
+        const {expiresAt, extension} = active[0][1];
+        if (now < expiresAt - extension.bonusMs || now >= expiresAt) return null;
+        for (const [name, mod] of active) this._setModifier(name, mod.value, expiresAt + extension.bonusMs);
+        return extension;
     }
 
     getActiveTemporaryModifiers(now = Date.now()) {
-        return Object.entries(this._temporaryModifiers)
-            .filter(([name]) => this._temporaryModifierExpirations[name] > now)
-            .map(([name, value]) => ({name, value, expiresAt: this._temporaryModifierExpirations[name]}));
+        const active = [];
+        for (const [name, {value, expiresAt, extension, enabled, sourceItem}] of this._temporaryModifiers) {
+            if (expiresAt > now && (!enabled || enabled())) active.push({name, value, expiresAt,
+                ...(extension && {extension}), ...(sourceItem != null && {sourceItem})});
+        }
+        return active;
     }
 }
 

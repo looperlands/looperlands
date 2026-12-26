@@ -268,7 +268,7 @@
             if (round) field(row, 'Radius (tiles)', () => L.light(draft, data.dimensions.tilewidth).radius, value => L.setRadius(draft, value), {type: 'number', min: 1, max: 64});
             property(row, 'intensity', 'Intensity', draft.properties.light ?? '1', {type: 'number', min: 0, max: 1, step: 'any'}).addEventListener('input', () => {if (Object.hasOwn(draft.properties, 'light')) draft.properties.light = null;});
             field(row, 'Color', () => {const c = L.light(draft, data.dimensions.tilewidth).color || {r: 255, g: 255, b: 255};return '#' + [c.r, c.g, c.b].map(v => Number(v).toString(16).padStart(2, '0')).join('');}, value => {draft.properties.color = [1, 3, 5].map(i => parseInt(value.slice(i, i + 2), 16)).join(',');}, {type: 'color'});
-            field(row, 'Animation', () => draft.properties.animation || '', value => {draft.properties.animation = value || null;}, {choices: [['', 'Steady'], ['fire', 'Fire flicker']], required: false});
+            field(row, 'Animation', () => draft.properties.animation || '', value => {draft.properties.animation = value || null;}, {choices: [['', 'Steady'], ...Object.entries(L.animations)], required: false});
             if (round) {
                 const strength = property(form, 'shadow', 'Shadow strength', '', {type: 'number', min: 0, max: 1, step: 'any', required: false});
                 strength.placeholder = 'Auto';
@@ -458,7 +458,7 @@
         } catch (_) {note.textContent = 'Lighting preview requires Web Worker and OffscreenCanvas support. Map placement still works.';}
         refreshPreview = (key, view) => send(key || latest?.key, view || latest?.view);
         const timer = setInterval(() => {
-            if (!reduced.matches && renderedView && rows().concat(ghost ? [ghost] : []).some(row => row.properties.animation === 'fire')) {lastSent = null;refreshPreview(JSON.stringify([renderedView, previewObjects, darkness, previewEnabled]), renderedView);}
+            if (!reduced.matches && renderedView && rows().concat(ghost ? [ghost] : []).some(row => Object.hasOwn(L.animations, row.properties.animation))) {lastSent = null;refreshPreview(JSON.stringify([renderedView, previewObjects, darkness, previewEnabled]), renderedView);}
         }, 150);
         return () => {stopped = true;clearInterval(timer);worker?.terminate();refreshPreview = () => {};};
     }

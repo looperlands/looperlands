@@ -3,12 +3,14 @@ const cls = {};
 vm.runInNewContext(fs.readFileSync(require.resolve('../../server/js/lib/class'), 'utf8'), {exports: cls});
 global.Types = {};
 const Types = require('../../shared/js/gametypes');
-function setup() {
+function setup(Bakery, MillBench, WrenBoot, StitchInTime) {
     let TileActions;
+    const RiverRoad = vm.runInNewContext(fs.readFileSync(require.resolve('./burrwood-river-road'), 'utf8'),
+        {define: (_, factory) => factory(), setTimeout});
     const axios = {post: jest.fn(async () => ({data: {success: true}}))};
     vm.runInNewContext(fs.readFileSync(require.resolve('./tileactions'), 'utf8'), {
         Class: cls.Class, Types, axios, console, setTimeout, clearTimeout, setInterval, clearInterval,
-        define: (_, factory) => {TileActions = factory();},
+        define: (_, factory) => {TileActions = factory(Types, undefined, Bakery, MillBench, WrenBoot, RiverRoad, StitchInTime);},
     });
     const actor = {id: 1, orientation: Types.Orientations.DOWN, isDead: false,
         isMoving: jest.fn(() => false), currentAnimation: {name: 'idle_down'},
@@ -31,6 +33,267 @@ test('inspecting scenery twice opens the reading panel without starting a stage 
     expect(game.app.showReadingPopup).toHaveBeenCalledWith('The well', 'A teaspoon falls.');
     expect(axios.post).not.toHaveBeenCalled();
 });
+
+function burrwoodScenery(action = 'lookBookcase') {
+    const {actions, game, axios} = setup();
+    const doc = require('../../tools/tiles/burrwood.json');
+    const {x, y} = doc.placements.find(p => p.action === action);
+    game.mapId = 'burrwood';
+    game.map = require('../../server/js/localtilebuilder').applyMap({}, doc);
+    const tile = {...game.map.authoringActions[x + '.' + y], gridX: x, gridY: y};
+    game.map.findNearestActionTileAround = () => tile;
+    game.isNearTileAction = jest.fn(() => true);
+    game.app = {showDialoguePopup: jest.fn(), showReadingPopup: jest.fn(), fieldGuide: {revealSecret: jest.fn()}};
+    game.audioManager = {playSound: jest.fn()};
+    game.travelThroughLocalDoor = jest.fn();
+    game.showMysterySolved = jest.fn();
+    game.runTileAction = jest.fn(t => actions.executeStage(t, actions.getImmediateStage(t)));
+    const inspect = () => game.runTileAction(tile);
+    const choose = async index => {
+        const [dialogue, handlers] = game.app.showDialoguePopup.mock.lastCall;
+        handlers.onChoice(dialogue.options[index]);
+        await jest.advanceTimersByTimeAsync(0);
+    };
+    return {actions, game, axios, tile, x, y, inspect, choose};
+}
+
+test('a nearby plant responds on the berry or its upper leaves, using the same tile as E', async () => {
+    const {actions, game, tile, x, y} = burrwoodScenery('pickBriarberry');
+    game.runTileAction.mockImplementation(() => {});
+    expect(actions.getImmediateStage(tile).name).toContain('Briarberry');
+    expect(actions.inspectAt(x, y)).toBe(true);
+    expect(actions.inspectAt(x, y - 1)).toBe(true);
+    expect(game.runTileAction).toHaveBeenLastCalledWith(tile);
+    game.isNearTileAction.mockReturnValue(false);
+    expect(actions.inspectAt(x, y)).toBe(false);
+    expect(game.runTileAction).toHaveBeenCalledTimes(2);
+});
+
+test('the lift bell rings twice on success and never carries into another map', async () => {
+    jest.useFakeTimers();
+    try {
+        const {game, actions, axios} = setup();
+        game.mapId = 'burrwood';
+        game.app = {showReadingPopup: jest.fn(), initResourcesDisplay: jest.fn()};
+        game.audioManager = {playSound: jest.fn()};
+        const ring = async success => {
+            axios.post.mockResolvedValueOnce({data: {success, activity: {action: 'millRingBell'}, readingTitle: 'Signal bell'}});
+            await actions.executeStage({gridX: 48, gridY: 473}, {key: 'use', revision: 0});
+        };
+        await ring(false);
+        expect(game.audioManager.playSound).not.toHaveBeenCalled();
+        await ring(true);
+        jest.runOnlyPendingTimers();
+        expect(game.audioManager.playSound.mock.calls).toEqual([['toast-clink'], ['toast-clink']]);
+        await ring(true);
+        game.mapId = 'main';
+        jest.runOnlyPendingTimers();
+        expect(game.audioManager.playSound).toHaveBeenCalledTimes(3);
+    } finally {
+        jest.useRealTimers();
+    }
+});
+
+test.each([true, false])('the winch sounds different on the third tooth with the brake engaged: %s', async jammed => {
+    const {game, inspect} = burrwoodScenery('turnWinch');
+    game.map.mill = {jammed};
+    await inspect();
+    jest.advanceTimersByTime(500);
+    expect(game.audioManager.playSound.mock.calls.flat()).toEqual(['chess-tap', 'chess-tap', jammed ? 'chess-check' : 'toast-clink']);
+});
+
+test('pipe replies use the current reading and stop when the player leaves', async () => {
+    const {game, axios, inspect, choose} = burrwoodScenery('knockPipe');
+    axios.post.mockResolvedValue({data: {text: 'Repaired'}});
+    await inspect();
+    await choose(0);
+    expect(game.app.showReadingPopup).toHaveBeenCalledWith('The speaking pipe', 'Repaired');
+    game.isNearTileAction.mockReturnValue(false);
+    jest.advanceTimersByTime(2000);
+    expect(game.audioManager.playSound).toHaveBeenCalledTimes(1);
+    expect(axios.post).toHaveBeenCalledTimes(1);
+});
+
+test('walking past Burrwood scenery only previews its prompt, and a nearby tap keeps the original reading', async () => {
+    const {actions, game, axios, tile, x, y} = burrwoodScenery('lookStarRoom');
+    const {name, readingTitle, message} = tile.inspection;
+    expect(actions.getImmediateStage(tile).name).toBe(name);
+    expect((await actions.findCurrentStage(tile)).name).toBe(name);
+    game.isNearTileAction.mockReturnValueOnce(false);
+    expect(actions.inspectAt(x, y)).toBe(false);
+    expect(axios.post).not.toHaveBeenCalled();
+    expect(game.app.showReadingPopup).not.toHaveBeenCalled();
+    axios.post.mockResolvedValueOnce({data: {text: 'A new clue.', solved: 'A mystery'}});
+    expect(actions.inspectAt(x, y)).toBe(true);
+    await game.runTileAction.mock.results[0].value;
+    expect(axios.post).toHaveBeenCalledWith('/session/session/inspect', {x, y}, expect.anything());
+    expect(game.app.showReadingPopup).toHaveBeenCalledWith(readingTitle, message + '\n\nA new clue.');
+    expect(game.showMysterySolved).toHaveBeenCalledWith('A mystery');
+});
+
+test.each(['distance', 'player', 'session', 'map'])('a recorded solve can outlive the reading but stays with its player (%s)', async reason => {
+    const {actions, game, axios, inspect} = burrwoodScenery('lookStarRoom');
+    const request = deferredRequest(axios);
+    const pending = inspect();
+    if (reason === 'distance') game.isNearTileAction.mockReturnValue(false);
+    else leaveMap(actions, game, reason);
+    request.resolve({data: {text: 'The answer', solved: 'After Lights Out'}});
+    await pending;
+    expect(game.showMysterySolved).toHaveBeenCalledTimes(reason === 'distance' ? 1 : 0);
+    expect(game.app.showReadingPopup).not.toHaveBeenCalled();
+});
+
+test('a bookcase needs explicit confirmation and a separate server grant before travelling', async () => {
+    const {game, axios, tile, x, y, inspect, choose} = burrwoodScenery();
+    const offer = {data: {choice: 'Pull the book', token: 'offered-token'}};
+    const destination = {x: 86, y: 29};
+    axios.post.mockResolvedValueOnce(offer).mockResolvedValueOnce(offer)
+        .mockResolvedValueOnce({data: {text: 'The case slides.', enter: true, passageDiscovered: true}})
+        .mockResolvedValueOnce({data: {destination}});
+    await inspect();
+    expect(game.app.showDialoguePopup).toHaveBeenCalledWith({
+        text: tile.inspection.message, options: [{text: 'Pull the book'}, {text: 'Leave it'}]
+    }, expect.objectContaining({readingTitle: tile.inspection.readingTitle}));
+    await choose(1);
+    expect(axios.post).toHaveBeenCalledTimes(1);
+    expect(game.app.fieldGuide.revealSecret).not.toHaveBeenCalled();
+    await inspect();
+    await choose(0);
+    expect(axios.post).toHaveBeenLastCalledWith('/session/session/inspect', {x, y, choice: 'offered-token'}, expect.anything());
+    expect(game.app.showDialoguePopup.mock.lastCall[0]).toMatchObject({
+        text: 'The case slides.', options: [{text: 'Step through'}, {text: 'Leave it'}]
+    });
+    expect(game.travelThroughLocalDoor).not.toHaveBeenCalled();
+    expect(game.app.fieldGuide.revealSecret).toHaveBeenCalledWith(tile.inspection.readingTitle, 'Hidden passage found');
+    expect(game.showMysterySolved).not.toHaveBeenCalled();
+    await choose(0);
+    expect(game.app.fieldGuide.revealSecret).toHaveBeenCalledTimes(1);
+    expect(axios.post).toHaveBeenLastCalledWith('/session/session/inspect', {x, y, choice: 'enter'}, expect.anything());
+    expect(game.travelThroughLocalDoor).toHaveBeenCalledTimes(1);
+    expect(game.travelThroughLocalDoor).toHaveBeenCalledWith({...destination, orientation: Types.Orientations.UP});
+});
+
+test('inspection failures keep the reading and allow a retry, but a stale confirmation cannot enter', async () => {
+    const {game, axios, tile, inspect, choose} = burrwoodScenery();
+    axios.post.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({data: {enter: true}});
+    await inspect();
+    expect(game.app.showReadingPopup).toHaveBeenCalledWith(tile.inspection.readingTitle, tile.inspection.message);
+    expect(game.showNotification).toHaveBeenCalledWith(expect.stringMatching(/retry/i));
+    await inspect();
+    game.player = {id: 2};
+    await choose(0);
+    expect(axios.post).toHaveBeenCalledTimes(2);
+    expect(game.travelThroughLocalDoor).not.toHaveBeenCalled();
+});
+
+test('a secret room exit uses the approved landing and turns the player back toward the room', async () => {
+    const {game, axios, inspect} = burrwoodScenery('leaveStarRoom');
+    const destination = {x: 11, y: 25};
+    axios.post.mockResolvedValueOnce({data: {destination, leaving: true}});
+    await inspect();
+    expect(game.travelThroughLocalDoor).toHaveBeenCalledWith({...destination, orientation: Types.Orientations.DOWN});
+    expect(game.app.showDialoguePopup).not.toHaveBeenCalled();
+    expect(game.showMysterySolved).not.toHaveBeenCalled();
+});
+
+test.each(['map', 'session', 'player', 'destroy', 'distance', 'death'])('a late door grant cannot move a stale player (%s)', async reason => {
+    const {actions, game, axios, inspect} = burrwoodScenery('leaveStarRoom');
+    const request = deferredRequest(axios);
+    const pending = Promise.all([inspect(), inspect()]);
+    expect(axios.post).toHaveBeenCalledTimes(1);
+    if (reason === 'distance') game.isNearTileAction.mockReturnValue(false);
+    else if (reason === 'death') game.player.isDead = true;
+    else leaveMap(actions, game, reason);
+    request.resolve({data: {destination: {x: 1, y: 2}, leaving: true}});
+    await pending;
+    expect(game.travelThroughLocalDoor).not.toHaveBeenCalled();
+    expect(game.showNotification).not.toHaveBeenCalled();
+});
+
+test('the thread rack opens the stitch board and closes on map departure without firing a stage', async () => {
+    const board = {open: jest.fn(), close: jest.fn()};
+    const {actions, game, axios} = setup(undefined, undefined, undefined, jest.fn(() => board));
+    const tile = {gridX: 50, gridY: 546, inspection: {name: 'Stitch in Time', view: 'stitch-in-time'}};
+    game.map = {authoringActions: {'50.546': tile}, findNearestActionTileAround: () => tile};
+    game.runTileAction = jest.fn();
+    game.isNearTileAction = () => true;
+    expect(actions.inspectAt(50, 546)).toBe(true);
+    expect(game.runTileAction).toHaveBeenCalledWith(tile);
+    actions.executeStage(tile, await actions.findCurrentStage(tile));
+    expect(board.open).toHaveBeenCalledWith(tile);
+    actions.destroy();
+    expect(board.close).toHaveBeenCalledWith(false);
+    expect(axios.post).not.toHaveBeenCalled();
+});
+
+test('clicking the clubhouse wool uses a reachable side of the basket and never opens it remotely', () => {
+    const {actions, game} = setup();
+    const placement = {inspection: {view: 'stitch-in-time'}};
+    game.mapId = 'burrwood';
+    game.map = {
+        authoringActions: {'33.766': placement, '33.768': placement},
+        isColliding: (x, y) => y === 767,
+        findNearestActionTileAround: (gridX, gridY) => ({...placement, gridX, gridY})
+    };
+    game.runTileAction = jest.fn();
+    game.isNearTileAction = tile => tile.gridY === game.player.gridY;
+    for (const gridY of [768, 766]) {
+        game.player.gridY = gridY;
+        expect(actions.inspectAt(33, 767)).toBe(true);
+        expect(game.runTileAction).toHaveBeenLastCalledWith(expect.objectContaining({gridX: 33, gridY}));
+    }
+    game.player.gridY = 761;
+    expect(actions.inspectAt(33, 767)).toBe(false);
+    expect(actions.inspectAt(35, 767)).toBe(false);
+    expect(game.runTileAction).toHaveBeenCalledTimes(2);
+});
+
+test('the lattice pie can be clicked from both edges of the solid table, within reach only', () => {
+    const {actions, game} = setup();
+    const pie = {inspection: {view: 'rye-pie'}};
+    game.mapId = 'burrwood';
+    game.map = {
+        authoringActions: {'36.757': pie, '36.761': pie, '63.753': pie, '63.755': pie},
+        isColliding: (x, y) => y === 754 || y >= 758 && y <= 760,
+        findNearestActionTileAround: (gridX, gridY) => ({...pie, gridX, gridY})
+    };
+    game.runTileAction = jest.fn();
+    game.isNearTileAction = tile => tile.gridY === game.player.gridY;
+    for (const gridY of [757, 761]) {
+        game.player.gridY = gridY;
+        for (const y of [758, 759]) {
+            expect(actions.inspectAt(36, y)).toBe(true);
+            expect(game.runTileAction).toHaveBeenLastCalledWith(expect.objectContaining({gridX: 36, gridY}));
+        }
+    }
+    game.player.gridY = 755;
+    expect(actions.inspectAt(63, 753)).toBe(true);
+    expect(game.runTileAction).toHaveBeenLastCalledWith(expect.objectContaining({gridX: 63, gridY: 755}));
+    expect(actions.inspectAt(39, 759)).toBe(false);
+    game.player.gridY = 767;
+    expect(actions.inspectAt(36, 758)).toBe(false);
+    expect(game.runTileAction).toHaveBeenCalledTimes(5);
+});
+
+test('the nearby pie tin opens a local game and releases it on world change', async () => {
+    const bakery = {open: jest.fn(), close: jest.fn()};
+    const {actions, game, axios} = setup(jest.fn(() => bakery));
+    const tile = {gridX: 4, gridY: 2, inspection: {name: 'Share a pie', view: 'rye-pie'}};
+    game.map = {authoringActions: {'4.2': tile}, findNearestActionTileAround: () => tile};
+    game.runTileAction = jest.fn();
+    game.isNearTileAction = () => false;
+    expect(actions.inspectAt(4, 2)).toBe(false);
+    game.isNearTileAction = () => true;
+    expect(actions.inspectAt(3, 2)).toBe(false);
+    expect(actions.inspectAt(4, 2)).toBe(true);
+    expect(game.runTileAction).toHaveBeenCalledWith(tile);
+    actions.executeStage(tile, await actions.findCurrentStage(tile));
+    expect(bakery.open).toHaveBeenCalledWith(tile);
+    actions.destroy();
+    expect(bakery.close).toHaveBeenCalledWith(false);
+    expect(axios.post).not.toHaveBeenCalled();
+});
+
 test('a map board opens the local area map without changing a quest or sending a stage', async () => {
     const {actions, game, axios} = setup();
     game.app = {toggleMiniMap: jest.fn()};
@@ -319,4 +582,110 @@ test('reading an envelope opens the full message and reopening needs no second e
     ]);
     expect(game.showNotification).not.toHaveBeenCalled();
     expect(axios.post).toHaveBeenCalledTimes(1);
+});
+
+test('the sorting drawer counts opened envelopes once, excluding scenery and unrelated stages', async () => {
+    const {actions, game, axios} = setup();
+    const doc = require('../../tools/tiles/burrwood.json');
+    game.map = require('../../server/js/localtilebuilder').applyMap({}, doc);
+    const drawer = {...game.map.authoringActions['28.434'], gridX: 28, gridY: 434};
+    const open = () => actions.executeStage(drawer, actions.getImmediateStage(drawer));
+    game.app = {showLetterCollection: jest.fn()};
+    game.tileStages = {};
+    open();
+    expect(game.app.showLetterCollection).not.toHaveBeenCalled();
+    for (const {action, x, y} of doc.placements) {
+        if (doc.actions[action].type === 'sequence') game.tileStages[x + '.' + y] = {};
+    }
+    open();
+    expect(game.app.showLetterCollection).toHaveBeenCalledWith(expect.objectContaining({message: doc.actions.lookSorting.message}), [], 13);
+    const postcard = {title: 'A tiny postcard', text: 'Dear Minnow'};
+    game.tileStages['138.380'].reading = postcard;
+    game.tileStages['38.117'].reading = {title: 'Apple'};
+    open();
+    open();
+    expect(game.app.showLetterCollection).toHaveBeenLastCalledWith(expect.anything(), [postcard], 13);
+    expect(axios.post).not.toHaveBeenCalled();
+});
+
+test('a tap on Pike’s bench preserves the reading and only opens a nearby authorised game', async () => {
+    const bench = {open: jest.fn(), close: jest.fn()};
+    const {actions, game} = setup(undefined, jest.fn(() => bench));
+    const tile = {gridX: 32, gridY: 471, inspection: {view: 'mill-gears', readingTitle: 'Spokes', message: 'A paper boat.'}};
+    game.map = {authoringActions: {'32.471': tile}, findNearestActionTileAround: () => tile};
+    game.app = {showReadingPopup: jest.fn()};
+    game.runTileAction = t => actions.executeStage(t, actions.getImmediateStage(t));
+    game.isNearTileAction = () => false;
+    expect(actions.inspectAt(32, 471)).toBe(false);
+    game.isNearTileAction = () => true;
+    expect(actions.inspectAt(31, 471)).toBe(false);
+    expect(actions.inspectAt(32, 471)).toBe(true);
+    expect(game.app.showReadingPopup).toHaveBeenCalledWith('Spokes', 'A paper boat.');
+    expect(bench.open).not.toHaveBeenCalled();
+    game.map.mill = {active: true};
+    expect(actions.inspectAt(32, 471)).toBe(true);
+    expect(bench.open).toHaveBeenCalledWith(tile);
+    actions.destroy();
+    expect(bench.close).toHaveBeenCalledWith(false);
+});
+
+test.each([
+    ['millGinBarrel', 'Kiln Gin', 'item-burrwood_gin'],
+    ['starParcels', 'Wisp’s Star Letter', 'item-burrwood_starletter'],
+    ['foldedTowels', 'Kit’s Sock Pin', 'item-burrwood_sockpin']
+])('%s shows the item only on a successful grant, never on a reread, duplicate or failure', async (action, name, sprite) => {
+    const {actions, game, axios} = setup();
+    game.mapId = 'burrwood';
+    game.app = {showReadingPopup: jest.fn()};
+    game.audioManager = {playSound: jest.fn()};
+    const doc = require('../../tools/tiles/burrwood.json');
+    const {x, y} = doc.placements.find(p => p.action === action);
+    const tile = {gridX: x, gridY: y};
+    const {message, rewards: [reward]} = doc.actions[action].stages[0];
+    const reading = {readingTitle: doc.actions[action].name, message};
+    const open = async data => {
+        axios.post.mockResolvedValueOnce({data});
+        await actions.executeStage(tile, {key: 'use', revision: 0});
+    };
+    await open({success: false, ...reading, reward});
+    await open({success: true, ...reading, reward});
+    await open({success: true, message: 'Already completed.'});
+    actions.executeStage(tile, {key: 'done', waiting: true, ...reading});
+    expect(game.app.showReadingPopup.mock.calls).toEqual([
+        ['Added to inventory', reading.message, {name, quantity: 1, image: 'img/3/' + sprite + '.png'}],
+        [reading.readingTitle, reading.message]
+    ]);
+    expect(game.audioManager.playSound.mock.calls).toEqual([['loot']]);
+});
+
+test('the archive nest changes only Quill’s greeting for the inspecting character, without taking a quest step', async () => {
+    const saved = new Map();
+    function loadBoot() {
+        let boot;
+        vm.runInNewContext(fs.readFileSync(require.resolve('./wren-boot'), 'utf8'), {
+            define: (_, factory) => {boot = factory();},
+            localStorage: {getItem: key => saved.get(key), setItem: (key, value) => saved.set(key, value)}
+        });
+        return boot;
+    }
+    const boot = loadBoot();
+    const {actions, game, axios} = setup(undefined, undefined, boot);
+    game.mapId = 'burrwood';
+    game.app = {storage: {walletId: 'player', nftId: 'fox'}, showReadingPopup: jest.fn()};
+    const tree = require('../../tools/worlds/burrwood.json').dialogues.find(d => d.id === 'burrwood_quill');
+    const quill = {kind: tree.npc};
+    const hello = {...tree.nodes[tree.start], replyGroup: tree.start};
+    expect(boot.greeting(game, quill, hello)).toBe(hello);
+    const tile = require('../../server/js/localtilebuilder').applyMap({}, require('../../tools/tiles/burrwood.json')).authoringActions['83.474'];
+    await actions.executeStage(tile, actions.getImmediateStage(tile));
+    expect(game.app.showReadingPopup).toHaveBeenCalledWith(tile.inspection.readingTitle, tile.inspection.message,
+        expect.objectContaining({image: 'img/parallax/wren-nest.png'}));
+    expect(axios.post).not.toHaveBeenCalled();
+    const restored = loadBoot();
+    const greeting = restored.greeting(game, quill, hello);
+    expect(greeting.text).toContain('bells off the drawers');
+    expect(greeting.options).toBe(hello.options);
+    expect(restored.greeting(game, {kind: 1}, hello)).toBe(hello);
+    game.app.storage.nftId = 'owl';
+    expect(restored.greeting(game, quill, hello)).toBe(hello);
 });

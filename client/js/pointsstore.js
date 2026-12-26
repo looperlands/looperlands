@@ -291,12 +291,19 @@ define(['reforgefx', 'cardartwork', 'sprites'], function (Forge, CardArtwork, sp
             daily.append(node('h3','','Daily objectives'),node('p','ps-description','Earn '+goals.dailyReward+(goals.dailyReward===1?' point per challenge.':' points per challenge.')+' Complete all three for '+(goals.dailyReward*goals.daily.length)+' points.'),node('p','ps-footnote','Daily target level '+(goals.level || 1)+(goals.locked?' · fixed for today':' · lock when you start')));
             for(const goal of goals.daily) {
                 const completed=goal.progress>=goal.target;
-                const row=node('div','ps-goal');row.append(node('strong','',(completed?'✓ ':'')+goal.label),node('span','',completed?'Completed · +'+goals.dailyReward+' point'+(goals.dailyReward===1?'':'s'):goal.progress+' / '+goal.target),this.progressBar(goal.progress,goal.target,goal.label));daily.append(row);
+                const row=node('div','ps-goal');
+                row.append(node('strong',completed?'ps-goal-complete':'',goal.label),node('span','',completed?'Completed · +'+goals.dailyReward+' point'+(goals.dailyReward===1?'':'s'):goal.progress+' / '+goal.target),this.progressBar(goal.progress,goal.target,goal.label));
+                daily.append(row);
             }
             daily.append(node('p','ps-footnote','Each challenge rewards once per day, across your avatars.'),node('p','ps-footnote','Resets at 00:00 UTC. Progress refreshes automatically.'));
             weekly.append(node('h3','','Weekly regular'),node('p','ps-description','Complete a daily objective on '+goals.weeklyTarget+' days. Earn '+goals.weeklyReward+' extra points.'));
             const stamps=node('div','ps-stamps');
-            for(let i=0;i<goals.weeklyTarget;i++){const stamp=node('span',i<goals.weeklyDays?'ps-stamp ps-stamped':'ps-stamp',i<goals.weeklyDays?'✓':String(i+1));stamp.setAttribute('aria-label','Day '+(i+1)+(i<goals.weeklyDays?' completed':' remaining'));stamps.append(stamp);}
+            for(let i=0;i<goals.weeklyTarget;i++){
+                const completed=i<goals.weeklyDays;
+                const stamp=node('span',completed?'ps-stamp ps-stamped':'ps-stamp',completed?'':String(i+1));
+                stamp.setAttribute('aria-label','Day '+(i+1)+(completed?' completed':' remaining'));
+                stamps.append(stamp);
+            }
             weekly.append(stamps,this.progressBar(goals.weeklyDays,goals.weeklyTarget,'Weekly objective days'),node('p','ps-footnote',Math.min(goals.weeklyDays,goals.weeklyTarget)+' of '+goals.weeklyTarget+' days completed · resets Monday'),node('h3','','Make a habit of it'),node('p','ps-description','Days do not need to be consecutive. Your active-day and streak points still count.'),node('p','ps-footnote','Progress is saved to your wallet. Play, fish or harvest to fill the daily bars.'));
             spread.append(daily,weekly);content.append(spread);
         }

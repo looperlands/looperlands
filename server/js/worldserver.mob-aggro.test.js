@@ -19,6 +19,7 @@ function setup() {
         './looperlandsplatformclient.js': {LooperLandsPlatformClient: function () {}},
         './quests/playereventbroker.js': {PlayerEventBroker: function () {}},
         './flows/worldeventbroker.js': {WorldEventBroker: function () {}},
+        './worlddefinitions': require('./worlddefinitions'),
         './turtlesurfer': require('./turtlesurfer'),
         './localdooraccess': require('./localdooraccess'),
     };

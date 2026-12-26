@@ -54,6 +54,20 @@ test.each([
     expect(labels()[0].globalAlpha).toBeCloseTo(alpha, 6);
 });
 
+test('high-contrast mob labels remain legible across HP bands and still fade with distance', () => {
+    const {actor, host, labels} = fixture();
+    actor.highContrastName = true;
+    const healthy = labels()[0];
+    expect(healthy).toMatchObject({color: '#a3ffdb', strokeColor: '#110e23', globalAlpha: 1});
+    actor.hitPoints = 2;
+    expect(labels()[0].color).toBe('#ffc0cb');
+    actor.hitPoints = actor.maxHitPoints;
+    host.game.player.x += 96;
+    expect(labels()[0].globalAlpha).toBeCloseTo(.5);
+    host.game.player.x += 48;
+    expect(labels()).toEqual([]);
+});
+
 test('enemy names disappear only after fading out entirely', () => {
     const {actor, host, labels} = fixture();
     host.game.player = {x: actor.x + 127, y: actor.y};

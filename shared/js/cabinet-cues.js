@@ -25,9 +25,14 @@
     const arcadeSections = new Set([1184, 1339]);
     function sameAudioScene(game, source, listener, cue) {
         if (!source || !listener) return false;
-        return source === listener || ((game === 'pocketpool' || game === 'bowling' ||
+        return source === listener || ((game === 'pocketpool' || game === 'bowling' || game?.startsWith('pinball.') ||
             (cue === 'button' && buttonCabinets.has(game))) &&
             arcadeSections.has(source.id) && arcadeSections.has(listener.id));
     }
-    return {interval, sameAudioScene, buttonInterval};
+    function highPostPosition(x, y, width, listenerX, listenerY) {
+        const dx = x + (width - 1) / 2 - listenerX;
+        const distance = Math.hypot(dx, y - listenerY);
+        return {gain: .65 * Math.max(0, 1 - distance / 12), pan: Math.max(-.8, Math.min(.8, dx * .13))};
+    }
+    return {highPostPosition, interval, sameAudioScene, buttonInterval};
 });

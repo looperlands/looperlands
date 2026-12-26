@@ -9,6 +9,7 @@ class ActivityTracker {
         this.enabled = options.enabled ?? process.env.ACTIVITY_TRACKING_ENABLED !== 'false';
         this.now = options.now || Date.now;
         this.id = options.id || crypto.randomUUID;
+        // A rejected connection can present the same session ID as the active player.
         this.sessions = new Map();
         const configuredIdleSeconds = Number(process.env.ACTIVITY_IDLE_SECONDS || 300);
         this.activeWindowMs = options.activeWindowMs ?? (Number.isFinite(configuredIdleSeconds) ? Math.max(30, Math.min(3600, configuredIdleSeconds)) * 1000 : 300000);
@@ -44,12 +45,15 @@ class ActivityTracker {
     start(player) {
         if (!this.enabled || !player.nftId || !player.walletId || !player.sessionId || player.isBot?.()) return;
         // One active avatar per wallet across maps within this server process.
-        for (const [id, session] of this.sessions) if (session.identity.actorWallet === player.walletId.toLowerCase()) this.stop(id);
-        this.sessions.set(player.sessionId, {identity: this.identity(player), since: this.now(), activeUntil: 0});
+        const identity = this.identity(player);
+        for (const [owner, session] of this.sessions) {
+            if (session.identity.actorWallet === identity.actorWallet) this.stop(owner);
+        }
+        this.sessions.set(player, {identity, since: this.now(), activeUntil: 0});
     }
     meaningful(player) {
         if (!this.enabled) return;
-        const session = this.sessions.get(player.sessionId);
+        const session = this.sessions.get(player);
         if (session) {
             const now = this.now();
             // End the idle interval before starting a new active window.
@@ -58,7 +62,7 @@ class ActivityTracker {
         }
     }
     record(player, type, data) {
-        if (!this.enabled || !this.sessions.has(player.sessionId)) return;
+        if (!this.enabled || !this.sessions.has(player)) return;
         // Inventory removal uses the same broker as loot; it must not poison an activity batch.
         if (type === 'loot' && data.quantity <= 0) return;
         this.meaningful(player);
@@ -99,9 +103,9 @@ class ActivityTracker {
         session.since = now;
     }
     tick() { if (this.enabled) for (const session of this.sessions.values()) this.sample(session, this.now()); }
-    stop(sessionId) {
-        const session = this.sessions.get(sessionId);
-        if (session) { this.sample(session, this.now()); this.sessions.delete(sessionId); }
+    stop(player) {
+        const session = this.sessions.get(player);
+        if (session) { this.sample(session, this.now()); this.sessions.delete(player); }
     }
     async flush() {
         if (!this.enabled || this.flushing || this.closed) return;

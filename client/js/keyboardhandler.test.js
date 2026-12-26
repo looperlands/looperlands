@@ -557,3 +557,19 @@ test('equipping gear releases movement even when the browser keeps the closed in
     handler.handleKeyDown({key: 'd', code: 'KeyD'});
     expect(game.click).toHaveBeenCalledWith({x: 3, y: 2, keyboard: true});
 });
+
+test('H only toggles optional help during play, never for chat, a modal, IME or key repeat', () => {
+    const {handler, game, document, requestPath, sendMove} = createMovementGame();
+    game.objectiveGuide = {toggle: jest.fn()};
+    const press = flags => handler.handleKeyDown({key: 'h', code: 'KeyH', ...flags});
+    press();
+    for (const flags of [{repeat:true}, {ctrlKey:true}, {metaKey:true}, {altKey:true}, {isComposing:true}, {defaultPrevented:true}]) press(flags);
+    document.activeElement = {tagName: 'INPUT'};
+    press();
+    document.activeElement = null;
+    handler.app.menuNavigation = {activePanel: () => ({id: 'inventory'}), isSuspended: () => false};
+    press();
+    expect(game.objectiveGuide.toggle).toHaveBeenCalledTimes(1);
+    expect(requestPath).not.toHaveBeenCalled();
+    expect(sendMove).not.toHaveBeenCalled();
+});

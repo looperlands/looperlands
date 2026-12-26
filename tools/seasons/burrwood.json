@@ -1,0 +1,513 @@
+{
+  "version": 1,
+  "events": [
+    {
+      "id": "burrwood-easter",
+      "name": "Primrose and willow",
+      "enabled": true,
+      "availability": {
+        "annual": {
+          "relativeTo": "easter",
+          "start": -2,
+          "end": 2,
+          "timeZone": "Europe/Amsterdam"
+        }
+      },
+      "decorations": [
+        {
+          "image": "/img/1/burrwood-feast-easter.png",
+          "x": 89,
+          "y": 116,
+          "offsetX": -16,
+          "offsetY": -32,
+          "width": 48,
+          "height": 24,
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 48,
+            "height": 24
+          }
+        },
+        {
+          "image": "/img/1/burrwood-feast-easter.png",
+          "x": 83,
+          "y": 116,
+          "offsetX": 11,
+          "offsetY": -27,
+          "width": 16,
+          "height": 24,
+          "frame": {
+            "x": 48,
+            "y": 0,
+            "width": 16,
+            "height": 24
+          }
+        },
+        {
+          "image": "/img/1/burrwood-feast-easter.png",
+          "x": 89,
+          "y": 116,
+          "offsetX": 24,
+          "offsetY": -25,
+          "width": 16,
+          "height": 24,
+          "frame": {
+            "x": 64,
+            "y": 0,
+            "width": 16,
+            "height": 24
+          }
+        },
+        {
+          "image": "/img/1/burrwood-feast-easter.png",
+          "x": 43,
+          "y": 753,
+          "offsetX": -16,
+          "offsetY": -61,
+          "width": 48,
+          "height": 24,
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 48,
+            "height": 24
+          }
+        },
+        {
+          "image": "/img/1/burrwood-feast-easter.png",
+          "x": 41,
+          "y": 753,
+          "offsetX": 2,
+          "offsetY": -24,
+          "width": 16,
+          "height": 24,
+          "frame": {
+            "x": 64,
+            "y": 0,
+            "width": 16,
+            "height": 24
+          }
+        },
+        {
+          "image": "/img/1/burrwood-feast-easter.png",
+          "x": 45,
+          "y": 753,
+          "offsetX": -6,
+          "offsetY": -24,
+          "width": 16,
+          "height": 24,
+          "frame": {
+            "x": 64,
+            "y": 0,
+            "width": 16,
+            "height": 24
+          }
+        },
+        {
+          "image": "/img/1/burrwood-feast-easter.png",
+          "x": 46,
+          "y": 757,
+          "offsetX": 0,
+          "offsetY": 12,
+          "width": 16,
+          "height": 24,
+          "frame": {
+            "x": 48,
+            "y": 0,
+            "width": 16,
+            "height": 24
+          }
+        }
+      ],
+      "actors": [],
+      "tiles": [],
+      "ambientSounds": [],
+      "parallax": []
+    },
+    {
+      "id": "burrwood-halloween",
+      "name": "Amber oak",
+      "enabled": true,
+      "availability": {
+        "annual": {
+          "start": "10-25",
+          "end": "11-02",
+          "timeZone": "Europe/Amsterdam"
+        }
+      },
+      "decorations": [
+        {
+          "image": "/img/1/burrwood-feast-halloween.png",
+          "x": 89,
+          "y": 116,
+          "offsetX": -16,
+          "offsetY": -32,
+          "width": 48,
+          "height": 24,
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 48,
+            "height": 24
+          }
+        },
+        {
+          "image": "/img/1/burrwood-feast-halloween.png",
+          "x": 83,
+          "y": 116,
+          "offsetX": 11,
+          "offsetY": -27,
+          "width": 16,
+          "height": 24,
+          "frame": {
+            "x": 48,
+            "y": 0,
+            "width": 16,
+            "height": 24
+          }
+        },
+        {
+          "image": "/img/1/burrwood-feast-halloween.png",
+          "x": 89,
+          "y": 116,
+          "offsetX": 24,
+          "offsetY": -25,
+          "width": 16,
+          "height": 24,
+          "frame": {
+            "x": 64,
+            "y": 0,
+            "width": 16,
+            "height": 24
+          }
+        },
+        {
+          "image": "/img/1/burrwood-feast-halloween.png",
+          "x": 43,
+          "y": 753,
+          "offsetX": -16,
+          "offsetY": -61,
+          "width": 48,
+          "height": 24,
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 48,
+            "height": 24
+          }
+        },
+        {
+          "image": "/img/1/burrwood-feast-halloween.png",
+          "x": 41,
+          "y": 753,
+          "offsetX": 2,
+          "offsetY": -24,
+          "width": 16,
+          "height": 24,
+          "frame": {
+            "x": 64,
+            "y": 0,
+            "width": 16,
+            "height": 24
+          }
+        },
+        {
+          "image": "/img/1/burrwood-feast-halloween.png",
+          "x": 45,
+          "y": 753,
+          "offsetX": -6,
+          "offsetY": -24,
+          "width": 16,
+          "height": 24,
+          "frame": {
+            "x": 64,
+            "y": 0,
+            "width": 16,
+            "height": 24
+          }
+        },
+        {
+          "image": "/img/1/burrwood-feast-halloween.png",
+          "x": 46,
+          "y": 757,
+          "offsetX": 0,
+          "offsetY": 12,
+          "width": 16,
+          "height": 24,
+          "frame": {
+            "x": 48,
+            "y": 0,
+            "width": 16,
+            "height": 24
+          }
+        }
+      ],
+      "actors": [],
+      "tiles": [],
+      "ambientSounds": [],
+      "parallax": []
+    },
+    {
+      "id": "burrwood-christmas",
+      "name": "Boughs and embers",
+      "enabled": true,
+      "availability": {
+        "annual": {
+          "start": "12-18",
+          "end": "12-29",
+          "timeZone": "Europe/Amsterdam"
+        }
+      },
+      "decorations": [
+        {
+          "image": "/img/1/burrwood-feast-christmas.png",
+          "x": 89,
+          "y": 116,
+          "offsetX": -16,
+          "offsetY": -32,
+          "width": 48,
+          "height": 24,
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 48,
+            "height": 24
+          }
+        },
+        {
+          "image": "/img/1/burrwood-feast-christmas.png",
+          "x": 83,
+          "y": 116,
+          "offsetX": 11,
+          "offsetY": -27,
+          "width": 16,
+          "height": 24,
+          "frame": {
+            "x": 48,
+            "y": 0,
+            "width": 16,
+            "height": 24
+          }
+        },
+        {
+          "image": "/img/1/burrwood-feast-christmas.png",
+          "x": 89,
+          "y": 116,
+          "offsetX": 24,
+          "offsetY": -25,
+          "width": 16,
+          "height": 24,
+          "frame": {
+            "x": 64,
+            "y": 0,
+            "width": 16,
+            "height": 24
+          }
+        },
+        {
+          "image": "/img/1/burrwood-feast-christmas.png",
+          "x": 43,
+          "y": 753,
+          "offsetX": -16,
+          "offsetY": -61,
+          "width": 48,
+          "height": 24,
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 48,
+            "height": 24
+          }
+        },
+        {
+          "image": "/img/1/burrwood-feast-christmas.png",
+          "x": 41,
+          "y": 753,
+          "offsetX": 2,
+          "offsetY": -24,
+          "width": 16,
+          "height": 24,
+          "frame": {
+            "x": 64,
+            "y": 0,
+            "width": 16,
+            "height": 24
+          }
+        },
+        {
+          "image": "/img/1/burrwood-feast-christmas.png",
+          "x": 45,
+          "y": 753,
+          "offsetX": -6,
+          "offsetY": -24,
+          "width": 16,
+          "height": 24,
+          "frame": {
+            "x": 64,
+            "y": 0,
+            "width": 16,
+            "height": 24
+          }
+        },
+        {
+          "image": "/img/1/burrwood-feast-christmas.png",
+          "x": 46,
+          "y": 757,
+          "offsetX": 0,
+          "offsetY": 12,
+          "width": 16,
+          "height": 24,
+          "frame": {
+            "x": 48,
+            "y": 0,
+            "width": 16,
+            "height": 24
+          }
+        },
+        {
+          "image": "/img/1/burrwood-feast-christmas.png",
+          "x": 39,
+          "y": 757,
+          "offsetX": -4,
+          "offsetY": 12,
+          "width": 16,
+          "height": 24,
+          "frame": {
+            "x": 48,
+            "y": 0,
+            "width": 16,
+            "height": 24
+          }
+        }
+      ],
+      "actors": [],
+      "tiles": [],
+      "ambientSounds": [],
+      "parallax": []
+    },
+    {
+      "id": "burrwood-new-year",
+      "name": "Folded stars",
+      "enabled": true,
+      "availability": {
+        "annual": {
+          "start": "12-29",
+          "end": "01-04",
+          "timeZone": "Europe/Amsterdam"
+        }
+      },
+      "decorations": [
+        {
+          "image": "/img/1/burrwood-feast-new-year.png",
+          "x": 89,
+          "y": 116,
+          "offsetX": -16,
+          "offsetY": -32,
+          "width": 48,
+          "height": 24,
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 48,
+            "height": 24
+          }
+        },
+        {
+          "image": "/img/1/burrwood-feast-new-year.png",
+          "x": 83,
+          "y": 116,
+          "offsetX": 11,
+          "offsetY": -27,
+          "width": 16,
+          "height": 24,
+          "frame": {
+            "x": 48,
+            "y": 0,
+            "width": 16,
+            "height": 24
+          }
+        },
+        {
+          "image": "/img/1/burrwood-feast-new-year.png",
+          "x": 89,
+          "y": 116,
+          "offsetX": 24,
+          "offsetY": -25,
+          "width": 16,
+          "height": 24,
+          "frame": {
+            "x": 64,
+            "y": 0,
+            "width": 16,
+            "height": 24
+          }
+        },
+        {
+          "image": "/img/1/burrwood-feast-new-year.png",
+          "x": 43,
+          "y": 753,
+          "offsetX": -16,
+          "offsetY": -61,
+          "width": 48,
+          "height": 24,
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 48,
+            "height": 24
+          }
+        },
+        {
+          "image": "/img/1/burrwood-feast-new-year.png",
+          "x": 41,
+          "y": 753,
+          "offsetX": 2,
+          "offsetY": -24,
+          "width": 16,
+          "height": 24,
+          "frame": {
+            "x": 64,
+            "y": 0,
+            "width": 16,
+            "height": 24
+          }
+        },
+        {
+          "image": "/img/1/burrwood-feast-new-year.png",
+          "x": 45,
+          "y": 753,
+          "offsetX": -6,
+          "offsetY": -24,
+          "width": 16,
+          "height": 24,
+          "frame": {
+            "x": 64,
+            "y": 0,
+            "width": 16,
+            "height": 24
+          }
+        },
+        {
+          "image": "/img/1/burrwood-feast-new-year.png",
+          "x": 46,
+          "y": 757,
+          "offsetX": 0,
+          "offsetY": 12,
+          "width": 16,
+          "height": 24,
+          "frame": {
+            "x": 48,
+            "y": 0,
+            "width": 16,
+            "height": 24
+          }
+        }
+      ],
+      "actors": [],
+      "tiles": [],
+      "ambientSounds": [],
+      "parallax": []
+    }
+  ]
+}

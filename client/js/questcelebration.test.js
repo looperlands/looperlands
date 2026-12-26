@@ -91,3 +91,17 @@ test('queued seasonal celebration launches the first rocket once before dismissi
     jest.runAllTimers();
     expect(ui.root.hidden).toBe(true);
 });
+
+test('a reward waits for both the authored dialogue and the camera to finish', () => {
+    const {ui} = setup();
+    ui.setPaused(true, 'dialogue');
+    ui.show(notice);
+    ui.setPaused(true);
+    ui.setPaused(false, 'dialogue');
+    jest.advanceTimersByTime(12000);
+    expect(ui.root.hidden).toBe(true);
+    ui.setPaused(false);
+    expect(ui.root.hidden).toBe(false);
+    expect(text(ui.root)).toContain('Thank you!');
+    expect(ui.queue).toHaveLength(0);
+});

@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const Contract = require('../../shared/js/mapmakerauthoring');
+const PlacedFx = require('../../shared/js/placedfxconfig');
 const {validateScenes, applyScenes} = require('./localworldscenes');
 const {validateDialogue} = require('./localquestdialogue');
 const DialogueFormat = require('../../shared/js/dialogueformat');
@@ -26,10 +27,15 @@ function source(root, mapId) {
     if (typeof mapId !== 'string' || !/^[A-Za-z0-9_-]+$/.test(mapId) || !maps(root).includes(mapId)) fail('Choose a configured map.');
     return safe(root, 'tools/worlds/' + mapId + '.json');
 }
+// The on-disk document combines all sections. Each editor submits just one.
+function checkDocumentSize(json) {
+    if (Buffer.byteLength(json) > 384 * 1024) fail('World authoring source exceeds 384 KB.');
+}
 function readDocument(root, mapId) {
     const file = source(root, mapId);
     if (!fs.existsSync(file)) return empty();
-    const raw = fs.readFileSync(file, 'utf8');if (Buffer.byteLength(raw) > 262144) fail('World authoring source exceeds 256 KB.');
+    const raw = fs.readFileSync(file, 'utf8');
+    checkDocumentSize(raw);
     let value;try {value = JSON.parse(raw);} catch (_) {fail('Repair tools/worlds/' + mapId + '.json: invalid JSON.', 422);}
     fields(value, ['version','rules','mechanisms','dialogues','atmosphere','scenes','sceneBaseline','sequences','weather','ambientSounds','placedFx','waterSurfaces','midwayStations','chessChairs'], 'World authoring source');
     if (value.midwayStations !== undefined) {
@@ -49,7 +55,10 @@ function readDocument(root, mapId) {
     if (value.weather != null) require('../../client/js/sceneenvironment').weather(value.weather, mapId);
     if (value.sceneBaseline !== undefined) validateScenes(value.sceneBaseline, {width: Number.MAX_SAFE_INTEGER, height: Number.MAX_SAFE_INTEGER});
     if (value.version !== 1) fail('World authoring source requires version: 1.');
-    for (const key of Object.values(tools)) list(value[key] == null && key === 'scenes' ? [] : value[key] === undefined ? [] : value[key], 100, key);
+    for (const key of Object.values(tools)) {
+        const entries = key === 'scenes' && value[key] === null ? [] : value[key];
+        list(entries === undefined ? [] : entries, key === tools.fx ? PlacedFx.maxPlacements : 100, key);
+    }
     return {...empty(), ...value};
 }
 function reference(value, spec, catalog) {
@@ -124,10 +133,11 @@ function validateDialogues(trees, catalog) {
 function validateAtmosphere(entries, catalog) {
     list(entries, 100, 'Atmosphere overrides');const ids = new Set();
     for (const row of entries) {
-        fields(row, ['sceneId','cycle','dayDarkness','nightDarkness','color','music','particles','dayNight','weather','parallax'], 'Atmosphere override');
+        fields(row, ['sceneId','cycle','dayDarkness','nightDarkness','color','music','particles','dayNight','weather','parallax','bioluminescentFish'], 'Atmosphere override');
         if (typeof row.sceneId !== 'string' || !/^(?:\*|[A-Za-z0-9_-]{1,100})$/.test(row.sceneId) || ids.has(row.sceneId)) fail('Choose a unique scene for each atmosphere override.');ids.add(row.sceneId);
         if (catalog && row.sceneId !== '*' && !catalog.scenes.some(s => String(s.id) === row.sceneId)) fail('This scene no longer exists. Reload or remove its override.');
         if (typeof row.cycle !== 'boolean') fail('Day/night cycle must be enabled or disabled.');
+        if (row.bioluminescentFish !== undefined && typeof row.bioluminescentFish !== 'boolean') fail('Bioluminescent fish must be enabled or disabled.');
         number(row.dayDarkness, 0, 1, 'Day darkness');number(row.nightDarkness, 0, 1, 'Night darkness');
         if (!/^#[0-9a-f]{6}$/i.test(row.color)) fail('Lighting color must be a six-digit hex color.');
         if (row.music !== null && row.music !== '') reference(row.music, {source:'music',label:'Music'}, catalog);
@@ -138,7 +148,7 @@ function validateAtmosphere(entries, catalog) {
     }
     return entries;
 }
-const validate = {mechanisms:require('./mechanisms').validate,water:require('../../client/js/watersurfaces').validate,fx:require('../../shared/js/placedfxconfig').validate,ambient:require('../../client/js/ambientconfig').validate,events:validateRules,dialogues:validateDialogues,atmosphere:validateAtmosphere,sequences:require('./scriptedsequenceconfig').validate};
+const validate = {mechanisms:require('./mechanisms').validate,water:require('../../client/js/watersurfaces').validate,fx:PlacedFx.validate,ambient:require('../../client/js/ambientconfig').validate,events:validateRules,dialogues:validateDialogues,atmosphere:validateAtmosphere,sequences:require('./scriptedsequenceconfig').validate};
 let baseline;
 function bundled() {return baseline ||= require('../world-definitions').register(new (require('./worlddefinitions').WorldDefinitions)(), {local:false});}
 // A placed seasonal actor has a stable interaction key even when it stands still.
@@ -169,6 +179,8 @@ async function catalog(root, mapId) {
         return [...groups.values()].filter(row=>names.has(row.id)).sort((a,b)=>a.name.localeCompare(b.name));
     }
     return {...assets,mapId,...require('./mechanisms').catalog(server,bundled().signals(mapId)),customSounds:require('./localambientassets').catalog(root),quests:[...new Map(quests.map(q=>[q.id,q])).values()],routines:routines.map(r=>({id:r.key,name:r.label,npc:Types.getKindFromString(r.kind),x:r.origin.x,y:r.origin.y})).concat(seasonalActors(root, mapId)),
+        // Dialogue checks inventory keys, including catches. Loot event triggers require numeric item kinds.
+        inventory: [...assets.items, ...assets.fish],
         triggers:[...new Set([...(doc.mechanisms||[]).filter(m=>m.output?.type==='trigger').map(m=>m.output.id),...(server.triggers||[]).map(t=>String(t.trigger)),...doors.doors.map(d=>String(d.properties.tid||'').replace(/^!/,''))].filter(Boolean))].map(id=>({id,name:id})),
         doors:doors.doors.map(d=>({id:d.id,name:(d.type==='portal'?'Portal #':'Door #')+d.id,trigger:String(d.properties.tid||'').replace(/^!/,''),inverted:String(d.properties.tid||'').startsWith('!'),x:d.tileX,y:d.tileY})),
         scenes:client.scenes||[],builtScenes:builtClient.scenes||[],width:client.width,height:client.height,collisions:server.collisions||[],music:audio('music'),sounds:audio('sounds'),bundledDialogues:bundled().dialogues(mapId).map(d=>({npc:d.npc,name:d.name||String(d.npc),start:d.start,nodeCount:Object.keys(d.nodes).length}))};
@@ -216,7 +228,9 @@ async function saveTool(root, input, beforeWrite = () => {}) {
         options.builtScenes=built.scenes||[];options.width=built.width;options.height=built.height;
     }
     if(hash(sectionValue(latest,input.tool,options))!==input.revision)fail('This section changed on disk. Reload before saving.',409);Object.assign(latest,changes);
-    const finalJson=JSON.stringify(latest,null,2)+'\n';if(Buffer.byteLength(finalJson)>262144)fail('World authoring source exceeds 256 KB.');beforeWrite();
+    const finalJson = JSON.stringify(latest, null, 2) + '\n';
+    checkDocumentSize(finalJson);
+    beforeWrite();
     const file=source(root,input.mapId);fs.mkdirSync(path.dirname(file),{recursive:true});const temp=file+'.'+crypto.randomUUID()+'.tmp';
     try{fs.writeFileSync(temp,finalJson,{flag:'wx'});fs.renameSync(temp,file);}finally{fs.rmSync(temp,{force:true});}
     return readTool(root,input.mapId,input.tool);
@@ -254,7 +268,7 @@ function applyAtmosphere(map,entries,weather) {
         if(weather!==undefined)scene.weather=weather&&environment.outdoors(scene)?JSON.parse(JSON.stringify(weather)):null;
         const row=entries.find(r=>r.sceneId===String(scene.id))||entries.find(r=>r.sceneId==='*');if(!row)continue;
         scene.authoringAtmosphere={cycle:row.cycle,dayDarkness:row.dayDarkness,nightDarkness:row.nightDarkness,color:row.color};scene.dn_cycle=row.cycle;scene.darkness=row.dayDarkness;scene.ambience=row.particles;scene.authoringMusic=row.music;
-        for (const key of ['dayNight', 'weather']) if (row[key] !== undefined) scene.authoringAtmosphere[key]=JSON.parse(JSON.stringify(row[key]));
+        for (const key of ['dayNight', 'weather', 'bioluminescentFish']) if (row[key] !== undefined) scene.authoringAtmosphere[key]=JSON.parse(JSON.stringify(row[key]));
         scene.parallax=row.parallax ? JSON.parse(JSON.stringify(row.parallax)) : null;
     }
     return {...map,scenes};

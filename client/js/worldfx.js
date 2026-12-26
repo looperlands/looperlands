@@ -11,7 +11,8 @@ define(['worldfxconfig', 'lunarmotion', 'living-world-effects'], function (Confi
             this.particles = [];
             this.rings = [];
             this.drops = new Map();
-            this.trailActors = new Map();
+            this.walkers = new Map();
+            this.players = [];
             this.motion = new Map();
             this.mapId = game.mapId;
             this.sessionId = game.sessionId;
@@ -32,10 +33,9 @@ define(['worldfxconfig', 'lunarmotion', 'living-world-effects'], function (Confi
             this.particles = [];
             this.rings = [];
             this.drops.clear();
-            this.trailActors.clear();
+            this.walkers.clear();
+            this.players = [];
             this.motion.clear();
-            this.lastActor = null;
-            this.actor = null;
             this.mapId = this.game.mapId;
             this.sessionId = this.game.sessionId;
             this.game.renderer?.setExtensionData('world-fx', null);
@@ -190,7 +190,7 @@ define(['worldfxconfig', 'lunarmotion', 'living-world-effects'], function (Confi
             if (!this.enabled('ambience')) effects = [];
             const bounds = scene ? {x: scene.x * 16, y: scene.y * 16, width: scene.width * 16, height: scene.height * 16} : base?.bounds;
             return {...base, effects, bounds, reducedMotion: Boolean(base?.reducedMotion || this.game.app?.settings?.getReducedMotion?.()),
-                fx: {actor: this.actor, flags: {fireflies: this.enabled('fireflies'), leaves: this.enabled('leaves')}}};
+                fx: {players: this.players, flags: {fireflies: this.enabled('fireflies'), leaves: this.enabled('leaves')}}};
         }
 
         lift(actor) {
@@ -198,21 +198,25 @@ define(['worldfxconfig', 'lunarmotion', 'living-world-effects'], function (Confi
         }
 
         updateActors(time) {
-            const seen = new Set();
+            const walkers = new Map();
+            this.players = [];
             const visit = entity => {
                 const projected = entity === this.game.player && this.game.renderer?.playerRenderPose;
                 const pose = !projected && lunarMotion(this.game.map, entity, time, this.motion.get(entity));
                 if (pose) this.motion.set(entity, pose);
+                if (walkers.has(entity.id) || entity.isDead || entity.isDying || entity.isVisible?.() === false ||
+                    (entity !== this.game.player && (!entity.kind || !Types.isPlayer(entity.kind)))) return;
+                const previous = this.walkers.get(entity.id);
+                const distance = previous?.entity === entity ? Math.hypot(entity.x - previous.x, entity.y - previous.y) : 0;
+                const moved = distance > 0 && distance <= 32;
+                const speed = moved ? distance * 1000 / Math.max(1, time - previous.time) : 0;
+                this.players.push({x: entity.x, y: entity.y, speed});
                 const colors = trailColors[entity.selectedTrail];
-                if (seen.has(entity.id) || !Array.isArray(colors) || entity.isDead || entity.isDying || entity.isVisible?.() === false) return;
-                seen.add(entity.id);
-                const previous = this.trailActors.get(entity.id);
-                const distance = previous ? Math.hypot(entity.x - previous.x, entity.y - previous.y) : 0;
                 const emittedAt = previous?.emittedAt || 0;
-                this.trailActors.set(entity.id, {entity, x: entity.x, y: entity.y, emittedAt});
-                // Skip idle frames, teleports, and replaced entities; never connect two maps.
-                if (!previous || previous.entity !== entity || distance === 0 || distance > 32 || time - emittedAt < 90) return;
-                this.trailActors.get(entity.id).emittedAt = time;
+                const walker = {entity, x: entity.x, y: entity.y, time, emittedAt, trail: Array.isArray(colors)};
+                walkers.set(entity.id, walker);
+                if (!walker.trail || !previous?.trail || !moved || time - emittedAt < 90) return;
+                walker.emittedAt = time;
                 for (let i = 0; i < 6; i++) {
                     this.particles.push({x: previous.x + 2 + this.random() * 12, y: previous.y + 9 + this.random() * 8,
                         vx: (this.random() - 0.5) * 24, vy: -12 + this.random() * 18, gravity: 6,
@@ -226,8 +230,8 @@ define(['worldfxconfig', 'lunarmotion', 'living-world-effects'], function (Confi
                 if (entity !== this.game.player) visit(entity);
             });
             for (const [actor, pose] of this.motion) if (pose.time !== time) this.motion.delete(actor);
-            for (const id of this.trailActors.keys()) if (!seen.has(id)) this.trailActors.delete(id);
-            this.particles = this.particles.filter(p => p.owner !== 'trail' || seen.has(p.actorId));
+            this.walkers = walkers;
+            this.particles = this.particles.filter(p => p.owner !== 'trail' || walkers.get(p.actorId)?.trail);
             if (this.particles.length > PARTICLE_LIMIT) this.particles.splice(0, this.particles.length - PARTICLE_LIMIT);
         }
 
@@ -244,12 +248,6 @@ define(['worldfxconfig', 'lunarmotion', 'living-world-effects'], function (Confi
                 return;
             }
             this.updateActors(time);
-            const player = this.game.player;
-            const elapsed = this.lastActor ? Math.max(1, time - this.lastActor.time) / 1000 : 1;
-            this.actor = {x: player.x + 8, y: player.y + 12,
-                vx: this.lastActor ? Math.max(-200, Math.min(200, (player.x - this.lastActor.x) / elapsed)) : 0,
-                vy: this.lastActor ? Math.max(-200, Math.min(200, (player.y - this.lastActor.y) / elapsed)) : 0};
-            this.lastActor = {x: player.x, y: player.y, time};
             this.particles = this.particles.filter(p => time - p.startedAt < p.lifetimeMs && this.enabled(p.owner || 'stage') &&
                 (p.owner !== 'evolution' || this.evolutionActor(p)));
             this.rings = this.rings.filter(r => time - r.startedAt < r.lifetimeMs &&
@@ -268,7 +266,7 @@ define(['worldfxconfig', 'lunarmotion', 'living-world-effects'], function (Confi
                     trailY: (p.vy + p.gravity * seconds) * 0.055, alpha: 1 - age / p.lifetimeMs,
                     ...(p.design ? {design: {...p.design, colors: [p.color], size: p.size}, seed: p.seed, elapsed: seconds} : {})};
             });
-            const data = {time, actor: this.actor, flags: Object.fromEntries(Object.keys(this.flags).map(id => [id, this.enabled(id)])),
+            const data = {time, flags: Object.fromEntries(Object.keys(this.flags).map(id => [id, this.enabled(id)])),
                 scenery: this.scenery, particles, rings: this.rings.map(ring => {
                     const actor = ring.owner === 'evolution' && this.evolutionActor(ring);
                     if (!actor) return ring;

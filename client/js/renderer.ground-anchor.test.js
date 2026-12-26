@@ -61,6 +61,21 @@ test.each([1, 2, 3])('full-height artwork stops at the roof-interior boundary at
     expect(anchored.data.drawData[0]).toEqual(legacy.data.drawData[0]);
 });
 
+test('attached effects get the visible local player position independently of shadow and camera settings', () => {
+    const {actor, host, data} = fixture({scale: 3, groundOffsetY: -4});
+    expect(data.localPlayer).toBeUndefined();
+    host.game.player = actor;
+    actor.hasShadow = () => false;
+    host.game.worldFx = {motion: new Map([[actor, {height: 5}]])};
+    expect(host.drawEntity(actor)[1]).toMatchObject({localPlayer: {x: 32, y: 39}, depthY: 64});
+    expect(host.drawEntity(actor, {x: 84, y: 96})[1]).toMatchObject({localPlayer: {x: 84, y: 92}, depthY: 112});
+    actor.isDead = true;
+    expect(host.drawEntity(actor)[1].localPlayer).toBeUndefined();
+    actor.isDead = false;
+    actor.isVisible = () => false;
+    expect(host.drawEntity(actor)[1].localPlayer).toBeUndefined();
+});
+
 test('a padded avatar retains legacy placement when the detector returns zero', () => {
     const legacy = fixture(), actual = fixture({groundOffsetY: 0});
     const {bodySpriteName, groundOffsetY, ...data} = actual.data;
@@ -80,6 +95,9 @@ test.each([true, false])('source and destination sizes stay intact with upscaled
     const anchored = fixture({upscaledRendering, scale: 3, groundOffsetY: -4});
     for (const key of ['sx', 'sy', 'sW', 'sH', 'dx', 'dW', 'dH']) expect(anchored.body[key]).toBe(legacy.body[key]);
     expect(anchored.body.dy - legacy.body.dy).toBe(-12);
+    anchored.actor.shadowOffsetY = -2;
+    const contact = anchored.host.drawEntity(anchored.actor)[1].drawData[0];
+    expect(contact).toMatchObject({spriteName: 'shadow16', dy: -6, dW: 48, dH: 48});
 });
 
 test.each([1, 2])('held equipment stays aligned on both sides of the body in orientation %s', orientation => {
@@ -116,4 +134,24 @@ test('a target health bar follows the body without shifting its depth', () => {
     const legacy = fixture({Actor: Mob}), anchored = fixture({Actor: Mob, groundOffsetY: -4});
     expect(anchored.data.healthBar.y).toBe(legacy.data.healthBar.y - 4);
     expect(anchored.data.depthY).toBe(legacy.data.depthY);
+});
+
+test('a remote potion costume follows the visible actor and restores their equipment on expiry', () => {
+    const {host, actor} = fixture();
+    const visual = {expiresAt: Date.now() + 30000, costume: {sprite: 'burrwood_skipper'}};
+    host.game.brewActors = {[actor.id]: visual};
+    host.game.sprites.burrwood_skipper = {...host.game.sprites.sword, name: 'burrwood_skipper', isLoaded: true};
+    const render = () => host.drawEntity(actor)[1];
+    const sprites = () => render().drawData.map(draw => draw.spriteName);
+    expect(sprites()).toEqual(['shadow16', 'burrwood_skipper']);
+    expect(render().brewActor).toEqual({id: 1, x: 32, y: 48});
+    visual.costume = {opacity: .52};
+    expect(render().globalAlpha).toBe(.52);
+    actor.isVisible = () => false;
+    expect(render().brewActor).toBeUndefined();
+    actor.isVisible = () => true;
+    visual.expiresAt = Date.now() - 1;
+    expect(render().globalAlpha).toBeUndefined();
+    expect(render().brewActor).toBeUndefined();
+    expect(sprites()).toContain('sword');
 });

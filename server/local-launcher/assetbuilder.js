@@ -74,6 +74,9 @@
         const drops=el('div','',{className:'asset-wide-field drop-editor'});$('.asset-mob-fields').append(drops);
         const dropEditor=new window.DropEditor(drops,()=>dirty());
         const aggressive=el('label','',{className:'asset-check'}); aggressive.append(el('input','',{type:'checkbox',name:'isAggressive'}),document.createTextNode('Aggressive · approaches nearby players'));$('.asset-mob-fields').append(aggressive);
+        const contrast = el('label', '', {className: 'asset-check'});
+        contrast.append(el('input', '', {type: 'checkbox', name: 'highContrastName'}), document.createTextNode('High-contrast name'));
+        $('.asset-mob-fields').append(contrast);
         numberField($('.asset-item-fields'),'collectAmount','Amount per pickup',1,1,9999);
         const description=el('div','',{className:'field'});description.append(el('label','Inventory description',{htmlFor:prefix+'-description'}),el('textarea','',{id:prefix+'-description',name:'inventoryDescription',maxLength:500}));$('.asset-item-fields').append(description);
         const transfer=el('label','',{className:'asset-check'});transfer.append(el('input','',{type:'checkbox',name:'transferable'}),document.createTextNode('Allow transfers between players'));$('.asset-item-fields').append(transfer);
@@ -116,8 +119,8 @@
                 waterPreview.checked = fields.waterPose.value !== 'wade';
                 showWaterPose();
             }
-            for(const key of ['level','hpMod','armorMod','weaponMod','respawnDelay','collectAmount','inventoryDescription','transferable','moveSpeed','idleSpeed','atkSpeed','aggroRange','isAggressive']){
-                const value=asset.gameplay[key]??asset.client[key]??({level:1,hpMod:1,armorMod:1,weaponMod:1,respawnDelay:10000,collectAmount:1,inventoryDescription:'',transferable:true,isAggressive:true,moveSpeed:350,idleSpeed:700,atkSpeed:100,aggroRange:1}[key]);
+            for(const key of ['level','hpMod','armorMod','weaponMod','respawnDelay','collectAmount','inventoryDescription','transferable','moveSpeed','idleSpeed','atkSpeed','aggroRange','isAggressive','highContrastName']){
+                const value=asset.gameplay[key]??asset.client[key]??({level:1,hpMod:1,armorMod:1,weaponMod:1,respawnDelay:10000,collectAmount:1,inventoryDescription:'',transferable:true,isAggressive:true,highContrastName:false,moveSpeed:350,idleSpeed:700,atkSpeed:100,aggroRange:1}[key]);
                 if(fields[key].type==='checkbox')fields[key].checked=value;else fields[key].value=value;
             }
             dropEditor.setItems(state.catalog.entries.filter(entry=>entry.type==='item'));dropEditor.setValue(asset.gameplay.drops||{});fields.dialogue.value=asset.dialogue.join('\n');dialogueEditor?.reset();$('.animation-rows').replaceChildren();for(const [name,value]of Object.entries(asset.sprite.animations))addAnimation(name,value);
@@ -190,6 +193,7 @@
             payload.gameplay.inventoryDescription=fields.inventoryDescription.value;payload.gameplay.transferable=fields.transferable.checked;
             if(payload.type==='item'){const settings=itemSettings.value();Object.assign(payload.gameplay,settings.gameplay);Object.assign(payload.client,settings.client);}
             for(const key of ['moveSpeed','idleSpeed','atkSpeed','aggroRange'])payload.client[key]=Number(fields[key].value);payload.client.isAggressive=fields.isAggressive.checked;
+            if (payload.type === 'mob') payload.client.highContrastName = fields.highContrastName.checked;
             if(state.uploaded||!state.originalId)payload.images=prepareImages(data);
             return request('./api/assets',payload);
         }

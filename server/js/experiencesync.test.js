@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const syncExperience = require('./experiencesync.js');
+const {ClientReloadController} = require('./clientreloadcontroller');
 
 function deferred() {
     let resolve, reject;
@@ -138,6 +139,37 @@ describe.each(['avatar', 'weapon', 'tool'])('%s XP persistence', kind => {
         expect(asset.owner.accumulatedExperience).toBe(0);
     });
 
+    test('a handoff can retry new rewards after a confirmed write without sending the first batch again', async () => {
+        const started = deferred(), first = deferred();
+        const save = jest.fn().mockImplementationOnce(() => {
+            started.resolve();
+            return first.promise;
+        }).mockResolvedValueOnce(10060);
+        const asset = createAsset(kind, save);
+        const player = kind === 'avatar' ? asset.owner : {getNFTWeapon: () => asset.owner};
+        const reload = new ClientReloadController({}, jest.fn(), {file: path.join(__dirname, 'unused-spool')});
+        await asset.addXp(40);
+        const handoff = reload.savePlayer(player);
+        await started.promise;
+        await asset.addXp(20);
+        first.resolve(10040);
+        await expect(handoff).rejects.toThrow('New experience pending during handoff');
+        await reload.savePlayer(player);
+        expect(save.mock.calls.map(call => call.at(-1))).toEqual([40, 20]);
+        expect(asset.owner.accumulatedExperience).toBe(0);
+    });
+
+    test('a failed XP write stays pending and does not permit an automatic handoff retry', async () => {
+        const save = jest.fn().mockRejectedValue(new Error('response lost'));
+        const asset = createAsset(kind, save);
+        const player = kind === 'avatar' ? asset.owner : {getNFTWeapon: () => asset.owner};
+        const reload = new ClientReloadController({}, jest.fn(), {file: path.join(__dirname, 'unused-spool')});
+        await asset.addXp(40);
+        await expect(reload.savePlayer(player)).rejects.toThrow('experience is not saved yet');
+        expect(save).toHaveBeenCalledTimes(1);
+        expect(asset.owner.accumulatedExperience).toBe(40);
+    });
+
     test.each(['rejection', 'invalid response'])('retains pending XP after %s and permits a later flush', async failure => {
         const first = deferred();
         const save = jest.fn().mockReturnValueOnce(first.promise).mockResolvedValueOnce(10620);
@@ -163,6 +195,24 @@ describe.each(['avatar', 'weapon', 'tool'])('%s XP persistence', kind => {
         await createAsset(kind, save).sync();
         expect(save).not.toHaveBeenCalled();
     });
+});
+
+test('a later unconfirmed kill reward during a weapon save blocks automatic handoff retries', async () => {
+    const errors = jest.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+        const save = jest.fn().mockRejectedValue(new Error('response lost'));
+        const avatar = createAsset('avatar', save);
+        const weapon = createAsset('weapon', async () => {
+            await avatar.addXp(550);
+            return 10040;
+        });
+        avatar.owner.getNFTWeapon = () => weapon.owner;
+        await weapon.addXp(40);
+        const reload = new ClientReloadController({}, jest.fn(), {file: path.join(__dirname, 'unused-spool')});
+        await expect(reload.savePlayer(avatar.owner)).rejects.toThrow('Player experience is not saved yet');
+        expect(save).toHaveBeenCalledTimes(1);
+        expect(avatar.owner.accumulatedExperience).toBe(550);
+    } finally { errors.mockRestore(); }
 });
 
 test('different assets can persist independently', async () => {

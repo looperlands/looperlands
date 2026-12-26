@@ -66,10 +66,11 @@
         fields(value, ['layers', 'placements', 'cutoutColors', 'backgroundColor'], 'Parallax');
         if (!Array.isArray(value.layers) || value.layers.length > 8) fail('Use at most eight parallax layers.');
         for (const layer of value.layers) {
-            fields(layer, ['image', 'plane', 'width', 'height', 'factorX', 'factorY', 'opacity', 'nightOpacity', 'nightBrightness', 'swayX', 'swayY', 'swayPeriod', 'driftX', 'driftY', 'offsetX', 'offsetY', 'placed', 'shadowPart', 'anchorX', 'anchorY', 'repeatX', 'repeatY', 'spacingX', 'spacingY', 'orbitRadius', 'orbitPeriod', 'orbitVariation', 'scaleVariation', 'rotateToPath', 'activeSceneOnly', 'emissionIntensity', 'illuminationIntensity', 'illuminationRadius'], 'Parallax layer');
+            fields(layer, ['image', 'plane', 'width', 'height', 'factorX', 'factorY', 'opacity', 'nightOpacity', 'nightBrightness', 'swayX', 'swayY', 'swayPeriod', 'driftX', 'driftY', 'offsetX', 'offsetY', 'placed', 'pixelSnap', 'shadowPart', 'anchorX', 'anchorY', 'repeatX', 'repeatY', 'spacingX', 'spacingY', 'orbitRadius', 'orbitPeriod', 'orbitVariation', 'scaleVariation', 'rotateToPath', 'activeSceneOnly', 'emissionIntensity', 'illuminationIntensity', 'illuminationRadius'], 'Parallax layer');
             if (!validImage(layer.image)) fail('Choose a registered local parallax PNG image.');
             if (!planes.includes(layer.plane)) fail('Choose a parallax plane.');
             if (layer.plane === 'entities' && !layer.placed) fail('Depth-sorted layers need sprite placements.');
+            if (layer.pixelSnap && !layer.placed) fail('Pixel snapping needs sprite placements.');
             if (layer.shadowPart !== undefined) {
                 if (!layer.placed) fail('Tree shadow parts need sprite placements.');
                 if (!shadowParts.includes(layer.shadowPart)) fail('Choose roots, trunk or crown for the tree shadow.');
@@ -77,7 +78,7 @@
             if (['emissionIntensity', 'illuminationIntensity', 'illuminationRadius'].some(key => layer[key] !== undefined) &&
                 (layer.plane !== 'background' || layer.placed)) fail('Emission requires an unplaced background layer.');
             if (layer.illuminationIntensity > 0 && !(layer.emissionIntensity > 0)) fail('Light spill needs a luminous background layer.');
-            for (const key of ['placed', 'repeatX', 'repeatY', 'rotateToPath', 'activeSceneOnly']) if (layer[key] !== undefined && typeof layer[key] !== 'boolean') fail(key + ' must be enabled or disabled.');
+            for (const key of ['placed', 'pixelSnap', 'repeatX', 'repeatY', 'rotateToPath', 'activeSceneOnly']) if (layer[key] !== undefined && typeof layer[key] !== 'boolean') fail(key + ' must be enabled or disabled.');
             number(layer.width, layer.placed ? 8 : 32, layer.placed ? 512 : 4096, 'Layer width');
             number(layer.height, layer.placed ? 8 : 32, layer.placed ? 512 : 4096, 'Layer height');
             optionalNumbers(layer, [['factorX', layer.placed ? .5 : 0, 2], ['factorY', layer.placed ? .5 : 0, 2], ['opacity', 0, 1],

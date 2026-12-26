@@ -3,8 +3,35 @@
 const grassTileIds = [0, 3, 7, 10, 112, 115];
 
 function register(target) {
-    target.register('burrwood', {id: 'pier-fishing', missingRodHint: 'Ask Bobbin in the straw hat at Stump Square pier for a free Willow Rod.'});
-    target.register('burrwood', {id: 'burrwood-residents', npcBehavior: require('../npc-behaviors/burrwood.json'),
+    target.register('burrwood', {id: 'burrwood-post', createScene: require('./burrwood-post')});
+    const {questFor, villagePortraits, irisDialogue} = require('../js/quests/burrwood-bestiary');
+    const map = require('../maps/world_server_burrwood.json');
+    const {quests} = require('../../tools/quests/burrwood.json');
+    // Loam promises the missing supplies on the very next matching kill.
+    const supplies = new Map(['BURR_LOCKS', 'BURR_SHIFT', 'BURR_HUNT'].map(id => {
+        const {objectives} = quests.find(quest => quest.id === id);
+        const mob = objectives.find(objective => objective.eventType === 'KILL_MOB');
+        const delivery = objectives.find(objective => objective.eventType === 'DELIVER_ITEM');
+        return [mob.target, {id, item: delivery.target, amount: delivery.amount ?? 1}];
+    }));
+    target.register('burrwood', {
+        id: 'loam-supplies',
+        questDrop(kind, data) {
+            const supply = supplies.get(kind);
+            if (!supply || (data?.items?.[supply.item] ?? 0) >= supply.amount) return;
+            if (data?.quests?.IN_PROGRESS?.some(quest => (quest.questKey || quest.id) === supply.id)) return supply.item;
+        }
+    });
+    const wildlife = quests.find(quest => quest.id === 'BURR_PHOTOS');
+    const sky = require('../js/quests/sky-in-pieces');
+    const additionalBooks = [questFor(map), villagePortraits(map, wildlife), sky.quest];
+    target.register('burrwood', {id: sky.quest.photoScene, createScene: sky.createScene});
+    target.register('burrwood', {id: 'iris-photo-books', quests: additionalBooks, dialogues: [irisDialogue([wildlife, ...additionalBooks])]});
+    const morning = require('../js/quests/burrwood-morning');
+    target.register('burrwood', {id: 'pier-fishing', quests: [morning.quest], dialogues: [morning.dialogue],
+        fishingToolLevel: morning.willowLevel,
+        missingRodHint: 'Ask Bobbin in the straw hat at Stump Square pier for a free Willow Rod.'});
+    target.register('burrwood', {id: 'burrwood-residents', npcBehavior: require('../npc-behaviors/burrwood-conversations'),
         dialogues: require('../js/dialogue/burrwood').dialogues});
     target.register('burrwood', {
         id: 'burrwood-grass',
@@ -19,6 +46,33 @@ function register(target) {
             };
         }
     });
+    target.register('burrwood', {
+        id: 'burrwood-fleet-launch',
+        createScene() {
+            const {x, y, height} = require('../../tools/tiles/burrwood.json').placements.find(p => p.action === 'raceWalnutBoats');
+            const sign = {id: 'burrwood-fleet-launch', script: 'burrwood-fleet-launch-worker.js', data: {x, y: y + height - 1}};
+            return {packet: () => ({rendererExtensions: [sign]})};
+        }
+    });
+    target.register('burrwood', {
+        id: 'wren-boot',
+        createScene() {
+            return {packet: () => ({rendererExtensions: [{id: 'wren-boot', script: 'wren-boot-worker.js', data: {}}]})};
+        }
+    });
+    target.register('burrwood', require('./burrwood-sluice'));
+    target.register('burrwood', require('./burrwood-supper'));
+    target.register('burrwood', require('./burrwood-forage'));
+    target.register('burrwood', require('./burrwood-kitchen'));
+    target.register('burrwood', require('./burrwood-brewing'));
+    target.register('burrwood', require('./burrwood-mill'));
+    target.register('burrwood', require('./burrwood-bakery'));
+    target.register('burrwood', require('./burrwood-stitch'));
+    target.register('burrwood', require('./burrwood-couriers'));
+    target.register('burrwood', require('./burrwood-hints'));
+    target.register('burrwood', require('./burrwood-secrets'));
+    const BurrwoodHouse = require('./burrwood-house');
+    target.register('burrwood', {id: 'collection-doors', createScene: world => new BurrwoodHouse(world)});
 }
 
 module.exports = {register};

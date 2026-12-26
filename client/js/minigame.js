@@ -92,7 +92,7 @@ async function loadMinigame(minigame, app, options = {}) {
         $("#minigameprompt").removeClass("active").off();
         return app.openUfoChase(options);
     }
-    if (minigame === 'spaceowls' || minigame === 'pocketpool' || minigame === 'darts' || minigame === 'bowling' || minigame === 'chess') {
+    if (minigame === 'spaceowls' || minigame === 'pocketpool' || minigame === 'darts' || minigame === 'bowling' || minigame === 'chess' || minigame === 'highpost') {
         await import('./arcade.js');
         $("#minigameprompt").removeClass("active").off();
         return window.LooperArcade.open(app, options, minigame);

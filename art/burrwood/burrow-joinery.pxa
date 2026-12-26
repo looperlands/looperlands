@@ -1,0 +1,478 @@
+PXA 2
+SIZE 448 80
+NAME "Burrwood · Burrow doors, eaves and planters"
+PAL #482133 #813733 #a55229 #f39a43 #b7552a #73372c #d57b35 #ffc94b #ffba42 #0e5554 #0c8473 #10af99 #11605d #0e9b87 #2cc8a6 #65e8c1 #bdc8ba #715566 #463247 #838c9c #22182d #fffbe1 #ffe691 #66bb32 #a3d838 #529a30 #26944b #197049 #144238 #ffd047 #e93922 #fc6022 #b8272a #d6ed61 #ff9328 #8d2530 #ffd837 #ffa229 #ed8120 #c5531e #9aef9c #4bcf81 #17a76c #117562
+# Overlay the first burrow at (880,112), then the other three together at (0,208). Pixel offsets are on the 1x tilesheet.
+LAYER Doors "Recessed panels and carved jambs" 1 0
+LAYER Skirting "Footings and planter shadows" 1 0
+LAYER Vines "Ivy and wild geraniums" 1 0
+LAYER Eaves "Overlapping thatch and leaf tufts" 1 0
+PART Cedar 10 28
+SPAN 5 0 0{5}
+SPAN 4 1 001..0
+SPAN 3 2 00..1.0
+SPAN 2 3 0.{6}0
+SPAN 1 4 033.1.33
+SPAN 0 5 0
+SPAN 0 6 0
+SPAN 0 7 0
+SPAN 0 8 0
+SPAN 0 9 0
+SPAN 0 10 0.{5}7820
+SPAN 0 11 0.{6}820
+SPAN 0 12 02.{7}0
+SPAN 0 13 033.442..0
+SPAN 0 14 03.324...0
+SPAN 0 15 02.3.{5}0
+SPAN 0 16 02.3.{5}0
+SPAN 0 17 02.3.{5}0
+SPAN 0 18 02.3.{5}0
+SPAN 0 19 02.3.{5}0
+SPAN 0 20 02.3.{5}0
+SPAN 0 21 02.4..5..0
+SPAN 0 22 02.4..26.0
+SPAN 0 23 02.52.26.0
+SPAN 0 24 0464226640
+SPAN 0 25 0124221110
+SPAN 0 26 0{10}
+SPAN 1 27 24466444
+ENDPART
+PART Green 10 28
+SPAN 5 0 9{5}
+SPAN 4 1 99A..9
+SPAN 3 2 99..A.9
+SPAN 2 3 9.{6}9
+SPAN 1 4 9BE.C.BE
+SPAN 0 5 9
+SPAN 0 6 9
+SPAN 0 7 9
+SPAN 0 8 9
+SPAN 0 9 9
+SPAN 0 10 9.{5}FEA9
+SPAN 0 11 9.{6}FA9
+SPAN 0 12 9A.{7}9
+SPAN 0 13 9BE.AAD..9
+SPAN 0 14 9E.BCA...9
+SPAN 0 15 9A.B.{5}9
+SPAN 0 16 9A.B.{5}9
+SPAN 0 17 9A.B.{5}9
+SPAN 0 18 9A.B.{5}9
+SPAN 0 19 9A.B.{5}9
+SPAN 0 20 9A.B.{5}9
+SPAN 0 21 9A.A..C..9
+SPAN 0 22 9A.A..AB.9
+SPAN 0 23 9A.CA.AB.9
+SPAN 0 24 9ABDCCBAD9
+SPAN 0 25 9CADAACCC9
+SPAN 0 26 9{10}
+SPAN 1 27 AAADDDDA
+ENDPART
+PART Arch 32 36
+SPAN 12 0 66....44
+SPAN 10 1 22.1.6.1.22
+SPAN 10 2 4..0.2.0..1
+SPAN 5 3 6..2....03360.{5}2
+SPAN 5 4 2..0....54440.{6}1
+SPAN 7 5 00.{15}0
+SPAN 7 6 03.{14}60
+SPAN 3 7 4.{25}2
+SPAN 2 8 2.{27}1
+SPAN 1 9 0.{28}0
+SPAN 1 10 10.{26}01
+SPAN 3 11 6.{24}6
+SPAN 0 14 0.{28}0
+SPAN 0 15 6.{28}6
+SPAN 0 16 4.{28}4
+SPAN 2 19 0.{28}0
+SPAN 2 20 6.{28}6
+SPAN 0 31 28.{27}28
+SPAN 0 32 28.{27}28
+SPAN 0 33 52.{27}52
+SPAN 0 34 05.{27}05
+SPAN 0 35 00.{27}00
+ENDPART
+PART Doorstep 36 4
+SPAN 4 0 G.{6}GH..G.{10}GH...G
+SPAN 3 1 GGG..G..HI..J..G...G....IH...J
+SPAN 3 2 HJJJ...JHI....JJ.G....J.HI
+SPAN 0 3 HJJG{5}...J..GG.{5}GJJ..HJJJ...JJH
+ENDPART
+PART Iron-straps 24 15
+SPAN 0 0 KK00.{16}00KK
+SPAN 0 1 HGGG30K.{10}K03GGGH
+SPAN 0 2 H36220.{12}02263H
+SPAN 0 3 K000.{16}000K
+SPAN 0 11 KK00.{16}00KK
+SPAN 0 12 HGGG30K.{10}K03GGGH
+SPAN 0 13 H36220.{12}02263H
+SPAN 0 14 K000.{16}000K
+ENDPART
+PART Turned-knobs 14 7
+SPAN 1 0 0K0.{6}0K0
+SPAN 0 1 KL78K....KL78K
+SPAN 0 2 K783K....K783K
+SPAN 0 3 K262K....K262K
+SPAN 1 4 0K0.{6}0K0
+SPAN 2 5 K.{8}K
+ENDPART
+PART Course 35 6
+SPAN 10 0 00.{5}05555002{5}500555
+SPAN 6 1 00550055550026422106444205444
+SPAN 3 2 01544200142210044222502221105511
+SPAN 0 3 0550042210052155002111100111150{5}
+SPAN 0 4 1500111150{8}50{14}121
+SPAN 0 5 0{17}51111015{7}0111
+ENDPART
+PART Jamb 6 20
+SPAN 0 0 000055
+SPAN 0 1 055121
+SPAN 0 2 05124
+SPAN 0 3 0.46
+SPAN 0 4 0.6
+SPAN 0 5 0.6.1
+SPAN 0 6 0.6.5
+SPAN 0 7 0.6.21
+SPAN 0 8 0.4.22
+SPAN 0 9 0..21
+SPAN 0 10 0.6
+SPAN 0 11 0.6..5
+SPAN 0 12 052..5
+SPAN 0 13 05...5
+SPAN 0 14 05.1.5
+SPAN 0 15 0512.5
+SPAN 0 16 0122.5
+SPAN 0 17 0.2..5
+SPAN 0 18 0..115
+SPAN 0 19 055550
+ENDPART
+PART Plinth 21 7
+SPAN 0 0 K3883.66.883.66.6383K
+SPAN 0 1 K3222254162224253326K
+SPAN 0 2 K6624225664242256442K
+SPAN 0 3 K0055550055115505550K
+SPAN 1 4 000510{9}51000
+SPAN 4 5 050.{7}050
+SPAN 4 6 00.{8}00
+ENDPART
+PART Glass 16 10
+SPAN 4 0 88M....833
+SPAN 3 1 37..6....83
+SPAN 2 2 67.L.6...7.3
+SPAN 4 3 L..6..7.8
+SPAN 4 4 L..6.7..8
+SPAN 3 5 L...6....8
+SPAN 7 6 6
+SPAN 2 7 36{5}46{5}3
+SPAN 2 8 M....3..M
+ENDPART
+PART Ivy 9 11
+SPAN 2 0 N..O
+SPAN 1 1 NP.NQ.P
+SPAN 2 2 RP.RPQN
+SPAN 0 3 NNSSR.SR
+SPAN 0 4 PRS.S..RS
+SPAN 1 5 S..SR..Q
+SPAN 3 6 NQR
+SPAN 3 7 PRSN
+SPAN 5 8 SQ
+SPAN 4 9 QR
+SPAN 4 10 R
+ENDPART
+PART Geranium 5 5
+SPAN 1 0 L.T
+SPAN 0 1 LUTVW
+SPAN 1 2 TVT
+SPAN 0 3 N.RP
+SPAN 0 4 SQRS
+ENDPART
+PART Sorrel 11 6
+SPAN 5 0 O..N
+SPAN 2 1 N.ONQ.Q
+SPAN 0 2 OQQ..RRQ..N
+SPAN 0 3 PQS.QRRS.NR
+SPAN 1 4 RSSSQRSRRS
+SPAN 2 5 S{8}
+ENDPART
+PART Spring-leaves 12 8
+SPAN 3 0 XX
+SPAN 2 1 XOO.OX
+SPAN 0 2 XOOO.XXON..O
+SPAN 0 3 OO..NOO..OO
+SPAN 2 4 ON..NNNNQ
+SPAN 2 5 N..NQQQQ
+SPAN 2 6 QQQQ.R
+SPAN 3 7 RR
+ENDPART
+PART Spring-tuck 9 5
+SPAN 2 0 OO...X
+SPAN 0 1 OXOO.OXO
+SPAN 0 2 O..OOON
+SPAN 2 3 NNNQ
+SPAN 3 4 QQ
+ENDPART
+PART Spring-tip 8 6
+SPAN 3 0 O
+SPAN 2 1 XO.X
+SPAN 0 2 OOO.XO
+SPAN 2 3 NOO.N
+SPAN 2 4 NNNQ
+SPAN 3 5 QQ
+ENDPART
+PART Copper-leaves 12 8
+SPAN 3 0 YY
+SPAN 2 1 YVV.VY
+SPAN 0 2 YVVV.YYVU..V
+SPAN 0 3 VV..UVV..VV
+SPAN 2 4 VU..UUUUW
+SPAN 2 5 U..UWWWW
+SPAN 2 6 WWWW.Z
+SPAN 3 7 ZZ
+ENDPART
+PART Copper-tuck 9 5
+SPAN 2 0 VV...Y
+SPAN 0 1 VYVV.VYV
+SPAN 0 2 V..VVVU
+SPAN 2 3 UUUW
+SPAN 3 4 WW
+ENDPART
+PART Copper-tip 8 6
+SPAN 3 0 V
+SPAN 2 1 YV.Y
+SPAN 0 2 VVV.YV
+SPAN 2 3 UVV.U
+SPAN 2 4 UUUW
+SPAN 3 5 WW
+ENDPART
+PART Honey-leaves 12 8
+SPAN 3 0 aa
+SPAN 2 1 abb.ba
+SPAN 0 2 abbb.aabc..b
+SPAN 0 3 bb..cbb..bb
+SPAN 2 4 bc..ccccd
+SPAN 2 5 c..cdddd
+SPAN 2 6 dddd.2
+SPAN 3 7 22
+ENDPART
+PART Honey-tuck 9 5
+SPAN 2 0 bb...a
+SPAN 0 1 babb.bab
+SPAN 0 2 b..bbbc
+SPAN 2 3 cccd
+SPAN 3 4 dd
+ENDPART
+PART Honey-tip 8 6
+SPAN 3 0 b
+SPAN 2 1 ab.a
+SPAN 0 2 bbb.ab
+SPAN 2 3 cbb.c
+SPAN 2 4 cccd
+SPAN 3 5 dd
+ENDPART
+PART Fir-leaves 12 8
+SPAN 3 0 ee
+SPAN 2 1 eff.fe
+SPAN 0 2 efff.eefg..f
+SPAN 0 3 ff..gff..ff
+SPAN 2 4 fg..ggggh
+SPAN 2 5 g..ghhhh
+SPAN 2 6 hhhh.9
+SPAN 3 7 99
+ENDPART
+PART Fir-tuck 9 5
+SPAN 2 0 ff...e
+SPAN 0 1 feff.fef
+SPAN 0 2 f..fffg
+SPAN 2 3 gggh
+SPAN 3 4 hh
+ENDPART
+PART Fir-tip 8 6
+SPAN 3 0 f
+SPAN 2 1 ef.e
+SPAN 0 2 fff.ef
+SPAN 2 3 gff.g
+SPAN 2 4 gggh
+SPAN 3 5 hh
+ENDPART
+ANIM still "Still" 1
+FRAME detail 1000 CLEAR KEY
+CEL Doors
+USE Cedar-1 Cedar 45 38
+USE Cedar-2 Cedar 57 38 FX
+USE Arch-3 Arch 40 31
+USE Iron-straps-4 Iron-straps 44 49
+USE Doorstep-5 Doorstep 38 68
+USE Green-6 Green 157 38
+USE Green-7 Green 169 38 FX
+USE Arch-8 Arch 152 31
+USE Iron-straps-9 Iron-straps 156 49
+USE Doorstep-10 Doorstep 150 68
+USE Green-11 Green 269 38
+USE Green-12 Green 281 38 FX
+USE Arch-13 Arch 264 31
+USE Iron-straps-14 Iron-straps 268 49
+USE Doorstep-15 Doorstep 262 68
+USE Green-16 Green 381 38
+USE Green-17 Green 393 38 FX
+USE Arch-18 Arch 376 31
+USE Iron-straps-19 Iron-straps 380 49
+USE Doorstep-20 Doorstep 374 68
+USE Turned-knobs-21 Turned-knobs 49 55
+USE Turned-knobs-22 Turned-knobs 161 55
+USE Turned-knobs-23 Turned-knobs 273 55
+USE Turned-knobs-24 Turned-knobs 385 55
+CEL Skirting
+USE Course-25 Course 5 66
+USE Course-26 Course 72 66 FX
+USE Jamb-27 Jamb 34 47
+USE Jamb-28 Jamb 72 47 FX
+USE Plinth-29 Plinth 15 58
+USE Glass-30 Glass 17 43
+USE Plinth-31 Plinth 77 58
+USE Glass-32 Glass 79 43
+USE Course-33 Course 117 66
+USE Course-34 Course 184 66 FX
+USE Jamb-35 Jamb 146 47
+USE Jamb-36 Jamb 184 47 FX
+USE Plinth-37 Plinth 127 58
+USE Glass-38 Glass 129 43
+USE Plinth-39 Plinth 189 58
+USE Glass-40 Glass 191 43
+USE Course-41 Course 229 66
+USE Course-42 Course 296 66 FX
+USE Jamb-43 Jamb 258 47
+USE Jamb-44 Jamb 296 47 FX
+USE Plinth-45 Plinth 239 58
+USE Glass-46 Glass 241 43
+USE Plinth-47 Plinth 301 58
+USE Glass-48 Glass 303 43
+USE Course-49 Course 341 66
+USE Course-50 Course 408 66 FX
+USE Jamb-51 Jamb 370 47
+USE Jamb-52 Jamb 408 47 FX
+USE Plinth-53 Plinth 351 58
+USE Glass-54 Glass 353 43
+USE Plinth-55 Plinth 413 58
+USE Glass-56 Glass 415 43
+CEL Vines
+USE Ivy-57 Ivy 15 55
+USE Ivy-58 Ivy 90 55 FX
+USE Geranium-59 Geranium 22 53
+USE Geranium-60 Geranium 86 52 FX
+USE Sorrel-61 Sorrel 6 66
+USE Sorrel-62 Sorrel 94 66 FX
+USE Ivy-63 Ivy 127 55
+USE Ivy-64 Ivy 202 55 FX
+USE Geranium-65 Geranium 134 53
+USE Geranium-66 Geranium 198 52 FX
+USE Sorrel-67 Sorrel 118 66
+USE Sorrel-68 Sorrel 206 66 FX
+USE Ivy-69 Ivy 239 55
+USE Ivy-70 Ivy 314 55 FX
+USE Geranium-71 Geranium 246 53
+USE Geranium-72 Geranium 310 52 FX
+USE Sorrel-73 Sorrel 230 66
+USE Sorrel-74 Sorrel 318 66 FX
+USE Ivy-75 Ivy 351 55
+USE Ivy-76 Ivy 426 55 FX
+USE Geranium-77 Geranium 358 53
+USE Geranium-78 Geranium 422 52 FX
+USE Sorrel-79 Sorrel 342 66
+USE Sorrel-80 Sorrel 430 66 FX
+CEL Eaves
+USE Spring-tuck-81 Spring-tuck 14 39
+USE Spring-tuck-82 Spring-tuck 22 33 FX
+USE Spring-tuck-83 Spring-tuck 9 53 FX
+USE Spring-tuck-84 Spring-tuck 27 29
+USE Spring-tuck-85 Spring-tuck 72 27 FX
+USE Spring-tuck-86 Spring-tuck 88 37
+USE Spring-tuck-87 Spring-tuck 95 53
+USE Spring-tuck-88 Spring-tuck 81 33
+USE Spring-tuck-89 Spring-tuck 17 59
+USE Spring-tuck-90 Spring-tuck 92 59 FX
+USE Spring-tuck-91 Spring-tuck 69 32 FX
+USE Spring-leaves-92 Spring-leaves 23 35
+USE Spring-leaves-93 Spring-leaves 30 40 FX
+USE Spring-leaves-94 Spring-leaves 8 58 FX
+USE Spring-leaves-95 Spring-leaves 78 34 FX
+USE Spring-leaves-96 Spring-leaves 90 44
+USE Spring-leaves-97 Spring-leaves 86 59
+USE Spring-tip-98 Spring-tip 15 40 FX
+USE Spring-tip-99 Spring-tip 8 47
+USE Spring-tip-100 Spring-tip 37 29
+USE Spring-tip-101 Spring-tip 77 39 FX
+USE Spring-tip-102 Spring-tip 67 25
+USE Spring-tip-103 Spring-tip 99 55 FX
+USE Spring-tip-104 Spring-tip 29 31
+USE Copper-tuck-105 Copper-tuck 126 39
+USE Copper-tuck-106 Copper-tuck 134 33 FX
+USE Copper-tuck-107 Copper-tuck 121 53 FX
+USE Copper-tuck-108 Copper-tuck 139 29
+USE Copper-tuck-109 Copper-tuck 184 27 FX
+USE Copper-tuck-110 Copper-tuck 200 37
+USE Copper-tuck-111 Copper-tuck 207 53
+USE Copper-tuck-112 Copper-tuck 193 33
+USE Copper-tuck-113 Copper-tuck 129 59
+USE Copper-tuck-114 Copper-tuck 204 59 FX
+USE Copper-tuck-115 Copper-tuck 181 32 FX
+USE Copper-leaves-116 Copper-leaves 135 35
+USE Copper-leaves-117 Copper-leaves 142 40 FX
+USE Copper-leaves-118 Copper-leaves 120 58 FX
+USE Copper-leaves-119 Copper-leaves 190 34 FX
+USE Copper-leaves-120 Copper-leaves 202 44
+USE Copper-leaves-121 Copper-leaves 198 59
+USE Copper-tip-122 Copper-tip 127 40 FX
+USE Copper-tip-123 Copper-tip 120 47
+USE Copper-tip-124 Copper-tip 149 29
+USE Copper-tip-125 Copper-tip 189 39 FX
+USE Copper-tip-126 Copper-tip 179 25
+USE Copper-tip-127 Copper-tip 211 55 FX
+USE Copper-tip-128 Copper-tip 141 31
+USE Honey-tuck-129 Honey-tuck 238 39
+USE Honey-tuck-130 Honey-tuck 246 33 FX
+USE Honey-tuck-131 Honey-tuck 233 53 FX
+USE Honey-tuck-132 Honey-tuck 251 29
+USE Honey-tuck-133 Honey-tuck 296 27 FX
+USE Honey-tuck-134 Honey-tuck 312 37
+USE Honey-tuck-135 Honey-tuck 319 53
+USE Honey-tuck-136 Honey-tuck 305 33
+USE Honey-tuck-137 Honey-tuck 241 59
+USE Honey-tuck-138 Honey-tuck 316 59 FX
+USE Honey-tuck-139 Honey-tuck 293 32 FX
+USE Honey-leaves-140 Honey-leaves 247 35
+USE Honey-leaves-141 Honey-leaves 254 40 FX
+USE Honey-leaves-142 Honey-leaves 232 58 FX
+USE Honey-leaves-143 Honey-leaves 302 34 FX
+USE Honey-leaves-144 Honey-leaves 314 44
+USE Honey-leaves-145 Honey-leaves 310 59
+USE Honey-tip-146 Honey-tip 239 40 FX
+USE Honey-tip-147 Honey-tip 232 47
+USE Honey-tip-148 Honey-tip 261 29
+USE Honey-tip-149 Honey-tip 301 39 FX
+USE Honey-tip-150 Honey-tip 291 25
+USE Honey-tip-151 Honey-tip 323 55 FX
+USE Honey-tip-152 Honey-tip 253 31
+USE Fir-tuck-153 Fir-tuck 350 39
+USE Fir-tuck-154 Fir-tuck 358 33 FX
+USE Fir-tuck-155 Fir-tuck 345 53 FX
+USE Fir-tuck-156 Fir-tuck 363 29
+USE Fir-tuck-157 Fir-tuck 408 27 FX
+USE Fir-tuck-158 Fir-tuck 424 37
+USE Fir-tuck-159 Fir-tuck 431 53
+USE Fir-tuck-160 Fir-tuck 417 33
+USE Fir-tuck-161 Fir-tuck 353 59
+USE Fir-tuck-162 Fir-tuck 428 59 FX
+USE Fir-tuck-163 Fir-tuck 405 32 FX
+USE Fir-leaves-164 Fir-leaves 359 35
+USE Fir-leaves-165 Fir-leaves 366 40 FX
+USE Fir-leaves-166 Fir-leaves 344 58 FX
+USE Fir-leaves-167 Fir-leaves 414 34 FX
+USE Fir-leaves-168 Fir-leaves 426 44
+USE Fir-leaves-169 Fir-leaves 422 59
+USE Fir-tip-170 Fir-tip 351 40 FX
+USE Fir-tip-171 Fir-tip 344 47
+USE Fir-tip-172 Fir-tip 373 29
+USE Fir-tip-173 Fir-tip 413 39 FX
+USE Fir-tip-174 Fir-tip 403 25
+USE Fir-tip-175 Fir-tip 435 55 FX
+USE Fir-tip-176 Fir-tip 365 31
+END

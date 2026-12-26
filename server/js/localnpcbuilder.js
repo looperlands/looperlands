@@ -59,6 +59,10 @@ function saveBehavior(root, input, base = bundled(input?.mapId)) {
     const overrides = readOverrides(root, input.mapId);
     if (input.resetKey) {
         if (!overrides.npcs.some(npc => npc.key === input.resetKey)) fail('This routine has no saved override.');
+        if (!current.bundled.includes(input.resetKey) &&
+            current.config.conversations?.some(scene => scene.steps.some(step => step.npc === input.resetKey))) {
+            fail('Remove the references to ' + input.resetKey + ' from bundled conversations before deleting this routine.');
+        }
         overrides.npcs = overrides.npcs.filter(npc => npc.key !== input.resetKey);
     } else {
         const npc = input.npc;

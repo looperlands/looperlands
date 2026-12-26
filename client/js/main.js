@@ -1,13 +1,11 @@
 
-define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation'], function($, App, ClientUpdates, FieldMenu, MenuNavigation) {
+define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation', 'objective-guide', 'burrwood-guide', 'nowplaying'], function($, App, ClientUpdates, FieldMenu, MenuNavigation, ObjectiveGuide, BurrwoodGuide, NowPlaying) {
     var app, game;
 
     var initApp = function() {
         $(document).ready(function() {
         	app = new App();
             app.clientUpdates = new ClientUpdates(app);
-
-            app.center();
 
             app.clientUpdates.loadSession().then((data) => {
 
@@ -231,6 +229,8 @@ define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation'], functi
     		game.setup('#bubbles', canvas, background, foreground, input);
     		game.setStorage(app.storage);
     		app.setGame(game);
+            game.nowPlaying = new NowPlaying(document.getElementById('now-playing'),
+                () => game.audioManager.nextTrack(), () => game.audioManager.followAreaMusic());
 
             const preview = new URLSearchParams(window.location.search);
             const glowMode = preview.get('emissiveGlow');
@@ -367,6 +367,8 @@ define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation'], functi
                     app.fieldMenu = new FieldMenu(app);
                     app.menuNavigation = new MenuNavigation(app, game);
                     game.keyboardHandler = new KeyBoardHandler(game, app);
+                    game.objectiveGuide = new ObjectiveGuide(game, {burrwood: BurrwoodGuide}, document.getElementById('objective-guide'));
+                    if (new URLSearchParams(window.location.search).get('questHints') === '1') game.objectiveGuide.enabled = true;
                     game.touchListener = new TouchListener(game);
                     game.gamepadListener = new GamePadListener(game);
                 }
@@ -428,7 +430,6 @@ define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation'], functi
             $('#foreground').click(function(event) {
                 event.stopPropagation();
                 if (app.menuNavigation?.back({toWorld: true})) return;
-                app.center();
                 app.setMouseCoordinates(event);
                 game.click();
                 app.hideWindows();
@@ -447,6 +448,8 @@ define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation'], functi
             const resize = app.scheduleResize.bind(app);
             window.addEventListener('resize', resize);
             window.addEventListener('orientationchange', resize);
+            document.addEventListener('fullscreenchange', resize);
+            document.addEventListener('webkitfullscreenchange', resize);
             window.visualViewport?.addEventListener('resize', resize);
             window.visualViewport?.addEventListener('scroll', resize);
             app.resizeUi();

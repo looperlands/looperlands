@@ -1,7 +1,10 @@
 const Types = require('../../shared/js/gametypes');
 const {validateSchedule} = require('./npcschedule');
+const {validWaypoint} = require('./npcwaypoint');
 const DialogueFormat = require('../../shared/js/dialogueformat');
 const inside = (point, area) => !area || (point.x >= area.x && point.y >= area.y && point.x < area.x + area.width && point.y < area.y + area.height);
+
+const validStoryKey = value => typeof value === 'string' && /^[a-z][a-z-]*$/.test(value);
 
 function validateConfig(config) {
     if (typeof config.enabled !== 'boolean' || !Array.isArray(config.npcs)) throw new Error('Invalid NPC behaviour config');
@@ -12,11 +15,11 @@ function validateConfig(config) {
             npc.area.width < 1 || npc.area.height < 1 || !inside(npc.origin || {}, npc.area) ||
             !Number.isInteger(npc.origin?.x) || !Number.isInteger(npc.origin?.y) ||
             !Array.isArray(npc.route) || !npc.route.length ||
-            npc.route.some(p => !Number.isInteger(p.x) || !Number.isInteger(p.y) || !inside(p, npc.area) ||
-                !Number.isFinite(p.waitSeconds) || p.waitSeconds < 1 ||
-                (p.line && !DialogueFormat.isValid(p.line)) ||
-                (p.sound && !['watersplash', 'honk', 'npc'].includes(p.sound))) ||
+            npc.route.some(p => !Number.isInteger(p.x) || !Number.isInteger(p.y) || !inside(p, npc.area) || !validWaypoint(p)) ||
+            (npc.activationMargin !== undefined && (!Number.isSafeInteger(npc.activationMargin) || npc.activationMargin < 0)) ||
             !Number.isFinite(npc.stepMs) || npc.stepMs < 300 || npc.stepMs > 2000 ||
+            (npc.greetingNode !== undefined && (typeof npc.greetingNode !== 'string' ||
+                !/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(npc.greetingNode))) ||
             (npc.preserveDialogue !== undefined && typeof npc.preserveDialogue !== 'boolean') ||
             !['patrol', 'work', 'socialise'].includes(npc.preset)) {
             throw new Error('Invalid NPC routine: ' + npc.key);
@@ -37,6 +40,13 @@ function validateConfig(config) {
         }
     }
     for (const scene of config.conversations || []) {
+        const {near, story} = scene;
+        if (near !== undefined && (!Number.isInteger(near?.x) || !Number.isInteger(near?.y) ||
+            !Number.isInteger(near?.radius) || near.radius < 1)) throw new Error('Invalid NPC conversation landmark');
+        if (story !== undefined && (!validStoryKey(story?.id) || !validStoryKey(story?.at) ||
+            (story.next !== undefined && (!validStoryKey(story.next) || story.next === story.at)))) {
+            throw new Error('Invalid NPC conversation story');
+        }
         if ((scene.hours && (!Array.isArray(scene.hours) || scene.hours.length !== 2 || scene.hours.some(hour => !Number.isFinite(hour) || hour < 0 || hour >= 24) || scene.hours[0] === scene.hours[1])) || !Number.isFinite(scene.cooldownSeconds) || scene.cooldownSeconds < 20 || !scene.steps?.length ||
             scene.steps.some(step => !keys.has(step.npc) || !DialogueFormat.isValid(step.text))) throw new Error('Invalid NPC conversation');
     }
@@ -52,6 +62,8 @@ function validateConfig(config) {
                 !Number.isInteger(effect.count) || effect.count < 1 || effect.count > 24) ||
             effects.reduce((total, effect) => total + effect.count, 0) > 24))) throw new Error('Invalid area ambience');
     if (config.speech && (!Number.isFinite(config.speech.cooldownSeconds) || config.speech.cooldownSeconds < 10 ||
+        (config.speech.meetingDistance !== undefined && (!Number.isInteger(config.speech.meetingDistance) ||
+            config.speech.meetingDistance < 1 || config.speech.meetingDistance > 8)) ||
         !Number.isFinite(config.speech.radius) || config.speech.radius < 8 ||
         !Number.isFinite(config.speech.greetingCooldownSeconds) || config.speech.greetingCooldownSeconds < 90)) {
         throw new Error('Invalid NPC speech limits');

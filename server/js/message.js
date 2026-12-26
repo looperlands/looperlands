@@ -41,6 +41,17 @@ Messages.Move = Message.extend({
     }
 });
 
+Messages.PlayerTrail = Message.extend({
+    init: function(player) {
+        this.id = player.id;
+        this.selectedTrail = player.selectedTrail || null;
+        this.courierTrail = !!player.courierTrail;
+    },
+    serialize: function() {
+        return [Types.Messages.PLAYER_TRAIL, this.id, this.selectedTrail, this.courierTrail];
+    }
+});
+
 Messages.NpcState = Message.extend({
     init: function(npc) { this.npc = npc; },
     serialize: function() { return [Types.Messages.NPC_STATE, this.npc.id, this.npc.behaviorState]; }
@@ -54,7 +65,8 @@ Messages.WorldAmbience = Message.extend({
 Messages.AvatarAppearance = Message.extend({
     init: function(player, celebrate) {
         this.playerId = player.id;
-        this.appearance = player.avatarAppearance;
+        this.appearance = player.companionOwnerId == null ? player.avatarAppearance :
+            {...player.avatarAppearance, ownerId: player.companionOwnerId, level: player.level};
         this.celebrate = celebrate === true;
     },
     serialize: function() {
@@ -374,18 +386,17 @@ Messages.Animate = Message.extend({
 })
 
 Messages.SpawnFloat = Message.extend({
-    init: function(playerId, floatName, gX, gY) {
+    init: function(playerId, rod, gX, gY, floatSprite) {
         this.playerId = playerId;
-        this.floatName = floatName;
+        this.rod = rod;
         this.gX = gX;
         this.gY = gY;
+        this.floatSprite = floatSprite;
     },
     serialize: function() {
-        return [Types.Messages.SPAWNFLOAT,
-                this.playerId,
-                this.floatName,
-                this.gX,
-                this.gY];
+        const packet = [Types.Messages.SPAWNFLOAT, this.playerId, this.rod, this.gX, this.gY];
+        if (this.floatSprite) packet.push(this.floatSprite);
+        return packet;
     }
 });
 
@@ -420,11 +431,14 @@ Messages.DespawnFloat = Message.extend({
 });
 
 Messages.Notify = Message.extend({
-    init: function(text) {
+    init: function(text, details) {
         this.text = text;
+        this.details = details;
     },
     serialize: function() {
-        return [Types.Messages.NOTIFY, this.text];
+        const message = [Types.Messages.NOTIFY, this.text];
+        if (this.details) message.push(this.details);
+        return message;
     },
 });
 

@@ -18,6 +18,16 @@ const text = element => [element.textContent, ...element.children.flatMap(text)]
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => jest.useRealTimers());
 
+test('releases show postcard progress and the kept half of a double catch with cards on or off', () => {
+    const fish = {...receipt, release: {quantity: 1, count: 25, amount: 25}};
+    const {ui} = setup();
+    ui.show(fish);
+    expect(text(ui.root)).toContain('1 released · 1 kept · 25/25');
+    const compact = setup({cards: false});
+    compact.ui.show({...fish, quantity: 1});
+    expect(compact.app.game.showNotification).toHaveBeenCalledWith(expect.stringContaining('1 released · 25/25'));
+});
+
 test('confirmed catches show exact rewards with real artwork and an accessible announcement', () => {
     const {ui, artwork} = setup();
     expect(ui.show(receipt)).toBe(true);
@@ -148,4 +158,33 @@ test.each([['right',442,292,900,600],['left',842,292,900,600],['above',162,442,3
     if(side==='above')expect(cy+120).toBeLessThan(py-12);
     expect(cx-82).toBeGreaterThanOrEqual(0);expect(cx+82).toBeLessThanOrEqual(width);
     expect(cy-120).toBeGreaterThanOrEqual(0);expect(cy+120).toBeLessThanOrEqual(height);
+});
+
+test('odd catches show their punchline and preserve double rewards without calling them fish', () => {
+    const {ui} = setup();
+    ui.show({...receipt, name:'False teeth', fish:'snapdentures', rarity:'uncommon'});
+    expect(text(ui.root)).toEqual(expect.arrayContaining(['False teeth', 'They bit first.', '×2', '+150 XP']));
+    expect(text(ui.root)).not.toContain('×2 fish');
+});
+
+test.each([
+    ['risingsack', 'Self-raising flour', 'common', 'It rose to the bait.'],
+    ['pikelunch', 'Pike’s lunch', 'common', 'He did say to throw it back.'],
+    ['pikepencil', 'Pike’s pencil', 'uncommon', 'HB. Half beaver.'],
+    ['clockduck', 'Clockwork duck', 'rare', 'Two turns for quack.'],
+    ['pocketmill', 'Pocket mill', 'epic', 'Shake for a very local flood.']
+])('the dock catch %s has a punchline with or without a card', (fish, name, rarity, caption) => {
+    const item = {...receipt, fish, name, rarity, quantity:1};
+    const {ui} = setup();
+    ui.show(item);
+    expect(text(ui.root)).toEqual(expect.arrayContaining([name, caption]));
+    const compact = setup({cards:false});
+    compact.ui.show(item);
+    expect(compact.app.game.showNotification).toHaveBeenCalledWith(expect.stringContaining(name + ' — ' + caption));
+});
+
+test('the joke survives when catch cards are off', () => {
+    const {ui, app} = setup({cards:false});
+    ui.show({...receipt, name:'Royal plunger', fish:'royalplunger', quantity:1});
+    expect(app.game.showNotification).toHaveBeenCalledWith('Caught Royal plunger — Heir to the throne. · +150 XP');
 });

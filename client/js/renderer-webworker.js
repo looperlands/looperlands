@@ -49,6 +49,7 @@ const MAIN_MAP_MIN_LIGHT_INTENSITY = 0.18;
 const MAIN_MAP_MAX_LIGHT_INTENSITY = 0.95;
 const MAX_LIGHTS_TO_RENDER = 100;
 const MAX_SHADOWS_TO_RENDER = 100;
+const FULL_SUN_STRENGTH = .33;
 const DEFAULT_POINT_SHADOW_STRENGTH = .65;
 
 let OPTION_SHADOWS = true;
@@ -89,6 +90,13 @@ function transformObstacles(obstacles) {
     })
 
     return transformedObstacles;
+}
+
+// A full cycle takes 4.8 seconds. Seed by map position so nearby lights breathe
+// independently and the same emitter keeps its phase at every preview zoom.
+function pulseBrightness(source, time) {
+    const phase = (source.x * 1.7 + source.y * 2.3) / tilesize;
+    return .66 + .34 * Math.sin(time * Math.PI / 2400 + phase);
 }
 
 function fireAnimation(lightSource, time) {
@@ -375,7 +383,9 @@ function drawTile(ctx, tileid, tileset, setW, setH, gridW, cellid, scale, slideO
     if (tileid !== -1) { // -1 when tile is empty in Tiled. Don't attempt to draw it.
         const appearance = frameTileAppearance.get((cellid % gridW) + ',' + Math.floor(cellid / gridW) + ',' + (tileid + 1));
         if (appearance) {
-            if (appearance.to != null && appearance.to <= setW * setH) tileid = appearance.to - 1;
+            // Retained static tiles only carry the column count.
+            const rows = setH ?? tileset.height / tilesize;
+            if (appearance.to != null && appearance.to <= setW * rows) tileid = appearance.to - 1;
             if (appearance.colorShift) colorShift = appearance.colorShift;
         }
         const tileX = getX(tileid + 1, setW, slideOffsetX) * tilesize;
@@ -410,7 +420,7 @@ function setSkyTerrain(scene) {
 function boundedScene(scene) {
     return scene && [scene.x, scene.y, scene.width, scene.height].every(Number.isFinite) && scene.width > 0 && scene.height > 0;
 }
-let renderScale = 1;
+let pendingCanvasSize;
 let composingWorld = false;
 let waterPainter;
 let frameExtensions;
@@ -510,19 +520,19 @@ function captureWorldPhoto(mapId, composite, player) {
         }
         const bitmap = photo.transferToImageBitmap();
         const {view, scale} = composite;
-        const focus = view && player ? {
+        const hero = view && player ? {
             x: Math.round(player.x + tilesize / 2 - view.cameraX) * scale,
             y: Math.round(player.y + tilesize / 4 - view.cameraY) * scale
         } : null;
+        const focus = view?.photoSubjects?.find(subject => subject.focus)?.focus || hero;
+        // Let the receiver close the channel. Closing here can make Firefox
+        // discard the ImageBitmap before the queued message is delivered.
         port.postMessage({bitmap, focus, subjects: view?.photoSubjects}, [bitmap]);
     } catch (error) {
         port.postMessage(null);
         console.warn('Unable to capture world photo', error);
     } finally {
-        if (!pending) {
-            photoRequest = null;
-            port.close();
-        }
+        if (!pending) photoRequest = null;
     }
 }
 
@@ -530,7 +540,14 @@ function drawWorldComposite(ctx, frame, includeUi) {
     const {width, height} = canvases.combined;
     const text = includeUi && hasLabels ? textFrameKey : null;
     const night = Math.min(1, Math.max(0, 1 - GLOBAL_LIGHT_INTENSITY));
-    if (!activeCompositor?.draw(ctx, canvases, text, night, frame.sunlight, frame.material)) {
+    if (!activeCompositor?.draw(ctx, canvases, text, night, frame.sunlight, {
+        material: frame.material,
+        skyX: frameSky?.x,
+        cameraX: frame.view?.cameraX, cameraY: frame.view?.cameraY,
+        atmosphere: !!frameSky && frame.view?.ambienceEnabled !== false && frame.lightOptions?.ambience !== false,
+        bloom: frame.lightOptions?.emissiveGlow !== false,
+        radiance: frame.radiance ?? null
+    })) {
         activeCompositor = null;
         if (requireWebGL2) return false;
         drawCanvasLayers(ctx, includeUi, width, height);
@@ -574,9 +591,13 @@ function drawWorldEffects(ctx, frame, includeUi) {
         composingWorld = false;
     }
     if (view?.rain) view.rainGroundAt = terrainCache.get('background')?.rainGroundAt;
-    const foregroundView = {...view, scene, lightIntensity: GLOBAL_LIGHT_INTENSITY};
-    if (frameWeather?.cloudLight) {
-        foregroundView.shadePlacedForeground = ctx => drawFrameClouds(ctx, view.cameraX, view.cameraY, scale, 'source-atop');
+    const foregroundView = {...view, scene, lightIntensity: GLOBAL_LIGHT_INTENSITY,
+        photoSubjects: includeUi ? null : view?.photoSubjects};
+    if (frameWeather?.cloudLight || (frameSky && activeCompositor?.shadeForeground)) {
+        foregroundView.shadePlacedForeground = group => {
+            if (frameWeather?.cloudLight) drawFrameClouds(group, view.cameraX, view.cameraY, scale, 'source-atop');
+            if (frameSky) return activeCompositor?.shadeForeground?.(group.canvas);
+        };
     }
     rendererExtensions?.draw('foreground', ctx, extensions, foregroundView);
     drawWorldAmbience(ctx, ambience, view, width, height, clock, scene);
@@ -584,17 +605,31 @@ function drawWorldEffects(ctx, frame, includeUi) {
 }
 
 function resizeWorkerLayers(scale) {
-    renderScale = scale;
-    const output = canvases.combined;
+    const output = pendingCanvasSize || canvases.combined;
+    const width = Math.ceil(output.width / scale), height = Math.ceil(output.height / scale);
     for (const id of worldLayers) {
         const canvas = canvases[id];
-        const width = Math.ceil(output.width / scale), height = Math.ceil(output.height / scale);
         if (canvas.width !== width || canvas.height !== height) {
             canvas.width = width; canvas.height = height;
             contexes[id].imageSmoothingEnabled = false;
             terrainCache.delete(id);
         }
     }
+}
+
+function applyCanvasSize() {
+    // Resizing the transferred canvas clears its pixels. Do it in the same
+    // worker task as the next draw, after any loading frames have been skipped.
+    const {width, height} = pendingCanvasSize;
+    pendingCanvasSize = null;
+    for (const id of ['combined', 'text']) {
+        const canvas = canvases[id];
+        if (canvas.width !== width) canvas.width = width;
+        if (canvas.height !== height) canvas.height = height;
+        contexes[id].imageSmoothingEnabled = false;
+    }
+    terrainCache.clear();
+    textFrameKey = undefined;
 }
 
 // Tile artwork and animation frames share one emitter at the center of the map cell.
@@ -622,6 +657,70 @@ function glowSourcesForTiles(placed, tiles) {
         result.push({...glow, x, y, animation: tile.animation, color: tile.color, shadow: 0});
     }
     return result || placed;
+}
+
+// Restrict emissive pixel sampling to the artwork, not the much larger pool of
+// light around it. Ambient fills and the player's lantern have no painted core.
+function emitterRadius(source) {
+    const texture = typeof source.glowTexture === 'string' ? source.glowTexture : '';
+    if (texture.includes('crystal')) return 19;
+    if (texture.includes('rim')) return 21;
+    if (texture.includes('window') || texture === 'cottage-dormer') return 9;
+    if (source.animation === 'fire') return 10;
+    if (texture || source.animation === 'pulse' || source.glowIntensity > .53) return 6;
+    return 0;
+}
+
+const MAX_RADIANCE_SOURCES = 16;
+const DEFAULT_EMITTER_COLOR = {r: 255, g: 175, b: 74};
+
+function radianceInputs(frame, tiles) {
+    const {view, mapId, scene} = frame;
+    if (!view) return null;
+    // Let outdoor lamps take over gradually as daylight fades. Indoor lights
+    // remain visible even in rooms with a bright ambient fill.
+    const exposure = frameSky ? Math.min(1, (.88 - GLOBAL_LIGHT_INTENSITY) / .7) : 1;
+    if (!(exposure > 0)) return null;
+    const {width, height} = canvases.entities;
+    const left = -Math.round(-view.cameraX), top = -Math.round(-view.cameraY);
+    const bounded = boundedScene(scene);
+    let sources;
+    function add(source) {
+        const {x, y} = source;
+        if (!(x >= left && x < left + width && y >= top && y < top + height) ||
+            source.global || source.owner === 'player' || source.kind === 'shadow' ||
+            (bounded && !insideScene(scene, x, y))) return;
+        const radius = emitterRadius(source);
+        const intensity = source.glowIntensity || source.intensity;
+        if (!radius || !Number.isFinite(intensity) || intensity <= 0) return;
+        const color = source.glowColor || source.color || DEFAULT_EMITTER_COLOR;
+        if (!Number.isFinite(color.r) || !Number.isFinite(color.g) || !Number.isFinite(color.b)) return;
+        sources ??= [];
+        for (const other of sources) if (other.x === x && other.y === y) return;
+        // Pulse with the glow but sample the same sprite pixels through the flicker.
+        const strength = OPTION_DYNAMIC_LIGHTS && source.animation
+            ? animatedGlow(source, frameLightTime).glowIntensity ?? intensity : intensity;
+        sources.push({x, y, radius, color, strength: strength * exposure});
+    }
+
+    for (const source of frameGlowSources) {
+        if (sources?.length === MAX_RADIANCE_SOURCES) break;
+        add(source);
+    }
+    // Tile glow offsets and authored overrides have already been resolved above.
+    // Legacy flames can also have only a point light on the tile itself.
+    for (const tile of tiles) {
+        if (sources?.length === MAX_RADIANCE_SOURCES) break;
+        if (!tile.glow) add(tile);
+    }
+    if (!sources) return null;
+    const bounds = bounded ? {x: scene.x * tilesize, y: scene.y * tilesize,
+        width: scene.width * tilesize, height: scene.height * tilesize} : null;
+    // Both indoor and outdoor maps share the cached static height field. Keep
+    // its padded world origin and stride so the GPU can reuse it while scrolling.
+    const field = bounded && heightShadows && mapId === bodyMap?.mapId
+        ? heightShadows.terrain(left, top, width, height, scene) : null;
+    return {field, sources, bounds};
 }
 
 function drawStaticTerrain(id, tiles, cameraX, cameraY, revision, animation, mapId) {
@@ -661,7 +760,7 @@ function drawStaticTerrain(id, tiles, cameraX, cameraY, revision, animation, map
                         tilesize, tilesize, -tilesize / 2, -tilesize / 2, tilesize, tilesize);
                     bufferCtx.restore();
                 }
-                if (rows) contacts?.add(tile.cellid, tile.tileid + 1, rows);
+                if (rows) contacts.add(tile.cellid, tile.tileid + 1, rows);
             }
         }
         if (cached) cached.canvas.width = cached.canvas.height = 0;
@@ -705,7 +804,10 @@ function render(command, frame) {
     if (id === 'lights') {
         renderLightOverlay(lights, cameraX, cameraY, 1, frame.serverTime, frame.scene, tileLights, options,
             frame.mapId, frame.clock, frame.atmosphere);
-        if (composingWorld && options?.emissiveGlow !== false) frameGlowSources = glowSourcesForTiles(lights, tileLights);
+        if (composingWorld && options?.emissiveGlow !== false) {
+            frameGlowSources = glowSourcesForTiles(lights, tileLights);
+            if (activeCompositor && !options?.inspectShadowProxies) frame.radiance = radianceInputs(frame, tileLights);
+        }
         tileLights = [];
         return;
     }
@@ -750,7 +852,7 @@ function renderFrame(packet) {
     const frameTime = performance.now();
     const actors = packet.renderData.find(data => data?.type === 'entities');
     const view = actors && {...filterReadyActors(actors), mapId: packet.mapId, player: packet.player,
-        parallaxTime: frameTime, worldTime: packet.worldTime};
+        players: packet.ambience?.fx?.players, parallaxTime: frameTime, worldTime: packet.worldTime};
     if (view && waterPainter) waterPainter.prepare(view, sprites);
     if (view && photoRequest?.trackSubjects) view.photoSubjects = [];
     const scale = view?.scale || 1;
@@ -760,6 +862,7 @@ function renderFrame(packet) {
         scheduleNextFrame();
         return;
     }
+    if (pendingCanvasSize) applyCanvasSize();
     composingWorld = true;
     frameEmissionForeground = null;
     frameTerrainBounce.length = 0;
@@ -770,7 +873,7 @@ function renderFrame(packet) {
     playerPosition = packet.player;
     const animationClock = (packet.serverTime ?? 0) + frameTime;
     const clock = packet.worldTime ?? animationClock;
-    const frame = {view, scale, scene, lightOptions, clock, animationClock, atmosphere: authoredLightAt(scene, clock),
+    const frame = {view, scale, scene, lightOptions, clock, animationClock, captureOnly: packet.captureOnly, atmosphere: authoredLightAt(scene, clock),
         serverTime: packet.serverTime, mapId: packet.mapId, extensions: packet.extensions, ambience: packet.ambience};
     const shadows = prepareEnvironment(frame, packet);
     if (activeCompositor) frame.material = rendererExtensions?.material?.(frame.extensions, view, frame.mapId);
@@ -786,7 +889,6 @@ function renderFrame(packet) {
         framePointShadows = null;
         if (photoRequest) {
             photoRequest.port.postMessage(null);
-            photoRequest.port.close();
             photoRequest = null;
         }
         scheduleNextFrame();
@@ -845,16 +947,22 @@ function prepareEnvironment(frame, packet) {
         view.storm = frameWeather?.storm || 0;
         view.clearSky = frameWeather?.clearSky ?? 1;
         view.emissiveGlow = lightOptions?.emissiveGlow !== false;
+        if (view.emissiveGlow && scene?.authoringAtmosphere?.bioluminescentFish) {
+            view.fishGlow = Math.max(0, 1 - 2 * atmosphere.daylight);
+        }
     }
     const cloudy = frameWeather && (frameWeather.cloudy || frameWeather.rain);
-    if (cloudy && !self.SceneEnvironment) importScripts('sceneenvironment.js');
+    const hasSky = activeScene?.weatherExposure || activeScene?.dn_cycle;
+    if ((hasSky || cloudy) && !self.SceneEnvironment) importScripts('sceneenvironment.js');
     const outdoorClouds = cloudy && boundedScene(frameWeatherScene) && self.SceneEnvironment.outdoors(frameWeatherScene);
     frameSky = null;
-    if (inspect || skyOptions || outdoorClouds) {
+    // Maps without height proxies still receive the same sky colour and direction.
+    if (inspect || outdoorClouds || (hasSky && self.SceneEnvironment.outdoors(activeScene))) {
         if (!self.HeightShadows) importScripts('height-shadows-worker.js');
         const skyScene = shadowScene || scene, mapId = packet.mapId;
         const skyAtmosphere = skyScene === scene ? atmosphere : authoredLightAt(skyScene, clock);
         const daylight = skyAtmosphere?.daylight ?? cycleDaylight(mapId, clock);
+        if (view) view.daylight = daylight;
         const legacyCycle = !skyAtmosphere && mapId !== 'main';
         const cycle = legacyCycle ? {dawn: 0, dusk: 12, duskDuration: 0} : skyScene.authoringAtmosphere?.dayNight;
         frameSky = self.HeightShadows.skyLight(clock, cycle, daylight);
@@ -871,7 +979,8 @@ function prepareEnvironment(frame, packet) {
     framePointShadows = !inspect && view && lightOptions && (lightOptions.shadows !== false || lightOptions.playerShadow !== false)
         ? {view, scene, mapId: packet.mapId, options: lightOptions, pass: skyOptions ? heightShadows : null} : null;
     setSkyTerrain(bakedShadowMask && skyOptions && skyOptions.shadows !== false ? shadowScene : null);
-    frame.sunlight = frameSky?.sun ? Math.min(1, frameSky.strength / .33) * (frameWeather?.directLight ?? 1) : 0;
+    frame.sunlight = frameSky?.sun ? Math.min(1, frameSky.strength / FULL_SUN_STRENGTH) * (frameWeather?.directLight ?? 1) : 0;
+    if (frameSky && view) view.sunlight = frame.sunlight;
     return {skyOptions, inspect, shadowSurface, shadowScene};
 }
 
@@ -908,6 +1017,39 @@ function drawWorldLayers(commands, frame, {skyOptions, inspect, shadowSurface, s
     return {cursorCommand, combatTextCommand};
 }
 
+// Sample one immutable copy so shifted rows never feed back into the next band.
+let shimmerSource;
+function drawVisionShimmer(ctx, view, scale, time) {
+    if (!(view?.shimmerMs > 0)) {
+        shimmerSource = null;
+        return;
+    }
+    const {width, height} = ctx.canvas;
+    const strength = Math.min(1, view.shimmerMs / 1000);
+    ctx.save();
+    ctx.resetTransform();
+    if (!view.reducedMotion) {
+        if (!shimmerSource || shimmerSource.width !== width || shimmerSource.height !== height) {
+            shimmerSource = new OffscreenCanvas(width, height);
+        }
+        const copy = shimmerSource.getContext('2d');
+        copy.globalCompositeOperation = 'copy';
+        copy.drawImage(ctx.canvas, 0, 0);
+        const band = Math.max(2 * scale, Math.ceil(height / 180));
+        for (let y = 0; y < height; y += band) {
+            const row = y / scale;
+            const wave = 2.4 * Math.sin(row / 12 + time / 320) + 1.2 * Math.sin(row / 4 - time / 180);
+            const dx = Math.round(wave * strength) * scale;
+            if (!dx) continue;
+            const h = Math.min(band, height - y);
+            ctx.drawImage(shimmerSource, 0, y, width, h, dx, y, width, h);
+        }
+    }
+    ctx.fillStyle = 'rgba(255, 125, 35, ' + strength * (view.reducedMotion ? 0.13 : 0.06) + ')';
+    ctx.fillRect(0, 0, width, height);
+    ctx.restore();
+}
+
 function presentFrame(frame, {inspect, shadowSurface}, {cursorCommand, combatTextCommand}, player, combatFeedback) {
     const {scale} = frame;
     const combinedCanvas = canvases.combined, combinedCtx = contexes.combined;
@@ -921,6 +1063,11 @@ function presentFrame(frame, {inspect, shadowSurface}, {cursorCommand, combatTex
     }
 
     captureWorldPhoto(frame.mapId, frame, player);
+    if (frame.captureOnly) {
+        framePointShadows = null;
+        composingWorld = false;
+        return;
+    }
     if (requireWebGL2 && !activeCompositor) return;
     combinedCtx.clearRect(0, 0, combinedCanvas.width, combinedCanvas.height);
     combinedCtx.save();
@@ -930,6 +1077,7 @@ function presentFrame(frame, {inspect, shadowSurface}, {cursorCommand, combatTex
         combinedCtx.restore();
         return;
     }
+    drawVisionShimmer(combinedCtx, frame.view, scale, frame.animationClock);
     drawCombatFeedback(combinedCtx, combatFeedback);
     if (combatFeedback?.hitFeel?.length) {
         if (!self.HitFeelRenderer) importScripts('hitfeel-worker.js');
@@ -1036,16 +1184,7 @@ onmessage = (e) => {
     } else if (e.data.type === "render") {
         renderFrame(e.data);
     } else if (e.data.type === "setCanvasSize") {
-
-        for (const id of ['combined', 'text']) {
-            const canvas = canvases[id];
-            if (canvas.width !== e.data.width) canvas.width = e.data.width;
-            if (canvas.height !== e.data.height) canvas.height = e.data.height;
-            contexes[id].imageSmoothingEnabled = false;
-        }
-        terrainCache.clear();
-        textFrameKey = undefined;
-        resizeWorkerLayers(renderScale);
+        pendingCanvasSize = e.data;
     } else if (e.data.type === 'initRenderer') {
         attachLayer('combined', e.data.canvas);
         for (const id of [...worldLayers, 'text']) attachLayer(id, new OffscreenCanvas(1, 1));
@@ -1277,6 +1416,26 @@ function filterReadyActors(data) {
     return entityData === data.entityData ? data : {...data, entityData};
 }
 
+// Bake the painted footprint and its softer penumbra once at art resolution.
+// The 16px sprite's contact is centered on (8, 13). Leave two pixels at the
+// sides and below the feet so the falloff reaches transparent before the edge.
+function contactTexture(image, contact) {
+    const canvas = new OffscreenCanvas(20, 8);
+    const ctx = canvas.getContext('2d');
+    ctx.globalAlpha = .68;
+    ctx.drawImage(image, contact.sx, contact.sy, contact.sW, contact.sH, 2, -9, 16, 16);
+    ctx.globalAlpha = 1;
+    ctx.translate(10, 4);
+    ctx.scale(1, .4);
+    const shade = ctx.createRadialGradient(0, 0, 0, 0, 0, 10);
+    shade.addColorStop(0, 'rgba(14, 14, 32, .36)');
+    shade.addColorStop(.55, 'rgba(14, 14, 32, .17)');
+    shade.addColorStop(1, 'rgba(14, 14, 32, 0)');
+    ctx.fillStyle = shade;
+    ctx.fillRect(-10, -10, 20, 20);
+    return canvas;
+}
+
 function drawEntities(drawEntitiesData, skyOptions, shadowSurface, scene) {
     // The main thread applies the inferred baseline to body, gear and labels together.
     // Until its acknowledgement, withhold the whole actor rather than paint one stale frame.
@@ -1298,9 +1457,14 @@ function drawEntities(drawEntitiesData, skyOptions, shadowSurface, scene) {
         rendererExtensions?.draw('background', ctx, frameExtensions, {...drawEntitiesData, scale: 1});
         ctx.drawImage(canvases.background, 0, 0);
         waterPainter?.ground(ctx, drawEntitiesData, tileset, drawEntitySprite);
+        // Water effects are clipped to whole cells. Restore the opaque banks
+        // over reflections and wakes before the ground weather pass.
+        const terrain = terrainDefinitions.get('background');
+        const banks = terrain?.walkable?.bankTiles;
+        if (waterPainter && banks?.length) drawTileAnimation('background', banks, cameraX, cameraY, ctx);
         rendererExtensions?.draw('ground', ctx, frameExtensions, {...drawEntitiesData, scale: 1,
-            sources: {background: canvases.background, tiles: terrainDefinitions.get('background')?.tiles,
-                walkable: terrainDefinitions.get('background')?.walkable, groundAt: snow?.groundAt},
+            sources: {background: canvases.background, tiles: terrain?.tiles, getSprite: loadedSprite,
+                walkable: terrain?.walkable, groundAt: snow?.groundAt},
             fireLights: lights.concat(tileLights)});
         if (snow?.animatedProps?.length) drawTileAnimation('background', snow.animatedProps, cameraX, cameraY, ctx);
         if (shadowSurface || snow) shadeTerrain(ctx, shadowSurface, scene, cameraX, cameraY, snow);
@@ -1317,15 +1481,19 @@ function drawEntities(drawEntitiesData, skyOptions, shadowSurface, scene) {
     const entityCount = drawEntitiesData.entityData.length;
     for (const entity of drawEntitiesData.entityData) {
         const contact = entity.drawData.find(part => part.spriteName === 'shadow16');
-        if (!contact) continue;
-        if (skyOptions && insideScene(scene, entity.translateX / scale + (entity.scaleX === -1 ? -8 : 8),
-            entity.depthY ?? entity.translateY / scale + tilesize)) {
-            const caster = self.HeightShadows.casterDraw(entity, sprites, scale);
-            if (caster && (caster.shadowBody === 'player' ? skyOptions.playerShadow : skyOptions.shadows) !== false) continue;
-        } else if (hasLocalCast(entity, drawEntitiesData, framePointShadows)) continue;
+        if (!contact || entity.waterArea != null || entity.dissolve?.visible === 0 || entity.globalAlpha === 0) continue;
+        const sprite = loadedSprite(contact.spriteName);
+        if (!sprite) continue;
+        const texture = sprite.contactTexture ??= contactTexture(sprite.image, contact);
+        const cast = contactCastStrength(entity, drawEntitiesData, shadowSurface && skyOptions, scene, framePointShadows);
         ctx.save();
         applyActorTransform(ctx, entity, cameraX, cameraY, scale);
-        drawEntitySprite(ctx, entity, contact, scale);
+        // Keep contact as the projected shadow swings around the feet. Its
+        // density drops with height, while fading actors leave no floating pixels.
+        ctx.globalAlpha = (entity.globalAlpha ?? 1) * (entity.dissolve?.visible ?? 1) *
+            (1 - .5 * Math.min(1, cast / FULL_SUN_STRENGTH)) / (1 + (contact.lift || 0) / 8);
+        const width = texture.width * scale, height = texture.height * scale;
+        ctx.drawImage(texture, contact.dx + (contact.dW - width) / 2, contact.dy + contact.dH - 6 * scale, width, height);
         ctx.restore();
     }
 
@@ -1347,8 +1515,8 @@ function drawEntities(drawEntitiesData, skyOptions, shadowSurface, scene) {
 
     for (let i = 0; i < entityCount; i++) {
         const entityData = drawEntitiesData.entityData[i];
-        if (drawEntitiesData.photoSubjects && entityData.photoNpc && entityData.drawData.length && entityData.globalAlpha !== 0) {
-            const {id, x, y} = entityData.photoNpc;
+        if (drawEntitiesData.photoSubjects && entityData.photoActor && entityData.drawData.length && entityData.globalAlpha !== 0) {
+            const {id, x, y} = entityData.photoActor;
             drawEntitiesData.photoSubjects.push({id, points: [(x - cameraX) * scale, (y - cameraY) * scale]});
         }
         if (!entityData.groundEffect) drawSceneryUntil(entityData.depthY ?? entityData.translateY / scale + 16);
@@ -1418,20 +1586,25 @@ function pointForeground(view, scenery) {
     return {canvas, regions};
 }
 
-function drawEntitySprite(ctx, entity, draw, scale) {
-    const {spriteName, sx, sy, sW, sH, dx, dy, dW, dH, a, renderAbove} = draw;
+function loadedSprite(spriteName) {
     const sprite = sprites[spriteName];
     if (!sprite) {
-        console.log('no sprite', spriteName);
+        if (spriteName) console.log('no sprite', spriteName);
         return;
     }
     if (sprite.image === undefined) {
         sprite.load();
         return;
     }
-    if (sprite.groundAnchorPending) return;
+    if (!sprite.groundAnchorPending) return sprite;
+}
+
+function drawEntitySprite(ctx, entity, draw, scale) {
+    const {spriteName, sx, sy, sW, sH, dx, dy, dW, dH, a, renderAbove} = draw;
+    const sprite = loadedSprite(spriteName);
+    if (!sprite) return;
     try {
-        if (entity.hitFeel && spriteName !== 'shadow16' && !renderAbove && !a) {
+        if (entity.hitFeel && !renderAbove && !a) {
             if (!self.HitFeelRenderer) importScripts('hitfeel-worker.js');
             self.HitFeelRenderer.drawSprite(ctx, sprite.image, draw, entity.hitFeel, scale);
         } else if (entity.dissolve) {
@@ -1545,21 +1718,28 @@ function pointContribution(light, x, y) {
     return Math.max(0, 1 - Math.hypot(dx, dy) / range) * (light.intensity ?? 1) * (light.shadow ?? DEFAULT_POINT_SHADOW_STRENGTH);
 }
 
-function hasLocalCast(entity, view, state) {
-    if (!state) return false;
-    const draw = entity.drawData.find(part => part.shadowBody);
-    if (!draw || state.options[draw.shadowBody === 'player' ? 'playerShadow' : 'shadows'] === false) return false;
+function contactCastStrength(entity, view, skyOptions, scene, state) {
+    if (!skyOptions && !state) return 0;
     const x = entity.translateX / view.scale + (entity.scaleX === -1 ? -8 : 8);
-    const y = entity.depthY ?? entity.translateY / view.scale + 16;
+    const y = entity.depthY ?? entity.translateY / view.scale + tilesize;
+    const sky = skyOptions && insideScene(scene, x, y);
+    const options = sky ? skyOptions : state?.options;
+    const draw = entity.drawData.find(part => part.shadowBody);
+    if (!options || !draw || options[draw.shadowBody === 'player' ? 'playerShadow' : 'shadows'] === false) return 0;
+    if (sky) return self.HeightShadows.casterDraw(entity, sprites, view.scale) ? frameSky.strength : 0;
+
     state.contactLights ??= lights.concat(tileLights, playerLantern()).filter(light =>
-        !light.global && light.shadow !== 0 && lightInScene(light, state.scene));
-    const illuminated = state.contactLights.some(light => {
-        if (light.owner === 'player' && draw.shadowBody === 'player') return false;
-        return pointContribution(light, x, y) >= .02;
-    });
-    if (!illuminated) return false;
+        !light.global && light.shadow !== 0 && lightInScene(light, state.scene) &&
+        lightIntersectsView(light, view.cameraX, view.cameraY, canvases.entities.width, canvases.entities.height));
+    let strength = 0;
+    for (const light of state.contactLights) {
+        if (light.owner === 'player' && draw.shadowBody === 'player') continue;
+        strength = Math.max(strength, pointContribution(light, x, y));
+        if (strength >= FULL_SUN_STRENGTH) break;
+    }
+    if (!strength) return 0;
     if (!self.HeightShadows) importScripts('height-shadows-worker.js');
-    return !!self.HeightShadows.casterDraw(entity, sprites, view.scale);
+    return self.HeightShadows.casterDraw(entity, sprites, view.scale) ? strength : 0;
 }
 
 function preparePointShadows(state) {
@@ -1792,6 +1972,20 @@ function renderLightOverlay(lightSources, cameraX, cameraY, scale, serverTime, s
     ctx.restore();
 }
 
+function animatedGlow(source, time) {
+    const intensity = source.glowIntensity || source.intensity;
+    if (source.animation === 'pulse') {
+        return {...source, glowIntensity: intensity * pulseBrightness(source, time)};
+    }
+    if (source.animation !== 'fire') return source;
+    const flame = {...source};
+    fireAnimation(flame, time);
+    // Emission is independent of ordinary intensity: an existing tile light
+    // can opt into a local glow with a zero-intensity authored companion.
+    flame.glowIntensity = intensity * (1 + .2 * flame.flamePulse);
+    return flame;
+}
+
 // The preview uses the same source-only pass on a transparent surface. Its
 // coordinates and tilesize are resolution-scaled; glowRadius stays in art pixels.
 function drawEmissiveGlow(ctx, sources, cameraX, cameraY, options = {}) {
@@ -1803,14 +1997,7 @@ function drawEmissiveGlow(ctx, sources, cameraX, cameraY, options = {}) {
     emissiveGlowPass ??= new self.EmissiveGlow.Pass();
     const time = options.time ?? performance.now();
     const animated = options.dynamicLights !== false && options.reducedMotion !== true;
-    const emitters = visible.map(source => {
-        if (!animated || source.animation !== 'fire') return source;
-        const flame = {...source};
-        fireAnimation(flame, time);
-        // Emission is independent of ordinary intensity: an existing tile light
-        // can opt into a local glow with a zero-intensity authored companion.
-        return {...source, glowIntensity: source.glowIntensity * (1 + .2 * flame.flamePulse)};
-    });
+    const emitters = animated ? visible.map(source => animatedGlow(source, time)) : visible;
     const scale = options.scale || 1;
     ctx.save();
     if (scale !== 1) ctx.scale(scale, scale);
@@ -1913,6 +2100,9 @@ function updateAnimatedLightSource(lightSource, time) {
         lightSource.animation(lightSource, time);
     } else {
         switch (lightSource.animation) {
+            case 'pulse':
+                lightSource.intensity = (lightSource.intensity ?? 1) * pulseBrightness(lightSource, time);
+                break;
             case 'fire':
                 fireAnimation(lightSource, time);
                 break;

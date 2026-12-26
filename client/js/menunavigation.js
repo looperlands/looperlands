@@ -5,7 +5,7 @@ define(function () {
     const displayPanels = ['miniMap', 'playerClassSelection', 'announcement'];
     const walkAwayPanels = new Set(['field-menu', 'inventory', 'settings', 'miniMap', 'instructions', 'population', 'emoteMenu']);
     const shortcuts = {z: 'inventory', c: 'settings', m: 'miniMap', b: 'avatar', v: 'weapon'};
-    const menuShortcuts = {z: 'inventory', c: 'settings', m: 'map', b: 'character', x: 'journal'};
+    const menuShortcuts = {z: 'inventory', c: 'settings', m: 'map', b: 'character', x: 'journal', h: 'hints'};
 
     function available(panel) {
         return Array.from(panel.querySelectorAll(controls)).filter(el =>
@@ -137,6 +137,8 @@ define(function () {
             this.game.touchListener?.reset();
             if (panel.contains(document.activeElement)) return;
             const items = available(panel);
+            // Focusing the footer would scroll a long evolution timeline past its portrait and Close button.
+            if (panel.classList.contains('lc-card') && panel.scrollHeight > panel.clientHeight) return focus(items[0]);
             const preferred = items.find(item => item.matches(
                 'button[data-action], .item, .lc-flip, .panelContent[tabindex="0"], [role=tab][aria-selected=true]'
             ));
@@ -147,7 +149,7 @@ define(function () {
             const app = this.app, panel = this.activePanel();
             if (!panel) return false;
             if (toWorld) app.fieldMenu.forget();
-            else if (panel.id === 'inventory' && app.inventoryView?.cancelAssignment()) return true;
+            else if (panel.id === 'inventory' && app.inventoryView?.back()) return true;
             if (panel.id === 'christmas-postcard') panel.close();
             else if (panel.id === 'field-menu') app.fieldMenu.close();
             else if (panel.id === 'chat-profile') app.socialChat.closeProfile();
@@ -217,7 +219,7 @@ define(function () {
         }
 
         shortcut(panel, key) {
-            panel.querySelector('[data-action="' + menuShortcuts[key] + '"]')?.click();
+            panel.querySelector('[data-action="' + menuShortcuts[key] + '"]:not([hidden])')?.click();
         }
 
         assign(slot) {

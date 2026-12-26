@@ -8,6 +8,42 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'fieldguide.js'), 'utf8'
 const unknown = {id: 'hidden', category: 'monsters', state: 'unknown', name: null, completion: 'defeat'};
 const encountered = {...unknown, id: 'known', name: 'Bat', state: 'discovered'};
 const completed = {...encountered, id: 'done', state: 'completed'};
+test('secret banners queue outside the closed Journal, honour reduced motion and leave with the game', () => {
+    jest.useFakeTimers();
+    try {
+        let Journal;
+        const element = () => ({
+            children: [], classList: new Set(), setAttribute(key, value) {this[key] = value;},
+            append(...items) {this.children.push(...items);}, replaceChildren() {this.children = [];},
+            addEventListener() {}, removeEventListener() {}, remove: jest.fn()
+        });
+        const frame = element(), document = {...element(), body: element(), createElement: element, getElementById: () => frame};
+        vm.runInNewContext(fs.readFileSync(require.resolve('./fieldguide'), 'utf8'), {
+            document, window: element(), define: (_, factory) => {Journal = factory({}, {});},
+            setTimeout, clearTimeout, setInterval, clearInterval
+        });
+        const settings = {getReducedMotion: () => false};
+        const guide = new Journal({settings, game: {started: true}});
+        const status = frame.children.find(child => child.role === 'status');
+        const banner = () => status.children[0];
+        guide.revealSecret('First story', 'Mystery solved');
+        guide.revealSecret('Koi');
+        expect(guide.root.hidden).toBe(true);
+        expect(banner().children.map(el => el.textContent)).toEqual(expect.arrayContaining(['Mystery solved', 'First story']));
+        expect(banner().classList.has('fg-secret-animated')).toBe(true);
+        settings.getReducedMotion = () => true;
+        jest.advanceTimersToNextTimer();
+        expect(banner().children.map(el => el.textContent)).toEqual(expect.arrayContaining(['Secret uncovered', 'Koi']));
+        expect(banner().classList.has('fg-secret-animated')).toBe(false);
+        jest.advanceTimersByTime(5000);
+        expect(banner()).toBeUndefined();
+        guide.revealSecret('Last story');
+        guide.destroy();
+        expect(status.remove).toHaveBeenCalled();
+        expect(jest.getTimerCount()).toBe(0);
+    } finally {jest.useRealTimers();}
+});
+
 function revealGuide() {
     let Reveals, Journal, visible;
     const storage = () => {
@@ -86,6 +122,75 @@ test('entry status distinguishes encountering a monster from beating it', () => 
 test('receiving a fish does not label it caught', () => {
     expect(Guide.status({...encountered, category: 'fish', completion: 'catch'})).toBe('Obtained · Not caught');
 });
+function fieldGuidePages(mysteries) {
+    let Journal;
+    const element = tag => ({
+        tag, children: [], dataset: {}, style: {setProperty() {}},
+        append(...nodes) {this.children.push(...nodes);},
+        hasChildNodes() {return !!this.textContent || this.children.length > 0;},
+        setAttribute(key, value) {this[key] = value;},
+        addEventListener(event, handler) {this[event] = handler;}
+    });
+    vm.runInNewContext(fs.readFileSync(require.resolve('./fieldguide'), 'utf8'), {
+        document: {createElement: element}, define: (_, factory) => {Journal = factory({}, {});}
+    });
+    const flatten = item => [item, ...item.children.flatMap(flatten)];
+    const guide = Object.assign(Object.create(Journal.prototype), {
+        data: {totals: {total: 8, discovered: 4, completed: 3}, mysteries, temporary: true},
+        guidePage: 'collection', selected: 'monster',
+        section: category => element(category),
+        render() {
+            const panel = element('section');
+            this.renderGuide(panel);
+            this.nodes = flatten(panel);
+        }
+    });
+    guide.render();
+    return guide;
+}
+test('the Guide replaces a hint with the answer and crosses off the title only when solved', () => {
+    const guide = fieldGuidePages([{title: 'A second voice', hint: 'Call down the well.'}, {title: 'Another hour', answer: 'The clock was slow.'}]);
+    const page = key => guide.nodes.find(item => item.dataset.fgFocus === 'page-' + key);
+    const descriptions = () => guide.nodes.filter(item => item.tag === 'p').map(item => item.textContent);
+    const solved = () => guide.nodes.filter(item => item.tag === 's').map(item => item.textContent);
+    expect(page('collection')['aria-pressed']).toBe('true');
+    expect(page('mysteries').children[0].textContent).toBe('1 / 2 solved');
+    expect(guide.nodes.some(item => item.textContent === '3 / 8 completed')).toBe(true);
+    expect(descriptions()).toEqual([]);
+    page('mysteries').click();
+    expect(guide.selected).toBeNull();
+    expect(page('mysteries')['aria-pressed']).toBe('true');
+    expect(guide.nodes.some(item => item.textContent === '3 / 8 completed')).toBe(false);
+    expect(guide.nodes.some(item => item.textContent === 'A second voice')).toBe(true);
+    expect(solved()).toEqual(['Another hour']);
+    expect(descriptions()).toEqual(['Call down the well.', 'The clock was slow.']);
+    expect(guide.nodes.filter(item => item.className === 'fg-mystery-hint').map(item => item.textContent)).toEqual(['Call down the well.']);
+    expect(guide.nodes.some(item => item.textContent?.includes('this session'))).toBe(true);
+    guide.data.mysteries[0].answer = 'The well echoed.';
+    guide.render();
+    expect(guide.nodes.some(item => item.textContent === '2 / 2 solved')).toBe(true);
+    expect(solved()).toEqual(['A second voice', 'Another hour']);
+    expect(descriptions()).toEqual(['The well echoed.', 'The clock was slow.']);
+    expect(guide.nodes.some(item => item.className === 'fg-mystery-hint')).toBe(false);
+    page('collection').click();
+    expect(descriptions()).toEqual([]);
+    expect(page('mysteries').children[0].textContent).toBe('2 / 2 solved');
+    expect(guide.nodes.some(item => item.textContent === '3 / 8 completed')).toBe(true);
+});
+test('entries without hints retain focusable titles in server order without empty descriptions', () => {
+    const guide = fieldGuidePages([{title: 'The attic'}, {title: 'An early train'}]);
+    guide.nodes.find(item => item.dataset.fgFocus === 'page-mysteries').click();
+    const rows = guide.nodes.filter(item => item.tag === 'li');
+    expect(rows.map(row => row.children[1].textContent)).toEqual(['The attic', 'An early train']);
+    expect(rows.every(row => row.tabIndex === 0)).toBe(true);
+    expect(guide.nodes.some(item => item.textContent === '0 / 2 solved')).toBe(true);
+    expect(guide.nodes.filter(item => item.tag === 's' || item.tag === 'p')).toEqual([]);
+});
+test.each([undefined, []])('maps without mysteries (%j) keep the original collection without extra controls', mysteries => {
+    const {nodes} = fieldGuidePages(mysteries);
+    expect(nodes.some(item => item.tag === 'nav')).toBe(false);
+    expect(nodes.map(item => item.tag)).toEqual(expect.arrayContaining(['items', 'fish', 'monsters']));
+});
 test('tall sprite frames fit the slot without revealing other rows of the atlas', () => {
     const style = Guide.spriteStyle('bat');
     expect(style.height).toBe('48px');
@@ -143,6 +248,12 @@ test('a response from the previous map cannot appear after the player changes ma
     await request;
     expect(instance.data).toBeUndefined();
     expect(instance.render).not.toHaveBeenCalled();
+
+    instance.guidePage = 'mysteries';
+    const next = instance.load();
+    resolve({data: {map: 'second', entries: []}});
+    await next;
+    expect(instance.guidePage).toBe('collection');
 });
 test('Escape closes the guide and keyboard events never reach movement handlers', () => {
     const guide = {opened: true, close: jest.fn()};
@@ -165,45 +276,280 @@ test('Journal shortcuts switch between Quests and Field Guide and preserve text 
     expect(guide.close).not.toHaveBeenCalled();
     expect(guide.switchView).not.toHaveBeenCalled();
 });
-test('a quest completed on an older save keeps its ending without offering later additions as tasks', () => {
-    let Journal;
-    const element = () => ({children: [], dataset: {}, style: {setProperty() {}}, classList: {add() {}},
-        append(...nodes) {this.children.push(...nodes);}, setAttribute() {}, addEventListener() {}});
+function renderQuest(quest, {sprites = {}, Types, mapId = 'burrwood', setupElement, clock = 0, sky, photoStore, onOpen} = {}) {
+    let Journal, notebook, couriers;
+    const element = () => ({
+        children: [], dataset: {}, style: {setProperty() {}}, classList: {add() {}},
+        append(...nodes) {this.children.push(...nodes);},
+        replaceChildren(...nodes) {this.children = nodes;},
+        setAttribute(name, value) {this[name] = value;},
+        addEventListener(name, callback) {this[name] = callback;}
+    });
+    const document = {createElement(tag) {
+        const child = element();
+        setupElement?.(tag, child);
+        return child;
+    }};
+    vm.runInNewContext(fs.readFileSync(require.resolve('./courier-journal'), 'utf8'), {
+        document, define: (_, factory) => {couriers = factory(require('./couriers-worker'), {
+            enabled: game => game.trail !== false, setEnabled: (game, enabled) => {game.trail = enabled;}
+        });}
+    });
+    vm.runInNewContext(fs.readFileSync(require.resolve('./sky-notebook'), 'utf8'), {
+        document, URL,
+        define: (_, factory) => {notebook = factory(require('./burrwoodsky-worker'), require('./worldtime-worker'), photoStore);}
+    });
     vm.runInNewContext(fs.readFileSync(require.resolve('./fieldguide'), 'utf8'), {
-        document: {createElement: element}, define: (_, factory) => {Journal = factory({}, {});}
+        document, Types, define: (_, factory) => {Journal = factory({}, sprites, null, notebook, couriers);}
     });
     const panel = element();
-    const quests = [{id: 'old', name: 'Old job', status: 'COMPLETED', desc: 'The sluice is open.', amount: 2, progressCount: 1,
-        objectives: [{label: 'Find the keeper', count: 1, amount: 1, done: true}, {label: 'Retrieve washers', count: 0, amount: 1, done: false}]}];
-    Journal.prototype.renderQuests.call({quests, questFilter: 'COMPLETED', app: {game: {mapId: 'one'}}}, panel);
-    const text = node => [node.textContent, ...node.children.map(text)].join(' ');
-    expect(text(panel)).toContain('The sluice is open.');
-    expect(text(panel)).toContain('Find the keeper');
-    expect(text(panel)).not.toMatch(/Retrieve washers|2 \/ 2|Next step/);
+    const game = {mapId, getWorldTime: () => clock, worldAmbience: {config: {sky}}};
+    const journal = {quests: [quest], questFilter: 'all', app: {game}};
+    Journal.prototype.renderQuests.call(journal, panel);
+    onOpen?.(journal);
+    const flatten = item => [item, ...item.children.flatMap(flatten)];
+    return flatten(panel);
+}
+
+test('a quest completed on an older save keeps its ending without offering later additions as tasks', () => {
+    const all = renderQuest({id: 'old', name: 'Old job', status: 'COMPLETED', desc: 'The sluice is open.', amount: 2, progressCount: 1,
+        objectives: [{label: 'Find the keeper', count: 1, amount: 1, done: true}, {label: 'Retrieve washers', count: 0, amount: 1, done: false}]});
+    const text = all.map(node => node.textContent).join(' ');
+    expect(text).toContain('The sluice is open.');
+    expect(text).toContain('Find the keeper');
+    expect(text).not.toMatch(/Retrieve washers|2 \/ 2|Next step/);
 });
+
+test('multi-line dialogue keeps its sentence breaks without HTML or extra punctuation', () => {
+    const all = renderQuest({id: 'fishing', name: 'Fishing', status: 'COMPLETED', level: 8,
+        longDesc: ['Talk to <b>the angler</b>.', 'Bring a rod.<br />Meet by the pier.']});
+    const text = all.map(node => node.textContent);
+    expect(text).toContain('Talk to the angler.\nBring a rod.\nMeet by the pier.');
+    expect(text).toContain('Level 8');
+});
+
+test('an active objective keeps its count beside the direction without listing the same step twice', () => {
+    const desc = 'Gather the spare gears.';
+    const all = renderQuest({id: 'gear', name: 'Repair', status: 'IN_PROGRESS', desc,
+        objectives: [{label: desc, count: 2, amount: 3, done: false}, {label: 'Talk to Pike.', count: 0, amount: 1, done: false}]});
+    const text = all.map(node => node.textContent).filter(Boolean);
+    expect(text.filter(value => value === desc)).toHaveLength(1);
+    expect(text).toEqual(expect.arrayContaining(['Next step', '2 / 3', 'Talk to Pike.', '0 / 1']));
+});
+
+test('a ready quest shows the return direction and retains the earned objective counts', () => {
+    const all = renderQuest({id: 'gear', name: 'Repair', status: 'IN_PROGRESS', readyToReport: true,
+        desc: 'Return to Pike.', objectives: [{label: 'Gather the spare gears.', count: 3, amount: 3, done: true}]});
+    const text = all.map(node => node.textContent);
+    expect(text).toEqual(expect.arrayContaining(['Ready to report', 'Return to Pike.', '3 / 3']));
+    expect(text).not.toContain('Next step');
+});
+
 test('a portrait grid keeps saved sightings and offers individual hints for the missing photos', () => {
-    let Journal;
-    const element = () => ({children: [], dataset: {}, style: {setProperty() {}}, classList: {add() {}},
-        append(...nodes) {this.children.push(...nodes);}, setAttribute(k,v) {this[k]=v;}, addEventListener(k,fn) {this[k]=fn;}});
-    vm.runInNewContext(fs.readFileSync(require.resolve('./fieldguide'), 'utf8'), {
-        document: {createElement: element}, define: (_, factory) => {Journal = factory({}, {});}
-    });
     const quest = require('../../tools/quests/burrwood.json').quests.find(q => q.id === 'BURR_PHOTOS');
     const objectives = quest.objectives.map((o, i) => ({...o, amount: 1, done: i < 2}));
-    const quests = [{id: quest.id, name: quest.name, status: 'IN_PROGRESS', objectives}];
-    const panel = element();
-    Journal.prototype.renderQuests.call({quests, questFilter: 'IN_PROGRESS', app: {game: {mapId: 'burrwood'}}}, panel);
-    const flatten = item => [item, ...item.children.flatMap(flatten)];
-    const all = flatten(panel);
+    const all = renderQuest({id: quest.id, name: quest.name, status: 'IN_PROGRESS', objectives});
     const cards = all.find(x => x.className === 'journal-portraits').children;
-    expect(cards).toHaveLength(11);
+    expect(cards).toHaveLength(16);
     expect(cards.filter(c => c.className.includes('taken'))).toHaveLength(2);
     const hint = all.find(x => x.className === 'journal-portrait-hint');
     expect(hint.textContent).toBe(objectives[2].label);
-    cards[7].click();
-    expect(hint.textContent).toBe(objectives[7].label);
-    expect(cards[7]['aria-pressed']).toBe('true');
+    cards.at(-1).click();
+    expect(hint.textContent).toBe(objectives.at(-1).label);
+    expect(cards.at(-1)['aria-pressed']).toBe('true');
     for (const card of cards) expect(fs.existsSync(__dirname + '/../' + card.children[0].src)).toBe(true);
+});
+
+test('a wildlife book handed in before the extra species still displays its eleven earned portraits', () => {
+    const quest = require('../../tools/quests/burrwood.json').quests.find(q => q.id === 'BURR_PHOTOS');
+    const objectives = quest.objectives.map((o, i) => ({...o, amount: 1, done: i < 11}));
+    const all = renderQuest({id: quest.id, name: quest.name, status: 'COMPLETED', objectives});
+    expect(all.find(x => x.className === 'journal-portraits').children).toHaveLength(11);
+    expect(all.map(x => x.textContent)).toContain('11 / 11 portraits');
+});
+
+describe('Burrwood illustrated pages', () => {
+    global.Types = {};
+    const {WorldDefinitions} = require('../../server/js/worlddefinitions');
+    const registry = new WorldDefinitions();
+    require('../../server/world-definitions/burrwood').register(registry);
+    const quests = [...require('../../tools/quests/burrwood.json').quests, ...registry.quests];
+    const entities = require('../../shared/js/mapmakerentities.json');
+    const sprites = Object.fromEntries(entities.map(({sprite}) => [sprite.id, sprite]));
+    const Types = require('../../shared/js/gametypes');
+
+    test('each stamp keeps its own bag, envelope and route, with the trail switch only on the completed page', () => {
+        const quest = quests.find(q => q.id === 'BURR_COURIERS');
+        const page = (done, status = 'IN_PROGRESS') => renderQuest({...quest, status,
+            objectives: quest.objectives.map((row, i) => ({...row, done: i < done}))});
+        const first = page(3);
+        const stamps = first.filter(el => el.className === 'courier-stamp');
+        expect(stamps).toHaveLength(12);
+        expect(stamps.slice(0, 3).map(tile => tile.dataset.state)).toEqual([undefined, 'held', 'lost']);
+        expect(first.find(el => el.className === 'courier-toggle')).toBeUndefined();
+        const note = first.find(el => el.className === 'courier-note');
+        expect(note.children[1].textContent).toContain('left boot');
+        stamps[2].click();
+        expect(note.children[1].textContent).toContain('northern ponds');
+        expect(page(24).find(el => el.className === 'courier-note').children[1].textContent).toContain('plank');
+        const toggle = page(0, 'COMPLETED').find(el => el.className === 'courier-toggle');
+        expect(toggle['aria-pressed']).toBe('true');
+        toggle.click();
+        expect(toggle['aria-pressed']).toBe('false');
+    });
+
+    test('every authored and registered quest keeps its own illustration across maps and progress states', () => {
+        const scenes = new Set();
+        for (const quest of quests) {
+            const page = (status, mapId) => {
+                const art = renderQuest({...quest, status}, {sprites, Types, mapId})
+                    .find(item => item.className === 'journal-illustration');
+                return art.dataset.scene || art.style.backgroundPosition;
+            };
+            const scene = page('IN_PROGRESS', 'burrwood');
+            expect(page('COMPLETED', 'main')).toBe(scene);
+            expect(scene).toMatch(/^(?:yarn|morning|sky|couriers|\d+(?:\.\d+)?% \d+(?:\.\d+)?%)$/);
+            scenes.add(scene);
+        }
+        expect(scenes.size).toBe(quests.length);
+        const other = renderQuest({id: 'FISHERMAN_QUEST_1', status: 'IN_PROGRESS'});
+        expect(other.find(item => item.className === 'journal-landscape').dataset.scene).toBe('pond');
+    });
+
+    test('the sketchbook shows the weather window, current preparation and only the active page’s local prints', async () => {
+        const quest = quests.find(q => q.id === 'BURR_SKY_PIECES');
+        const objectives = quest.objectives.map(step => ({...step, done: step.id === 'dive'}));
+        const photoStore = {findSubjects: jest.fn(async () => new Map([['The Golden Dive · Sunrise', new Blob(['pic'])]]))};
+        const sky = {active: true, preparations: {frogs: 1}, forecast: {rain: {start: 0, end: 10000}, snow: {start: 1800000, end: 1900000}}};
+        let journal;
+        const page = renderQuest({...quest, objectives, status: 'IN_PROGRESS'}, {sky, photoStore, onOpen: j => {journal = j;}});
+        expect(page.find(n => n.dataset.scene === 'sky').textContent).toContain('Rain now   ·   Snow 12:00');
+        expect(photoStore.findSubjects).not.toHaveBeenCalled();
+        page.find(n => n.textContent === 'Encounters').click();
+        const strip = page.find(n => n.className === 'sky-strip');
+        strip.children[1].click();
+        expect(page.find(n => n.className === 'sky-caption').children.at(-1).textContent).toMatch(/middle reed/);
+        await new Promise(resolve => setImmediate(resolve));
+        expect(strip.children[0].children.at(-1).src).toMatch(/^blob:/);
+        expect(journal.skySelection).toBe(13);
+        journal.notebook.close();
+    });
+
+    test('Mothkin’s page illustrates the shawl with the balls of yarn', () => {
+        const quest = quests.find(q => q.id === 'BURR_STITCH');
+        const page = renderQuest({...quest, status: 'IN_PROGRESS'}, {sprites, Types});
+        expect(page.find(item => item.className === 'journal-illustration').dataset.scene).toBe('yarn');
+    });
+
+    const pigments = {
+        alderdace: ['e7f5e7', 'fff0cf'], briarbarb: ['ee5663', 'b39a7e'], kingfisherdart: ['619ae8', 'cfb899'],
+        sundewgoby: ['ff8c6b', 'ddc6a5'], lanternbelly: ['ffce53', 'f1ddba'], echoeel: ['313061', '8b7059'],
+        spraywing: ['219ea3', 'c2ab8c']
+    };
+    const species = Object.keys(pigments);
+    // Two mirrored rows put each pigment in different places across the scene.
+    function postcardPixels(earned) {
+        const colours = species.map(id => pigments[id][earned.includes(id) ? 0 : 1]);
+        const rgba = [...colours, ...colours.reverse()].map(hex => hex + 'ff').join('');
+        return new Uint8ClampedArray(Buffer.from(rgba, 'hex'));
+    }
+
+    function renderPostcard(quest) {
+        let pixels;
+        const images = [];
+        const context = {
+            drawImage() {pixels = postcardPixels(species);},
+            getImageData() {return {data: pixels.slice()};},
+            putImageData({data}) {pixels = data;}
+        };
+        const page = renderQuest(quest, {setupElement(tag, el) {
+            if (tag === 'img') images.push(el);
+            if (tag === 'canvas') el.getContext = () => context;
+        }});
+        const art = images.find(image => image.src === 'img/journal/morning.png');
+        Object.assign(art, {naturalWidth: 7, naturalHeight: 2});
+        art.onload();
+        expect(page.find(el => el.dataset.scene === 'morning')).toMatchObject({width: 7, height: 2});
+        return {page, pixels};
+    }
+
+    test.each([null, ...species])('the sketch reveals only the finished species’ colour (%s)', finished => {
+        const quest = quests.find(q => q.id === 'BURR_MORNING');
+        const objectives = quest.objectives.map(o => ({...o, done: o.id === finished})).reverse();
+        const {pixels} = renderPostcard({...quest, status: 'IN_PROGRESS', objectives});
+        expect(pixels).toEqual(postcardPixels([finished]));
+    });
+
+    test('Minnow’s postcard shows each fish colour and keeps partial counts at every pier', () => {
+        const quest = quests.find(q => q.id === 'BURR_MORNING');
+        const objectives = quest.objectives.map(o => {
+            const done = o.id === 'briarbarb' || o.id === 'spraywing';
+            return {...o, done, count: done ? o.amount : 1};
+        });
+        const {page, pixels} = renderPostcard({...quest, status: 'IN_PROGRESS', objectives, longDesc: quest.longText, desc: objectives[0].label});
+        const catches = page.find(el => el.className === 'journal-catches');
+        expect(fs.existsSync(path.join(__dirname, '../img/journal/morning.png'))).toBe(true);
+        expect(page.find(el => el.className === 'journal-description').textContent).toBe(quest.longText);
+        expect(pixels).toEqual(postcardPixels(['spraywing', 'briarbarb']));
+        expect(catches.children).toHaveLength(7);
+        expect(page.map(el => el.textContent)).toContain('2 / 7 colours for Minnow');
+        for (const [i, {id, label, amount, count, done}] of objectives.entries()) {
+            expect(catches.children[i].className === 'journal-complete').toBe(done);
+            const [fish, swatch, direction, progress] = catches.children[i].children;
+            expect(fish.src).toBe('img/1/' + id + '.png');
+            expect(fs.existsSync(path.join(__dirname, '..', fish.src))).toBe(true);
+            expect(swatch.style.backgroundColor).toBe('#' + pigments[id][0]);
+            expect(swatch['aria-label']).toMatch(/^[a-z ]+$/i);
+            expect(direction.textContent).toBe(label);
+            expect(progress.textContent).toBe(count + ' / ' + amount);
+        }
+    });
+
+    test('the complete postcard remains in the Journal through the hand-in and ending', () => {
+        const quest = quests.find(q => q.id === 'BURR_MORNING');
+        const objectives = quest.objectives.map(o => ({...o, count: o.amount, done: true}));
+        for (const [status, desc] of [['IN_PROGRESS', quest.returnHint], ['COMPLETED', quest.endText]]) {
+            const {page, pixels} = renderPostcard({...quest, objectives, status, desc, readyToReport: status === 'IN_PROGRESS'});
+            expect(page.find(el => el.className === 'journal-description').textContent).toBe(desc);
+            expect(page.map(el => el.textContent)).toContain('7 / 7 colours for Minnow');
+            expect(pixels).toEqual(postcardPixels(species));
+        }
+    });
+
+    test.each(['BURR_FIELD_GUIDE', 'BURR_PORTRAITS'])('%s shows the front of every subject and keeps directions selectable', id => {
+        const quest = quests.find(q => q.id === id);
+        const objectives = quest.objectives.map((o, i) => ({...o, done: i === 0}));
+        const page = renderQuest({...quest, objectives, status: 'IN_PROGRESS'}, {sprites, Types});
+        const cards = page.find(item => item.className === 'journal-portraits').children;
+        const hint = page.find(item => item.className === 'journal-portrait-hint');
+        expect(hint.textContent).toBe(objectives[1].label);
+        expect(cards).toHaveLength(objectives.length);
+        for (const [i, step] of objectives.entries()) {
+            const subject = step.target.split(':')[1];
+            const {sprite} = entities.find(entry => entry.id === subject || String(entry.kind) === subject);
+            const file = 'img/1/' + sprite.id + '.png';
+            const style = cards[i].children[0].style;
+            expect(style.backgroundImage).toBe('url("' + file + '")');
+            const row = sprite.animations.idle_down.row;
+            expect(style.backgroundPosition).toBe('0px ' + (-row * sprite.height) + 'px');
+            const png = fs.readFileSync(path.join(__dirname, '..', file));
+            expect(png.readUInt32BE(16)).toBeGreaterThanOrEqual(sprite.width);
+            expect(png.readUInt32BE(20)).toBeGreaterThanOrEqual((row + 1) * sprite.height);
+            cards[i].click();
+            expect(hint.textContent).toBe(step.label);
+        }
+    });
+
+    test('a completed book retains its ending and only credited portraits when the village grows', () => {
+        const quest = quests.find(q => q.id === 'BURR_PORTRAITS');
+        const objectives = quest.objectives.map((o, i) => ({...o, done: i === 0}));
+        const page = renderQuest({...quest, objectives, status: 'COMPLETED', desc: quest.endText}, {sprites, Types});
+        const cards = page.find(item => item.className === 'journal-portraits').children;
+        expect(cards).toHaveLength(1);
+        cards[0].click();
+        expect(page.find(item => item.className === 'journal-description').textContent).toBe(quest.endText);
+        expect(page.find(item => item.className === 'journal-portrait-hint').textContent).toBe(objectives[0].label);
+    });
 });
 
 test('the quest tab loads existing quest records rather than inventing new progress', async () => {

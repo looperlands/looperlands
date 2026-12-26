@@ -1,4 +1,4 @@
-define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consumablehud', 'healthbarfeedback', 'dialoguetext', 'fieldguide', 'playername', 'questcelebration', 'progressioncards', 'equipmenticon', 'cardartwork', '../../shared/js/dialogueformat', 'growthanalytics', 'fishingcatch', 'worldtime-worker', 'diagonalwipe', 'christmaspostcards', 'inventoryview', 'areamap'], function ($, Storage, SocialChat, EventBoard, PointsStore, ConsumableHud, HealthBarFeedback, DialogueText, FieldGuide, PlayerName, QuestCelebration, ProgressionCards, EquipmentIcon, CardArtwork, DialogueFormat, GrowthAnalytics, FishingCatch, WorldTime, playDiagonalWipe, ChristmasPostcards, InventoryView, AreaMap) {
+define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consumablehud', 'healthbarfeedback', 'dialoguetext', 'fieldguide', 'playername', 'questcelebration', 'progressioncards', 'equipmenticon', 'cardartwork', '../../shared/js/dialogueformat', 'growthanalytics', 'fishingcatch', 'worldtime-worker', 'diagonalwipe', 'christmaspostcards', 'inventoryview', 'areamap', 'wren-boot', 'burrwood-river-race'], function ($, Storage, SocialChat, EventBoard, PointsStore, ConsumableHud, HealthBarFeedback, DialogueText, FieldGuide, PlayerName, QuestCelebration, ProgressionCards, EquipmentIcon, CardArtwork, DialogueFormat, GrowthAnalytics, FishingCatch, WorldTime, playDiagonalWipe, ChristmasPostcards, InventoryView, AreaMap, WrenBoot, RiverRace) {
 
     var App = Class.extend({
         init: function () {
@@ -64,10 +64,6 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
                 this.consumableHud = new ConsumableHud(this);
                 this.refreshConsumableHud();
             }
-        },
-
-        center: function () {
-            window.scrollTo(0, 1);
         },
 
         canStartGame: function () {
@@ -150,7 +146,6 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
                 protocol = protocol.replace(":", "");
                 this.game.setServerOptions(host, port, username, protocol);
 
-                this.center();
                 this.game.run(function () {
                     $('body').addClass('started');
                     self.clientUpdates?.completeRecovery?.();
@@ -500,20 +495,43 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             const question = dialogue.replyGroup ?? dialogue.text;
             const history = dialogue.replyGroup != null || dialogue.options.length > 1
                 ? this.storage.dialogueHistory(this.game.mapId, npcId) : null;
-            const reply = option => JSON.stringify([question, option.goto, option.text]);
-            this.showDialoguePopup(dialogue, {
+            const invitation = RiverRace?.invitation(this.game, npc, dialogue);
+            if (invitation) dialogue = {...dialogue, options: [...dialogue.options, invitation]};
+            this.showDialoguePopup(WrenBoot?.greeting(this.game, npc, dialogue) ?? dialogue, {
                 npc,
-                isTaken: option => history?.has(reply(option)) ?? false,
+                isComplete: option => option !== invitation && (history?.isComplete(question, option) ?? false),
                 onChoice: option => {
-                    this.game.makeChoice(npcId, option.goto, () => history?.record(reply(option)));
+                    if (invitation && option === invitation) return invitation.open();
+                    this.game.makeChoice(npcId, option.goto, () => history?.record(question, option));
                     setTimeout(this.initResourcesDisplay.bind(this), 1000);
                     setTimeout(this.initResourcesDisplay.bind(this), 10000);
                 }
             });
         },
 
-        showReadingPopup(title, text) {
-            this.showDialoguePopup({text, options: [{text: 'Close'}]}, {readingTitle: title});
+        showReadingPopup(title, text, discovery) {
+            this.showDialoguePopup({text, options: [{text: 'Close'}], discovery}, {readingTitle: title});
+        },
+
+        showLetterCollection(drawer, letters, total) {
+            const options = letters.map(letter => ({text: letter.title, letter}));
+            options.push({text: 'Close'});
+            const text = letters.length ? drawer.message : drawer.message + '\n\nOpen an envelope to keep a copy here.';
+            const showIndex = (selectedIndex = 0) => this.showDialoguePopup({text, options}, {
+                readingTitle: 'Letters found · ' + letters.length + ' / ' + total,
+                selectedIndex,
+                onChoice: option => {
+                    if (option.letter) read(option.letter, options.indexOf(option));
+                }
+            });
+            const read = (letter, index) => {
+                const back = {text: 'Back to letters'};
+                this.showDialoguePopup({text: letter.text, options: [back, {text: 'Close'}]}, {
+                    readingTitle: letter.title,
+                    onChoice: option => {if (option === back) showIndex(index);}
+                });
+            };
+            showIndex();
         },
 
         confirmTravel(prompt, travel) {
@@ -524,7 +542,7 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             });
         },
 
-        showDialoguePopup(dialogue, {npc, onChoice, readingTitle, isTaken}) {
+        showDialoguePopup(dialogue, {npc, onChoice, readingTitle, isComplete, selectedIndex = 0, placement, illustration}) {
             let playerChoicePopup = $('#dialogue-popup');
             this.dialogueText?.cancel();
             if (!playerChoicePopup.hasClass('active')) {
@@ -541,6 +559,21 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             playerChoicePopup.find('#dialogue-speaker').text(readingTitle || npc?.name || 'Conversation');
             playerChoicePopup.attr({'aria-hidden': 'false', 'aria-label': readingTitle || (npc?.name ? 'Conversation with ' + npc.name : 'Conversation')});
             playerChoicePopup.toggleClass('reading', !!readingTitle);
+            playerChoicePopup.toggleClass('dialogue-bottom', placement === 'bottom');
+            playerChoicePopup.find('.discovery-card').remove();
+            playerChoicePopup.toggleClass('has-discovery', !!dialogue.discovery);
+            if (dialogue.discovery) {
+                const {name, quantity, image} = dialogue.discovery;
+                const card = $('<div class="discovery-card"></div>');
+                const face = $('<div class="discovery-face"></div>');
+                face.append($('<img alt="">').attr('src', image));
+                const label = quantity == null ? name : name + ' ×' + quantity;
+                face.append($('<span></span>').text(label));
+                card.append(face);
+                card.toggleClass('flip', !this.settings?.getReducedMotion?.());
+                playerChoicePopup.find('.header').prepend(card);
+                playerChoicePopup.attr('aria-label', readingTitle + ' · ' + label);
+            }
             playerChoicePopup.find('#close-dialogue-popup').attr('aria-label', readingTitle ? 'Close' : 'Close conversation');
             let avatarDiv = playerChoicePopup.find('#avatar');
             const setPortraitFrames = (rest, talking) => {
@@ -599,19 +632,23 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             for (let i = 0; i < dialogue.options.length; i++) {
                 let option = dialogue.options[i];
 
-                let choice = $('<button type="button" class="choice" disabled></button>').html(option.text);
+                let choice = $('<button type="button" class="choice" disabled></button>');
+                if (readingTitle) choice.text(option.text);
+                else choice.html(option.text);
                 DialogueText.presentInstant(choice[0]);
-                if (isTaken?.(option)) {
-                    choice.prepend('<span class="choice-taken" role="img" aria-label="Previously chosen" title="Previously chosen"></span>');
+                if (isComplete?.(option)) {
+                    choice.prepend('<span class="choice-taken" role="img" aria-label="Fully explored" title="Fully explored"></span>');
                 }
                 choice.click((e) => {
-                    this.closeChoicesPopup();
+                    // A reply continues the same conversation while the next line loads.
+                    if (npc && onChoice) this.hideChoicesPopup();
+                    else this.closeChoicesPopup();
                     onChoice?.(option);
 
                     e.stopImmediatePropagation();
                     e.preventDefault();
                 });
-                if (i === 0) choice.addClass('selected');
+                if (i === selectedIndex) choice.addClass('selected');
                 playerChoicePopup.find('#choices').append(choice);
             }
             playerChoicePopup.scrollTop(0);
@@ -629,6 +666,8 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
                 }
             });
             if (readingTitle) this.dialogueText.finish();
+            this.dialogueIllustration = illustration;
+            if (illustration) question.append(illustration);
             reveal.off('click.dialogue').on('click.dialogue', event => {
                 this.dialogueText.finish();
                 event.preventDefault(); event.stopImmediatePropagation();
@@ -646,10 +685,12 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
                 if (event.shiftKey && (document.activeElement === first || document.activeElement === playerChoicePopup[0])) { last?.focus(); event.preventDefault(); }
                 else if (!event.shiftKey && document.activeElement === last) { first?.focus(); event.preventDefault(); }
             });
-            if (this.dialogueText.isTyping) playerChoicePopup.attr('tabindex', '-1').focus();
+            // Focusing Close would scroll past the start of a long reading on small screens.
+            const longReading = readingTitle && !onChoice && playerChoicePopup[0].scrollHeight > playerChoicePopup[0].clientHeight;
+            if (this.dialogueText.isTyping || longReading) playerChoicePopup.attr('tabindex', '-1').focus();
             else playerChoicePopup.find('.choice.selected').focus();
-            playerChoicePopup.find('#close-dialogue-popup').off('click.dialogue').on('click.dialogue', function(e) {
-                self.closeChoicesPopup();
+            playerChoicePopup.find('#close-dialogue-popup').off('click.dialogue').on('click.dialogue', e => {
+                this.closeChoicesPopup();
                 e.preventDefault();
                 e.stopImmediatePropagation();
             });
@@ -736,8 +777,14 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
         },
 
         closeChoicesPopup() {
-            this.dialogueText?.cancel();
             this.game?.conversationHold?.stop();
+            this.hideChoicesPopup();
+        },
+
+        hideChoicesPopup() {
+            this.dialogueText?.cancel();
+            this.dialogueIllustration?.remove();
+            this.dialogueIllustration = null;
             let playerChoicePopup = $('#dialogue-popup');
             playerChoicePopup.addClass('hidden').removeClass('active');
             document.getElementById('dialogue-popup')?.setAttribute('aria-hidden', 'true');
@@ -791,10 +838,11 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
                 case 'Enter':
                 case 'e':
                 case ' ':
-                    if(selectedChoice !== null) {
-                        selectedChoice.click();
-                    }
-                    break;
+                    // A choice can replace the whole panel synchronously. Keep its new focus.
+                    event.stopImmediatePropagation();
+                    event.preventDefault();
+                    selectedChoice?.click();
+                    return;
                 case 'Escape':
                     this.closeChoicesPopup();
                     break;
@@ -980,29 +1028,37 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
         showEvolutionNotification: function (appearance, anticipating = false) {
             const notification = $('#evolution-notification');
             this.hideEvolutionNotification();
+            this.evolvingAssetId = appearance.nftId;
+            const companion = appearance.assetType === 'companion';
             notification.empty();
-            $('<div class="evolution-eyebrow">').text(anticipating ? 'A NEW FORM AWAKENS' : 'EVOLUTION COMPLETE').appendTo(notification);
+            const eyebrow = companion ? 'COMPANION EVOLUTION' : (anticipating ? 'A NEW FORM AWAKENS' : 'EVOLUTION COMPLETE');
+            $('<div class="evolution-eyebrow">').text(eyebrow).appendTo(notification);
             $('<div class="evolution-title">').text(anticipating ? 'EVOLVING...' : 'EVOLVED!').appendTo(notification);
             const body = $('<div class="evolution-body">').appendTo(notification);
             if (!anticipating) {
                 body.addClass('has-portrait');
                 const art = $('<div class="evolution-art">').appendTo(body);
                 $('<span class="evolution-pedestal" aria-hidden="true">').appendTo(art);
-                const portrait = $('<span class="evolution-sprite" role="img" aria-label="Evolved avatar">').appendTo(art)[0];
+                const portrait = $('<span class="evolution-sprite" role="img" aria-label="Evolved ' + (companion ? 'companion' : 'avatar') + '">').appendTo(art)[0];
                 const status = $('<span class="evolution-art-status">').appendTo(art)[0];
                 this.evolutionPortrait = portrait;
-                // Reveal the displayed form, never a fallback to the original avatar.
-                CardArtwork.render(portrait, CardArtwork.sources(this.game, this, 'avatar').slice(0, 1), status, {slot: true});
+                const sources = companion ? [CardArtwork.companionSource(appearance.tokenHash)] :
+                    CardArtwork.sources(this.game, this, 'avatar').slice(0, 1);
+                CardArtwork.render(portrait, sources, status, {slot: true});
             }
             const copy = $('<div class="evolution-copy">').appendTo(body);
             $('<div class="evolution-detail">').text('Level ' + appearance.evolutionLevel + ' evolution' + (anticipating ? '' : ' unlocked')).appendTo(copy);
-            $('<div class="evolution-note">').text(anticipating ? 'Your new form is awakening. Keep moving — your adventure continues.'
-                : 'Your journey continues in a powerful new form.').appendTo(copy);
+            const note = companion ? (anticipating ? 'Your companion is changing form.' : 'Your companion has a new form.')
+                : (anticipating ? 'Your new form is awakening. Keep moving — your adventure continues.'
+                    : 'Your journey continues in a powerful new form.');
+            $('<div class="evolution-note">').text(note).appendTo(copy);
             notification.toggleClass('reduced-motion', this.settings?.getReducedMotion?.() === true).addClass('active');
             this.evolutionNotificationTimeout = setTimeout(() => this.hideEvolutionNotification(), anticipating ? 10000 : 8000);
         },
 
-        hideEvolutionNotification: function () {
+        hideEvolutionNotification: function (assetId) {
+            if (assetId != null && assetId !== this.evolvingAssetId) return;
+            this.evolvingAssetId = null;
             clearTimeout(this.evolutionNotificationTimeout);
             if (this.evolutionPortrait) CardArtwork.cancel(this.evolutionPortrait);
             this.evolutionPortrait = null;
@@ -1265,6 +1321,14 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             }
         },
 
+        inventorySheetIcon: function ({sheet, columns, rows, row, column = 0}) {
+            const art = document.createElement('span');
+            art.className = 'bag-art';
+            art.style.background = 'url(img/' + sheet + '.png) ' + (column * 100 / Math.max(1, columns - 1)) + '% ' + (row * 100 / Math.max(1, rows - 1)) +
+                '% / ' + columns * 100 + '% ' + rows * 100 + '% no-repeat';
+            return art;
+        },
+
         showInventory: function () {
             this.hideWindows();
             this.isInventoryVisible = true;
@@ -1295,23 +1359,35 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             this.hideInventory();
         },
 
-        summonInventoryCompanion: function (item) {
+        summonInventoryCompanion: async function (item) {
             const session = this.storage.sessionId;
-            axios.post('/session/' + session + '/newBot', {
-                botNftId: item.nftId.replace('NFT_', '0x'), dynamicNFTData: item.dynamicNFTData
-            }).catch(error => {
+            if (!session || this.summoningSession === session) return false;
+            this.summoningSession = session;
+            if (this.isInventoryVisible) this.hideInventory();
+            try {
+                await axios.post('/session/' + session + '/newBot', {
+                    botNftId: item.nftId.replace('NFT_', '0x')
+                });
+                if (this.storage.sessionId !== session) return false;
+                this.refreshConsumableHud();
+                // Keep the action pending until the old recovery state has been refreshed.
+                await this.game.renderStatistics();
+                return this.storage.sessionId === session;
+            } catch (error) {
                 if (this.storage.sessionId === session) {
                     this.showMessage(error?.response?.data?.error || 'Could not call your companion.');
                 }
-            });
-            this.hideInventory();
+                return false;
+            } finally {
+                if (this.summoningSession === session) this.summoningSession = null;
+            }
         },
 
         consumeSlot: function(slot) {
             let inventorySlots = this.settings.getInventorySlots();
             let item = inventorySlots[slot];
             let cooldown = this.cooldownMap[item] !== undefined ? this.cooldownMap[item] : 0;
-            if (!this.game.player?.isDead && item && new Date().getTime() >= cooldown) {
+            if (!this.game.player?.isDead && item && (Date.now() >= cooldown || this.consumableHud?.extensionSeconds(item))) {
                 this.consumeItem(String(item));
             }
         },
@@ -1454,6 +1530,23 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             });
         },
 
+        updateConsumableCooldown: function (item, {cooldown, items = [], consumed}) {
+            if (cooldown) {
+                for (const id of items) this.cooldownMap[id] = Math.max(this.cooldownMap[id] || 0, cooldown);
+            }
+            if (consumed) {
+                this.highlightInventoryChange(item);
+                if (cooldown) this.consumableHud?.trackCooldown(item, items);
+            }
+        },
+
+        onCompanionItem: function ({item, cooldown, items}) {
+            this.updateConsumableCooldown(item, {cooldown, items, consumed: true});
+            this.consumableHud?.tick(Date.now());
+            if (this.isInventoryVisible) this.showInventory();
+            else this.refreshConsumableHud();
+        },
+
         consumeItem: function (item) {
             const _this = this;
             const session = this.storage.sessionId;
@@ -1462,18 +1555,14 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
 
             return axios.get(consumeQuery).then(function(response) {
                 if (_this.storage.sessionId !== session) return;
-                let items = response.data.items || [];
-                let cooldown = response.data.cooldown;
-                if (cooldown && items.length > 0) {
-                    for (let i = 0; i < items.length; i++) {
-                        _this.cooldownMap[items[i]] = cooldown;
-                    }
-                }
-                if (response.data.consumed === true) _this.highlightInventoryChange(item);
+                _this.updateConsumableCooldown(item, response.data);
+                if (response.data.error) _this.game.showNotification(response.data.error);
                 const changedEffects = _this.consumableHud?.syncEffects(response.data.effects, response.data.effectsUpdatedAt) || [];
                 const newEffects = changedEffects.filter(effect => effect.id !== 'fish');
                 if (response.data.consumed === true && newEffects.length) {
-                    _this.game?.showNotification(newEffects.map(effect => effect.label + ' for ' +
+                    const shimmer = newEffects.find(effect => effect.id === 'shimmer');
+                    const notice = shimmer ? [shimmer] : newEffects;
+                    _this.game?.showNotification(notice.map(effect => effect.label + ' for ' +
                         Math.ceil(effect.duration / 1000) + 's').join(' · '));
                 }
                 _this.consumableHud?.tick(Date.now());
@@ -1493,6 +1582,7 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
         },
 
         closeSettings: function () {
+            this.settings.resetCompanionHealing();
             $('body').removeClass('settings');
             if (!this.game.player) {
                 $('body').addClass('death');
@@ -1815,26 +1905,102 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
                 });
         },
 
-        scheduleResize: function () {
+        scheduleResize: function (event) {
             if (this.resizeFrame !== undefined) return;
+            if (this.viewportTimer !== undefined) {
+                window.clearTimeout(this.viewportTimer);
+                this.viewportTimer = undefined;
+            }
+            // A hidden browser toolbar can briefly change the visible height on
+            // tap release. Let it settle without delaying rotation or fullscreen.
+            const viewport = window.visualViewport;
+            if ((event?.type === 'resize' || event?.type === 'scroll') && this.game?.started &&
+                viewport && viewport.width === this.mobileViewportWidth) {
+                this.viewportTimer = window.setTimeout(() => this.scheduleResize(), 120);
+                return;
+            }
             this.resizeFrame = window.requestAnimationFrame(() => {
                 this.resizeFrame = undefined;
                 this.resizeUi();
             });
         },
 
+        usesMobileLayout: function () {
+            return window.matchMedia?.('(pointer: coarse)').matches || this.isTablet;
+        },
+
+        browserFullscreenAvailable: function () {
+            const root = document.documentElement;
+            if (!this.usesMobileLayout() || !this.settings.getFullscreen()) return false;
+            if (root.requestFullscreen) return document.fullscreenEnabled !== false;
+            return !!root.webkitRequestFullscreen && document.webkitFullscreenEnabled !== false;
+        },
+
+        isBrowserFullscreen: function () {
+            return (document.fullscreenElement || document.webkitFullscreenElement) === document.documentElement;
+        },
+
+        enterFullscreenOnFirstTap: function () {
+            if (!this.fullscreenAttempted && this.browserFullscreenAvailable()) this.setBrowserFullscreen(true);
+        },
+
+        setBrowserFullscreen: async function (enabled) {
+            // A browser or wallet can deny fullscreen even when the API exists.
+            this.fullscreenAttempted = true;
+            const root = document.documentElement;
+            try {
+                if (enabled && !this.isBrowserFullscreen() && this.browserFullscreenAvailable()) {
+                    if (root.requestFullscreen) await root.requestFullscreen({navigationUI: 'hide'});
+                    else await root.webkitRequestFullscreen();
+                } else if (!enabled && this.isBrowserFullscreen()) {
+                    if (document.exitFullscreen) await document.exitFullscreen();
+                    else await document.webkitExitFullscreen();
+                }
+            } catch {
+                // Keep the edge-to-edge layout and allow a retry from the menu.
+                this.scheduleResize();
+            }
+        },
+
+        sizeMobileViewport: function () {
+            const container = document.getElementById('container');
+            const renderer = this.game.renderer;
+            const mobile = this.usesMobileLayout() && this.settings.getFullscreen();
+            if (!container || !renderer || (!mobile && !container.classList?.contains('mobile-fullscreen'))) return;
+            container.classList.toggle('mobile-fullscreen', mobile);
+            if (!mobile) {
+                this.mobileViewportWidth = null;
+                renderer.viewportHeight = null;
+                container.style.removeProperty('--map-height');
+                return;
+            }
+
+            // Preserve the HUD's sprite scale and size the camera in canvas pixels.
+            const viewport = window.visualViewport;
+            const width = viewport ? viewport.width : window.innerWidth;
+            const height = viewport ? viewport.height : window.innerHeight;
+            const mapWidth = document.getElementById('canvasborder').offsetWidth;
+            const barHeight = document.getElementById('bar-container').offsetHeight;
+            if (!mapWidth || width <= 0 || height <= 0) return;
+            this.mobileViewportWidth = width;
+            const availableHeight = Math.round(height * mapWidth / width) - barHeight;
+            // Keep a playable minimum when a keyboard covers most of the view.
+            renderer.viewportHeight = Math.max(Math.round(mapWidth / 4), availableHeight);
+            container.style.setProperty('--map-height', renderer.viewportHeight + 'px');
+        },
+
         fitGameToViewport: function () {
             const container = document.getElementById('container');
-            // Portrait mode hides the frame. Wait for a visible layout to fit it.
             if (!container || !container.offsetWidth || !container.offsetHeight) return;
 
             const viewport = window.visualViewport;
             const width = viewport ? viewport.width : window.innerWidth;
             const height = viewport ? viewport.height : window.innerHeight;
             if (width <= 0 || height <= 0) return;
-            const scale = this.settings.getFullscreen()
-                ? Math.min(width / container.offsetWidth, height / container.offsetHeight) * 0.95
-                : 1;
+            const fit = Math.min(width / container.offsetWidth, height / container.offsetHeight);
+            const mobile = this.usesMobileLayout();
+            let scale = mobile ? Math.min(1, fit) : 1;
+            if (this.settings.getFullscreen()) scale = mobile ? fit : fit * 0.95;
 
             // Safari can resize its visible viewport after the orientation event.
             // Use that same viewport for both fitting and centering the whole HUD.
@@ -1849,6 +2015,7 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
 
         resizeUi: function () {
             if (this.game) {
+                this.sizeMobileViewport();
                 if (this.game.started) {
                     this.game.resize();
                     this.initHealthBar();

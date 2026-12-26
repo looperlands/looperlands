@@ -36,13 +36,13 @@ class TileActionsController {
         return this.controllers[map] || null;
     }
 
-    async findCurrentStage(nftId, map, tileAction, world) {
+    async findCurrentStage(nftId, map, tileAction, world, player) {
         const controller = this.getController(map,tileAction);
         if (!controller?.findCurrentStage) {
             return null;
         }
 
-        const stage = await controller.findCurrentStage(nftId, map, tileAction, world);
+        const stage = await controller.findCurrentStage(nftId, map, tileAction, world, player);
         if (!stage) return stage;
         const sprite = Types.getToolAnimationSprite(Types.Entities[stage.requirements?.tool]);
         return sprite ? { ...stage, animationSprite: sprite } : stage;
@@ -50,7 +50,7 @@ class TileActionsController {
 
     async startStage(player, map, tileAction, world, expectedStage, expectedRevision) {
         const sessionId = player.sessionId;
-        const stage = await this.findCurrentStage(player.nftId, map, tileAction, world);
+        const stage = await this.findCurrentStage(player.nftId, map, tileAction, world, player);
         if (stage?.requirements?.level && player.getLevel() < stage.requirements.level) {
             return {success: false, message: "You need level " + stage.requirements.level + " for this action."};
         }
@@ -87,7 +87,7 @@ class TileActionsController {
         return { success: true, stage, animation: state };
     }
 
-    async executeStage(nftId, map, tileAction, item, world, expectedStage, expectedRevision) {
+    async executeStage(nftId, map, tileAction, item, world, expectedStage, expectedRevision, player = Object.values(world.players || {}).find(p => p.nftId === nftId)) {
         const controller = this.getController(map,tileAction);
         if (!controller?.executeStage) {
             return { success: false };
@@ -95,7 +95,7 @@ class TileActionsController {
 
         const key = tileAction.gridX + '.' + tileAction.gridY;
         const before = JSON.stringify(world?.map?.tileStages?.[key]);
-        const result = await controller.executeStage(nftId, map, tileAction, item, world, expectedStage, expectedRevision);
+        const result = await controller.executeStage(nftId, map, tileAction, item, world, expectedStage, expectedRevision, player);
         const after = JSON.stringify(world?.map?.tileStages?.[key]);
         // Effects are transient confirmed-action events, never persisted in tile snapshots.
         const definition = controller.stageDefinitions?.[map]?.[result?.activity?.action];
@@ -106,14 +106,12 @@ class TileActionsController {
                     const Messages = require('./message');
                     const message = new Messages.TileStage({x: tileAction.gridX, y: tileAction.gridY,
                         particlesOnly: true, particles, action: result.activity.stage});
-                    const player = definition?.scope === 'player' && Object.values(world.players || {}).find(p => p.nftId === nftId);
                     if (definition?.scope === 'player') {if (player) world.pushToPlayer(player, message);}
                     else world.pushBroadcast(message);
                 }
             } catch (error) { console.warn('Tile-stage particles skipped:', error.message); }
         }
         if(result?.success && result.activity && !result.activity.failed) {
-            const player=Object.values(world.players||{}).find(p=>p.nftId===nftId);
             try {await player?.playerEventBroker?.tileAction(result.activity);} catch(error) {console.error('Tile action quest event failed:',error.message);}
         }
         return result;

@@ -4,6 +4,7 @@ const objectives = require('./objectives');
 const availability = require('../contentavailability');
 const {badges} = require('../seasonalbadges');
 const questState = require('./queststate');
+const {frames: irisFrames, isActive: isIrisBookActive} = require('./burrwood-bestiary');
 const {announceQuestAfterSave} = require('./game-log-quest');
 
 const PlayerEventConsumer = require('./playereventconsumer.js').PlayerEventConsumer;
@@ -110,6 +111,8 @@ class PlayerQuestEventConsumer extends PlayerEventConsumer {
     completeQuest(playerCache, questKey, quest, {now, effects = dao, rental = platformClient, player} = {}) {
         if (!availability.isAvailable(quest.availability, now) || quest.mapId && quest.mapId !== playerCache.mapId) return false;
         if (!questState.hasChoices(playerCache.gameData, quest.requiredChoices)) return false;
+        const frame = irisFrames.get(questKey);
+        if (frame !== undefined && !isIrisBookActive(playerCache.gameData, questKey)) return false;
         if(quests.hasCompletedQuest(questKey, playerCache)) {
             return false;
         }
@@ -163,6 +166,10 @@ class PlayerQuestEventConsumer extends PlayerEventConsumer {
 
             let itemCount = gameData.items[quest.reward.item] ?? 0;
             gameData.items[quest.reward.item] = itemCount + quest.reward.amount;
+        }
+        if (frame !== undefined && !(gameData.items[frame] > 0)) {
+            effects.updateResourceBalance(playerCache.nftId, frame, 1);
+            gameData.items[frame] = 1;
         }
         playerCache.gameData = gameData;
         // A preview supplies different persistence effects and never posts publicly.

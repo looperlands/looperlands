@@ -39,6 +39,7 @@ module.exports = World = cls.Class.extend({
         var self = this;
 
         this.id = id;
+        this.questDrop = definitions.questDrop(id.replace(/^world_/, ''));
         this.maxPlayers = maxPlayers;
         this.server = websocketServer;
         this.ups = 50;
@@ -187,12 +188,10 @@ module.exports = World = cls.Class.extend({
             });
 
             player.onReleaseItem(function (kind) {
-                const item = self.createItem(kind, player.x, player.y);
-                self.addItem(item);
-                if (item) {
-                    player.broadcast(player.drop(item), false);
-                    self.handleItemDespawn(item);
-                }
+                const item = self.addItem(self.createItem(kind, player.x, player.y));
+                // DROP infers its position from a dead mob. A live player needs an explicit spawn.
+                player.broadcast(item.spawn(), false);
+                self.handleItemDespawn(item);
             });
 
             if (self.added_callback) {
@@ -263,6 +262,7 @@ module.exports = World = cls.Class.extend({
             self.pianoRoom = require('./pianoroom').fromMap(self);
             self.band = require('./taikoband').fromMap(self);
             self.chess = require('../apps/chess').fromMap(self);
+            self.highPost = require('../apps/highpost').fromMap(self);
             self.turtleBerth = Object.values(self.map.triggers || {}).find(t => t.minigame === 'turtlesurfer');
             // Create all trigger areas
             _.each(self.map.triggers, function (a) {
@@ -319,6 +319,7 @@ module.exports = World = cls.Class.extend({
             self.bowling?.tick();
             self.darts?.tick();
             self.chess?.tick();
+            self.highPost?.tick();
             if (self.getPlayerCount() < 1) {
                 return;
             }
@@ -432,7 +433,7 @@ module.exports = World = cls.Class.extend({
             let stage = self.map.tileStages[tileStage];
             self.pushToPlayer(player, new Messages.TileStage(stage));
         });
-        self.server.tileActionsController?.localSequences?.loadPlayerStates(self.id.replace(/^world_/, ''), self, player.nftId)
+        self.server.tileActionsController?.localSequences?.loadPlayerStates(self.id.replace(/^world_/, ''), self, player.nftId, player)
             .catch(error => console.error('Could not load player interactions:', error.message));
     },
 
@@ -607,6 +608,7 @@ module.exports = World = cls.Class.extend({
         this.bowling?.forget(player);
         this.pianoRoom?.forget(player);
         this.chess?.forget(player);
+        this.highPost?.forget(player);
         this.server.cache.del(player.sessionId);
         if (player.group) player.broadcast(player.despawn());
         this.removeEntity(player);
@@ -929,6 +931,14 @@ module.exports = World = cls.Class.extend({
             }
 
             if (entity.type === "player") {
+                if (entity.isBot()) {
+                    // The relay keeps the defeated companion connected after its world entity disappears.
+                    const session = this.server.cache.get(entity.sessionId);
+                    if (session?.entityId === entity.id) {
+                        session.companionDefeatedAt = Date.now();
+                        this.server.cache.set(entity.sessionId, session);
+                    }
+                }
                 this.handlePlayerVanish(entity);
                 this.pushToAdjacentGroups(entity.group, entity.despawn());
                 entity.playerEventBroker.deathEvent(entity, {x: entity.x, y: entity.y});
@@ -1060,23 +1070,22 @@ module.exports = World = cls.Class.extend({
             const item = require('../../shared/js/itemeffects').rollDrop(override.drops);
             return item ? this.addItem(this.createItem(Types.getKindFromString(item), mob.x, mob.y)) : null;
         }
-        var kind = Types.getKindAsString(mob.kind),
-            drops = Properties[kind].drops,
-            v = Utils.random(100),
-            p = 0,
-            item = null;
+        const guaranteed = this.questDrop?.(mob.kind, this.server.cache.get(attacker?.sessionId)?.gameData);
+        if (guaranteed) return this.addItem(this.createItem(guaranteed, mob.x, mob.y));
 
-        for (var itemName in drops) {
-            var percentage = drops[itemName];
-
-            p += percentage;
-            if (v <= p) {
-                item = this.addItem(this.createItem(Types.getKindFromString(itemName), mob.x, mob.y));
-                break;
+        const drops = Properties[Types.getKindAsString(mob.kind)].drops;
+        // The original mob roll uses inclusive integer cutoffs. A retry must
+        // draw from that same table without creating a second world item.
+        function roll() {
+            const value = Utils.random(100);
+            let total = 0;
+            for (const name in drops) {
+                total += drops[name];
+                if (value <= total) return name;
             }
         }
-
-        return item;
+        const item = roll() || this.scenes?.itemEffects?.emptyDrop(attacker, mob, roll);
+        return item ? this.addItem(this.createItem(Types.getKindFromString(item), mob.x, mob.y)) : null;
     },
 
     onMobMoveCallback: function (mob) {
@@ -1394,14 +1403,14 @@ module.exports = World = cls.Class.extend({
         return weaponInfo;
     },
 
-    getItemWeaponStatistics: function (playerId) {
+    getItemWeaponStatistics: function (playerId, session) {
         const player = this.getEntityById(playerId);
         if (player === undefined) {
             return;
         }
 
         return {
-            currentLevel: player.getWeaponLevel()
+            currentLevel: definitions.fishingToolLevel(session.mapId, player.weapon, session.gameData) ?? player.getWeaponLevel()
         }
     },
 
@@ -1783,10 +1792,10 @@ module.exports = World = cls.Class.extend({
         }
     },
 
-    announceSpawnFloat: function (player, gX, gY) {
+    announceSpawnFloat: function (player, gX, gY, floatSprite) {
         if (Types.isFishingRod(player.weapon)) {
-            const floatName = Types.getKindAsString(player.weapon);
-            this.pushToAdjacentGroups(player.group, new Messages.SpawnFloat(player.id, floatName, gX, gY), player.id);
+            const rod = Types.getKindAsString(player.weapon);
+            this.pushToAdjacentGroups(player.group, new Messages.SpawnFloat(player.id, rod, gX, gY, floatSprite), player.id);
         }
     },
 

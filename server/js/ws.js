@@ -20,6 +20,7 @@ const NodeCache = require("node-cache");
 const dao = require('./dao.js');
 const discord = require('./discord.js');
 const Formulas = require('./formulas.js');
+const {resolveAvatarAppearance, evolutionProgress, companionPortrait} = require('./avatarappearance');
 const ens = require("./ens.js");
 const chat = require("./chat.js");
 const { SocialChat } = require('./socialchat');
@@ -52,7 +53,7 @@ const {buildActivityCatalog} = require('./activitycatalog');
 const dynamicnft = require('./dynamicnftcontroller.js');
 const announcement = require('./announcementcontroller.js');
 const {InventorySyncController} = require("./inventorysynccontroller.js");
-const {getConsumableEffects} = require('./consumableeffects');
+const {getConsumableEffects, getConsumableCooldown} = require('./consumableeffects');
 const PlayerClassController = require('./playerclasscontroller.js').PlayerClassController;
 const cache = new NodeCache();
 
@@ -274,7 +275,7 @@ WS.socketIOServer = Server.extend({
         }
         installHolidayPreview(app, {appUrl: APP_URL, activePlayer});
         require('./worlddefinitions').definitions.installHttp(app, {cache, inventoryExchanges: this.inventoryExchanges,
-            worlds: () => self.worldsMap, fieldGuide: this.fieldGuide});
+            worlds: () => self.worldsMap, fieldGuide: this.fieldGuide, platformClient});
         if (updates?.clients) {
             this.clientReloads = new (require('./clientreloadcontroller').ClientReloadController)(this, () => dao.flushPendingWrites());
             this.clientReloads.attach(app, updates.clients);
@@ -282,6 +283,12 @@ WS.socketIOServer = Server.extend({
             updates.cancelReboot = () => this.clientReloads.cancelReboot();
         }
         this.pointsStore = new (require('./pointsstorecontroller'))(cache, () => self.worldsMap, platformClient, self.socialChat, () => self.activity.flush());
+        app.get('/session/:sessionId/chat/locate/:targetId', (req, res) => {
+            const location = self.socialChat.locate(req.params.sessionId, req.params.targetId);
+            res.set('Cache-Control', 'no-store');
+            if (!location) return res.sendStatus(404);
+            res.json(location);
+        });
         app.get('/session/:sessionId/points-store/progress', (req,res) => self.pointsStore.progress(req,res));
         app.get('/session/:sessionId/points-store', (req,res) => self.pointsStore.list(req,res));
         app.post('/session/:sessionId/points-store/purchases', (req,res) => self.pointsStore.buy(req,res));
@@ -372,9 +379,9 @@ WS.socketIOServer = Server.extend({
                 });
             }
 
-            let walletAllowed = await dao.walletHasNFT(body.walletId, body.nftId);
+            const walletAllowed = await dao.walletHasNFT(body.walletId, body.nftId, {fresh: true});
             if (this.clientReloads?.rebooting) return res.status(503).json({status: false, error: 'Server update is in progress'});
-            if (!walletAllowed) {
+            if (walletAllowed !== true) {
                 console.error("Wallet not allowed", body.walletId, body.nftId);
                 res.status(401).json({
                     status: false,
@@ -403,10 +410,17 @@ WS.socketIOServer = Server.extend({
             let nftId = body.nftId.replace("0x", "NFT_");
             let bot = Types.isBot(Types.getKindFromString(nftId));
             if (bot) {
-                // Companions send HELLO directly without the browser's GET /session step.
                 try {
-                    body.gameData = await dao.loadAvatarGameData(body.nftId);
-                    if (!body.gameData) throw new Error('Companion game data is unavailable');
+                    // Bots skip GET /session. Use the platform's fresh snapshot, never
+                    // artwork forwarded by the bot relay. Older platforms only relay XP.
+                    const {companion, ...gameData} = await dao.loadAvatarGameData(body.nftId);
+                    body.gameData = gameData;
+                    body.avatar = companion?.appearance;
+                    if (companion) {
+                        body.f2p = false;
+                        body.xp = companion.xp;
+                        body.resolvedName = companion.name;
+                    }
                 } catch (error) {
                     return res.status(503).json({status: false, error: 'Game data unavailable. Please try again.', user: null});
                 }
@@ -416,6 +430,8 @@ WS.socketIOServer = Server.extend({
                 if (this.inventoryExchanges?.isPending(body.nftId)) return res.status(503).json({status: false, error: 'An inventory exchange is finishing. Please retry shortly.'});
                 try {this.clientReloads?.revokeWallet(body.walletId);}
                 catch (error) {return res.status(503).json({status: false, error: 'Session recovery is unavailable'});}
+                // Only a login can start presence. Check before closing a replaced connection.
+                body.newLogin = !self.socialChat.isOnline(body.walletId);
                 let cacheKeys = cache.keys();
                 for (i in cacheKeys) {
                     let key = cacheKeys[i];
@@ -453,8 +469,8 @@ WS.socketIOServer = Server.extend({
                 return;
             }
 
-            const body = req.body;
-            if (body.x === undefined || body.y === undefined || typeof body.map !== 'string') {
+            const {x, y, map} = req.body;
+            if (x === undefined || y === undefined || typeof map !== 'string') {
                 res.status(400).json({
                     status: false,
                     error: "Invalid teleport request",
@@ -464,29 +480,35 @@ WS.socketIOServer = Server.extend({
             }
 
             try {
-                if (!await canEnterMap(body.map, sessionData, platformClient, sessionData.mapId)) {
+                if (!await canEnterMap(map, sessionData, platformClient, sessionData.mapId)) {
                     return res.status(403).json({error: 'Collection access required.'});
                 }
             } catch {
                 return res.status(503).json({error: 'Ownership could not be checked. Please try again.'});
             }
 
-            body.nftId = sessionData.nftId;
-            body.walletId = sessionData.walletId;
-            body.mapId = body.map;
-            body.xp = sessionData.xp;
-            body.title = sessionData.title;
-            body.f2p = sessionData.f2p;
-            body.trait = sessionData.trait;
-            body.localDoorAccess = sessionData.localDoorAccess;
-            body.movementSpeedLimit = sessionData.movementSpeedLimit;
-            // The browser can request a destination, never a different avatar form.
-            body.avatar = sessionData.avatar;
+            // A new login can revoke the source while the collection lookup is pending.
+            if (!cache.get(sessionId)) return res.status(404).json({status: false, error: 'Session expired', user: null});
+
+            // Only the destination comes from the browser. In particular, never
+            // accept a save, recovery state or source-session id in the payload.
             const sourcePlayer = activePlayer(sessionId);
-            body.holidayPreview = sourcePlayer ? sourcePlayer.holidayPreview : sessionData.holidayPreview;
-            // A retry can use a destination ticket before its player has joined.
-            body.sceneProgress = sourcePlayer?.sessionId === sessionId ? sourcePlayer.sceneProgress : sessionData.sceneProgress;
-            delete body.map;
+            const body = {
+                x, y, mapId: map, travelFrom: sessionId,
+                nftId: sessionData.nftId,
+                walletId: sessionData.walletId,
+                xp: sessionData.xp,
+                title: sessionData.title,
+                f2p: sessionData.f2p,
+                trait: sessionData.trait,
+                localDoorAccess: sessionData.localDoorAccess,
+                wallGrant: sessionData.wallGrant,
+                movementSpeedLimit: sessionData.movementSpeedLimit,
+                avatar: sessionData.avatar,
+                holidayPreview: sourcePlayer ? sourcePlayer.holidayPreview : sessionData.holidayPreview,
+                // A retry can use a destination ticket before its player has joined.
+                sceneProgress: sourcePlayer?.sessionId === sessionId ? sourcePlayer.sceneProgress : sessionData.sceneProgress
+            };
 
             let responseJson = await newSession(body, true);
 
@@ -504,87 +526,68 @@ WS.socketIOServer = Server.extend({
                 });
                 return;
             }
-            //console.log("Session Data for session id", sessionId, sessionData);
-            const nftId = sessionData.nftId;
-            const walletId = sessionData.walletId;
-            const isDirty = sessionData.isDirty;
-
-            let parsedSaveData = undefined;
-            let weapon;
-            let avatarGameData;
-
-            const reloadData = this.clientReloads?.data(sessionData);
+            const {nftId, walletId, travelFrom} = sessionData;
             const reloadPending = sessionData.resumeState?.expiresAt > Date.now();
-            if (isDirty === true && !reloadPending) {
-                res.status(409).json({
+            if (sessionData.isDirty === true && !reloadPending) {
+                return res.status(409).json({
                     status: false,
                     error: "Your wallet has an active session",
                     user: null
                 });
-                return;
-            } else {
-                weapon = await dao.loadWeapon(walletId, nftId);
-                if (reloadData) {
-                    avatarGameData = reloadData;
-                } else if (sessionData.f2p === true) {
-                    avatarGameData = {
-                        mobKills: {},
-                        items: {},
-                        quests: {},
-                        consumables: {}
-                    }
-                } else {
-                    try {
-                        avatarGameData = await dao.loadAvatarGameData(nftId);
-                        if (!avatarGameData) throw new Error('Avatar game data is unavailable');
-                    } catch (error) {
-                        return res.status(503).json({status: false, error: 'Game data unavailable. Please try again.', user: null});
+            }
+
+            const loadProgress = () => {
+                const reload = this.clientReloads?.data(sessionData);
+                if (reload) return reload;
+                if (sessionData.f2p === true) return {mobKills: {}, items: {}, quests: {}, consumables: {}};
+
+                // The original socket stays live until the destination is ready.
+                // Its kill totals include the current, not-yet-flushed batch.
+                const source = travelFrom && cache.get(travelFrom);
+                if (source?.isDirty && source.walletId === walletId && source.nftId === nftId) {
+                    const player = activePlayer(travelFrom);
+                    const mobKills = source.gameData?.mobKills;
+                    if (player?.hasEnteredGame && !player.disconnected && player.sessionId === travelFrom && mobKills) {
+                        return dao.loadAvatarGameData(nftId, {mobKills});
                     }
                 }
+                return dao.loadAvatarGameData(nftId);
+            };
 
-                sessionData.isDirty = true;
-                sessionData.gameData = avatarGameData;
-                cache.set(sessionId, sessionData);
+            let weapon, gameData, ensName, name;
+            try {
+                [weapon, gameData, ensName] = await Promise.all([
+                    dao.loadWeapon(walletId, nftId),
+                    loadProgress(),
+                    ens.getEnsName(walletId)
+                ]);
+                if (!gameData) throw new Error('Avatar game data is unavailable');
+                name = await ens.getEns(walletId);
+            } catch (error) {
+                return res.status(503).json({status: false, error: 'Game data unavailable. Please try again.', user: null});
             }
 
-            sessionData.ensName = await ens.getEnsName(walletId);
-            let name = await ens.getEns(walletId);
-            sessionData.resolvedName = name;
+            // A second login may have revoked the ticket while we were loading.
+            const current = cache.get(sessionId);
+            if (!current) return res.status(404).json({status: false, error: 'Session expired', user: null});
+            if (current.isDirty && !reloadPending) {
+                return res.status(409).json({status: false, error: 'Your wallet has an active session', user: null});
+            }
+            delete sessionData.travelFrom;
+            Object.assign(sessionData, {isDirty: true, gameData, ensName, resolvedName: name, equippedWeapon: weapon});
             cache.set(sessionId, sessionData);
 
-            if (parsedSaveData === undefined) {
-                //console.log("Save data is undefined, creating new save data for " + name);
-                parsedSaveData = {
-                    looperlands: true,
-                    nftId: nftId,
-                    walletId: walletId,
-                    hasAlreadyPlayed: sessionData.xp > 0,
-                    player: {
-                        name: name,
-                        weapon: "",
-                        armor: nftId.replace("0x", "NFT_"),
-                        image: ""
-                    },
-                    achievements: {
-                        unlocked: [],
-                        ratCount: 0,
-                        skeletonCount: 0,
-                        totalKills: 0,
-                        totalDmg: 0,
-                        totalRevives: 0
-                    }
-                };
-            }
-            parsedSaveData.player.name = name;
-            parsedSaveData.player.armor = nftId.replace("0x", "NFT_");
-            parsedSaveData.player.weapon = weapon;
-            parsedSaveData.nftId = nftId;
-            parsedSaveData.walletId = walletId;
-            parsedSaveData.mapId = sessionData.mapId;
-            parsedSaveData.f2p = sessionData.f2p;
-            parsedSaveData.localAllowAllDoors = require('./localdooraccess').allowAll(sessionData);
-
-            res.status(200).json(parsedSaveData);
+            res.status(200).json({
+                looperlands: true,
+                nftId,
+                walletId,
+                hasAlreadyPlayed: sessionData.xp > 0,
+                player: {name, weapon, armor: nftId.replace("0x", "NFT_"), image: ""},
+                achievements: {unlocked: [], ratCount: 0, skeletonCount: 0, totalKills: 0, totalDmg: 0, totalRevives: 0},
+                mapId: sessionData.mapId,
+                f2p: sessionData.f2p,
+                localAllowAllDoors: require('./localdooraccess').allowAll(sessionData)
+            });
         });
 
         app.get("/session/:sessionId/inventory", async (req, res) => {
@@ -614,13 +617,21 @@ WS.socketIOServer = Server.extend({
                 return res.status(503).json({error: 'inventory_unavailable'});
             }
             if (rcvInventory) {
-
+                const activeCompanion = sessionData.botSessionId && cache.get(sessionData.botSessionId);
                 const prepareItemList = async (item) => {
                     if (item) {
                         const nftId = item.nftId.replace("0x", "NFT_");
                         const kind = Types.Entities[nftId];
                         const isDynamicNFT = Types.isDynamicNFT(kind);
-                        if (kind === undefined) {
+                        const companion = item.appearance?.assetType === 'companion' && item.appearance.nftId === item.nftId
+                            ? item.appearance : undefined;
+                        if (companion) {
+                            // Inventory can be opened before the next XP batch has been saved.
+                            if (activeCompanion?.nftId === item.nftId) item.xp = Math.max(item.xp, activeCompanion.xp);
+                            if (kind === undefined) Types.addDynamicNFT(companion);
+                            if (kind === undefined || isDynamicNFT) item.dynamicNFTData = companion;
+                            delete item.appearance;
+                        } else if (kind === undefined) {
                             try {
                                 const nftData = await platformClient.getNFTDataForGame(item.nftId);
                                 Types.addDynamicNFT(nftData);
@@ -639,6 +650,7 @@ WS.socketIOServer = Server.extend({
                         } else {
                             item.level = Formulas.calculatePercentageToNextLevel(item.xp).currentLevel;
                         }
+                        if (companion) item.evolutionSprite = resolveAvatarAppearance(companion, item.level)?.tokenHash;
 
                         const eventPlayer = this.worldsMap?.[sessionData.mapId]?.getPlayerById(sessionData.entityId);
                         if (eventPlayer && Types.isWeapon(Types.getKindFromString(item.nftId))) {
@@ -739,13 +751,16 @@ WS.socketIOServer = Server.extend({
 
             inventory = _(inventory).chain().sortBy("level").reverse().sortBy("trait").value();
             special = _(special).chain().sortBy("level").reverse().sortBy("trait").value();
+            const world = self.worldsMap[sessionData.mapId];
+            const player = world?.getPlayerById(sessionData.entityId);
+            if (player?.sessionId === sessionId && player?.hasEnteredGame) Object.assign(items, world.scenes?.inventoryItems?.(player));
             res.status(200).json({
                 inventory: inventory,
                 special: special,
                 items: items,
                 bots: bots,
                 resources: resources,
-                ...getConsumableEffects(self.worldsMap[sessionData.mapId]?.getPlayerById(sessionData.entityId))
+                ...getConsumableEffects(player)
             });
         });
 
@@ -767,10 +782,11 @@ WS.socketIOServer = Server.extend({
             const preview = activePlayer(sessionId)?.holidayPreview;
             const isPreview = quest => preview && quest.availabilityEvent === preview.pack;
             const gameData = quest => isPreview(quest) ? preview.session.gameData : sessionData.gameData;
+            const {completed, hasChoices} = require('./quests/queststate');
 
             if (quests && (preview || sessionData.gameData?.quests)) {
                 _.each(quests?.questsByID, function (quest) {
-                    if (_.findIndex(gameData(quest).quests?.COMPLETED, {questKey: quest.id}) !== -1) {
+                    if (completed(gameData(quest), quest.id)) {
 
                         availableQuests.push({
                             id: quest.id,
@@ -789,10 +805,13 @@ WS.socketIOServer = Server.extend({
                 _.each(quests?.questsByID, function (quest) {
                     const date = isPreview(quest) ? preview.date : undefined;
                     if (!require('./contentavailability').isAvailable(quest.availability, date)) return;
-                    if (_.findIndex(gameData(quest).quests?.COMPLETED, {questKey: quest.id}) !== -1) {
+                    if (completed(gameData(quest), quest.id)) {
                         return;
                     }
-                    if (_.findIndex(gameData(quest).quests?.IN_PROGRESS, {questKey: quest.id}) !== -1) {
+                    // A private album can still show the photos in a book set aside at Iris.
+                    const paused = req.query?.includePaused === '1' &&
+                        _.findIndex(gameData(quest).quests?.IRIS_PAUSED, {questKey: quest.id}) !== -1;
+                    if (paused || _.findIndex(gameData(quest).quests?.IN_PROGRESS, {questKey: quest.id}) !== -1) {
 
                         let progressCount = 0;
                         if (quest.eventType === "LOOT_ITEM") {
@@ -822,7 +841,7 @@ WS.socketIOServer = Server.extend({
                             level: quest.level,
                             progressCount: progressCount,
                             amount: quest.amount,
-                            status: "IN_PROGRESS"
+                            status: paused ? 'IRIS_PAUSED' : 'IN_PROGRESS'
                         });
                     }
                 });
@@ -842,8 +861,8 @@ WS.socketIOServer = Server.extend({
                 entry.amount = progress.length; entry.progressCount = progress.filter(o => o.done).length;
                 if (entry.status === 'COMPLETED') {
                     entry.desc = definition.endText || definition.startText;
-                } else if (definition.returnHint && objectives.ready(data, definition) &&
-                    require('./quests/queststate').hasChoices(data, definition.requiredChoices)) {
+                } else if (entry.status === 'IN_PROGRESS' && definition.returnHint && objectives.ready(data, definition) &&
+                    hasChoices(data, definition.requiredChoices)) {
                     entry.readyToReport = true;
                     entry.desc = definition.returnHint;
                 } else {
@@ -933,6 +952,12 @@ WS.socketIOServer = Server.extend({
             } else {
                 const walletId = sessionData.walletId;
                 try {
+                    const world = self.worldsMap[sessionData.mapId];
+                    const access = world?.scenes?.get?.('collection-doors');
+                    if (access?.covers(collectionName)) {
+                        const player = world.getPlayerById(sessionData.entityId);
+                        return res.status(200).json(await access.authorize(player, sessionData, platformClient));
+                    }
                     const result = await platformClient.checkOwnershipOfCollection(collectionName, walletId, sessionData);
                     res.status(200).json(result);
                 } catch {res.status(503).json({error: 'Ownership could not be checked. Please try again.'});}
@@ -965,9 +990,35 @@ WS.socketIOServer = Server.extend({
             res.status(200).json(result);
         });
 
+        function companionStatistics(owner, session) {
+            if (!session.botSessionId || !owner?.hasEnteredGame || owner.disconnected || owner.isDead) return;
+            const bot = cache.get(session.botSessionId);
+            if (!bot || bot.owner !== owner.id || bot.mapId !== session.mapId ||
+                !session.walletId || bot.walletId?.toLowerCase() !== session.walletId.toLowerCase()) return;
+
+            const companion = owner.server.getPlayerById(bot.entityId);
+            if (!companion?.hasEnteredGame || companion.disconnected || !companion.isBot() ||
+                companion.sessionId !== session.botSessionId || companion.companionOwnerId !== owner.id ||
+                companion.nftId !== bot.nftId) return;
+
+            const progress = Formulas.calculatePercentageToNextLevel(bot.xp);
+            const info = {...progress, assetId: bot.nftId, entityId: bot.entityId, name: bot.resolvedName || bot.name || 'Companion'};
+            if (bot.avatar?.assetType === 'companion' && bot.avatar.nftId === bot.nftId) {
+                const dynamic = Types.isDynamicNFT(Types.getKindFromString(bot.nftId.replace('0x', 'NFT_')));
+                const tokenHash = companionPortrait(bot.avatar, progress.currentLevel, dynamic);
+                if (tokenHash) info.tokenHash = tokenHash;
+                const evolution = evolutionProgress(bot.avatar, progress.currentLevel);
+                if (evolution) info.evolution = evolution;
+            }
+            if (companion.isDead && Number.isFinite(bot.companionDefeatedAt)) {
+                // Mirrors the relay's isRecoveringFromDeath window. The relay authorizes the next summon.
+                info.recoveryMs = Math.max(0, bot.companionDefeatedAt + 60000 - Date.now());
+            }
+            return {info, xp: Number(bot.xp)};
+        }
+
         app.get("/session/:sessionId/statistics", async (req, res) => {
             const sessionId = req.params.sessionId;
-            const nftId = req.params.nftId;
             const sessionData = cache.get(sessionId);
             if (sessionData === undefined) {
                 //console.error("Session data is undefined for session id, params: ", sessionId, req.params);
@@ -978,7 +1029,8 @@ WS.socketIOServer = Server.extend({
                 });
             } else {
                 const player = self.worldsMap[sessionData.mapId].getPlayerById(sessionData.entityId);
-                let avatarLevelInfo = effectiveLevelInfo(player || {}, 'avatarLevel', Formulas.calculatePercentageToNextLevel(sessionData.xp));
+                const earned = Formulas.calculatePercentageToNextLevel(sessionData.xp);
+                const avatarLevelInfo = effectiveLevelInfo(player || {}, 'avatarLevel', earned);
                 let maxHp = Formulas.hp(avatarLevelInfo.currentLevel);
                 let weaponInfo = self.worldsMap[sessionData.mapId].getNFTWeaponStatistics(sessionData.entityId);
                 if (weaponInfo !== undefined) {
@@ -989,7 +1041,7 @@ WS.socketIOServer = Server.extend({
                     }
                 } else {
                     weaponInfo = {};
-                    weaponInfo['weaponLevelInfo'] = self.worldsMap[sessionData.mapId].getItemWeaponStatistics(sessionData.entityId);
+                    weaponInfo['weaponLevelInfo'] = self.worldsMap[sessionData.mapId].getItemWeaponStatistics(sessionData.entityId, sessionData);
                 }
 
                 if (weaponInfo.weaponLevelInfo && weaponInfo.constructor === 'NFTWeapon') {
@@ -998,14 +1050,7 @@ WS.socketIOServer = Server.extend({
 
                 weaponInfo.assetId = player?.getNFTWeapon()?.nftId ?? player?.weapon;
 
-                let botInfo = {};
-                if (sessionData.botSessionId !== undefined) {
-                    let botSessionData = cache.get(sessionData.botSessionId);
-                    if (botSessionData !== undefined) {
-                        botInfo = {...Formulas.calculatePercentageToNextLevel(botSessionData.xp),
-                            assetId: botSessionData.nftId, entityId: botSessionData.entityId};
-                    }
-                }
+                const companion = player?.sessionId === sessionId ? companionStatistics(player, sessionData) : undefined;
 
                 // These cached totals include unsynced combat XP and persisted farming
                 // receipts. The client observes gains without inventing an award amount.
@@ -1013,14 +1058,18 @@ WS.socketIOServer = Server.extend({
                 if (weaponInfo.assetId != null && weaponInfo.experience != null) experience.push({
                     id: weaponInfo.assetId, type: weaponInfo.constructor === 'NFTSpecialItem' ? 'tool' : 'weapon', xp: Number(weaponInfo.experience)
                 });
-                const botSession = sessionData.botSessionId && cache.get(sessionData.botSessionId);
-                if (botSession) experience.push({id: botSession.nftId, type: 'companion', xp: Number(botSession.xp)});
+                if (companion) experience.push({id: companion.info.assetId, type: 'companion', xp: companion.xp});
                 let ret = {
                     experience: experience.filter(asset => asset.id != null && Number.isFinite(asset.xp)),
                     avatarLevelInfo: avatarLevelInfo,
                     maxHp: maxHp,
                     weaponInfo: weaponInfo,
-                    botInfo: botInfo
+                    botInfo: companion?.info ?? {}
+                }
+                const avatar = sessionData.avatar;
+                if (avatar?.assetType === 'looper' && avatar.nftId === sessionData.nftId) {
+                    const evolution = evolutionProgress(avatar, earned.currentLevel);
+                    if (evolution) ret.avatarEvolution = evolution;
                 }
                 res.status(200).json(ret);
             }
@@ -1151,16 +1200,26 @@ WS.socketIOServer = Server.extend({
                 if (!player.disconnected) world.sendNotifications(player, message);
             });
             const behaviorDialogue = world.npcBehavior?.interact(player, npcId, npc.id);
+            const post = world.scenes?.get('burrwood-couriers')?.conversation(player, npc);
             try {await player.playerEventBroker.npcTalked(npcId, '', npcKey);}
             catch (error) {return res.status(409).json({error: error.message});}
+            if (post) world.sendNotifications(player, post);
 
+            if (behaviorDialogue?.inWorld) return res.status(202).json({text: behaviorDialogue.text});
+            const mysteries = world.scenes?.get('mysteries');
+            const recordedChoices = [];
+            const withQuestions = node => mysteries?.dialogue(player, npc, node, recordedChoices) || node;
             const builderQuest = !dialogueController.findDialogueTree(sessionData.mapId,npcId,npcKey)?.localBuilder && quests.handleMapmakerNPCClick(cache, sessionId, parseInt(npcId));
-            if (builderQuest) return res.status(202).json(builderQuest);
+            if (builderQuest) return res.status(202).json(withQuestions(builderQuest));
 
             if (dialogueController.hasDialogueTree(sessionData.mapId, npcId, npcKey)) {
-                let node = dialogueController.processDialogueTree(sessionData.mapId, npcId, cache, sessionId, npcKey)
+                if (!await dialogueController.commitBookTransition(sessionData.mapId, npcId, cache, sessionId, npcKey)) {
+                    return res.status(202).json({text: '“I couldn’t save your place. Your book hasn’t changed. Let’s try again.”'});
+                }
+                const node = dialogueController.processDialogueTree(sessionData.mapId, npcId, cache, sessionId, npcKey,
+                    choice => recordedChoices.push(choice));
                 if (node) {
-                    res.status(202).json(node)
+                    res.status(202).json(withQuestions(world.npcBehavior?.decorateDialogue(npc, node, behaviorDialogue) || node));
                     return
                 }
             }
@@ -1170,7 +1229,7 @@ WS.socketIOServer = Server.extend({
             if (questData) {
                 // The authoritative interaction already emitted NPC_TALKED above.
             }
-            res.status(202).json(questData || behaviorDialogue || "");
+            res.status(202).json(questData || (behaviorDialogue?.text ? behaviorDialogue : ""));
         });
 
         app.post('/session/:sessionId/npc/:npcId/listen', (req, res) => {
@@ -1210,6 +1269,23 @@ WS.socketIOServer = Server.extend({
             const npc = npcForPlayer(world, player, npcId, req.query.entityId);
             if (!npc) return res.sendStatus(409);
             const npcKey = npc.behaviorState?.key || 'placed:' + npc.id;
+            const mysteries = world.scenes?.get('mysteries');
+            if (mysteries && gotoNode.startsWith('mystery-')) {
+                try {
+                    const reply = await mysteries.reply(player, npc, gotoNode);
+                    if (!reply?.text) return res.sendStatus(409);
+                    const current = cache.get(sessionId);
+                    if (current?.currentNpcKey === npcKey) {
+                        current.currentNode = null;
+                        current.dialogueTransitions = [];
+                        cache.set(sessionId, current);
+                    }
+                    return res.json(reply);
+                } catch (error) {
+                    console.error('[mysteries] Unable to save reply:', error.message);
+                    return res.sendStatus(503);
+                }
+            }
             if (!dialogueController.goto(sessionData.mapId, npcId, gotoNode, cache, sessionId, npcKey)) return res.sendStatus(409);
 
             res.status(200).json({});
@@ -1285,11 +1361,16 @@ WS.socketIOServer = Server.extend({
                 return res.status(404).send({});
             }
             
-            let botNftId = req.body.botNftId;
-            const dynamicNFTData = req.body.dynamicNFTData;
-
-            let ownedBots = await dao.getBots(sessionData.walletId);
-            let botInfo = ownedBots.find(bot => bot.nftId === botNftId);
+            const botNftId = req.body?.botNftId;
+            if (typeof botNftId !== 'string' || !botNftId) return res.status(400).send({error: 'Choose a companion.'});
+            let ownedBots;
+            try {
+                ownedBots = await dao.getBots(sessionData.walletId);
+                if (!Array.isArray(ownedBots)) throw new Error('Invalid companion list');
+            } catch {
+                return res.status(503).send({error: 'Your companions could not be loaded. Please try again.'});
+            }
+            const botInfo = ownedBots.find(bot => bot?.nftId === botNftId && bot.assetType === 'companion');
             if (botInfo) {
                 const world = self.worldsMap[sessionData.mapId];
 
@@ -1310,10 +1391,15 @@ WS.socketIOServer = Server.extend({
                     return res.status(404).send({});
                 }
 
-                let newBot = await dao.newBot(
+                // Register the same identity in both servers, even on a direct summon
+                // before the owner has opened their inventory.
+                const dynamicNFTData = {nftId: botNftId, assetType: botInfo.assetType,
+                    tokenHash: botInfo.token?.tokenHash, options: botInfo.options};
+                Types.addDynamicNFT(dynamicNFTData);
+                const newBot = await dao.newBot(
                     sessionData.mapId,
                     botNftId,
-                    botInfo.gameData.xp,
+                    botInfo.gameData?.xp ?? 0,
                     botInfo.name,
                     sessionData.walletId,
                     sessionData.entityId,
@@ -1323,8 +1409,11 @@ WS.socketIOServer = Server.extend({
                     dynamicNFTData
                 );
                 if (newBot?.sessionId) {
-                    sessionData.botSessionId = newBot.sessionId;
-                    cache.set(sessionId, sessionData);
+                    // Damage, potion use and XP can change the owner during the relay request.
+                    const current = cache.get(sessionId);
+                    if (!current || current.entityId !== owner.id) return res.status(409).send({error: 'Your session changed.'});
+                    current.botSessionId = newBot.sessionId;
+                    cache.set(sessionId, current);
                     res.status(200).send({});
                 } else {
                     res.status(500).send(newBot);
@@ -1455,21 +1544,19 @@ WS.socketIOServer = Server.extend({
                     return;
                 }
 
-                let consumed = player.consumeItem(item);
-                let itemsOnCooldown = [];
-                let cooldown = 0;
-
-                let cdGroup = Collectables.getCooldownData(item).group;
-                let playerCds = self.worldsMap[sessionData.mapId].consumeCooldowns[player.nftId];
-                if (cdGroup && playerCds) {
-                    cooldown = playerCds[cdGroup];
-                    let itemsInGroup = Properties.getCdItemsByGroup(cdGroup);
-                    for (i = 0; i < itemsInGroup.length; i++) {
-                        itemsOnCooldown[i] = Types.getKindFromString(itemsInGroup[i]);
+                const world = self.worldsMap[sessionData.mapId];
+                if (world.scenes?.consumeInventoryItem && player.sessionId === sessionId) {
+                    try {
+                        const result = world.scenes.consumeInventoryItem(player, item);
+                        if (result) return res.status(200).send({...result, ...getConsumableEffects(player)});
+                    } catch (error) {
+                        console.error('Scene item unavailable', error.message);
+                        return res.status(503).send({consumed: false, error: 'Could not confirm item use.'});
                     }
                 }
-
-                let response = {consumed: consumed, cooldown: cooldown, items: itemsOnCooldown,
+                const consumed = player.consumeItem(item);
+                const response = {consumed,
+                    ...getConsumableCooldown(self.worldsMap[sessionData.mapId], player.nftId, item),
                     ...getConsumableEffects(player)};
                 res.status(200).send(response);
             }
@@ -1642,7 +1729,7 @@ WS.socketIOServer = Server.extend({
                 return res.status(403).send({success: false, message: 'Invalid tile action.'});
             }
             try {
-                const stage = await tileActionsController.findCurrentStage(session.nftId, body.map, body.tileAction, world);
+                const stage = await tileActionsController.findCurrentStage(session.nftId, body.map, body.tileAction, world, player);
                 res.status(200).send(stage);
             } catch (error) {
                 console.error('[tileStage] stage lookup failed', error.message);
@@ -1682,7 +1769,7 @@ WS.socketIOServer = Server.extend({
             if (!player?.hasEnteredGame || player.sessionId !== sessionId || !Number.isInteger(tile?.gridX) || !Number.isInteger(tile?.gridY) || Math.max(Math.abs(player.x - tile.gridX), Math.abs(player.y - tile.gridY)) > 1) {
                 return res.status(403).send({success: false, message: 'Move next to the tile to use it.'});
             }
-            const result = await tileActionsController.executeStage(sessionData.nftId, body.map, body.tileAction, body.item, world, body.expectedStage, body.expectedRevision);
+            const result = await tileActionsController.executeStage(sessionData.nftId, body.map, body.tileAction, body.item, world, body.expectedStage, body.expectedRevision, player);
             if (result?.success && result.activity) {
                 try { self.activity.record(player, 'tile', result.activity); }
                 catch (error) { console.error('[activity] tile recording failed', error.message); }

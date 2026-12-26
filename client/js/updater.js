@@ -269,11 +269,20 @@ define(['character', 'projectile', 'timer'], function (Character, Projectile, Ti
 
         updateAnimations: function () {
             var t = this.game.currentTime;
+            const reducedMotion = this.game.app?.settings?.getReducedMotion?.();
 
             this.game.forEachEntity(function (entity) {
                 var anim = entity.currentAnimation;
 
                 if (anim) {
+                    if (reducedMotion && entity.idleAnimation === anim.name &&
+                        entity.sprite?.animationData?.[anim.name]?.holdOnReducedMotion) {
+                        if (anim.currentFrame.index) {
+                            anim.reset();
+                            entity.setDirty();
+                        }
+                        return;
+                    }
                     if (anim.update(t)) {
                         entity.setDirty();
                     }

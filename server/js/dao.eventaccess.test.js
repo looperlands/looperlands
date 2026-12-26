@@ -36,3 +36,23 @@ test('ordinary ownership keeps its existing cache when event equipment is disabl
     expect(await dao.walletHasNFT('wallet', 'owned')).toBe(true);
     expect(client.checkOwnership).toHaveBeenCalledTimes(1);
 });
+
+test('restoring linked equipment checks its own current holder after a transfer', async () => {
+    const client = {
+        getEquipped: jest.fn().mockResolvedValue({weapon: '0xlinked_123'}),
+        checkOwnership: jest.fn().mockResolvedValueOnce(true).mockResolvedValueOnce(false)
+    };
+    const dao = loadDao(false, client);
+    expect(await dao.loadWeapon('owner', '0xavatar_42')).toBe('NFT_linked_123');
+    expect(await dao.loadWeapon('owner', '0xavatar_42')).toBe('sword1');
+    expect(client.checkOwnership).toHaveBeenLastCalledWith('0xlinked_123', 'owner');
+});
+
+test('a session ownership check replaces a cached grant after a transfer', async () => {
+    const client = {checkOwnership: jest.fn().mockResolvedValueOnce(true).mockResolvedValue(false)};
+    const dao = loadDao(false, client);
+    expect(await dao.walletHasNFT('owner', 'avatar')).toBe(true);
+    expect(await dao.walletHasNFT('owner', 'avatar', {fresh: true})).toBe(false);
+    expect(await dao.walletHasNFT('owner', 'avatar')).toBe(false);
+    expect(client.checkOwnership).toHaveBeenCalledTimes(2);
+});

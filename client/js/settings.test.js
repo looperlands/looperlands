@@ -22,13 +22,50 @@ function setup(saved = {}) {
     document.querySelector=()=>options;
     const reducedMotion = {matches: false};
     const window = {matchMedia: jest.fn(() => reducedMotion)};
-    const app = {toggleSettings: jest.fn(), fitGameToViewport: jest.fn(), game: {combatFeedback: {clear: jest.fn()}, audioManager: {enable: jest.fn(), disable: jest.fn()}}};
+    const app = {toggleSettings: jest.fn(), fitGameToViewport: jest.fn(), usesMobileLayout: () => false, game: {combatFeedback: {clear: jest.fn()}, audioManager: {enable: jest.fn(), disable: jest.fn()}}};
     const $ = () => ({css: jest.fn(), width: () => 600, height: () => 400});
     const GameSettings = vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'settings.js'), 'utf8') + '\nGameSettings;', {
         localStorage, document, window, $, console,
     });
     return {settings: new GameSettings(app), values, elements, reducedMotion, app, tabs, panels, options};
 }
+
+test('companion healing requires Save and follows only the same wallet and avatar on supported servers', () => {
+    const {app, settings, elements, values} = setup();
+    const sendCompanionHealing = jest.fn();
+    app.game.client = {sendCompanionHealing};
+    app.storage = {walletId: 'owner', nftId: 'first'};
+    settings.loadCompanionHealing(true);
+    const toggle = elements.get('companionHealing');
+    expect(toggle.checked).toBe(false);
+    toggle.checked = true;
+    settings.setSettings();
+    expect(sendCompanionHealing).not.toHaveBeenCalled();
+    settings.resetCompanionHealing();
+    expect(toggle.checked).toBe(false);
+    toggle.checked = true;
+    settings.setSettings({savePreview: true});
+    expect(sendCompanionHealing).toHaveBeenLastCalledWith(true);
+    app.storage.nftId = 'second';
+    settings.loadCompanionHealing(true);
+    expect(toggle.checked).toBe(false);
+    app.storage = {walletId: 'other', nftId: 'first'};
+    settings.loadCompanionHealing(true);
+    expect(toggle.checked).toBe(false);
+
+    const next = setup(Object.fromEntries(values));
+    next.app.game.client = {sendCompanionHealing};
+    next.app.storage = {walletId: 'owner', nftId: 'first'};
+    next.settings.loadCompanionHealing(false);
+    expect(next.elements.get('companionHealing').disabled).toBe(true);
+    expect(sendCompanionHealing).toHaveBeenCalledTimes(1);
+    next.settings.loadCompanionHealing(true);
+    expect(next.elements.get('companionHealing').checked).toBe(true);
+    expect(sendCompanionHealing).toHaveBeenCalledTimes(2);
+    next.elements.get('companionHealing').checked = false;
+    next.settings.setSettings({savePreview: true});
+    expect(sendCompanionHealing).toHaveBeenLastCalledWith(false);
+});
 
 test('movement speed limit defaults to the full game ceiling without changing stored preferences', () => {
     const {settings, elements, values} = setup();
@@ -121,6 +158,25 @@ test('local glow comparisons are temporary until the player saves settings', () 
     elements.get('emissiveGlowEnabled').checked = true;
     listener(elements.get('settingsForm'), 'submit')({preventDefault: jest.fn()});
     expect(settings.getEmissiveGlowEnabled()).toBe(true);
+});
+
+test('join alerts default on, save independently of game audio and dismiss an active notice', () => {
+    const {settings, elements, values, app} = setup();
+    app.socialChat = {clearJoinAlert: jest.fn()};
+    const checkbox = elements.get('playerJoinAlertsEnabled');
+    expect(checkbox.checked).toBe(true);
+    checkbox.checked = false;
+    settings.setSettings();
+    expect(settings.getPlayerJoinAlertsEnabled()).toBe(true);
+    listener(elements.get('settingsForm'), 'submit')({preventDefault: jest.fn()});
+    expect(app.socialChat.clearJoinAlert).toHaveBeenCalledTimes(1);
+    const reopened = setup(Object.fromEntries(values));
+    expect(reopened.settings.getPlayerJoinAlertsEnabled()).toBe(false);
+    expect(reopened.elements.get('playerJoinAlertsEnabled').checked).toBe(false);
+    expect(reopened.settings.getMusicEnabled()).toBe(true);
+    reopened.elements.get('playerJoinAlertsEnabled').checked = true;
+    listener(reopened.elements.get('settingsForm'), 'submit')({preventDefault: jest.fn()});
+    expect(reopened.settings.getPlayerJoinAlertsEnabled()).toBe(true);
 });
 
 test('each player can disable fish cards, retain the preference and dismiss an active reveal', () => {
@@ -325,4 +381,25 @@ test('previewing a renderer does not persist it and submitting Display restores 
     listener(elements.get('settingsForm'), 'submit')({preventDefault: jest.fn()});
     expect(app.game.renderer.previewEnhancedLighting).toBeUndefined();
     expect(setup(Object.fromEntries(values)).settings.getEnhancedLighting()).toBe(false);
+});
+
+test('the compact music player is opt-in and only Save persists the choice', () => {
+    const {settings, app, elements, values} = setup();
+    expect(elements.get('showMusicPlayer').checked).toBe(false);
+    elements.get('showMusicPlayer').checked = true;
+    settings.setSettings();
+    expect(app.game.audioManager.enable).toHaveBeenLastCalledWith({showMusicPlayer: false});
+    listener(elements.get('settingsForm'), 'submit')({preventDefault: jest.fn()});
+    expect(app.game.audioManager.enable).toHaveBeenLastCalledWith({showMusicPlayer: true});
+    expect(setup(Object.fromEntries(values)).elements.get('showMusicPlayer').checked).toBe(true);
+});
+
+test('reapplying unchanged mobile preferences never re-enters browser fullscreen', () => {
+    const {app, settings} = setup();
+    Object.assign(app, {usesMobileLayout: () => true, setBrowserFullscreen: jest.fn(), resizeUi: jest.fn()});
+    settings.setFullscreen(true);
+    settings.setFullscreen(false);
+    settings.setFullscreen(true);
+    expect(app.setBrowserFullscreen.mock.calls).toEqual([[false], [true]]);
+    expect(app.resizeUi).toHaveBeenCalledTimes(2);
 });

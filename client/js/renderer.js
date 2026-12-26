@@ -5,6 +5,24 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
         // Map art uses 16px tiles; fade idle enemy labels between four and eight tiles.
         const MOB_NAME_FADE_START = 64;
         const MOB_NAME_FADE_END = 128;
+        const CONTRAST_HP_COLORS = {
+            green: '#a3ffdb', forestgreen: '#98efab', greenyellow: '#ccff77', yellow: '#ffef86',
+            orange: '#ffbe6b', orangered: '#ff956e', red: '#ff787c', black: '#ffc0cb'
+        };
+
+        // Native pixels from the standard melee grip to the Woodland Folk paw.
+        // Follow the forward paw in side views. The actor transform mirrors left-facing poses.
+        const WOODLAND_GRIP = {
+            idle_down:  [[-3, 0], [-3, -2]],
+            walk_down:  [[-2, 0], [-4, 1], [-3, -2], [-5, 1]],
+            atk_down:   [[-2, 1], [2, -1], [-1, 2], [3, 5], [1, 3]],
+            idle_right: [[2, 0], [2, 0]],
+            walk_right: [[4, -1], [-3, 4], [1, -1], [1, 1]],
+            atk_right:  [[0, 8], [-1, 4], [6, 1], [4, 0], [0, -1]],
+            idle_up:    [[0, 1], [0, -1]],
+            walk_up:    [[0, -1], [0, 3], [-1, 1], [2, 3]],
+            atk_up:     [[0, 0], [0, 0], [0, 0], [0, 0], [-2, 3]]
+        };
 
         var Renderer = Class.extend({
             init: function(game, canvas, background, foreground) {
@@ -146,19 +164,22 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
             captureWorldPhoto: function(mapId, longExposure = false) {
                 const {port1, port2} = new MessageChannel();
                 const timeout = 4000;
+                const focus = this.mobile && this.scale > 1 && this.game.photoFocus?.();
+                if (focus) this.photoView = {mapId, focus};
+                let timer;
                 return new Promise((resolve, reject) => {
-                    const timer = setTimeout(() => {
-                        port1.close();
-                        reject(new Error('Timed out waiting for a world photo'));
-                    }, timeout);
+                    timer = setTimeout(() => reject(new Error('Timed out waiting for a world photo')), timeout);
                     port1.onmessage = ({data}) => {
-                        clearTimeout(timer);
-                        port1.close();
                         if (data) resolve(data);
                         else reject(new Error('World photo unavailable'));
                     };
+                    port1.onmessageerror = () => reject(new Error('World photo transfer failed'));
                     this.worker.postMessage({type: 'captureWorldPhoto', mapId, longExposure,
                         trackSubjects: this.game.client?.supportsPhotoQuests, expiresAt: Date.now() + timeout}, [port2]);
+                }).finally(() => {
+                    if (this.photoView?.focus === focus) this.photoView = null;
+                    clearTimeout(timer);
+                    port1.close();
                 });
             },
 
@@ -209,7 +230,10 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
 
             rescale: function(factor) {
                 this.scale = this.getScaleFactor();
-                if (this.cinematicFrame || (this.mobile && this.wideView)) this.scale = 1;
+                // Native fullscreen can reset page zoom. Keep a wide shot in
+                // landscape even when the phone now uses the 480px canvas.
+                const landscape = this.viewportHeight && window.innerWidth > window.innerHeight;
+                if (this.cinematicFrame || (this.mobile && (this.wideView || landscape))) this.scale = 1;
     
                 this.createCamera();
     
@@ -236,7 +260,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 }
     
                 var width = this.camera.gridW * this.tilesize * this.scale,
-                    height = this.camera.gridH * this.tilesize * this.scale;
+                    height = (!this.cinematicFrame && this.viewportHeight) || this.camera.gridH * this.tilesize * this.scale;
                 // Setting canvas dimensions clears every layer, even when unchanged.
                 if (this.canvasSizeInitialized && this.canvas.width === width && this.canvas.height === height) return;
                 this.canvas.width = width;
@@ -482,11 +506,16 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 const flipSpriteY = !projectedAnimation && entity.flipSpriteY;
                 let textData = undefined;
                 let entityData = {drawData: [], depthY: worldY + this.tilesize, groundEffect: Types.isFieldEffect(entity.kind)};
-                if (this.game.client?.supportsPhotoQuests && entity instanceof Npc) {
-                    entityData.photoNpc = {id: String(entity.id), x: worldX + 8, y: worldY + 4};
+                if (this.game.client?.supportsPhotoQuests && (entity instanceof Npc || Types.isMob(entity.kind) || entity === this.game.player)) {
+                    entityData.photoActor = {id: String(entity.id), x: worldX + 8, y: worldY + 4};
                 }
     
-                var sprite = entity.sprite,
+                const brew = this.game.brewActors?.[entity.id];
+                const brewing = brew && entity instanceof Player && !entity.isDead && !entity.isDying && brew.expiresAt > Date.now();
+                const costume = brewing && !pose && !entity.invincible && brew.costume;
+                const suit = costume?.sprite && this.game.sprites[costume.sprite];
+                const suitAnimation = suit?.isLoaded && suit.animationData?.[entity.currentAnimation?.name?.replace('_left', '_right')];
+                var sprite = suitAnimation ? suit : entity.sprite,
                     shadow = this.game.shadows["small"],
                     anim = projectedAnimation || entity.currentAnimation,
                     os = this.upscaledRendering ? 1 : this.scale,
@@ -507,7 +536,9 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                             hp:entity.hitPoints,maxHp:entity.maxHitPoints};
                     }
                     const frozenFrame = !projectedAnimation && this.game.combatFeedback?.hitFeel?.pose(entity, anim, this.game.currentTime);
-                    let frame = frozenFrame || anim.currentFrame,
+                    const poseIndex = suitAnimation && anim.currentFrame.index % suitAnimation.length;
+                    let frame = suitAnimation ? {index: poseIndex, x: poseIndex * sprite.width, y: suitAnimation.row * sprite.height} :
+                            frozenFrame || anim.currentFrame,
                         s = this.scale,
                         x = frame.x * os,
                         y = frame.y * os,
@@ -530,6 +561,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                         if (dissolve === entity.pixelDissolve && dissolve.incoming && progress === 1) entity.pixelDissolve = null;
                     }
 
+                    if (costume?.opacity && !dissolve) entityData.globalAlpha = costume.opacity;
                     if(entity.isFading && !dissolve) {
                         entityData.globalAlpha = entity.fadingAlpha;
                     }
@@ -561,7 +593,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                         entityData.translateY = dy;
                     }
     
-                    const canHoldItem = !pose?.hideItem && !entity.surfPose && entity instanceof Character && (!entity.isDead || entity.pixelDissolve) && entity.canHoldWeapon !== false;
+                    const canHoldItem = !suitAnimation && !pose?.hideItem && !entity.surfPose && entity instanceof Character && (!entity.isDead || entity.pixelDissolve) && entity.canHoldWeapon !== false;
                     const itemName = canHoldItem && (entity.actionToolName || (entity.hasWeapon() && entity.getWeaponName()));
                     const item = itemName && this.game.sprites[itemName];
                     const itemAnimations = item?.animationData;
@@ -577,7 +609,21 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                         dW: item.width * os * ds, dH: item.height * os * ds
                     };
 
+                    if (heldItem && sprite.weaponGrip === 'woodland' && !entity.actionToolName &&
+                        Types.getTypeFromString(itemName) === 'weapon') {
+                        const poseName = anim.name === 'idle_left' ? 'idle_right' : anim.name;
+                        const grip = WOODLAND_GRIP[poseName]?.[frame.index];
+                        if (grip) {
+                            heldItem.dx += grip[0] * s;
+                            heldItem.dy += grip[1] * s;
+                        }
+                    }
+
                     if(entity.isVisible()) {
+                        if (entity === this.game.player && !entity.isDead && !entity.isDying) {
+                            entityData.localPlayer = {x: worldX, y: worldY + offsetY};
+                        }
+                        if (brewing) entityData.brewActor = {id: entity.id, x: worldX, y: worldY + offsetY};
                         const hasContactShadow = !entity.surfPose && entity.hasShadow();
                         if(hasContactShadow) {
                             entityData.drawData.push({
@@ -587,10 +633,11 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                                 "sy": 0,
                                 "sW": shadow.width * os,
                                 "sH": shadow.height * os,
-                                "dx": entity.shadowOffsetX * ds,
-                                "dy": entity.shadowOffsetY * ds,
+                                "dx": entity.shadowOffsetX * s,
+                                "dy": entity.shadowOffsetY * s,
                                 "dW": shadow.width * os * ds,
                                 "dH": shadow.height * os * ds,
+                                "lift": motion?.height || 0
                             });
                         }
     
@@ -602,7 +649,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                             (entity instanceof Character ? hasContactShadow : Types.isChest(entity.kind) && sprite.hasShadow !== false);
                         entityData.drawData.push({
                             "id": sprite.id,
-                            "spriteName": entity.sprite.name,
+                            "spriteName": sprite.name,
                             ...(castsBodyShadow ? {shadowBody: entity === this.game.player ? 'player' : 'scenery'} : {}),
                             // Breathing changes the visible frame while the standing body keeps its footprint.
                             ...(castsBodyShadow && entity instanceof Player && anim.name?.startsWith('idle') ? {shadowSx: 0} : {}),
@@ -901,6 +948,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                     if (distanceOpacity === 0) return textData;
                     let color = (entity.id === this.game.playerId) ? "#fcda5c" : this.getHpIndicatorColor(entity);
                     let opacity = (entity.id === this.game.playerId || entity.attackingMode || entity.followingMode || entity.inCombat) ? 1.0 : 0.5;
+                    const contrast = entity instanceof Mob && entity.highContrastName;
                     let entityData = entity.name;
                     
                     let renderThisText = (entity.id === this.game.playerId) ? this.game.app.settings.getRenderMyText() : this.game.app.settings.getRenderText();
@@ -918,8 +966,9 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                         "y": (entity.y + oy) * this.scale,
                         "pixelAligned": true,
                         "centered": true,
-                        "color": color,
-                        "globalAlpha": opacity * distanceOpacity
+                        "color": contrast ? CONTRAST_HP_COLORS[color] || '#fff5d5' : color,
+                        "globalAlpha": (contrast ? 1 : opacity) * distanceOpacity,
+                        ...(contrast ? {strokeColor: '#110e23', fontSize: [0, 10, 16, 23][this.scale]} : {})
                     });
     
                     if (entity.title !== undefined && (!(entity instanceof Player) || entity.title !== entity.name)) {
@@ -1005,16 +1054,30 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
             // A traversable pond or ocean tile still isn't dry land.
             walkableTerrain: function(tiles) {
                 const map = this.game.map, land = new Set(), banks = new Set();
-                const include = cell => {
+                const bankTiles = [], trim = map.waterTrim;
+                const include = (cell, tile) => {
                     const x = cell % map.width, y = Math.floor(cell / map.width);
-                    if (land.has(cell) || banks.has(cell) || map.grid?.[y]?.[x] == null) return;
-                    if (map.waterSurfaces?.sample(x * 16 + 8, y * 16 + 8)) return;
+                    if (land.has(cell) || map.grid?.[y]?.[x] == null) return;
+                    const water = map.renderedWater?.sample(x * 16 + 8, y * 16 + 8);
+                    if (water) {
+                        if (!trim || !tile || water.area.kind !== 'ocean') return;
+                        const id = tile.tileid + 1;
+                        if ((id >= trim.first && id <= trim.last) || trim.foreground?.has(id)) {
+                            // Restore banks and vegetation in stack order over water effects.
+                            banks.add(cell);
+                            bankTiles.push(tile);
+                        } else if (trim.overhangs?.some(([first, last]) => id >= first && id <= last)) {
+                            // Snow can reach the overhang without making the channel dry.
+                            banks.add(cell);
+                        }
+                        return;
+                    }
                     // A blocked bank can expose dry ground around the obstacle.
                     // It may catch snow, but never admits a puddle or a slide.
                     if (map.grid[y][x] === 0) land.add(cell);
                     else banks.add(cell);
                 };
-                for (const {cellid} of tiles) include(cellid);
+                for (const tile of tiles) include(tile.cellid, tile);
                 // Entire beaches can be one-frame tiles on the animation layer.
                 // Moving props can expose soil (e.g. swaying flowers), but
                 // exclude the whole tile from puddles and sliding.
@@ -1023,7 +1086,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 for (const tile of animated) if (tile.frames !== 1) {
                     if (land.delete(tile.index)) banks.add(tile.index);
                 }
-                return {columns: map.width, cells: land, banks};
+                return {columns: map.width, cells: land, banks, bankTiles};
             },
 
             // Match animation snapshots to the static layer that owns their
@@ -1185,29 +1248,24 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 return combatTextData;
             },
     
-            drawFishingFloat: function(float) {
-                if (!this.camera.isVisiblePosition(float.gridX, float.gridY, 2)) return;
-                const caster = this.game.getEntityById(float.id);
-                if (caster && (caster.isDead || !caster.isVisible() ||
-                    Math.abs(caster.gridX - float.gridX) + Math.abs(caster.gridY - float.gridY) > 2)) return;
-                const sprites = this.game.sprites;
-                this.context.save();
-                this.context.scale(this.scale, this.scale);
-                const bobber = sprites['float-' + float.rodName] || sprites[float.spriteName];
-                FishingCast.draw(this.context, float, caster, sprites[float.rodName], bobber,
-                    this.tilesize, this.game.currentTime, this.game.app.settings.getReducedMotion());
-                this.context.restore();
-            },
-    
-            drawFloats: function() {
-                var self = this;
-    
-                this.game.forEachFloat(function(float){
-                    self.drawFishingFloat(float);
+            updateFishingCasts: function() {
+                const casts = [];
+                const {sprites, currentTime} = this.game;
+                this.game.forEachFloat(float => {
+                    if (!this.camera.isVisiblePosition(float.gridX, float.gridY, 2)) return;
+                    const caster = this.game.getEntityById(float.id);
+                    if (caster && (caster.isDead || !caster.isVisible() ||
+                        Math.abs(caster.gridX - float.gridX) + Math.abs(caster.gridY - float.gridY) > 2)) return;
+                    const bobber = sprites[float.floatSprite] || sprites['float-' + float.rodName] || sprites[float.spriteName];
+                    casts.push(FishingCast.frame(float, caster, sprites[float.rodName], bobber?.name, this.tilesize, currentTime));
                 });
-    
+                if (casts.length && !this.fishingRegistered) {
+                    this.registerExtension('fishing-renderer-worker.js');
+                    this.fishingRegistered = true;
+                }
+                this.setExtensionData('fishing', casts.length ? {casts, size: this.tilesize, now: currentTime} : null);
             },
-    
+
             drawLights: function() {
               return {
                   "type": "render",
@@ -1243,8 +1301,27 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
             },
     
             renderFrame: function() {
+                // A composition can span more than seven rows on a phone. Only
+                // the shutter sees this wider view. Input keeps the live camera.
+                const shot = this.photoView;
+                if (!shot || shot.mapId !== this.game.map.mapId || !this.mobile || this.scale === 1) {
+                    return this.drawWorldFrame();
+                }
+                const {x, y} = this.camera;
+                try {
+                    this.setWideView(true);
+                    this.camera.lookAt(shot.focus);
+                    this.game.findVisibleTiles();
+                    this.drawWorldFrame(true);
+                } finally {
+                    this.setWideView(false);
+                    this.camera.setPosition(x, y);
+                }
+            },
+
+            drawWorldFrame: function(captureOnly = false) {
     
-                const field = this.game.map?.waterSurfaces;
+                const field = this.game.map?.renderedWater;
                 if (field !== this.syncedWater || (field && this.waterSession !== this.game.sessionId)) {
                     this.worker.postMessage({type: 'setWaterSurfaces', wet: field?.wet || [], dry: field?.dry || [],
                         sources: this.game.map?.waterReflections?.sources || [], columns: this.game.map?.tilesetColumns});
@@ -1255,7 +1332,8 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                     this.worker.postMessage({"type": "setLights", "lights": this.game.map.lights})
                     const map = this.game.map;
                     this.worker.postMessage({type: 'setObstacles', obstacles: map.shadows,
-                        bodyMap: map.shadowProfile ? {mapId: map.mapId, width: map.width, data: map.data, profile: map.shadowProfile} : null});
+                        bodyMap: map.shadowProfile ? {mapId: map.mapId, width: map.width, data: map.data,
+                            profile: map.shadowProfile, waterTrim: map.waterTrim} : null});
                     this.worker.postMessage({"type": "setLightEmittingTiles", "lightEmittingTiles": this.game.map.lightTiles})
                     this.syncedLights = true;
                 }
@@ -1270,22 +1348,19 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 ];
                 this.redrawTerrain = false;
 
-                this.clearScreen(this.context);
-                this.context.save();
-    
-                this.setCameraView(this.context);
-    
-                this.drawToggledLayers(this.context, false, false);
-                this.drawToggledLayers(this.context, false, true);
-
                 const worldInput = this.game.started && !this.game.arcadeSession && !this.game.scriptedSequence?.locked && !$("#minigame").hasClass("active");
-                if (worldInput) {
-                    this.drawSelectedCell();
-                    this.drawTargetCell();
+                if (!captureOnly) {
+                    this.clearScreen(this.context);
+                    this.context.save();
+                    this.setCameraView(this.context);
+                    this.drawToggledLayers(this.context, false, false);
+                    this.drawToggledLayers(this.context, false, true);
+                    if (worldInput) {
+                        this.drawSelectedCell();
+                        this.drawTargetCell();
+                    }
+                    this.drawPathingCells();
                 }
-    
-                //this.drawOccupiedCells();
-                this.drawPathingCells();
                 const combatFeedback = {
                     ...(!$("#minigame").hasClass("active")
                         ? this.game.combatFeedback.getFrame(this.game.currentTime)
@@ -1298,6 +1373,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                     "id": "entities",
                     "entityData": entityDrawData,
                     "healthTime": this.game.currentTime,
+                    shimmerMs: worldInput && !this.game.player?.isDead ? this.game.app.consumableHud?.remainingMs('shimmer') : 0,
                     waterEffects: this.waterEffects,
                     stones: this.game.stoneSkipping?.forScene(scene.id),
                     "reducedMotion": this.game.app.settings.getReducedMotion(),
@@ -1309,7 +1385,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 }
                 renderData.push(drawEntitiesData);
     
-                this.drawFloats();
+                this.updateFishingCasts();
     
                 let combatInfoTextData = this.drawCombatInfo();
                 let textData = []
@@ -1328,10 +1404,11 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 renderData.push(textDataCmd);
                 renderData.push({...textDataCmd, type: 'combatText', textData: renderText ? combatInfoTextData : []});
     
-                this.drawToggledLayers(this.context, true, false);
-                this.drawToggledLayers(this.context, true, true);
-
-                this.context.restore();
+                if (!captureOnly) {
+                    this.drawToggledLayers(this.context, true, false);
+                    this.drawToggledLayers(this.context, true, true);
+                    this.context.restore();
+                }
                 // Overlay UI elements
                 if (this.cursorController.update(worldInput && !this.mobile && !this.tablet && this.game.app.settings.getCursor())) {
                     let cursorData = this.drawCursor();
@@ -1340,15 +1417,13 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
     
                 renderData.push(this.drawLights());
     
-                this.drawDebugInfo();
+                if (!captureOnly) this.drawDebugInfo();
                 const player = this.game.player;
-                const float = this.game.floats?.[player?.id];
                 const ambience = this.game.worldAmbience.getRenderState();
                 this.worker.postMessage({
-                    type: "render", renderData, combatFeedback,
+                    type: "render", renderData, combatFeedback, captureOnly,
                     enhancedLighting: this.previewEnhancedLighting ?? (this.game.app.settings.getEnhancedLighting?.() !== false),
-                    player: {x: player?.x ?? 0, y: player?.y ?? 0,
-                        float: float && {x: (float.gridX + .5) * this.tilesize, y: (float.gridY + .5) * this.tilesize}},
+                    player: {x: player?.x ?? 0, y: player?.y ?? 0},
                     serverTime: this.game.serverTime,
                     worldTime: this.game.getWorldTime(),
                     previewWeather: this.game.localWorldTimeOverride && this.game.localPreviewWeather,

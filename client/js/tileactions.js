@@ -1,4 +1,4 @@
-define(['../../shared/js/gametypes'], function () {
+define(['../../shared/js/gametypes', 'photowall', 'rye-bakery', 'mill-bench', 'wren-boot', 'burrwood-river-road', 'stitch-in-time'], function (_, PhotoWall, RyeBakery, MillBench, WrenBoot, RiverRoad, StitchInTime) {
     return Class.extend({
         init: function (game) {
             this.game = game;
@@ -10,6 +10,11 @@ define(['../../shared/js/gametypes'], function () {
         destroy: function () {
             if (this.isDisposed) return;
             this.isDisposed = true;
+            this.stitch?.close(false);
+            this.mill?.close(false);
+            this.wall?.close();
+            this.bakery?.close(false);
+            this.kitchen?.close(false);
             Object.values(this.actionAnimations).forEach(cleanup => cleanup());
             this.actionAnimations = {};
             this.stageDefinitions = {};
@@ -24,6 +29,46 @@ define(['../../shared/js/gametypes'], function () {
         isCurrent: function (context) {
             return !this.isDisposed && this.game.mapId === context.mapId &&
                 this.game.sessionId === context.sessionId && this.game.player === context.player;
+        },
+
+        inspectAt: function (x, y) {
+            y = this.interactionLandingRow(x, y);
+            const {game} = this;
+            if (this.isDisposed) return false;
+            const placed = game.map.authoringActions;
+            const entry = placed?.[x + '.' + y];
+            if (entry?.resource) return this.inspectNearby(x, y);
+            const inspection = entry?.inspection;
+            const view = inspection?.view;
+            if (view === 'stitch-in-time') return this.inspectNearby(x, y);
+            if (view === 'rye-pie' && this.inspectNearby(x, y)) return true;
+            // Pies can sit on a walkable lip or on the three-row dining table.
+            // Look across solid furniture to the first reachable edge.
+            if (game.mapId === 'burrwood' && (view === 'rye-pie' || (!inspection && game.map.isColliding(x, y)))) {
+                for (const direction of [1, -1]) {
+                    for (let distance = 1; distance <= 3; distance++) {
+                        const row = y + direction * distance;
+                        if (game.map.isColliding(x, row)) continue;
+                        const edge = placed?.[x + '.' + row]?.inspection?.view;
+                        const pie = edge === 'rye-pie' && (!inspection || distance > 1);
+                        const wool = edge === 'stitch-in-time' && !inspection && distance === 1;
+                        if ((pie || wool) && this.inspectNearby(x, row)) return true;
+                        break;
+                    }
+                }
+                return false;
+            }
+            if (view !== 'mill-gears' &&
+                !(game.mapId === 'burrwood' && inspection?.readingTitle && !view)) return false;
+            return this.inspectNearby(x, y);
+        },
+
+        inspectNearby: function (x, y) {
+            const {game} = this;
+            const tile = game.map.findNearestActionTileAround(x, y, 0);
+            if (!tile || !game.isNearTileAction(tile)) return false;
+            game.runTileAction(tile);
+            return true;
         },
 
         findCurrentStage: function (tileAction) {
@@ -42,6 +87,17 @@ define(['../../shared/js/gametypes'], function () {
                     console.error("Error while checking the trigger:", error);
                     throw error; // Ensure the error propagates
                 });
+        },
+
+        // Resolve upper foliage and tall cookware to the same reachable tile as E.
+        interactionLandingRow: function (x, y) {
+            const placed = this.game.map?.authoringActions;
+            if (this.game.mapId !== 'burrwood' || !placed || placed[x + '.' + y]) return y;
+            for (let row = y + 1; row <= y + 3; row++) {
+                const entry = placed[x + '.' + row];
+                if (entry?.action === 'lookMorelPot' || (row === y + 1 && entry?.resource)) return row;
+            }
+            return y;
         },
 
         getImmediateStage: function (tileAction) {
@@ -67,14 +123,87 @@ define(['../../shared/js/gametypes'], function () {
             }
         },
 
+        async inspectScenery(tile, stage, choice) {
+            if (this.inspecting) return;
+            const context = this.captureContext(), game = this.game;
+            const current = () => this.isCurrent(context) && !game.player.isDead && game.isNearTileAction(tile);
+            if (!current()) return;
+            if (tile.action === 'raceWalnutBoats') return RiverRoad.launchRace(game, tile, stage, current);
+            this.inspecting = true;
+            try {
+                const {data} = await axios.post('/session/' + context.sessionId + '/inspect',
+                    {x: tile.gridX, y: tile.gridY, choice}, {timeout: 8000});
+                if (!this.isCurrent(context)) return;
+                if (data.solved) game.showMysterySolved(data.solved);
+                if (data.passageDiscovered) game.app.fieldGuide.revealSecret(stage.readingTitle, 'Hidden passage found');
+                if (!current()) return;
+                if (data.destination) {
+                    return await game.travelThroughLocalDoor({...data.destination,
+                        orientation: data.leaving ? Types.Orientations.DOWN : Types.Orientations.UP});
+                }
+                const readingTitle = stage.readingTitle;
+                if (data.choice || data.enter) {
+                    if (data.enter && choice) game.audioManager.playSound('chest');
+                    const proceed = {text: data.enter ? 'Step through' : data.choice};
+                    game.app.showDialoguePopup({text: data.text || stage.message, options: [proceed, {text: 'Leave it'}]}, {
+                        readingTitle, placement: data.enter ? 'bottom' : undefined,
+                        onChoice: option => {
+                            if (option === proceed && current()) this.inspectScenery(tile, stage, data.enter ? 'enter' : data.token);
+                        }
+                    });
+                    return;
+                }
+                if (RiverRoad.present(game, tile.action, stage, data, current)) return;
+                const text = choice ? data.text : [stage.message, data.text].filter(Boolean).join('\n\n');
+                game.app.showReadingPopup(readingTitle, text);
+            } catch {
+                if (!current()) return;
+                game.app.showReadingPopup(stage.readingTitle, stage.message);
+                game.showNotification('Could not check the Field Guide. Inspect again to retry.');
+            } finally {
+                this.inspecting = false;
+            }
+        },
+
         executeStage: function (tileAction, stage, selectedItem) {
             if(this.isDisposed || !stage || stage.inProgress) {
                 return;
             }
 
             if (stage.waiting) {
-                if (stage.view === 'map') {
+                if (stage.view === 'stitch-in-time') {
+                    this.stitch ||= new StitchInTime(this.game);
+                    this.stitch.open(tileAction);
+                } else if (stage.view === 'mill-gears' && (this.game.map.mill?.active || this.game.map.mill?.open)) {
+                    this.mill ||= new MillBench(this.game);
+                    this.mill.open(tileAction);
+                } else if (stage.view === 'rye-pie') {
+                    this.bakery ||= new RyeBakery(this.game);
+                    this.bakery.open(tileAction);
+                } else if (stage.view === 'photo-wall') {
+                    this.wall ||= new PhotoWall(this.game);
+                    this.wall.open(tileAction);
+                } else if (stage.view === 'letters') {
+                    const keys = Object.keys(this.game.map.authoringActions).filter(key => this.game.map.authoringActions[key].readable);
+                    const stages = keys.map(key => this.game.tileStages[key]);
+                    if (stages.some(entry => !entry)) {
+                        this.game.showNotification('Still sorting your letters. Please try again in a moment.');
+                    } else {
+                        this.game.app.showLetterCollection(stage, stages.map(entry => entry.reading).filter(Boolean), keys.length);
+                    }
+                } else if (stage.view === 'map') {
                     this.game.app.toggleMiniMap();
+                } else if (this.game.mapId === 'burrwood' && tileAction.action === 'lookMorelPot') {
+                    const context = this.captureContext();
+                    require(['midnight-kitchen'], Kitchen => {
+                        if (!this.isCurrent(context)) return;
+                        this.kitchen ||= new Kitchen(this.game);
+                        this.kitchen.open(tileAction);
+                    });
+                } else if (this.game.mapId === 'burrwood' && tileAction.action === 'lookWrenBoot') {
+                    this.game.app.showReadingPopup(stage.readingTitle, stage.message, WrenBoot.inspect(this.game));
+                } else if (this.game.mapId === 'burrwood' && tileAction.inspection && !stage.view && stage.readingTitle) {
+                    return this.inspectScenery(tileAction, stage);
                 } else if (stage.readingTitle) {
                     this.game.app.showReadingPopup(stage.readingTitle, stage.message);
                 } else if (stage.message) {
@@ -133,8 +262,24 @@ define(['../../shared/js/gametypes'], function () {
                                     this.game.showNotification(response.data.message);
                                 }
                             } else {
+                                if (tileAction.resource && response.data?.activity && !response.data.activity.failed) {
+                                    this.game.audioManager?.playSound('loot');
+                                }
                                 if (response.data?.readingTitle) {
-                                    this.game.app.showReadingPopup(response.data.readingTitle, response.data.message);
+                                    const {success, reward, readingTitle, message, activity} = response.data;
+                                    if (success && this.game.mapId === 'burrwood') {
+                                        RiverRoad.playActivity(this.game, activity, () => this.isCurrent(context));
+                                    }
+                                    const item = success && reward && Types.mapmakerEntities.find(entry =>
+                                        entry.type === 'item' && entry.kind === Number(reward.item));
+                                    if (item) {
+                                        this.game.app.showReadingPopup('Added to inventory', message, {
+                                            name: item.name, quantity: reward.amount, image: 'img/3/' + item.sprite.id + '.png'
+                                        });
+                                        this.game.audioManager?.playSound('loot');
+                                    } else {
+                                        this.game.app.showReadingPopup(readingTitle, message);
+                                    }
                                 }
                                 this.refreshInventory();
                             }
@@ -193,6 +338,7 @@ define(['../../shared/js/gametypes'], function () {
         },
 
         getDefaultStageName: function (tileAction) {
+            if (tileAction.resource) return 'Gather ' + tileAction.resource;
             if (tileAction.name === "farm" || tileAction.name === "potFarm") {
                 const key = this.getTileActionKey(tileAction);
                 const hasStagedTile = Object.keys(this.game.tileStages || {}).some((stageKey) => {

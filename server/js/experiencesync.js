@@ -1,15 +1,22 @@
 // Keep one XP write in flight per asset and combine rewards from the same attack.
-const pendingSyncs = new WeakMap();
+const syncStates = new WeakMap();
+
+// A failed increment is restored to the balance. Only a completed sync
+// distinguishes newly earned XP from a write whose outcome is unknown.
+function hasUnconfirmedExperience(owner) {
+    const state = syncStates.get(owner);
+    return state ? !state.confirmed : owner?.accumulatedExperience > 0;
+}
 
 function syncExperience(owner, batchSize, saveExperience, applyExperience) {
-    const pending = pendingSyncs.get(owner);
-    if (pending) {
+    const pending = syncStates.get(owner);
+    if (pending?.promise) {
         pending.flushRequested = true;
         return pending.promise;
     }
 
-    const state = { flushRequested: true };
-    pendingSyncs.set(owner, state);
+    const state = { flushRequested: true, confirmed: false };
+    syncStates.set(owner, state);
     state.promise = (async () => {
         // AoE targets are processed synchronously; collect their XP before sending.
         await Promise.resolve();
@@ -20,7 +27,7 @@ function syncExperience(owner, batchSize, saveExperience, applyExperience) {
                 throw new Error('Invalid accumulated XP');
             }
             if (xp <= 0) {
-                return;
+                break;
             }
 
             owner.accumulatedExperience -= xp;
@@ -38,9 +45,11 @@ function syncExperience(owner, batchSize, saveExperience, applyExperience) {
             // The response covers the submitted batch, not XP earned while awaiting it.
             applyExperience(updatedExperience + owner.accumulatedExperience);
         }
-    })().finally(() => pendingSyncs.delete(owner));
+        state.confirmed = true;
+    })().finally(() => { state.promise = null; });
 
     return state.promise;
 }
 
 module.exports = syncExperience;
+module.exports.hasUnconfirmedExperience = hasUnconfirmedExperience;

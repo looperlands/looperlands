@@ -18,13 +18,33 @@ Use physical iOS and Android devices to measure sustained frame rate and memory 
 
 1. `renderer.js` collects the scene, camera, entity poses, labels and settings. Static layers get a new revision on map, tileset, visibility or stage changes. Animated layers send the complete current pose on change, including an empty array when cleared. An omitted array reuses that revision's last snapshot.
 2. `renderer-webworker.js` retains animation snapshots before checking readiness. The viewport raster can be reused while the terrain, appearance, cutouts, animation and snapped camera offset match. Its lights still participate in every frame.
-3. `height-shadows-worker.js` owns the height field, ray traversal, moving casters and cloud coverage. The GPU path in `sky-pass-worker.js` resolves those rays into a shadow mask and filters it horizontally and vertically. The CPU path resolves the same data if the GPU is unavailable. The shadow lands on the terrain before actors and equipment.
-4. `world-compositor-worker.js` combines the native world, display-resolution labels, overhead art and multiply lightmap. The GL pass samples exact texels with premultiplied alpha. Its palette and edge highlights affect world art only. The Canvas path draws the same layers with the original colors.
+3. `height-shadows-worker.js` owns the height field, ray traversal, moving casters and cloud coverage. The GPU path in `sky-pass-worker.js` resolves those rays into a shadow mask and filters it horizontally and vertically. The CPU path resolves the same data if the GPU is unavailable. The shadow lands on the terrain before actors and equipment. WebGL2 also samples nearby solid footprints for contact shading. Both paths draw a cached contact patch under grounded actors. It softens under a projected shadow or during a jump and disappears in water.
+4. `world-compositor-worker.js` combines the native world, display-resolution labels, overhead art and multiply lightmap. The GL pass samples exact texels with premultiplied alpha. It applies the same sky direction, ambient colour and tone curve to the world and overhead planes. The Canvas path keeps the original palette.
 5. The common output path adds reflected light, masked emission, health bars, foreground effects and weather. Combat text and the cursor stay above them. Camera photos request a separate composition without labels, health bars, hit effects or cursor.
+
+## Enhanced lighting
+
+The sky clock supplies the light direction even when a map has no height atlas. Water uses the same daylight and weather on both backends. Calm surfaces hold sharper reflections. Rain and currents reduce contrast and increase displacement. The existing water quality fallback skips the extra highlights.
+
+Skylight stays aligned with the map on a grid of 4 × 4 art pixels. The compositor softens sunlit highlights and compresses the brightest colours while retaining the contrast between sunlight and shade. Pale paths, snow and white sprites do not emit light on their own. Outdoor haze increases toward the far edge. The HUD stays separate and labels keep their display resolution and original lightmap.
+
+When a scene has visible emitters, `radiance-cascades-worker.js` samples the visible world and overhead art around up to 16 tagged light sources. It combines each 2 × 2 block into a colour and an occlusion flag. Static solid footprints at least nine pixels high block local light. Without terrain data the pass can still spread light inside the scene bounds. Existing point and sky shadows handle moving actors.
+
+Three GPU passes trace the ranges 20–84, 4–20 and 0–4 art pixels, from far to near. Each level doubles the spatial resolution and combines four directions from the previous level. Two reusable RGBA8 textures store the square roots of linear colour values to keep dim light visible. No floating-point colour attachment or CPU pixel readback is needed. The final pass adds the local light before tone mapping. An empty view or full outdoor daylight skips this work. If the optional shader fails, the compositor keeps the softer highlights and the existing point lights.
+
+Placed foreground sprites such as swaying treetops use the same sky and tone curve at display resolution, preserving their authored night brightness. Adjacent sprites share a pass. Light from hidden objects below them stays out of that pass.
+
+- **Light-source glow** controls authored glow and radiance cascades. Turning it off skips the emission and cascade passes.
+- **Ambience** controls the spatial skylight, haze and water glints.
+- **Enhanced lighting** selects WebGL2. Canvas remains available during context loss or on slower devices.
+
+Use the same clock, forecast, camera and settled ground conditions for comparisons. At the forest, check moving crowns and the ground together. At the beach, check that the shore stays fixed when toggling reflections. At night, compare the light around windows and the paths between lamps. Pressing a movement key should leave the patches of light attached to the map.
 
 ## Local FPS meter
 
 The Mapmaker playtest toolbar and Living World previews show completed world frames per second. The renderer reports about once per second, skips retries while assets load and starts a fresh sample when the tab becomes visible. Use the renderer switch to compare WebGL2 and Canvas at the same spot. The counter measures drawing speed and cannot diagnose network latency.
+
+For a repeatable GPU comparison, run `NODE_PATH=/tmp/ll-bench/node_modules node bin/benchmark-radiance.js` with an external Playwright install as described in `bin/benchmark-water.js`. The benchmark runs offline in Chrome with a moving camera and 0, 6 or 16 sources. It requires WebGL2 and GPU timer queries. Set `CHROME_PATH` to select a browser and `BASE_REF` to include an earlier Git revision. Results separate CPU submission and GPU time for the compositor. Measure actual gameplay on a phone to include map drawing, UI, device heat and presentation.
 
 ## Visual checks
 
@@ -110,7 +130,7 @@ The painter extends the visible water behind the transparent Main cliffs while p
 
 Automatic throws work on dry ground within three tiles of mapped water. They pause during movement, combat, fishing and menus, and respect ambience and reduced motion. The first landing uses the same water field as swimming, then each hop checks the path for banks and piers. Stones, fish and ripples are local effects and do not change catches, inventory, collisions or server movement. Reduced motion freezes drifting light and fish, stops flashes, wake emission and heat displacement, and removes the height of manual throws.
 
-Window textures brighten progressively at dusk. The glow pass applies the extra light before the foreground mask. The WebGL2 compositor uses a dimmer, less blue moonlight tint on unlit terrain and edges. Compare [the cottage](http://127.0.0.1:8141/parallax/play/glow) with Stormy Town, then move the clock to noon to check the falloff.
+Window textures brighten progressively at dusk. The glow pass applies the extra light before the foreground mask. Cool moonlight keeps unlit terrain legible while the windows cast warm light. Compare [the cottage](http://127.0.0.1:8141/parallax/play/glow) with Stormy Town, then move the clock to noon to check the falloff.
 
 Gameplay and the preview use the scene IDs in `living-world-presets.js`. `LivingWorldEffects` selects the worker passes for the viewed scene and lets the local controls override that selection. The worker draws scenery on the ground and foreground layers and applies the lava material before labels. The parallax preview and Moonwave controls remain available at [the preview index](http://127.0.0.1:8141/parallax/).
 

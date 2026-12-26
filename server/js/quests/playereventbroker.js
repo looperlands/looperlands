@@ -10,6 +10,7 @@ class PlayerEventBroker {
         TILE_ACTION: 'TILE_ACTION',
         PHOTO_TAKEN: 'PHOTO_TAKEN',
         LOOT_ITEM: 'LOOT_ITEM',
+        RELEASE_FISH: 'RELEASE_FISH',
         SPAWNED: 'SPAWNED',
         DIED: 'DIED',
         QUEST_COMPLETED: 'QUEST_COMPLETED',
@@ -84,6 +85,26 @@ class PlayerEventBroker {
         }
     }
 
+    async catchEvent(kind, amount, spot) {
+        const {sessionId} = this.player;
+        const session = this.cache.get(sessionId);
+        const {questsByID} = require('./quests');
+        const active = session.gameData.quests?.IN_PROGRESS || [];
+        const event = {kind, amount, spot};
+        if (spot && active.some(saved => questsByID[saved.questKey || saved.id]?.objectives?.some(
+            o => o.eventType === PlayerEventBroker.Events.RELEASE_FISH && o.target === kind))) {
+            // Only a saved objective consumes fish. A double catch can overshoot
+            // the target, so grant the remainder through the normal loot path.
+            await PlayerEventBroker.dispatchEvent(PlayerEventBroker.Events.RELEASE_FISH, sessionId, this.player, session, event);
+            if (event.release) {
+                this.player.server.server.fieldGuide?.observe(this.player, 'catch', kind, event.release.quantity);
+                amount -= event.release.quantity;
+            }
+        }
+        if (amount > 0) await this.lootEvent({kind}, amount, {source: 'catch'});
+        return event.release;
+    }
+
     async lootEvent(item, amount, options = {}) {
         if(amount === undefined) {
             amount = 1;
@@ -117,9 +138,12 @@ class PlayerEventBroker {
         playerCache.gameData = gameData;
         this.cache.set(sessionId, playerCache);
 
-        this.player.server.server.fieldGuide?.observe(this.player, options.source || item.fieldGuideSource || 'obtain', kind, amount);
+        // Only a drop spawned by the server carries this marker. Catches still
+        // require an explicit source from the fishing result handler.
+        const source = options.source ?? (item.fieldGuideSource === 'loot' ? 'loot' : undefined);
+        this.player.server.server.fieldGuide?.observe(this.player, source || item.fieldGuideSource || 'obtain', kind, amount);
         this.player.server.server.activity?.record(this.player, 'loot', {target: String(kind), quantity: amount});
-        return PlayerEventBroker.dispatchEvent(PlayerEventBroker.Events.LOOT_ITEM, sessionId, this.player, playerCache, {item, kind, amount, source: options.source});
+        return PlayerEventBroker.dispatchEvent(PlayerEventBroker.Events.LOOT_ITEM, sessionId, this.player, playerCache, {item, kind, amount, source});
     }
 
     async killMobEvent(mob) {

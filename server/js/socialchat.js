@@ -5,6 +5,7 @@ const Utils = require('./utils');
 const publicChat = require('./chat');
 const Collectables = require('./collectables');
 const { ChatHistory } = require('./chathistory');
+const {completedIds} = require('./quests/queststate');
 
 const HISTORY_TTL = 24 * 60 * 60;
 const walletKey = wallet => String(wallet || '').toLowerCase();
@@ -69,13 +70,20 @@ class SocialChat {
         return this.publicIds.get(key);
     }
 
-    register(player) {
-        if (player.isBot() || !this.identity(player)) return;
+    isOnline(wallet) {
+        return this.players.has(walletKey(wallet));
+    }
+
+    register(player, {newLogin = false} = {}) {
+        if (player.isBot()) return;
+        const identity = this.identity(player);
+        if (!identity) return;
         const key = walletKey(player.walletId);
+        const joinedId = newLogin && !this.players.has(key) ? identity.id : undefined;
         this.players.set(key, player);
-        this.locations.set(key, this.identity(player).sceneName);
+        this.locations.set(key, identity.sceneName);
         this.sync(player);
-        this.broadcastPresence();
+        this.broadcastPresence(joinedId);
     }
 
     unregister(player) {
@@ -96,14 +104,31 @@ class SocialChat {
         this.broadcastPresence();
     }
 
+    locate(sessionId, targetId) {
+        const session = this.sessions.get(sessionId);
+        const requester = this.players.get(walletKey(session?.walletId));
+        const target = this.players.get(this.walletsById.get(targetId));
+        if (!requester || requester.sessionId !== sessionId || !this.identity(requester) ||
+            !target || target === requester || !this.identity(target)) return null;
+
+        const location = {mapId: target.mapId, completed: completedIds(session.gameData)};
+        if (target.mapId !== requester.mapId) return location;
+        if (!Number.isInteger(target.x) || !Number.isInteger(target.y)) return null;
+        return {...location, x: target.x, y: target.y};
+    }
+
     roster() {
         return [...this.players.values()].map(player => this.identity(player)).filter(Boolean);
     }
 
-    broadcastPresence() {
+    broadcastPresence(joinedId) {
         const roster = this.roster();
         for (const player of this.players.values()) {
-            if (this.identity(player)) player.send([Types.Messages.CHAT_PLAYERS, roster]);
+            const receiver = this.identity(player);
+            if (!receiver) continue;
+            const packet = [Types.Messages.CHAT_PLAYERS, roster];
+            if (joinedId && joinedId !== receiver.id) packet.push(joinedId);
+            player.send(packet);
         }
     }
 
@@ -122,9 +147,10 @@ class SocialChat {
     inventory(player) {
         if (!this.identity(player)) return [];
         const items = this.sessions.get(player.sessionId)?.gameData?.items || {};
-        return Object.entries(items).filter(([item, quantity]) => Number.isSafeInteger(quantity) && quantity > 0 && Collectables.isTransferable(itemKind(item))).map(([item, quantity]) => ({
+        const goods = Object.entries(items).filter(([item, quantity]) => Number.isSafeInteger(quantity) && quantity > 0 && Collectables.isTransferable(itemKind(item))).map(([item, quantity]) => ({
             ...this.itemDetails(item), quantity, description: Collectables.getInventoryDescription(itemKind(item)) || ''
         }));
+        return goods.concat(player.server?.scenes?.inventoryGifts?.items(player) || []);
     }
 
     sendInventory(player) {
@@ -175,16 +201,36 @@ class SocialChat {
             return true;
         }
         if (!gift) {
-            if (!Collectables.isTransferable(itemKind(item))) return this.fail(player, 'item_not_transferable', 'direct', target, requestId);
+            const provider = player.server?.scenes?.inventoryGifts;
+            const local = provider?.accepts(item);
+            if (!local && !Collectables.isTransferable(itemKind(item))) return this.fail(player, 'item_not_transferable', 'direct', target, requestId);
             const recipientPlayer = this.players.get(this.walletsById.get(target));
             const recipient = recipientPlayer && this.identity(recipientPlayer);
             if (!recipient || recipient.id === sender.id || recipientPlayer.nftId === player.nftId) return this.fail(player, 'player_offline', 'direct', target, requestId);
-            const available = this.inventory(player).find(entry => entry.item === item);
-            if (!available || available.quantity < quantity) return this.fail(player, 'insufficient_items', 'direct', target, requestId);
+            if (local && provider !== recipientPlayer.server?.scenes?.inventoryGifts) {
+                return this.fail(player, 'gift_same_map', 'direct', target, requestId);
+            }
+            const available = !local && this.inventory(player).find(entry => entry.item === item);
+            if (!local && (!available || available.quantity < quantity)) return this.fail(player, 'insufficient_items', 'direct', target, requestId);
             gift = {target, text: messageText, item, quantity, sender, recipient, senderWallet: player.walletId, recipientWallet: recipientPlayer.walletId, fromNftId: player.nftId, toNftId: recipientPlayer.nftId};
+            if (local) {
+                // Scene stock is committed synchronously, outside platform balances.
+                try {
+                    const details = provider.transfer(player, recipientPlayer, item, quantity, transferId);
+                    if (details.error) return this.fail(player, details.error, 'direct', target, requestId);
+                    gift.receipt = {details};
+                } catch {
+                    return this.fail(player, 'inventory_unavailable', 'direct', target, requestId);
+                }
+            }
             this.gifts.set(transferId, gift);
-            // Reserve immediately so the same units cannot be consumed or sent twice.
-            this.setQuantity(player.walletId, player.nftId, item, available.quantity - quantity);
+            if (local) {
+                this.sendInventory(player);
+                this.sendInventory(recipientPlayer);
+            } else {
+                // Reserve immediately so the same units cannot be consumed or sent twice.
+                this.setQuantity(player.walletId, player.nftId, item, available.quantity - quantity);
+            }
         }
         if (!gift.inFlight) {
             gift.inFlight = (async () => {
@@ -199,7 +245,7 @@ class SocialChat {
                     const message = {
                         id: transferId, channel: 'direct', sender: gift.sender, recipient: gift.recipient,
                         message: gift.text, epoch: Date.now(), mapId: gift.sender.mapId,
-                        attachment: {...this.itemDetails(item), quantity, transferId}
+                        attachment: {...(gift.receipt.details || this.itemDetails(item)), quantity, transferId}
                     };
                     this.history.append(['inbox:' + walletKey(gift.senderWallet), 'inbox:' + walletKey(gift.recipientWallet)], message);
                     gift.message = message;

@@ -5,6 +5,7 @@ const {definitions} = require('./worlddefinitions');
 const quests = require("./quests/quests.js");
 const Formulas = require("./formulas");
 const availability = require('./contentavailability');
+const DialogueReplies = require('../../shared/js/dialoguereplies');
 
 class DialogueController {
     constructor(cache, platformClient) {
@@ -45,7 +46,31 @@ class DialogueController {
         }
     }
 
-    processDialogueTree(mapId, npcId, cache, sessionId, npcKey) {
+    async commitBookTransition(mapId, npcId, cache, sessionId, npcKey) {
+        if (mapId !== 'burrwood' || Number(npcId) !== 1800000081) return true;
+        const session = cache.get(sessionId), dialogue = this.findDialogueTree(mapId, npcId, npcKey);
+        if (dialogue?.id !== 'burrwood_iris_books' || session?.currentNpcKey !== npcKey) return true;
+        const transition = dialogue.nodes[session.currentNode]?.bookTransition;
+        if (!transition || session.irisTransitionCommitted === session.currentNode) return true;
+        const changed = await require('./quests/burrwood-bestiary').setBookPaused(
+            cache, sessionId, transition.id, transition.pause, dao.registerChoice);
+        if (!changed) {
+            const latest = cache.get(sessionId);
+            if (latest) {
+                latest.currentNode = null;
+                latest.dialogueTransitions = [];
+                cache.set(sessionId, latest);
+            }
+            return false;
+        }
+        // Render the success line once. Afterwards normal node navigation resumes.
+        const latest = cache.get(sessionId);
+        latest.irisTransitionCommitted = latest.currentNode;
+        cache.set(sessionId, latest);
+        return true;
+    }
+
+    processDialogueTree(mapId, npcId, cache, sessionId, npcKey, onChoiceRecorded) {
         try {
             const dialogue = this.findDialogueTree(mapId, npcId, npcKey);
 
@@ -58,6 +83,7 @@ class DialogueController {
             sessionData.currentDialogueAvailability = window;
             if (sessionData.currentNpcKey !== npcKey) { sessionData.currentNode = null; sessionData.currentNpcKey = npcKey; }
             let nodeKey = this.determineStartingNode(dialogue, sessionData, npcId);
+            if (nodeKey !== sessionData.irisTransitionCommitted) delete sessionData.irisTransitionCommitted;
             let node = dialogue.nodes[nodeKey];
             node = _.clone(node);
             // Authored replies keep their identity when greetings vary or conditions hide the other choices.
@@ -104,7 +130,7 @@ class DialogueController {
             }
 
             if (nodeActions.length > 0) {
-                this.handleNodeActions(nodeActions, cache, sessionId, sessionData);
+                this.handleNodeActions(nodeActions, cache, sessionId, sessionData, onChoiceRecorded);
             }
 
             // NodeCache returns clones. Quest actions may have written a newer
@@ -113,6 +139,18 @@ class DialogueController {
             sessionData = cache.get(sessionId) || sessionData;
             node = this.chooseRandomLines(node);
             node = this.filterOptions(node, sessionData);
+            // A conditional last reply can disappear. An empty array would open a menu with no buttons.
+            if (dialogue.localBuilder && node.options?.length === 0) {
+                sessionData.currentNode = null;
+                delete node.options;
+                delete node.replyGroup;
+            }
+            if (node.replyGroup != null) {
+                node.options = node.options.map(option => {
+                    const requiredReplies = this.requiredReplies(dialogue, nodeKey, option.goto, sessionData);
+                    return requiredReplies.length ? {...option, requiredReplies} : option;
+                });
+            }
             sessionData.dialogueTransitions = [...(node.goto ? [node.goto] : []), ...(node.options || []).map(option => option.goto)];
             sessionData.dialogueNpcKey = npcKey;
             cache.set(sessionId, sessionData);
@@ -124,7 +162,35 @@ class DialogueController {
         }
     }
 
-    handleNodeActions(actions, cache, sessionId, sessionData) {
+    requiredReplies(dialogue, group, target, sessionData) {
+        const required = [];
+        const visited = new Set();
+        const ancestors = new Set([dialogue.start, group]);
+
+        // Inspect available routes without executing future actions or changing the session.
+        const visit = key => {
+            const node = dialogue.nodes[key];
+            if (!node || node.legacyQuests || ancestors.has(key) || visited.has(key)) return;
+            visited.add(key);
+            ancestors.add(key);
+            if (node.options?.length) {
+                for (const option of this.filterOptions({...node}, sessionData).options) {
+                    // A return to a menu is navigation, not another branch to explore.
+                    if (ancestors.has(option.goto)) continue;
+                    required.push(DialogueReplies.fingerprint(DialogueReplies.key(key, option)));
+                    visit(option.goto);
+                }
+            } else {
+                const next = node.conditions ? this.applyNodeConditions({...node}, sessionData) : node;
+                if (next.goto) visit(next.goto);
+            }
+            ancestors.delete(key);
+        };
+        visit(target);
+        return required;
+    }
+
+    handleNodeActions(actions, cache, sessionId, sessionData, onChoiceRecorded) {
         for (let action of actions) {
 
             if (action.conditions) {
@@ -139,7 +205,7 @@ class DialogueController {
 
             switch (action.type) {
                 case 'record_choice':
-                    this.recordChoice(action, sessionData, cache, sessionId);
+                    if (this.recordChoice(action, sessionData, cache, sessionId)) onChoiceRecorded?.(action.choice);
                     break;
                 case 'give_item':
                     this.giveItem(item, amount, sessionData, action, cache, sessionId, nftId);
@@ -187,7 +253,9 @@ class DialogueController {
             sessionData.gameData.choices.push(action.choice);
             cache.set(sessionId, sessionData);
             dao.registerChoice(sessionData.nftId, action.choice);
+            return true;
         }
+        return false;
     }
 
     goto(mapId, npcId, nodeKey, cache, sessionId, npcKey) {
@@ -274,6 +342,18 @@ class DialogueController {
             case 'open_quest':
             case 'quest_open':
                 result = this.checkQuestIsOpen(condition.quest, sessionData);
+                break;
+            case 'iris_book_paused':
+                result = require('./quests/burrwood-bestiary').paused(sessionData.gameData, condition.quest);
+                break;
+            case 'iris_this_book_active':
+                result = require('./quests/burrwood-bestiary').isActive(sessionData.gameData, condition.quest);
+                break;
+            case 'iris_book_active':
+                result = require('./quests/burrwood-bestiary').activeBook(sessionData.gameData);
+                break;
+            case 'quest_ready':
+                result = quests.readyToReport(condition.quest, sessionData);
                 break;
             case 'completed_quest':
             case 'quest_completed':

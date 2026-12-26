@@ -5,7 +5,33 @@
   "animations": {
     "idle_down": {
       "length": 4,
-      "row": 0
+      "row": 0,
+      "speed": [
+        220,
+        185,
+        225,
+        120
+      ]
+    },
+    "idle_up": {
+      "length": 4,
+      "row": 1
+    },
+    "idle_right": {
+      "length": 4,
+      "row": 2
+    },
+    "walk_down": {
+      "length": 4,
+      "row": 3
+    },
+    "walk_up": {
+      "length": 4,
+      "row": 4
+    },
+    "walk_right": {
+      "length": 4,
+      "row": 5
     }
   },
   "offset_x": -8,

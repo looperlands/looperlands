@@ -60,7 +60,7 @@ define(['christmaspostcard-art', 'mapnames', 'memoryhandoff', 'photostore', 'pho
             this.base.height = this.preview.height = Art.height;
             this.listeners = new AbortController();
             const options = {signal: this.listeners.signal};
-            this.album = new PhotoAlbum(document.getElementById('photo-album'), options.signal);
+            this.album = new PhotoAlbum(document.getElementById('photo-album'), options.signal, game);
             this.albumToggle = document.getElementById('postcard-album-toggle');
             this.albumStatus = document.getElementById('postcard-album-status');
             this.cameraBody = document.getElementById('postcard-camera-body');
@@ -172,7 +172,7 @@ define(['christmaspostcard-art', 'mapnames', 'memoryhandoff', 'photostore', 'pho
             return this.dialog.open;
         }
 
-        openAlbum(opener) {
+        openAlbum(opener, panorama = false) {
             if (opener) {
                 if (!this.available || this.dialog.open) return;
                 this.opener = opener;
@@ -187,6 +187,7 @@ define(['christmaspostcard-art', 'mapnames', 'memoryhandoff', 'photostore', 'pho
             this.albumToggle.textContent = 'Back to shot';
             this.dialog.scrollTop = 0;
             this.album.open(this.game.storage, this.saving);
+            if (panorama) this.album.showPanorama(true);
         }
 
         closeAlbum() {
@@ -294,7 +295,8 @@ define(['christmaspostcard-art', 'mapnames', 'memoryhandoff', 'photostore', 'pho
             this.photoResult.className = '';
             const shot = this.shot = (this.shot || 0) + 1;
             // Freeze the shutter crop before panning, sharing or closing can change the draft.
-            const image = this.draft.image = this.encodeWorldPhoto(this.worldPhotoCanvas());
+            const picture = this.worldPhotoCanvas();
+            const image = this.draft.image = this.encodeWorldPhoto(picture);
             this.albumStatus.textContent = '';
             this.saving = PhotoStore.save(this.game.storage, this.photo.place, image).catch(() => {
                 if (this.shot === shot && this.photo) {
@@ -309,38 +311,48 @@ define(['christmaspostcard-art', 'mapnames', 'memoryhandoff', 'photostore', 'pho
             const {image, focus} = this.photo;
             const [x, y, width, height] = Art.framePhoto(image.width, image.height, focus, this.settings).crop;
             // Test the lens at shutter time. Panning or exporting an old print is not a new sighting.
-            const framed = subjects.filter(({points}) => {
+            const framed = subjects.filter(({points, whole}) => {
                 let inside = 0;
                 for (let i = 0; i < points.length; i += 2) {
                     if (points[i] >= x && points[i] < x + width && points[i + 1] >= y && points[i + 1] < y + height) inside++;
                 }
-                // Each point has two coordinates. Require a quarter of the silhouette.
-                return inside > 0 && inside >= points.length / 2 * .25;
+                // Compositions need every corner. Portraits need a quarter of the silhouette.
+                return inside > 0 && inside >= points.length / 2 * (whole ? 1 : .25);
             });
-            this.game.client.sendWorldPhoto(this.shot, framed.slice(0, 64).map(subject => subject.id));
+            const ownId = this.game.player && String(this.game.player.id);
+            // Keep the photographer and scene markers when a crowded frame is capped.
+            const ids = framed.filter(subject => subject.id !== ownId).map(subject => subject.id);
+            ids.sort((a, b) => Number(String(b).startsWith('sky:')) - Number(String(a).startsWith('sky:')));
+            if (framed.some(subject => subject.id === ownId)) ids.unshift(ownId);
+            const shot = this.shot;
+            this.pendingCaptions ||= new Map();
+            this.pendingCaptions.set(shot, this.saving);
+            setTimeout(() => this.pendingCaptions.delete(shot), 30000);
+            this.game.client.sendWorldPhoto(shot, ids.slice(0, 64));
         }
 
         showPhotoResult(shot, result) {
             if (result.added?.length) this.game.initAchievements?.();
-            if (shot !== this.shot) return;
-            if (result.added?.length) {
-                this.saving = this.saving.then(id => id && PhotoStore.label(id, result.added)).catch(() => {
-                    // A missing caption does not undo a saved picture or a confirmed sighting.
-                });
+            const saving = this.pendingCaptions?.get(shot);
+            this.pendingCaptions?.delete(shot);
+            if (saving && result.added?.length) {
+                const labelled = saving.then(id => id && PhotoStore.label(id, result.added)).catch(() => {});
+                if (shot === this.shot) this.saving = labelled;
             }
+            if (shot !== this.shot) return;
             if (!this.photo || !this.dialog.open) return;
             if (result.failed) {
                 this.photoResult.textContent = 'Couldn’t save your Journal entry. Try Retake photo.';
                 return;
             }
             const count = result.added.length;
-            const heading = count ? (count === 1 ? 'New portrait!' : count + ' new portraits!') :
+            const heading = count ? (result.scene ? 'New scene!' : count === 1 ? 'New portrait!' : count + ' new portraits!') :
                 result.duplicate ? 'Already in your journal' : 'No new subject in frame';
             const progress = result.done + '/' + result.total;
             this.photoResult.className = count ? 'portrait-added' : '';
             this.photoResult.textContent = heading + '   ' + progress;
             const detail = document.createElement('span');
-            detail.textContent = [result.added.join('  •  '), result.returnHint ||
+            detail.textContent = [result.added.join('  •  '), result.returnHint || result.message ||
                 (!count && !result.duplicate ? 'Get closer and retake the photo.' : '')].filter(Boolean).join(' — ');
             if (detail.textContent) this.photoResult.append(detail);
             if (count) this.game.audioManager?.playSound('achievement');

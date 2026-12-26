@@ -48,6 +48,9 @@ test('only placed parallax artwork can opt into a tree shadow part', () => {
     const layer = {image: '/img/parallax/custom-oak.png', plane: 'foreground', width: 96, height: 128, placed: true};
     const tree = {layers: ['roots', 'trunk', 'crown'].map(shadowPart => ({...layer, shadowPart}))};
     expect(E.parallax(tree)).toBe(tree);
+    expect(() => E.parallax({layers: [{...layer, pixelSnap: true}]})).not.toThrow();
+    expect(() => E.parallax({layers: [{...layer, pixelSnap: 1}]})).toThrow('pixelSnap');
+    expect(() => E.parallax({layers: [{...layer, placed: false, pixelSnap: true}]})).toThrow('placements');
     expect(() => E.parallax({layers: [{...layer, placed: false, shadowPart: 'roots'}]})).toThrow('placements');
     for (const shadowPart of ['', null, 'branches', true]) {
         expect(() => E.parallax({layers: [{...layer, shadowPart}]})).toThrow('roots, trunk or crown');

@@ -16,6 +16,17 @@ beforeEach(() => {
 });
 afterEach(() => {fs.rmSync(dataDir, {recursive: true, force: true});});
 
+test('test stages cannot replace saved characters or inherit their progress', () => {
+    const before = client.readAsset(avatar);
+    const fresh = 'unused-test-character';
+    const seed = {quests: [{questKey: 'BURR_MAIL', status: 'IN_PROGRESS'}], choices: ['burr:wheel'], items: {}};
+    expect(client.unusedAsset([{nftId: avatar}, {nftId: fresh}])).toEqual({nftId: fresh});
+    client.seedTestCharacter(fresh, seed);
+    expect(client.readAsset(fresh)).toMatchObject(seed);
+    expect(() => client.seedTestCharacter(avatar, seed)).toThrow('test_character_in_use');
+    expect(client.readAsset(avatar)).toEqual(before);
+});
+
 test('the exact mapmaker identity loads local game data and bundled avatar art', async () => {
     await expect(client.checkOwnership(avatar, wallet)).resolves.toBe(true);
     await expect(client.checkOwnershipOfCollection('any collection', wallet)).resolves.toBe(true);
@@ -23,6 +34,16 @@ test('the exact mapmaker identity loads local game data and bundled avatar art',
     await expect(client.getEquipped(avatar)).resolves.toEqual({weapon: 'sword1'});
     await expect(client.getGameData(avatar)).resolves.toEqual({kills: {}, items: [], quests: [], choices: []});
     await expect(client.getNFT('0xunknown')).rejects.toMatchObject({code: 'local_asset_sprite_unavailable'});
+});
+
+test('inventory returns each owned weapon and rod with its own trait', async () => {
+    const rod = '0x344a35ef18eafc0708b2e42b14443db0990fa39977d9347fb256905cbd5ba819';
+    client.prepareSession({walletId: wallet, nftId: weapon, xp: 101, trait: 'crit'});
+    client.prepareSession({walletId: wallet, nftId: rod, xp: 25, trait: 'upper_hand'});
+    await expect(client.getInventory(wallet)).resolves.toMatchObject({
+        weapons: [{nftId: weapon, trait: 'crit', xp: 101}],
+        tools: [{nftId: rod, trait: 'upper_hand', xp: 25}]
+    });
 });
 
 test('progress, inventory, quests, choices and equipment survive an adapter restart', async () => {

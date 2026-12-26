@@ -14,6 +14,8 @@ const quests = require('./quests/quests');
 const DialogueController = require('./dialoguecontroller');
 const {PlayerEventBroker} = require('./quests/playereventbroker');
 const {definitions} = require('./worlddefinitions');
+const {residentStories} = require('../world-definitions/burrwood-mysteries');
+const secrets = require('../world-definitions/burrwood-secrets');
 const kind = id => Types.getKindFromString('burrwood_' + id);
 
 beforeAll(() => {
@@ -37,17 +39,24 @@ function adventure() {
     player.playerEventBroker = broker;
     broker.setPlayer(player);
     const dialogue = new DialogueController(cache);
+    const mysteries = secrets.createScene({server: {fieldGuide: {context: () => null}}});
     const giver = who => quests.handleMapmakerNPCClick(cache, 'player', kind(who));
     const talk = async (who, ...answers) => {
         const npc = kind(who);
-        const session = ['burrwood', npc, cache, 'player', who];
-        await broker.npcTalked(npc, '', who);
-        let node = dialogue.processDialogueTree(...session);
+        const key = who === 'bobbin' ? 'burrwood-bobbin' : who;
+        const session = ['burrwood', npc, cache, 'player', key];
+        await broker.npcTalked(npc, '', key);
+        const speak = () => {
+            const recorded = [];
+            const node = dialogue.processDialogueTree(...session, choice => recorded.push(choice));
+            return mysteries.dialogue(player, {kind: npc}, node, recorded);
+        };
+        let node = speak();
         for (const answer of answers) {
             expect(node.replyGroup).toBeTruthy();
             expect(node.options.map(option => option.goto)).toContain(answer);
-            expect(dialogue.goto('burrwood', npc, answer, cache, 'player', who)).toBe(true);
-            node = dialogue.processDialogueTree(...session);
+            expect(dialogue.goto('burrwood', npc, answer, cache, 'player', key)).toBe(true);
+            node = speak();
         }
         return node;
     };
@@ -72,7 +81,8 @@ test('asking the travelling residents for directions or gossip never starts or a
     for (const resident of require('../npc-behaviors/burrwood.json').npcs) {
         const who = resident.kind.slice('burrwood_'.length);
         const options = (await talk(who)).options.map(o => o.goto);
-        expect(options).toEqual(who === 'tansy' ? ['tip', 'lift', 'story'] : ['tip', 'story']);
+        const extras = {tansy: ['tip', 'lift', 'story'], mothkin: ['tip', 'story', 'shawl']};
+        expect(options).toEqual(extras[who] || ['tip', 'story']);
         if (who === 'tansy') expect((await talk(who, 'lift')).text).toMatch(/Dry Sock Inn.*lift.*level 50/);
         expect((await talk(who, 'tip')).text).toBeTruthy();
         expect((await talk(who, 'story', 'personal')).text).toBeTruthy();
@@ -81,18 +91,77 @@ test('asking the travelling residents for directions or gossip never starts or a
     expect(data.gameData.quests).toEqual({});
 });
 
+const tales = [
+    ['minute', 'purl', 'vellum', 'fenn', 'sloe'],
+    ['socks', 'flit', 'mothkin', 'spool', 'kip'],
+    ['ink', 'moss', 'hazel', 'nib', 'vellum'],
+    ['spoons', 'del', 'bram', 'morel', 'wick'],
+    ['loaf', 'kip', 'dewdrop', 'oona', 'rill'],
+    ['star', 'wisp', 'peat', 'fernwick', 'purl'],
+    ['parcel', 'clove', 'rill', 'tansy', 'mothkin']
+];
+
+test.each(tales)('%s needs two independent accounts in either order and unlocks a reply elsewhere',
+    async (story, first, second, witness, friend) => {
+        for (const [a, b] of [[first, second], [second, first]]) {
+            const {talk, data} = adventure();
+            const replies = async who => (await talk(who)).options.map(o => o.goto);
+            expect(await replies(witness)).not.toContain(story);
+            await talk(a, 'story', 'aside');
+            await talk(a, 'story', 'aside');
+            expect(await replies(witness)).not.toContain(story);
+            expect(await replies(b)).toContain('aside');
+            expect((await talk(b, 'aside')).solved).toBeUndefined();
+            expect(await replies(friend)).not.toContain(story + 'After');
+            expect(await replies(witness)).toContain(story);
+            const resolution = residentStories.find(entry => entry.choice === 'burr:tale:' + story);
+            expect((await talk(witness, story)).solved).toBe(resolution.title);
+            expect((await talk(witness, story)).solved).toBeUndefined();
+            expect((await talk(friend, story + 'After')).text).toBeTruthy();
+            expect(data.gameData.choices).toEqual([a, b, story].map(id => 'burr:tale:' + id));
+            expect(data.gameData.quests).toEqual({});
+            expect(data.gameData.items).toEqual({});
+        }
+    });
+
+test('the eighth chair is personal, needs all seven discoveries and survives a new session', async () => {
+    const {talk, data} = adventure();
+    for (const [story, a, b, host] of tales) {
+        expect((await talk('sloe')).options.map(option => option.goto)).not.toContain('chair');
+        await talk(a, 'story', 'aside');
+        await talk(b, 'aside');
+        await talk(host, story);
+        const leads = (await talk('sloe', 'story', 'marks')).options.map(option => option.goto);
+        expect(leads).not.toContain(story + 'Lead');
+        if (story === 'parcel') expect(leads).toEqual(['chair']);
+        // Leave the hint card just as a player would when visiting another witness.
+        await talk('wick', 'tip');
+    }
+    const saved = structuredClone(data.gameData.choices);
+    const returning = adventure();
+    expect((await returning.talk('sloe')).options.map(option => option.goto)).not.toContain('chair');
+    returning.data.gameData.choices = saved;
+    expect((await returning.talk('tansy')).options.map(option => option.goto)).not.toContain('eighth');
+    expect((await returning.talk('sloe', 'chair', 'eighth')).text).toMatch(/eighth chair/);
+    expect((await returning.talk('tansy', 'eighth')).text).toMatch(/Eight slices/);
+    expect(data.gameData.choices).not.toContain('burr:tale:chair');
+    expect(returning.data.gameData.quests).toEqual({});
+});
+
 test('visiting forest animals and leaving them alone are both independent of quests', async () => {
     const {talk, data} = adventure();
     for (const who of ['petal', 'conker', 'dapple', 'tumble', 'thistle', 'bramble']) {
         const welcome = await talk(who);
-        expect(welcome.options.map(option => option.goto)).toEqual(['visit', 'leave']);
+        const choices = who === 'tumble' ? ['visit', 'match', 'leave'] : ['visit', 'leave'];
+        expect(welcome.options.map(option => option.goto)).toEqual(choices);
         expect((await talk(who, 'visit')).text).not.toEqual((await talk(who, 'leave')).text);
     }
+    expect((await talk('tumble', 'match')).text).toMatch(/Teal is yours/);
     expect(data.gameData.choices).toEqual([]);
     expect(data.gameData.quests).toEqual({});
 });
 
-test('Iris needs all eleven distinct portraits, including real butterflies and both duck species, in any order', async () => {
+test('Iris credits each species once across habitats and needs all sixteen portraits in any order', async () => {
     const {broker, data, giver} = adventure();
     const photos = require('./quests/photographs');
     const {placedFx} = require('../../tools/worlds/burrwood.json');
@@ -108,7 +177,7 @@ test('Iris needs all eleven distinct portraits, including real butterflies and b
     expect(giver('iris').quest.id).toBe('BURR_PHOTOS');
     await broker.npcTalked(kind('petal'), '', 'petal');
     await snap('fx:pondDucks1', 'fx:unknown', '874');
-    expect(latest()).toMatchObject({done: 0, total: 11});
+    expect(latest()).toMatchObject({done: 0, total: 16});
     await snap('fx:skipper0');
     expect(latest()).toMatchObject({done: 1, added: ['Copper butterfly']});
     await snap('fx:skipper0');
@@ -131,7 +200,7 @@ test('Iris needs all eleven distinct portraits, including real butterflies and b
     expect(data.gameData.choices).toHaveLength(3);
     await snap('850', '851', '850');
     expect(latest().done).toBe(4);
-    expect(giver('iris').text).toContain('4 of 11');
+    expect(giver('iris').text).toContain('4 of 16');
     // Reload just the durable game data and move two actors into the same shot.
     const restored = JSON.parse(JSON.stringify(data.gameData));
     broker.cache.get('player').gameData = data.gameData = restored;
@@ -149,7 +218,19 @@ test('Iris needs all eleven distinct portraits, including real butterflies and b
         Object.assign(player, {x, y});
         await snap('fx:' + id);
     }
-    expect(latest()).toMatchObject({done: 11, returnHint: expect.stringContaining('Iris')});
+    expect(latest().done).toBe(11);
+    expect(latest().returnHint).toBeUndefined();
+    expect(giver('iris').text).toContain('11 of 16');
+    await snap('fx:sky-jay-1');
+    expect(latest().done).toBe(11); // The treetops are out of frame.
+    for (const id of ['sky-jay-1', 'sky-jay-0', 'river-otter-3', 'glow-snail-2', 'fox-kit-1', 'reed-frog-0']) {
+        const {x, y, name} = placedFx.find(row => row.id === id);
+        Object.assign(player, {x, y});
+        await snap('fx:' + id);
+        if (id === 'sky-jay-0') expect(latest()).toMatchObject({done: 12, added: [], duplicate: true});
+        else expect(latest().added).toEqual([name]);
+    }
+    expect(latest()).toMatchObject({done: 16, returnHint: expect.stringContaining('Iris')});
     expect(data.gameData.items[kind('honey')]).toBeUndefined();
     expect(giver('iris').text).toContain('cover');
     expect(quests.hasCompletedQuest('BURR_PHOTOS', data)).toBe(true);
@@ -180,6 +261,80 @@ test('a failed photo save can be retried, with no credit for malformed or unplac
     } finally {log.mockRestore();}
 });
 
+async function postcard() {
+    const game = adventure();
+    game.giver('bobbin');
+    await game.broker.catchEvent('alderdace', 1, {x: 81, y: 123});
+    game.giver('bobbin');
+    expect(quests.hasQuest('BURR_MORNING', game.data)).toBe(false);
+    await game.talk('bobbin', 'postcard', 'accept');
+    expect(quests.hasQuest('BURR_MORNING', game.data)).toBe(true);
+    return game;
+}
+
+test('Bobbin lends the postcard after the tutorial and only copies the two samples in order', async () => {
+    const {talk, data} = await postcard();
+    const answers = async (...path) => (await talk('bobbin', ...path)).options.map(o => o.goto);
+    const willow = kind('willowrod'), {items} = data.gameData;
+    expect(items[willow]).toBe(1);
+    expect(items.alderdace).toBe(1);
+    expect(await answers()).not.toContain('send');
+    items[1800000105] = 1;
+    expect(await answers('rod')).toEqual(['bye']);
+    await talk('bobbin', 'bye');
+    items[1800000113] = 1;
+    expect(await answers('rod', 'knot', 'rod')).toEqual(['guide', 'bye']);
+    expect(definitions.fishingToolLevel('burrwood', willow, data.gameData)).toBe(2);
+    await talk('bobbin', 'guide');
+    expect(definitions.fishingToolLevel('burrwood', willow, data.gameData)).toBe(3);
+    expect(definitions.fishingToolLevel('main', willow, data.gameData)).toBeUndefined();
+    expect(items).toMatchObject({1800000105: 1, 1800000113: 1});
+    expect(await answers()).not.toContain('rod');
+});
+
+test('only releases at the right pier count, preserving discoveries, surplus fish and progress after reconnect', async () => {
+    const {broker, data} = await postcard();
+    const observe = jest.fn();
+    broker.player.server.server.fieldGuide = {observe};
+    const spot = {x: 81, y: 123};
+    await broker.lootEvent({kind: 'alderdace'}, 1);
+    await broker.catchEvent('alderdace', 1, {x: 81, y: 122});
+    broker.cache.get('player').mapId = 'main';
+    await broker.catchEvent('alderdace', 1, spot);
+    broker.cache.get('player').mapId = 'burrwood';
+    expect(data.gameData.items.alderdace).toBe(4);
+    require('./dao').registerChoice.mockResolvedValueOnce({status: false});
+    await expect(broker.catchEvent('alderdace', 1, spot)).rejects.toThrow('save quest progress');
+    expect(await broker.catchEvent('alderdace', 2, spot)).toEqual({quantity: 2, count: 2, amount: 25});
+    expect(observe).toHaveBeenLastCalledWith(broker.player, 'catch', 'alderdace', 2);
+    expect(data.gameData.items.alderdace).toBe(4);
+    const rejoined = adventure();
+    rejoined.data.gameData = JSON.parse(JSON.stringify(data.gameData));
+    for (let i = 0; i < 11; i++) await rejoined.broker.catchEvent('alderdace', 2, spot);
+    expect(await rejoined.broker.catchEvent('alderdace', 2, spot)).toEqual({quantity: 1, count: 25, amount: 25});
+    expect(await rejoined.broker.catchEvent('alderdace', 1, spot)).toBeUndefined();
+    expect(rejoined.data.gameData.items.alderdace).toBe(6);
+});
+
+test('all seven postcard colours work in reverse order and the Sunrise Float requires returning to Bobbin', async () => {
+    const {broker, talk, data} = await postcard();
+    const {fishingFloat} = require('./fishingequipment');
+    const piers = [['spraywing', 2, 135, 550], ['echoeel', 5, 48, 389], ['lanternbelly', 3, 144, 390],
+        ['sundewgoby', 4, 28, 124], ['kingfisherdart', 3, 134, 122], ['briarbarb', 12, 84, 550], ['alderdace', 25, 81, 123]];
+    for (const [fish, amount, x, y] of piers) {
+        expect(quests.readyToReport('BURR_MORNING', data)).toBe(false);
+        for (let count = 1; count <= amount; count++) {
+            expect(await broker.catchEvent(fish, 1, {x, y})).toEqual({quantity: 1, count, amount});
+        }
+    }
+    expect(quests.readyToReport('BURR_MORNING', data)).toBe(true);
+    expect(fishingFloat(data.gameData)).toBeUndefined();
+    expect((await talk('bobbin', 'send')).text).toContain('Sunrise Float');
+    expect(fishingFloat(data.gameData)).toBe('float-burrwood_sunrise');
+    expect((await talk('bobbin')).options.map(o => o.goto)).toEqual(['rod', 'reply', 'bye']);
+    expect(data.gameData.items.alderdace).toBe(1);
+});
+
 test('Bobbin gives one permanent rod and needs a fresh catch from this map', async () => {
     const {broker, data, giver} = adventure();
     const rod = kind('willowrod');
@@ -203,6 +358,31 @@ test('Bobbin gives one permanent rod and needs a fresh catch from this map', asy
     expect(data.gameData.items[rod]).toBe(1);
     expect(data.gameData.items.alderdace).toBe(4);
     expect(data.gameData.items[kind('tart')]).toBe(2);
+});
+
+test('an existing hunt save can turn in its gear once, without another fight', async () => {
+    const {broker, data, giver} = adventure();
+    const state = data.gameData;
+    state.quests.FINISHED = ['BURR_LOCKS', 'BURR_SHIFT'].map(questKey => ({questKey, status: 'FINISHED'}));
+    state.quests.IN_PROGRESS = [{questKey: 'BURR_HUNT', status: 'IN_PROGRESS'}];
+    // This persisted objective key predates the new encounter.
+    state.choices = ['quest-progress:BURR_HUNT:clatterjaw:1'];
+    state.items[kind('ratchet')] = 1;
+    await broker.npcTalked(kind('loam'));
+    expect(giver('loam').text).toContain('FROGS');
+    expect(quests.hasCompletedQuest('BURR_HUNT', data)).toBe(true);
+    expect(giver('loam')).toBe('');
+    expect(state.items[kind('ratchet')]).toBe(0);
+    expect(state.items[kind('tart')]).toBe(3);
+});
+
+test.each(['tansy', 'morel'])('%s describes the full Lantern Honey encounter', async who => {
+    const {talk} = adventure();
+    const {text} = await talk(who, 'tip');
+    expect(text).toMatch(/two Fiddlefronds/);
+    expect(text).toMatch(/three Thornbucks/);
+    expect(text).toMatch(/Hollow Guard/);
+    expect(text).toMatch(/before .*return.*Lantern Honey/);
 });
 
 test.each(['slow', 'raft'])('the %s rescue needs the visits, repairs and a plan, then awards one pin', async answer => {
@@ -259,13 +439,16 @@ test.each(['slow', 'raft'])('the %s rescue needs the visits, repairs and a plan,
     const before = JSON.stringify(data.gameData);
     const ending = answer === 'raft' ? 'sail' : 'swim';
     expect((await talk('sedge')).text).toContain('Stump Square');
-    expect((await talk('mallow')).options.map(o => o.goto)).toEqual([ending, 'mill']);
+    expect((await talk('mallow')).options.map(o => o.goto)).toEqual(['couriers', ending, 'mill']);
     expect((await talk('mallow', ending)).text).toContain(answer === 'raft' ? 'Captain Minnow' : 'swims alone');
     expect((await talk('fenn')).options.map(o => o.goto)).toContain('thanks');
     expect(JSON.stringify(data.gameData)).toEqual(before);
-    expect((await talk('pike')).options.map(option => option.goto)).toEqual(['brook', 'safe']);
+    expect((await talk('pike')).options.map(option => option.goto)).toEqual(['catch', 'brook', 'safe']);
     expect(giver('sedge')).toBe('');
     expect(data.gameData.items[kind('cordial')]).toBe(2);
+    await talk('mallow', 'couriers', 'accept');
+    expect(quests.hasQuest('BURR_COURIERS', data)).toBe(true);
+    expect((await talk('mallow')).options.map(o => o.goto)).toEqual(['directions', ending, 'mill']);
 
     begin('loam', 'BURR_SHIFT');
     const beetle = () => broker.killMobEvent({kind: kind('sumpbeetle')});
@@ -287,7 +470,7 @@ test.each(['slow', 'raft'])('the %s rescue needs the visits, repairs and a plan,
     await broker.npcTalked(kind('loam'));
     giver('loam');
     expect(quests.hasCompletedQuest('BURR_HUNT', data)).toBe(false);
-    await broker.killMobEvent({kind: kind('clatterjaw')});
+    await broker.killMobEvent({kind: kind('bogbloom')});
     await broker.npcTalked(kind('loam'));
     giver('loam');
     expect(quests.hasCompletedQuest('BURR_HUNT', data)).toBe(false);
@@ -338,4 +521,238 @@ test('the bakery lift needs Rye’s testimony and three Crust Thieves, independe
     giver('burr');
     expect(quests.hasCompletedQuest('BURR_PIE', data)).toBe(true);
     expect(data.gameData.items[kind('tart')]).toBe(2);
+});
+
+function shawl() {
+    const {broker, data, talk} = adventure();
+    const player = Object.assign(broker.player, {x: 50, y: 546, hasEnteredGame: true});
+    const {patterns} = require('../../shared/js/stitch-board');
+    const worlds = () => ({burrwood: {getPlayerById: () => player}});
+    const params = {sessionId: 'player'};
+    const res = {sendStatus: code => code, set: () => res, json: value => value};
+    let read, save;
+    require('../world-definitions/burrwood-stitch').installHttp({
+        get(path, handler) {
+            expect(path).toBe('/session/:sessionId/stitch-in-time');
+            read = () => handler({params}, res);
+        },
+        post(path, handler) {
+            expect(path).toBe('/session/:sessionId/stitch-in-time');
+            save = (index, lines = patterns[index]?.routes) => handler({params, body: {index, lines}}, res);
+        }
+    }, {cache: broker.cache, worlds});
+    return {player, data, talk, read, save};
+}
+
+test('Mothkin’s story opens one chapter per verified square and ends in a permanent conversation', async () => {
+    const {talk, data, player, read, save} = shawl();
+    const replies = async () => (await talk('mothkin')).options.map(option => option.goto);
+    expect(read()).toEqual({active: false, chapters: []});
+    expect(await save(0)).toEqual(409);
+    await talk('mothkin', 'shawl', 'stitch');
+    expect(quests.hasQuest('BURR_STITCH', data)).toBe(true);
+    expect(read()).toEqual({active: true, chapters: []});
+    expect(await save(1)).toEqual(409);
+    for (let i = 0; i < 10; i++) {
+        expect(await replies()).toEqual(['tip', 'story', 'rack']);
+        if (i === 6) Object.assign(player, {x: 33, y: 768});
+        const pending = save(i);
+        expect(await save(i)).toBe(409);
+        const state = await pending;
+        expect(state.chapters).toHaveLength(i + 1);
+        expect(read()).toEqual(state);
+        expect(await save(i)).toEqual(state);
+        expect(data.gameData.choices).toHaveLength(i + 1);
+    }
+    expect(read().chapters[5]).toMatch(/cloth rabbit/);
+    expect(await replies()).toEqual(['tip', 'story', 'returnShawl']);
+    expect((await talk('mothkin', 'returnShawl')).text).toMatch(/Captain Thistle/);
+    expect(quests.hasCompletedQuest('BURR_STITCH', data)).toBe(true);
+    expect(await replies()).toEqual(['tip', 'story', 'passenger']);
+    expect((await talk('mothkin', 'passenger')).text).toMatch(/ticket/);
+    expect(read().active).toBe(false);
+    expect(read().chapters).toHaveLength(10);
+    expect(await save(0)).toBe(409);
+    expect(data.gameData.items).toEqual({});
+});
+
+test('the shawl rejects stale visits, misplaced or invalid stitches and lets players retry failed saves', async () => {
+    const {talk, data, player, read, save} = shawl();
+    await talk('mothkin', 'shawl', 'stitch');
+    player.x = 14;
+    expect(read()).toBe(409);
+    expect(await save(0)).toBe(409);
+    player.x = 50;
+    player.isDead = true;
+    expect(await save(0)).toBe(409);
+    player.isDead = false;
+    expect(await save('0')).toBe(400);
+    expect(await save(6)).toBe(409);
+    expect(await save(10)).toBe(400);
+    expect(await save(0, [[2,12], [3,18], [11,13]])).toBe(400);
+    require('./dao').registerChoice.mockResolvedValueOnce(false);
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+        expect(await save(0)).toBe(503);
+    } finally { error.mockRestore(); }
+    expect(data.gameData.choices).toEqual([]);
+    expect((await save(0)).chapters).toHaveLength(1);
+});
+
+function bakery() {
+    const {broker, data, talk, giver} = adventure();
+    const player = Object.assign(broker.player, {x: 134, y: 441, hasEnteredGame: true});
+    const worlds = () => ({burrwood: {getPlayerById: () => player}});
+    let serve;
+    require('../world-definitions/burrwood-bakery').installHttp({
+        post(path, handler) {
+            expect(path).toBe('/session/:sessionId/rye-pie');
+            serve = (level, cuts) => handler({params: {sessionId: 'player'}, body: {level, cuts, score: 1300}},
+                {sendStatus: code => code, json: value => value});
+        }
+    }, {cache: broker.cache, worlds});
+    return {player, data, talk, giver, serve};
+}
+
+test('Rye shares her bakery with Burr’s investigation and pays once for four distinct party sizes in any order', async () => {
+    const {talk, data, giver, serve} = bakery();
+    expect(await serve(1, [[161,310],[338,128]])).toBe(204);
+    await talk('rye', 'plates', 'serve');
+    expect(quests.hasQuest('BURR_SLICES', data)).toBe(true);
+    giver('burr');
+    await talk('rye', 'burr');
+    expect(data.gameData.choices).toContain('burr:brush');
+    expect((await talk('rye')).options.map(option => option.goto)).not.toContain('tarts');
+    expect(await serve(1, [[15,165],[195,345]])).toMatchObject({served:false, done:0});
+    expect(await serve(20, [[302,90],[121,274],[13,193]])).toMatchObject({done:1, nextTable:3});
+    expect(await serve(17, [[192,342],[11,160],[260,85]])).toMatchObject({done:1});
+    expect(await serve(1, [[0,90],[180,270]])).toMatchObject({done:2, nextTable:4});
+    expect(await serve(8, [[0,180],[90,270]])).toMatchObject({done:3, nextTable:5});
+    expect(await serve(13, [[72,195],[63,255],[195,345]])).toMatchObject({done:4, nextTable:null});
+    expect(data.gameData.items[kind('tart')]).toBeUndefined();
+    await talk('rye', 'tarts');
+    expect(quests.hasCompletedQuest('BURR_SLICES', data)).toBe(true);
+    expect((await talk('rye')).options.map(option => option.goto)).not.toContain('tarts');
+    expect(await serve(1, [[161,310],[338,128]])).toBe(204);
+    expect(data.gameData.items[kind('tart')]).toBe(2);
+});
+
+test('the clubhouse pie shares Rye’s table progress and rejects servings from elsewhere in the room', async () => {
+    const {player, talk, serve} = bakery();
+    await talk('rye', 'plates', 'serve');
+    Object.assign(player, {x: 36, y: 761});
+    expect(await serve(1, [[0,90],[180,270]])).toMatchObject({done: 1, served: true});
+    player.y = 757;
+    expect(await serve(8, [[0,180],[90,270]])).toMatchObject({done: 2, served: true});
+    Object.assign(player, {x: 33, y: 768});
+    expect(await serve(1, [[0,90],[180,270]])).toBe(409);
+    Object.assign(player, {x: 134, y: 441});
+    expect(await serve(1, [[0,90],[180,270]])).toMatchObject({done: 2, served: true});
+});
+
+test('the bakery checks the live player and cuts and lets a failed save be retried', async () => {
+    const {player, talk, serve, data} = bakery();
+    await talk('rye', 'plates', 'serve');
+    player.x = 142;
+    expect(await serve(1, [[161,310],[338,128]])).toBe(409);
+    Object.assign(player, {x:147, y:439});
+    expect(await serve(0, [[161,310],[338,128]])).toBe(400);
+    expect(await serve(1, [0,240,120])).toBe(400);
+    expect(await serve(20, [[161,310],[338,128]])).toBe(400);
+    expect(data.gameData.choices).toEqual([]);
+    require('./dao').registerChoice.mockResolvedValueOnce(false);
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+        expect(await serve(1, [[161,310],[338,128]])).toBe(503);
+    } finally { error.mockRestore(); }
+    expect(data.gameData.choices).toEqual([]);
+    expect(await serve(1, [[161,310],[338,128]])).toMatchObject({done:1});
+});
+
+test.each([['millTestRope', 'millRingBell'], ['millRingBell', 'millTestRope']])(
+    'Pike needs both lift tests after acceptance, starting with %s', async (first, second) => {
+        const {broker, data, talk} = adventure();
+        const choices = async () => (await talk('pike')).options.map(o => o.goto);
+        const use = (action, failed = false) => broker.tileAction({action, stage: 'use', failed});
+        expect(await choices()).not.toContain('lift');
+        data.gameData.quests.COMPLETED = [{questKey: 'BURR_MILL'}];
+        await use(second);
+        await talk('pike', 'lift', 'takeLift');
+        expect(quests.hasQuest('BURR_DOCK', data)).toBe(true);
+        await use(first);
+        await use(first);
+        await use(second, true);
+        expect(await choices()).toContain('tests');
+        expect(await choices()).not.toContain('unbolt');
+        await use(second);
+        expect(quests.hasCompletedQuest('BURR_DOCK', data)).toBe(false);
+        await talk('pike', 'unbolt');
+        expect(quests.hasCompletedQuest('BURR_DOCK', data)).toBe(true);
+        const finished = await choices();
+        expect(finished).toContain('race');
+        expect(finished).not.toContain('lift');
+        expect(finished).not.toContain('unbolt');
+    });
+
+test('Pike recognises the sandwich in the player’s inventory and lets them keep it', async () => {
+    const {broker, data, talk} = adventure();
+    const brook = await talk('pike', 'brook');
+    expect(brook.text).toMatch(/dock.*throw it back/);
+    expect(brook.options).toBeUndefined();
+    await broker.lootEvent({kind: 'pikelunch'}, 1, {source: 'catch'});
+    expect((await talk('pike', 'brook', 'lunch')).text).toMatch(/back to ME.*keep it/);
+    expect(data.gameData.items.pikelunch).toBe(1);
+    expect(data.gameData.quests).toEqual({});
+});
+
+test.each([false, true])('Pike only releases the brake for a verified repair after the river returns (f2p %s)', async f2p => {
+    const {broker, data, talk} = adventure();
+    data.f2p = f2p;
+    const map = require('../maps/world_server_burrwood.json');
+    const scene = require('../world-definitions/burrwood-mill').createScene({map, server: {cache: broker.cache}});
+    const hatch = {sessionId: 'player', x: 39, y: 478};
+    const player = Object.assign(broker.player, {x: 32, y: 472, hasEnteredGame: true});
+    expect(scene.canTeleport(hatch, 50, 483)).toBe(false);
+    const worlds = () => ({burrwood: {getPlayerById: () => player}});
+    let fit;
+    require('../world-definitions/burrwood-mill').installHttp({
+        post(path, handler) {
+            expect(path).toBe('/session/:sessionId/mill-gears');
+            fit = attempts => handler({params: {sessionId: 'player'}, body: {attempts}}, {sendStatus: code => code});
+        }
+    }, {cache: broker.cache, worlds});
+    const solution = [
+        {small: [4, 5], large: [6, 7], belt: [], cross: []},
+        {small: [5, 6, 7, 14], large: [8, 9, 15], belt: [], cross: []},
+        {small: [10, 11, 12], large: [6, 8], belt: [1], cross: []},
+        {small: [4, 5, 11, 12], large: [3, 6, 10, 13], belt: [0], cross: [2]},
+        {small: [1, 7, 8, 11, 12, 13, 14, 15], large: [4, 6], belt: [1, 2], cross: [3]}
+    ];
+    expect((await talk('pike')).options.map(o => o.goto)).not.toContain('catch');
+    expect(await fit(solution)).toBe(409);
+    data.gameData.quests.COMPLETED = [{questKey: 'BURR_RUN'}];
+    await talk('pike', 'catch', 'fit');
+    expect((await talk('pike')).options.map(o => o.goto)).not.toContain('brake');
+    expect(await fit([5, 6, 2])).toBe(400);
+    expect(await fit(solution.slice(0, -1))).toBe(400);
+    const wrongBelt = {...solution[3], belt: [2], cross: [0]};
+    expect(await fit([...solution.slice(0, 3), wrongBelt, solution[4]])).toBe(400);
+    expect((await talk('pike')).options.map(o => o.goto)).not.toContain('brake');
+    player.y = 480;
+    expect(await fit(solution)).toBe(409);
+    player.y = 472;
+    expect(await fit(solution)).toBe(204);
+    const recorded = [...data.gameData.choices];
+    expect(await fit(solution)).toBe(204);
+    expect(scene.packet(player).mill.jammed).toBe(true);
+    expect(scene.canTeleport(hatch, 50, 483)).toBe(false);
+    await talk('pike', 'brake');
+    expect(scene.packet(player).mill.open).toBe(true);
+    expect(scene.canTeleport(hatch, 50, 483)).toBe(true);
+    expect(quests.hasCompletedQuest('BURR_STAMP', data)).toBe(false);
+    expect(quests.hasCompletedQuest('BURR_MILL', data)).toBe(true);
+    expect(quests.hasCompletedQuest('BURR_RUN', data)).toBe(true);
+    expect(data.gameData.choices).toEqual(recorded);
+    expect(await fit(solution)).toBe(409);
+    expect((await talk('pike')).options.map(o => o.goto)).not.toContain('brake');
 });

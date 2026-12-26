@@ -12895,19 +12895,16 @@
   <tile id="8135">
    <properties>
     <property name="length" value="1"/>
-    <property name="v" value=""/>
    </properties>
   </tile>
   <tile id="8136">
    <properties>
     <property name="length" value="1"/>
-    <property name="v" value=""/>
    </properties>
   </tile>
   <tile id="8137">
    <properties>
     <property name="length" value="1"/>
-    <property name="v" value=""/>
    </properties>
   </tile>
   <tile id="8163">
@@ -15697,6 +15694,7 @@
   </tile>
   <tile id="12041">
    <properties>
+    <property name="c" value=""/>
     <property name="lake" value="m88n24kpool"/>
     <property name="length" value="4"/>
    </properties>

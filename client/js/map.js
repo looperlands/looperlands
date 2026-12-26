@@ -183,12 +183,16 @@ define(['jquery', 'area', 'mapassets', 'watersurfaces', 'waterreflections'], fun
             this.tilesize = map.tilesize;
             this.data = map.data;
             this.terrainDecorations = MapAssets.terrainDecorations(this.mapId, map);
+            this.waterTrim = MapAssets.waterTrim(this.mapId);
             this.blocking = map.blocking || [];
             this.plateau = map.plateau || [];
             this.musicAreas = map.musicAreas || [];
             this.ambientSounds = map.ambientSounds || [];
             this.waterSurfaces = map.waterSurfaces?.length ? new WaterSurfaces.Field(map.waterSurfaces, map) : null;
-            for (const area of this.waterSurfaces?.wet || []) {
+            // Render through gaps in vegetation without changing swimming, fishing or stone skips.
+            this.renderedWater = this.waterSurfaces && this.waterTrim?.foreground
+                ? new WaterSurfaces.Field(map.waterSurfaces, map, this.waterTrim.foreground) : this.waterSurfaces;
+            for (const area of this.renderedWater?.wet || []) {
                 if (area.kind === 'ocean') area.edges = MapAssets.oceanEdges(this.mapId, map, area);
             }
             this.waterReflections = this.waterSurfaces ? new WaterReflections(map, this.waterSurfaces) : null;
@@ -612,6 +616,11 @@ define(['jquery', 'area', 'mapassets', 'watersurfaces', 'waterreflections'], fun
         },
 
         findNearestActionTileAround: function (x, y, r) {
+            const wall = this.mapId === 'burrwood' && this.photoWallTile;
+            if (wall && Math.abs(wall.x - x) + Math.abs(wall.y - y) <= r) {
+                return {id: 'photo-wall', gridX: wall.x, gridY: wall.y, x: wall.x * this.tilesize, y: wall.y * this.tilesize,
+                    inspection: {name: 'View photo wall', view: 'photo-wall'}};
+            }
             let nearestAction = null;
             let nearestDistance = r + 1;
 

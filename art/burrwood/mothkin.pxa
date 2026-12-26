@@ -1,0 +1,745 @@
+PXA 2
+SIZE 32 32
+NAME "Mothkin"
+PAL #2c1935 #623144 #823559 #ca5977 #ff90a1 #ffbcb3 #ffedc5 #fffbeb #ffd260 #43452f #7b813e #b7c66e #fceca8 #923939 #d95553 #ff996d
+LAYER figure "Woodland Folk" 1 0
+OUTLINE 0
+PART wing 8 16
+SPAN 6 0 69
+SPAN 5 1 6B9
+SPAN 4 2 6BBA
+SPAN 3 3 6BBAA
+SPAN 2 4 6BBAA9
+SPAN 1 5 6BBAAA9
+SPAN 1 6 6CCCAB9
+SPAN 0 7 6CAAACB9
+SPAN 0 8 6CA9ACB9
+SPAN 0 9 6CAAACB9
+SPAN 0 10 6BCCCAA9
+SPAN 0 11 6BBAABCA
+SPAN 1 12 6BAACA9
+SPAN 2 13 6BCA9
+SPAN 3 14 6CA
+SPAN 4 15 6
+ENDPART
+PART leg 3 3
+SPAN 0 0 121
+SPAN 0 1 232
+SPAN 0 2 131
+ENDPART
+PART boot 4 3
+SPAN 0 0 1331
+SPAN 0 1 2542
+SPAN 0 2 1111
+ENDPART
+PART coat 10 9
+SPAN 2 0 9AAAA9
+SPAN 1 1 9ABBBBA9
+SPAN 1 2 BBBCBBBA
+SPAN 1 3 BBCEECBA
+SPAN 1 4 BBE67EBA
+SPAN 1 5 BE7665EA
+SPAN 0 6 ABE7665EBA
+SPAN 0 7 CEB5555BEC
+SPAN 0 8 9A999999A9
+ENDPART
+PART collar 10 3
+SPAN 0 0 9CCBBBBBC9
+SPAN 0 1 9BBBE7BBB9
+SPAN 1 2 99AEDBA9
+ENDPART
+PART sleeve 4 4
+SPAN 1 0 BB
+SPAN 0 1 CBB9
+SPAN 0 2 ABA9
+SPAN 1 3 AA9
+ENDPART
+PART plume 8 7
+SPAN 0 0 775
+SPAN 0 1 4755
+SPAN 2 2 5775
+SPAN 2 3 47544
+SPAN 4 4 4574
+SPAN 6 5 34
+SPAN 7 6 2
+ENDPART
+PART fluff 15 12
+SPAN 4 0 5577756
+SPAN 3 1 554555554
+SPAN 1 2 7554554554455
+SPAN 0 3 554445544544443
+SPAN 0 4 555445555544455
+SPAN 0 5 754444454444457
+SPAN 0 6 655555555555556
+SPAN 1 7 7765554555777
+SPAN 0 8 567776212677775
+SPAN 2 9 67776667776
+SPAN 3 10 566767665
+SPAN 4 11 3.565.2
+ENDPART
+PART eye 2 3
+SPAN 0 0 70
+SPAN 0 1 00
+SPAN 0 2 00
+ENDPART
+PART lid 3 1
+SPAN 0 0 000
+ENDPART
+PART tuft 4 7
+SPAN 2 0 65
+SPAN 1 1 765
+SPAN 0 2 7665
+SPAN 1 3 775
+SPAN 0 4 7665
+SPAN 1 5 676
+SPAN 2 6 65
+ENDPART
+PART spool 6 9
+SPAN 0 0 88888F
+SPAN 0 1 1DDDD1
+SPAN 1 2 FEED
+SPAN 1 3 EEE3
+SPAN 1 4 FFED
+SPAN 1 5 EEE3
+SPAN 1 6 FEED
+SPAN 0 7 1DDDD1
+SPAN 0 8 F888FF
+ENDPART
+PART needle 1 4
+SPAN 0 0 7
+SPAN 0 1 9
+SPAN 0 2 9
+SPAN 0 3 1
+ENDPART
+PART cuff 4 4
+SPAN 0 0 AE9
+SPAN 0 1 7651
+SPAN 0 2 5541
+SPAN 1 3 11
+ENDPART
+PART profile 15 12
+SPAN 4 0 555544
+SPAN 2 1 5554444444
+SPAN 1 2 554444444443
+SPAN 1 3 544444444443
+SPAN 0 4 5444444444443
+SPAN 0 5 4444444455543
+SPAN 0 6 4444444455543
+SPAN 0 7 34444445555555
+SPAN 0 8 344344555666661
+SPAN 2 9 334455666653
+SPAN 3 10 233555553
+SPAN 5 11 22222
+ENDPART
+PART nape 15 12
+SPAN 4 0 4555554
+SPAN 2 1 55555444444
+SPAN 1 2 5555444444443
+SPAN 1 3 5544445444443
+SPAN 0 4 544444445444443
+SPAN 0 5 444445444444443
+SPAN 0 6 444444444444433
+SPAN 0 7 344344434444343
+SPAN 0 8 334433343344333
+SPAN 1 9 3333433333332
+SPAN 2 10 23333333322
+SPAN 4 11 2222222
+ENDPART
+PART watch 2 3
+SPAN 0 0 70
+SPAN 0 1 00
+SPAN 0 2 00
+ENDPART
+PART blinkSide 3 1
+SPAN 0 0 000
+ENDPART
+PART coatBack 11 9
+SPAN 2 0 ABBBBBA
+SPAN 1 1 ABCBBBCBA
+SPAN 0 2 ACCCBBBBBAA
+SPAN 0 3 ACBBBABBBAA
+SPAN 0 4 ABBABBBAAA9
+SPAN 0 5 ABABBABAAA9
+SPAN 0 6 9AAAAAAAAA9
+SPAN 0 7 9AB9AAA9BA9
+SPAN 0 8 99999999999
+ENDPART
+PART coatSide 9 9
+SPAN 2 0 ABBBBA
+SPAN 1 1 ABCCCBBA
+SPAN 1 2 ACBBBBA9
+SPAN 0 3 ABABBABB9
+SPAN 0 4 ABBBAAAA9
+SPAN 0 5 ABAAA9AB9
+SPAN 0 6 9AAAABAA9
+SPAN 0 7 9AB99AAA9
+SPAN 0 8 999999999
+ENDPART
+PART swing 4 7
+SPAN 1 0 BB
+SPAN 0 1 CBBA
+SPAN 0 2 BBAA
+SPAN 0 3 AAA9
+SPAN 0 4 9659
+SPAN 0 5 5421
+SPAN 1 6 21
+ENDPART
+PART farToe 5 5
+SPAN 1 0 22
+SPAN 1 1 22
+SPAN 1 2 323
+SPAN 0 3 23332
+SPAN 0 4 11111
+ENDPART
+PART stride 4 5
+SPAN 1 0 22
+SPAN 1 1 33
+SPAN 0 2 3543
+SPAN 0 3 2432
+SPAN 0 4 1111
+ENDPART
+PART strideToe 5 5
+SPAN 1 0 22
+SPAN 1 1 33
+SPAN 1 2 343
+SPAN 0 3 34543
+SPAN 0 4 22221
+ENDPART
+PART strideHeel 4 4
+SPAN 1 0 22
+SPAN 0 1 2332
+SPAN 0 2 1321
+SPAN 0 3 1111
+ENDPART
+ANIM idle_down "Idle down" 3
+FRAME idle_down_0 450 CLEAR KEY
+CEL figure
+USE wingL wing 3 9
+PIVOT wingL 7 2
+USE wingR wing 21 9 FX
+PIVOT wingR 0 2
+USE leg-l leg 12 22
+PIVOT leg-l 1 0
+USE shin-l boot 11 24 FX
+PIVOT shin-l 1 0
+USE leg-r leg 18 22
+PIVOT leg-r 1 0
+USE shin-r boot 17 24
+PIVOT shin-r 1 0
+USE body coat 11 16
+PIVOT body 4 6
+USE collar collar 11 17
+PIVOT collar 4 1
+USE arm-l sleeve 8 18
+PIVOT arm-l 1 0
+USE arm-r sleeve 20 18 FX
+PIVOT arm-r 1 0
+USE feelL plume 7 3
+PIVOT feelL 7 6
+USE feelR plume 17 3 FX
+PIVOT feelR 0 6
+USE head fluff 9 7
+PIVOT head 7 10
+USE eye-0 eye 11 11
+PIVOT eye-0 1 1
+USE eye-1 eye 20 11 FX
+PIVOT eye-1 1 1
+USE ruffL tuft 7 12
+PIVOT ruffL 3 3
+USE ruffR tuft 22 12 FX
+PIVOT ruffR 0 3
+USE silk spool 20 15
+PIVOT silk 2 7
+USE pin needle 24 12
+PIVOT pin 0 3
+USE forearm-l cuff 10 20
+PIVOT forearm-l 1 0
+USE forearm-r cuff 24 19 FX
+PIVOT forearm-r 1 0
+FRAME idle_down_1 450 CLEAR BREAKDOWN
+CEL figure
+USE wingL wing 2 10
+PIVOT wingL 7 2
+USE wingR wing 22 10 FX
+PIVOT wingR 0 2
+USE leg-l leg 12 22
+PIVOT leg-l 1 0
+USE shin-l boot 11 24 FX
+PIVOT shin-l 1 0
+USE leg-r leg 18 22
+PIVOT leg-r 1 0
+USE shin-r boot 17 24
+PIVOT shin-r 1 0
+USE body coat 11 15
+PIVOT body 4 6
+USE collar collar 11 16
+PIVOT collar 4 1
+USE arm-l sleeve 8 17
+PIVOT arm-l 1 0
+USE arm-r sleeve 20 17 FX
+PIVOT arm-r 1 0
+USE feelL plume 7 2
+PIVOT feelL 7 6
+USE feelR plume 17 2 FX
+PIVOT feelR 0 6
+USE head fluff 9 6
+PIVOT head 7 10
+USE eye-0 eye 11 10
+PIVOT eye-0 1 1
+USE eye-1 eye 20 10 FX
+PIVOT eye-1 1 1
+USE ruffL tuft 7 11
+PIVOT ruffL 3 3
+USE ruffR tuft 22 11 FX
+PIVOT ruffR 0 3
+USE silk spool 20 14
+PIVOT silk 2 7
+USE pin needle 25 11
+PIVOT pin 0 3
+USE forearm-l cuff 10 19
+PIVOT forearm-l 1 0
+USE forearm-r cuff 24 18 FX
+PIVOT forearm-r 1 0
+FRAME idle_down_2 180 CLEAR KEY
+CEL figure
+USE wingL wing 3 10
+PIVOT wingL 7 2
+USE wingR wing 21 10 FX
+PIVOT wingR 0 2
+USE leg-l leg 12 22
+PIVOT leg-l 1 0
+USE shin-l boot 11 24 FX
+PIVOT shin-l 1 0
+USE leg-r leg 18 22
+PIVOT leg-r 1 0
+USE shin-r boot 17 24
+PIVOT shin-r 1 0
+USE body coat 11 16
+PIVOT body 4 6
+USE collar collar 11 17
+PIVOT collar 4 1
+USE arm-l sleeve 8 18
+PIVOT arm-l 1 0
+USE arm-r sleeve 20 18 FX
+PIVOT arm-r 1 0
+USE feelL plume 7 3
+PIVOT feelL 7 6
+USE feelR plume 17 3 FX
+PIVOT feelR 0 6
+USE head fluff 9 7
+PIVOT head 7 10
+USE eye-0 lid 11 12
+PIVOT eye-0 1 1
+USE eye-1 lid 19 12 FX
+PIVOT eye-1 1 1
+USE ruffL tuft 7 12
+PIVOT ruffL 3 3
+USE ruffR tuft 22 12 FX
+PIVOT ruffR 0 3
+USE silk spool 20 14
+PIVOT silk 2 7
+USE pin needle 24 11
+PIVOT pin 0 3
+USE forearm-l cuff 10 20
+PIVOT forearm-l 1 0
+USE forearm-r cuff 24 18 FX
+PIVOT forearm-r 1 0
+FRAME idle_down_3 360 CLEAR INBETWEEN
+CEL figure
+USE wingL wing 4 9
+PIVOT wingL 7 2
+USE wingR wing 20 9 FX
+PIVOT wingR 0 2
+USE leg-l leg 12 22
+PIVOT leg-l 1 0
+USE shin-l boot 11 24 FX
+PIVOT shin-l 1 0
+USE leg-r leg 18 22
+PIVOT leg-r 1 0
+USE shin-r boot 17 24
+PIVOT shin-r 1 0
+USE body coat 11 16
+PIVOT body 4 6
+USE collar collar 11 17
+PIVOT collar 4 1
+USE arm-l sleeve 8 18
+PIVOT arm-l 1 0
+USE arm-r sleeve 20 18 FX
+PIVOT arm-r 1 0
+USE feelL plume 7 3
+PIVOT feelL 7 6
+USE feelR plume 17 4 FX
+PIVOT feelR 0 6
+USE head fluff 9 7
+PIVOT head 7 10
+USE eye-0 eye 11 11
+PIVOT eye-0 1 1
+USE eye-1 eye 20 11 FX
+PIVOT eye-1 1 1
+USE ruffL tuft 7 12
+PIVOT ruffL 3 3
+USE ruffR tuft 22 12 FX
+PIVOT ruffR 0 3
+USE silk spool 20 15
+PIVOT silk 2 7
+USE pin needle 24 12
+PIVOT pin 0 3
+USE forearm-l cuff 10 19
+PIVOT forearm-l 1 0
+USE forearm-r cuff 24 19 FX
+PIVOT forearm-r 1 0
+ANIM idle_up "idle up" 4
+FRAME idle_up0 300 CLEAR KEY
+CEL figure
+USE wingL wing 3 9
+PIVOT wingL 7 2
+USE wingR wing 21 9 FX
+PIVOT wingR 0 2
+USE stepFar stride 17 22
+USE stepNear stride 11 22
+USE body coatBack 10 16
+USE farArm swing 20 17 FX
+USE nearArm swing 8 17
+USE feelL plume 7 3
+PIVOT feelL 7 6
+USE feelR plume 17 3 FX
+PIVOT feelR 0 6
+USE head nape 8 6
+USE silk spool 20 15
+PIVOT silk 2 7
+USE pin needle 24 12
+PIVOT pin 0 3
+FRAME idle_up1 300 FROM idle_up0 BREAKDOWN
+CEL figure
+AT wingL 3 8
+AT wingR 21 8
+FRAME idle_up2 300 FROM idle_up0 KEY
+CEL figure
+AT wingL 3 10
+AT wingR 21 10
+AT body 10 17
+AT farArm 20 18
+AT nearArm 8 18
+AT feelL 7 4
+AT feelR 17 4
+AT head 8 7
+AT silk 20 16
+AT pin 24 13
+FRAME idle_up3 160 FROM idle_up0 BREAKDOWN
+CEL figure
+ANIM idle_right "idle right" 4
+FRAME idle_right0 300 CLEAR KEY
+CEL figure
+USE wingL wing 3 9
+PIVOT wingL 7 2
+USE wingR wing 9 9 FX
+PIVOT wingR 0 2
+USE stepFar farToe 12 22
+USE stepNear strideToe 12 22
+USE farArm swing 17 17
+USE body coatSide 11 16
+USE feelL plume 7 3
+PIVOT feelL 7 6
+ROTATE feelL -7
+USE feelR plume 13 4 FX
+PIVOT feelR 0 6
+USE head profile 9 6
+USE profileEye watch 19 11
+USE silk spool 19 15
+PIVOT silk 2 7
+USE pin needle 23 12
+PIVOT pin 0 3
+USE nearArm swing 16 16
+ROTATE nearArm -38
+FRAME idle_right1 300 FROM idle_right0 BREAKDOWN
+CEL figure
+AT wingL 3 8
+AT wingR 9 8
+AT stepNear 14 22
+FRAME idle_right2 300 FROM idle_right0 KEY
+CEL figure
+AT wingL 3 10
+AT wingR 9 10
+AT farArm 17 18
+AT body 11 17
+AT feelL 7 4
+AT feelR 13 5
+AT head 9 7
+AT profileEye 19 12
+AT silk 19 16
+AT pin 23 13
+AT nearArm 16 17
+FRAME idle_right3 160 FROM idle_right0 BREAKDOWN
+CEL figure
+AT stepFar 14 22
+SWAP profileEye blinkSide
+AT profileEye 19 12
+ANIM walk_down "walk down" 10
+FRAME walk_down0 100 CLEAR KEY
+CEL figure
+USE wingL wing 3 9
+PIVOT wingL 7 2
+USE wingR wing 21 9 FX
+PIVOT wingR 0 2
+USE stepFar stride 17 22
+USE stepNear stride 11 20
+USE body coat 11 16
+PIVOT body 4 6
+USE collar collar 11 17
+PIVOT collar 4 1
+USE arm-l sleeve 8 19
+PIVOT arm-l 1 0
+ROTATE arm-l 3
+USE arm-r sleeve 20 17 FX
+PIVOT arm-r 1 0
+ROTATE arm-r 3
+USE feelL plume 7 3
+PIVOT feelL 7 6
+USE feelR plume 17 3 FX
+PIVOT feelR 0 6
+USE head fluff 9 7
+PIVOT head 7 10
+USE eye-0 eye 11 11
+PIVOT eye-0 1 1
+USE eye-1 eye 20 11 FX
+PIVOT eye-1 1 1
+USE ruffL tuft 7 12
+PIVOT ruffL 3 3
+USE ruffR tuft 22 12 FX
+PIVOT ruffR 0 3
+USE silk spool 20 15
+PIVOT silk 2 7
+USE pin needle 24 12
+PIVOT pin 0 3
+USE forearm-l cuff 10 21
+PIVOT forearm-l 1 0
+ROTATE forearm-l 3
+USE forearm-r cuff 24 19 FX
+PIVOT forearm-r 1 0
+ROTATE forearm-r 3
+FRAME walk_down1 100 FROM walk_down0 BREAKDOWN
+CEL figure
+ROTATE wingL -5
+ROTATE wingR -5
+AT stepNear 11 22
+AT body 11 15
+AT collar 11 16
+AT arm-l 8 17
+ROTATE arm-l 0
+ROTATE arm-r 0
+AT feelL 7 2
+ROTATE feelL -3
+AT feelR 17 2
+ROTATE feelR -3
+AT head 9 6
+AT eye-0 11 10
+AT eye-1 20 10
+AT ruffL 7 11
+AT ruffR 22 11
+AT silk 20 14
+AT pin 24 11
+AT forearm-l 10 19
+ROTATE forearm-l 0
+AT forearm-r 24 18
+ROTATE forearm-r 0
+FRAME walk_down2 100 FROM walk_down0 KEY
+CEL figure
+AT stepFar 17 20
+AT stepNear 11 22
+AT arm-l 8 17
+ROTATE arm-l -3
+AT arm-r 20 19
+ROTATE arm-r -3
+AT forearm-l 10 19
+ROTATE forearm-l -3
+ROTATE forearm-r -3
+FRAME walk_down3 100 FROM walk_down0 BREAKDOWN
+CEL figure
+AT wingL 3 7
+ROTATE wingL 5
+AT wingR 21 7
+ROTATE wingR 5
+AT stepNear 11 22
+AT body 11 15
+AT collar 11 16
+AT arm-l 8 17
+ROTATE arm-l 0
+ROTATE arm-r 0
+AT feelL 7 2
+ROTATE feelL 3
+AT feelR 17 2
+ROTATE feelR 3
+AT head 9 6
+AT eye-0 11 10
+AT eye-1 20 10
+AT ruffL 7 11
+AT ruffR 22 11
+AT silk 20 14
+AT pin 24 11
+AT forearm-l 10 19
+ROTATE forearm-l 0
+AT forearm-r 24 18
+ROTATE forearm-r 0
+ANIM walk_up "walk up" 10
+FRAME walk_up0 100 CLEAR KEY
+CEL figure
+USE wingL wing 3 9
+PIVOT wingL 7 2
+USE wingR wing 21 9 FX
+PIVOT wingR 0 2
+USE stepFar stride 17 22
+USE stepNear stride 11 20
+USE body coatBack 10 16
+USE farArm swing 20 16 FX
+ROTATE farArm 4
+USE nearArm swing 8 18
+ROTATE nearArm 4
+USE feelL plume 7 3
+PIVOT feelL 7 6
+USE feelR plume 17 3 FX
+PIVOT feelR 0 6
+USE head nape 8 6
+USE silk spool 20 15
+PIVOT silk 2 7
+USE pin needle 24 12
+PIVOT pin 0 3
+FRAME walk_up1 100 FROM walk_up0 BREAKDOWN
+CEL figure
+ROTATE wingL -5
+ROTATE wingR -5
+AT stepNear 11 22
+AT body 10 15
+ROTATE farArm 0
+AT nearArm 8 16
+ROTATE nearArm 0
+AT feelL 7 2
+ROTATE feelL -3
+AT feelR 17 2
+ROTATE feelR -3
+AT head 8 5
+AT silk 20 14
+AT pin 24 11
+FRAME walk_up2 100 FROM walk_up0 KEY
+CEL figure
+AT stepFar 17 20
+AT stepNear 11 22
+AT farArm 20 18
+ROTATE farArm -4
+AT nearArm 8 16
+ROTATE nearArm -4
+FRAME walk_up3 100 FROM walk_up0 BREAKDOWN
+CEL figure
+AT wingL 3 7
+ROTATE wingL 5
+AT wingR 21 7
+ROTATE wingR 5
+AT stepNear 11 22
+AT body 10 15
+ROTATE farArm 0
+AT nearArm 8 16
+ROTATE nearArm 0
+AT feelL 7 2
+ROTATE feelL 3
+AT feelR 17 2
+ROTATE feelR 3
+AT head 8 5
+AT silk 20 14
+AT pin 24 11
+ANIM walk_right "walk right" 10
+FRAME walk_right0 100 CLEAR KEY
+CEL figure
+USE wingL wing 3 9
+PIVOT wingL 7 2
+USE wingR wing 9 9 FX
+PIVOT wingR 0 2
+USE stepFar farToe 15 22
+USE stepNear strideToe 9 22
+USE farArm swing 15 17
+ROTATE farArm 17
+USE body coatSide 11 16
+USE feelL plume 7 3
+PIVOT feelL 7 6
+ROTATE feelL -7
+USE feelR plume 13 4 FX
+PIVOT feelR 0 6
+USE head profile 9 6
+USE profileEye watch 19 11
+USE silk spool 19 15
+PIVOT silk 2 7
+USE pin needle 23 12
+PIVOT pin 0 3
+USE nearArm swing 16 17
+ROTATE nearArm -38
+FRAME walk_right1 100 FROM walk_right0 BREAKDOWN
+CEL figure
+ROTATE wingL -5
+ROTATE wingR -5
+AT stepFar 12 22
+SWAP stepNear strideHeel
+AT stepNear 15 21
+AT farArm 17 16
+ROTATE farArm 0
+AT body 11 15
+AT feelL 7 2
+ROTATE feelL -11
+AT feelR 13 3
+ROTATE feelR -3
+AT head 9 5
+AT profileEye 19 10
+AT silk 19 14
+AT pin 23 11
+AT nearArm 16 15
+FRAME walk_right2 100 FROM walk_right0 KEY
+CEL figure
+AT stepFar 9 22
+AT stepNear 15 22
+AT farArm 19 17
+ROTATE farArm -17
+FRAME walk_right3 100 FROM walk_right0 BREAKDOWN
+CEL figure
+AT wingL 3 7
+ROTATE wingL 5
+AT wingR 9 7
+ROTATE wingR 5
+SWAP stepFar strideHeel
+AT stepFar 15 21
+AT stepNear 12 22
+AT farArm 17 16
+ROTATE farArm 0
+AT body 11 15
+AT feelL 7 2
+ROTATE feelL -3
+AT feelR 13 3
+ROTATE feelR 3
+AT head 9 5
+AT profileEye 19 10
+AT silk 19 14
+AT pin 23 11
+AT nearArm 16 15
+BONE wingL figure wingL PARENT body
+BONE wingR figure wingR PARENT body
+BONE leg-l figure leg-l PARENT body
+BONE shin-l figure shin-l PARENT leg-l
+BONE leg-r figure leg-r PARENT body
+BONE shin-r figure shin-r PARENT leg-r
+BONE body figure body PARENT -
+BONE collar figure collar PARENT body
+BONE arm-l figure arm-l PARENT body
+BONE arm-r figure arm-r PARENT body
+BONE feelL figure feelL PARENT head
+BONE feelR figure feelR PARENT head
+BONE head figure head PARENT body
+BONE eye-0 figure eye-0 PARENT head
+BONE eye-1 figure eye-1 PARENT head
+BONE ruffL figure ruffL PARENT head
+BONE ruffR figure ruffR PARENT head
+BONE silk figure silk PARENT forearm-r
+BONE pin figure pin PARENT silk
+BONE forearm-l figure forearm-l PARENT arm-l
+BONE forearm-r figure forearm-r PARENT arm-r
+BONE stride-stepFar figure stepFar PARENT body
+BONE stride-stepNear figure stepNear PARENT body
+BONE stride-farArm figure farArm PARENT body
+BONE stride-nearArm figure nearArm PARENT body
+BONE stride-profileEye figure profileEye PARENT body
+END

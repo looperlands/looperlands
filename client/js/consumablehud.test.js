@@ -24,14 +24,15 @@ function element() {
 }
 function setup(slots = [7]) {
     let Hud;
-    const bar = element();
-    bar.insertAdjacentElement = (_, anchor) => { bar.anchor = anchor; };
-    const document = {hidden: false, getElementById: () => bar, createElement: element};
+    const fieldHud = element();
+    const guide = element();
+    fieldHud.appendChild(guide);
+    const document = {hidden: false, getElementById: id => id === 'field-hud' ? fieldHud : null, createElement: element};
     vm.runInNewContext(fs.readFileSync(require.resolve('./consumablehud'), 'utf8'), {
         document, Date, setInterval, clearInterval, define: factory => { Hud = factory(); },
     });
     const app = {settings: {getInventorySlots: () => slots}, cooldownMap: {}, consumeItem: jest.fn(), game: {player: {isDead: false}}};
-    return {hud: new Hud(app), app, document, slots, bar};
+    return {hud: new Hud(app), app, document, slots, fieldHud, guide};
 }
 const pie = {image: 'item-pie', description: 'Pie', qty: 3, consumable: true};
 const effectText = (hud, id = 'fish') => {
@@ -40,6 +41,13 @@ const effectText = (hud, id = 'fish') => {
 };
 beforeEach(() => {jest.useFakeTimers(); jest.setSystemTime(1000);});
 afterEach(() => jest.useRealTimers());
+
+test('quick slots mount after the guide and leave it in place on teardown', () => {
+    const {hud, fieldHud, guide} = setup();
+    expect(fieldHud.children).toEqual([guide, hud.root]);
+    hud.destroy();
+    expect(fieldHud.children).toEqual([guide]);
+});
 
 test('a server-confirmed taco shows 2x XP for 60 seconds independently of its cooldown', () => {
     const {hud} = setup([]);
@@ -53,6 +61,30 @@ test('a server-confirmed taco shows 2x XP for 60 seconds independently of its co
     jest.advanceTimersByTime(59000);
     expect(hud.effectPanels.size).toBe(0);
     expect(hud.root.hidden).toBe(true);
+});
+
+test('companion cards read server-adjusted durations only for the current summon and leave player effects alone', () => {
+    const {hud} = setup();
+    hud.syncEffects([{id: 'xp', label: '2x XP', expiresAt: 61000},
+        {id: 'companion:xp', entityId: 7, label: 'Companion 3x XP', expiresAt: 151000},
+        {id: 'companion:meleeDamageDealt', entityId: 7, label: 'Companion 2x melee damage', expiresAt: 32000}], 31000);
+    expect(hud.companionEffects(Date.now(), 8)).toEqual([]);
+    expect(hud.companionEffects(Date.now() + 1300, 7)).toEqual([{id: 'companion:xp', label: '3x XP', seconds: 119}]);
+    hud.clearCompanionEffects();
+    expect(hud.companionEffects(Date.now(), 7)).toEqual([]);
+    expect([...hud.effectPanels.keys()]).toEqual(['xp']);
+});
+
+test('companion icons use the server item image even after consuming the last item, without guessing from labels', () => {
+    const {hud} = setup([]);
+    const xp = {id: 'companion:xp', entityId: 7, label: 'Companion 5x XP', expiresAt: 301000};
+    hud.syncEffects([{...xp, image: 'item-m88njoint'},
+        {id: 'companion:meleeDamageDealt', entityId: 7, label: 'Companion 2x melee damage', image: 'item-m88nluckyclover', expiresAt: 61000}]);
+    hud.sync({});
+    expect(hud.companionEffects(Date.now(), 7).map(effect => effect.icon)).toEqual([
+        'img/3/item-m88njoint.png', 'img/3/item-m88nluckyclover.png']);
+    hud.syncEffects([{...xp, image: 'item-../../elsewhere'}]);
+    expect(hud.companionEffects(Date.now(), 7)[0]).not.toHaveProperty('icon');
 });
 
 test('XP, damage, companion and fish buffs coexist; a fish cancellation only removes the fish', () => {
@@ -212,4 +244,62 @@ test('effect timers can hide without removing the active effect or consumable co
     expect(panel.timeGroup.hidden).toBe(false);expect(effectText(hud)).toBe('+10% attack · 0:04');
     app.settings.getEffectTimersEnabled=()=>false;
     jest.advanceTimersByTime(4000);expect(hud.effectPanels.size).toBe(0);expect(hud.effects.size).toBe(0);
+});
+
+test('only the used item and pinned items appear for a shared cooldown', () => {
+    const {app, hud} = setup([7]);
+    hud.sync({7: pie, 8: pie, 9: pie});
+    app.cooldownMap = {7: 6000, 8: 6000, 9: 6000};
+    hud.trackCooldown('9', [7, 8, 9]);
+    hud.tick(Date.now());
+    expect([...hud.buttons.keys()]).toEqual(['7', '9']);
+    expect(hud.buttons.get('7').button.disabled).toBe(true);
+    hud.trackCooldown(8, [7, 8, 9]);
+    hud.tick(Date.now());
+    expect([...hud.buttons.keys()]).toEqual(['7', '8']);
+});
+
+test('Kiln Gin names the cause of the haze and keeps the countdown visible even with buff timers hidden', () => {
+    const {hud, app} = setup();
+    app.settings.getEffectTimersEnabled = () => false;
+    hud.syncEffects([{id: 'shimmer', label: 'Kiln Gin haze', expiresAt: 55000}], 40000);
+    expect(effectText(hud, 'shimmer')).toBe('Kiln Gin haze · 0:15');
+    expect(hud.effectPanels.get('shimmer').timeGroup.hidden).toBe(false);
+    jest.advanceTimersByTime(11000);
+    expect(effectText(hud, 'shimmer')).toBe('Kiln Gin haze · 0:04');
+    expect(hud.remainingMs('shimmer')).toBe(4000);
+    jest.advanceTimersByTime(4000);
+    expect(hud.remainingMs('shimmer')).toBe(0);
+    expect(hud.effectPanels.has('shimmer')).toBe(false);
+});
+
+test('only the original item offers extra time during its second half and a refresh closes the offer', () => {
+    const {hud} = setup([7, 8]);
+    hud.sync({7: {...pie, cooldown: 61000}, 8: {...pie, cooldown: 61000}});
+    const effect = {id: 'attackRate', label: '0.8x attack speed', expiresAt: 30000};
+    hud.syncEffects([{...effect, extension: {item: '7', bonusMs: 10000}}], 10000);
+    const slot = hud.buttons.get('7');
+    expect(slot.button.disabled).toBe(true);
+    jest.advanceTimersByTime(10000);
+    expect(slot.timer.textContent).toBe('+10s');
+    expect(slot.button.disabled).toBe(false);
+    expect(hud.extensionSeconds(7)).toBe(10);
+    expect(hud.buttons.get('8').button.disabled).toBe(true);
+    hud.syncEffects([{...effect, expiresAt: 40000}], 20000);
+    expect(slot.button.disabled).toBe(true);
+    expect(hud.extensionSeconds(7)).toBe(0);
+    jest.advanceTimersByTime(15000);
+    expect(slot.button.disabled).toBe(true);
+});
+
+test('scene potions only claim a field slot when explicitly pinned', () => {
+    const {hud, app, slots} = setup([]);
+    app.inventorySheetIcon = () => element();
+    hud.sync({'brew-a': {...pie, art: {}, quickSlotOnly: true, cooldown: 5000}});
+    expect(hud.root.hidden).toBe(true);
+    slots.push('brew-a');
+    hud.tick(Date.now());
+    expect(hud.buttons.get('brew-a').count.textContent).toBe('3');
+    expect(hud.buttons.get('brew-a').button.disabled).toBe(true);
+    hud.destroy();
 });

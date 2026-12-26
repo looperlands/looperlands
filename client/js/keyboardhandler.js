@@ -62,14 +62,14 @@ class KeyBoardHandler {
         }
         if (!this.inputHasFocus() && this.keys.hasOwnProperty(key)) {
             // Held movement already runs on the interval. A catch must stay consumed until release.
-            const down = key === 'arrowdown' || key === 's';
-            if (down && event.repeat) return;
-            if (down && this.game.player.isFishing
-                && !this.movementIsBlocked() && this.game.isFishingAtMainCoast()) {
+            if (event.repeat) return;
+            this.keys[key] = 1;
+            if (this.game.player.isFishing && !this.movementIsBlocked()
+                && this.game.isReelDirection(this.getMovementDirection())) {
+                this.keys[key] = 0;
                 this.game.clickFishingBar();
                 return;
             }
-            this.keys[key] = 1;
             if (!this.interval) {
                 this.handleMovement(); // Execute one instantly so there's no interval delay
                 this.interval = setInterval(this.handleMovement.bind(this), 25);
@@ -81,13 +81,16 @@ class KeyBoardHandler {
         }
 
         // Keyboard shortcuts
-        const shortCuts = 'ezxcvbtmjp1234';
+        const shortCuts = 'ezxcvbtmjph1234';
 
         if (shortCuts.indexOf(key) > -1) {
             if(!this.game.started || this.inputHasFocus() || event.repeat || event.metaKey || event.altKey || event.ctrlKey) {
                 return;
             }
             switch (key) {
+                case 'h':
+                    if (!event.isComposing && !event.defaultPrevented) this.game.objectiveGuide?.toggle();
+                    break;
                 case 'j':
                     this.app.fieldGuide?.open();
                     break;

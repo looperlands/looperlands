@@ -83,8 +83,10 @@ test('owned trail tiles equip and clear through the rewards endpoint',async()=>{
 });
 
 test('completed harvests show a checkmark immediately after confirmed refresh',async()=>{
-    const f=setup();f.data.objectives.daily[2].progress=19;await f.store.open('objectives');expect(f.store.board.textContent).not.toContain('✓ Complete');
-    f.data.objectives.daily[2].progress=20;await f.store.load();expect(f.store.board.textContent).toContain('✓ Complete');expect(f.store.board.textContent).toContain('Completed · +1 point');
+    const f=setup(), harvest=f.data.objectives.daily[2];
+    const completed=()=>descendants(f.store.board).filter(el=>el.className==='ps-goal-complete').map(el=>el.textContent.trim());
+    harvest.progress=19;await f.store.open('objectives');expect(completed()).not.toContain(harvest.label);
+    harvest.progress=20;await f.store.load();expect(completed()).toEqual([harvest.label]);expect(f.store.board.textContent).toContain('Completed · +1 point');
 });
 test('closed stores poll lightweight progress and ignore responses belonging to a previous session',async()=>{
     const f=setup();await f.store.tick();expect(f.axios.get).toHaveBeenCalledWith('/session/s/points-store/progress');expect(f.store.progress).toBe(f.data);expect(f.store.progressSession).toBe('s');

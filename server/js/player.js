@@ -15,7 +15,10 @@ const TurtleSurfer = require('./turtlesurfer');
 const relayPinballCue = require('./pinball-sound');
 const relayMidway = require('./midway-relay');
 const relaySkippingStone = require('./skipping-stone');
+const photoWall = require('./photowall');
 const photographs = require('./quests/photographs');
+const {completed} = require('./quests/queststate');
+const {id: courierQuest} = require('../../client/js/couriers-worker');
 const relayCabinetCue = require('./cabinet-sound');
 const discord = require('./discord.js');
 const gameLog = require('./gameloglore');
@@ -34,11 +37,14 @@ const platform = require('./looperlandsplatformclient.js');
 const PlayerClassModifiers = require('./playerclassmodifiers.js').PlayerClassModifiers;
 const syncExperience = require('./experiencesync.js');
 const {resolveAvatarAppearance} = require('./avatarappearance');
+const {healAfterDamage} = require('./companionconsumables');
+const {getConsumableCooldown} = require('./consumableeffects');
 
 const LOOPERLANDS_PLATFORM_BASE_URL = process.env.LOOPERLANDS_PLATFORM_BASE_URL;
 const LOOPERLANDS_PLATFORM_API_KEY = process.env.LOOPERLANDS_PLATFORM_API_KEY;
 
 const BASE_SPEED = 120;
+const COURIER_BOOTS_SPEED = 1.05;
 // Movement is measured in milliseconds per tile: a larger floor means a lower top speed.
 const MIN_PLAYER_TILE_DURATION = 48;
 const BASE_ATTACK_RATE = 800;
@@ -66,6 +72,7 @@ module.exports = Player = Character.extend({
         this.fishingSpot = null;
         this.consumableBuff = {};
         this.invincible = false;
+        this.companionHealing = false;
 
         this.moveSpeed = BASE_SPEED;
         this.movementSpeedLimit = 100;
@@ -118,6 +125,16 @@ module.exports = Player = Character.extend({
         }
 
         self.resetTimeout();
+        if (action === Types.Messages.COMPANION_HEALING) {
+            if (!self.isBot()) self.companionHealing = message[1] === true;
+            return;
+        }
+        if (action === Types.Messages.COURIER_TRAIL) {
+            if (!self.hasCourierBoots || self.isBot() || !!self.courierTrail === message[1]) return;
+            self.courierTrail = message[1];
+            if (!self.isDead && !self.beachRun) self.broadcast(new Messages.PlayerTrail(self));
+            return;
+        }
         if (action === Types.Messages.BEACH_WAVES) return self.server.beachWaves?.command(self, message[1], message[2], message[3]);
         if (self.beachRun) {
             if (action === Types.Messages.HIT) self.beachRun.hit(self, message[1]);
@@ -145,10 +162,15 @@ module.exports = Player = Character.extend({
         if (action === Types.Messages.BAND) return self.server.band?.command(self, message[1], message[2], message[3]);
         if (action === Types.Messages.CABINET_CUE) return relayCabinetCue(self, message[1], message[2], message[3]);
         if (action === Types.Messages.SKIPPING_STONE) return relaySkippingStone(self, message[1], message[2]);
-        if (action === Types.Messages.WORLD_PHOTO) return photographs.record(self, message[1], message[2]);
+        if (action === Types.Messages.PHOTO_WALL) return photoWall.command(self, platformClient, message[1], message[2]);
+        // Older cameras include a digest. Journal credit only needs the framed subjects.
+        if (action === Types.Messages.WORLD_PHOTO_PRINT || action === Types.Messages.WORLD_PHOTO) {
+            return photographs.record(self, message[1], message[2]);
+        }
         if (action === Types.Messages.MIDWAY) return relayMidway(self, message[1], message[2], message[3], message[4]);
         if (action === Types.Messages.PINBALL_CUE) return relayPinballCue(self, message[1], message[2], message[3]);
         if (action === Types.Messages.TURTLE_SURF) return TurtleSurfer.command(self, message[1], platformClient);
+        if (action === Types.Messages.HIGHPOST) return self.server.highPost?.command(self, message[1], message[2], platformClient);
         if (action === Types.Messages.CHESS) return self.server.chess?.command(self, message[1], message[2]);
         if (action === Types.Messages.DARTS) {
             if (message[1] === 'open') self.server.darts?.open(self, platformClient);
@@ -157,6 +179,11 @@ module.exports = Player = Character.extend({
         }
         if (self.turtleRide && ![Types.Messages.WHO, Types.Messages.ZONE, Types.Messages.HURT,
             Types.Messages.CHAT, Types.Messages.CHAT_SEND, Types.Messages.CHAT_SYNC].includes(action)) return;
+
+        const doors = self.server.scenes?.get?.('collection-doors');
+        const mill = self.server.scenes?.get?.('burrwood-mill');
+        if ((doors || mill) && [Types.Messages.MOVE, Types.Messages.LOOTMOVE, Types.Messages.SUMMON_FOLLOW].includes(action) &&
+            (doors?.canWalk(self, message[1], message[2]) === false || mill?.canWalk(self, message[1], message[2]) === false)) return;
 
         if (action === Types.Messages.HELLO) {
             if (self.entering || self.server.server.clientReloads?.rebooting) return;
@@ -181,18 +208,29 @@ module.exports = Player = Character.extend({
                 connection.close('Game data unavailable. Please reconnect.');
                 return;
             }
+            const equipped = Types.getKindAsString(message[3]);
+            if (equipped?.startsWith('NFT_') && (equipped !== playerCache.equippedWeapon ||
+                !(Types.isWeapon(message[3]) || Types.isSpecialItem(message[3])))) {
+                connection.close('Equipment changed. Please reconnect.');
+                return;
+            }
             let resumeState;
             try { resumeState = self.server.server.clientReloads?.claim(self.sessionId, self.id); }
             catch (error) { connection.close('Client reload ticket expired. Please reconnect.'); return; }
             self.name = gameplayNameFromSession(playerCache);
             self.walletId = playerCache.walletId;
+            self.hasWallGrant = !!playerCache.wallGrant;
             self.nftId = playerCache.nftId;
             playerCache.xp = parseInt(playerCache.xp);
             self.level = Formulas.level(playerCache.xp);
             // Only the authenticated platform session supplies creator configuration.
-            self.avatarDefinition = playerCache.avatar?.nftId === self.nftId ? playerCache.avatar : null;
+            self.avatarDefinition = playerCache.avatar?.nftId === self.nftId &&
+                playerCache.avatar.assetType === (self.isBot() ? 'companion' : 'looper') ? playerCache.avatar : null;
             self.avatarAppearance = self.avatarDefinition ? resolveAvatarAppearance(self.avatarDefinition, self.level) : null;
             self.playerClassModifiers = new PlayerClassModifiers(platformClient, self.nftId, playerCache.trait);
+            if (playerCache.gameData.quests && completed(playerCache.gameData, courierQuest)) {
+                self.grantCourierBoots();
+            }
             self.mapId = playerCache.mapId;
             self.setMovementSpeedLimit(playerCache.movementSpeedLimit);
             self.holidayPreview = playerCache.holidayPreview;
@@ -226,6 +264,12 @@ module.exports = Player = Character.extend({
                 self.updatePosition();
             }
 
+            mill?.checkSpawn(self);
+            if (doors) {
+                await doors.checkSpawn(self, playerCache, platformClient);
+                if (self.disconnected) return;
+            }
+
             if (resumeState) {
                 try {self.server.server.clientReloads.complete(self); delete playerCache.resumeState;}
                 catch (error) {connection.close('Client reload could not be completed. Please reconnect.'); return;}
@@ -233,6 +277,9 @@ module.exports = Player = Character.extend({
             if (self.server.addPlayer(self) === false) return;
             self.server.enter_callback(self);
 
+            // Consume once so reload tickets copied from this session stay silent.
+            const newLogin = playerCache.newLogin === true;
+            delete playerCache.newLogin;
             playerCache.isDirty = true;
             playerCache.entityId = self.id;
             playerCache.x = undefined;
@@ -259,7 +306,7 @@ module.exports = Player = Character.extend({
             dao.saveAvatarMapAndCheckpoint(playerCache.nftId, playerCache.mapId, playerCache.checkpointId);
             self.mapId = playerCache.mapId;
             self.server.server.activity?.start(self);
-            self.server.server.socialChat?.register(self);
+            self.server.server.socialChat?.register(self, {newLogin});
             self.server.server.pointsStore?.refreshPlayer(self).catch(error => console.error('[rewards]',error.message));
             self.playerEventBroker.setPlayer(self);
 
@@ -287,6 +334,7 @@ module.exports = Player = Character.extend({
             if (msg && msg !== "") {
                 if (self.server.server?.socialChat) {
                     if (self.server.server.socialChat.send(self, 'world', '', message[1])) {
+                        self.server.npcBehavior?.hear?.(self, msg);
                         self.broadcastToZone(new Messages.Chat(self, msg), false);
                     }
                 } else {
@@ -302,6 +350,7 @@ module.exports = Player = Character.extend({
             const [type, channel, target, text, requestId] = message;
             const sent = self.server.server.socialChat.send(self, channel, target, text, requestId.slice(0, 80));
             if (sent && channel !== 'direct') {
+                if (channel === 'world') self.server.npcBehavior?.hear?.(self, text);
                 self.broadcastToZone(new Messages.Chat(self, Utils.sanitize(text.slice(0, Types.MAX_CHAT_LENGTH))), false);
             }
         }
@@ -585,28 +634,26 @@ module.exports = Player = Character.extend({
             }
         } else if (action === Types.Messages.EQUIP_INVENTORY) {
             let playerCache = self.server.server.cache.get(self.sessionId);
-            let _self = self;
-            let nftId = message[2];
-            if (nftId.startsWith("0x")) {
-                dao.walletHasNFT(playerCache.walletId, nftId).then(function (result) {
-                    item = { kind: message[1] };
-                    _self.equipItem(item);
-                    _self.broadcast(_self.equip(item.kind));
-                }).catch(function (error) {
-                    console.error("Asset validation error: " + error);
-                    item = { kind: Types.Entities.SWORD1 };
-                    _self.equipItem(item);
-                    _self.broadcast(_self.equip(item.kind));
-                });
-            } else {
-                item = { kind: message[1] };
-                if (self.getResourceAmount(item.kind) > 0 || await dao.getItemCount(playerCache.nftId, item.kind) > 0) {
-                    _self.equipItem(item);
-                    _self.broadcast(_self.equip(item.kind));
-                } else {
-                    console.log("Player " + _self.name + " tried to equip item " + nftId + " but does not have it.");
+            const kind = message[1];
+            const nftId = message[2];
+            const name = Types.getKindAsString(kind);
+            if (!playerCache || !name) return;
+            if (name.startsWith('NFT_') || nftId.startsWith('0x')) {
+                // Both assets can share an artwork hash. Check the actual equipment ID, never the avatar's.
+                if (!name.startsWith('NFT_') || name.replace('NFT_', '0x') !== nftId ||
+                    !(Types.isWeapon(kind) || Types.isSpecialItem(kind))) return;
+                try {
+                    if (await dao.walletHasNFT(playerCache.walletId, nftId, {fresh: true}) !== true) return;
+                } catch (error) {
+                    console.error('Asset validation error:', error);
+                    return;
                 }
+            } else if (!(self.getResourceAmount(kind) > 0 || await dao.getItemCount(playerCache.nftId, kind) > 0)) {
+                return;
             }
+            if (self.disconnected || self.isDead) return;
+            self.equipItem({kind});
+            self.broadcast(self.equip(kind));
         }
         else if (action === Types.Messages.TELEPORT) {
             let _self = self;
@@ -636,6 +683,10 @@ module.exports = Player = Character.extend({
 
             const playerSession = self.server.server.cache.get(self.sessionId);
             const allowAllDoors = require('./localdooraccess').allowAll(playerSession);
+            if (!allowAllDoors && (doors?.canTeleport(self, x, y) === false || mill?.canTeleport(self, x, y) === false)) {
+                self.send(new Messages.Teleport(self).serialize());
+                return;
+            }
             let triggerActive = true;
             if (requiredTrigger !== undefined && !allowAllDoors) {
                 triggerActive = self.server.checkTriggerActive(requiredTrigger);
@@ -727,7 +778,7 @@ module.exports = Player = Character.extend({
         cancelFishing(self);
         delete self.pendingCompanionFollow;
         self.server.server.clientReloads?.disconnected(self);
-        self.server.server.activity?.stop(self.sessionId);
+        self.server.server.activity?.stop(self);
         self.server.server.eventEquipment?.unregister(self);
         self.server.server?.socialChat?.unregister(self);
         if (self.loopringTimeout) {
@@ -793,6 +844,7 @@ module.exports = Player = Character.extend({
     handleHurt: function (mob, damage) {
         if (this.isPerforming() || (this.turtleRide && TurtleSurfer.sheltered(this, mob)) || mob?.turtleRide) return;
         if (mob && this.hitPoints > 0 && !this.invincible && !this.clientReloadPending) {
+            const melee = damage === undefined && mob.type === 'mob';
             if (damage === undefined) {
                 let level = this.getLevel();
                 let totalLevel = Math.round(level * 0.5);
@@ -800,11 +852,7 @@ module.exports = Player = Character.extend({
                 let damageDealtModifier = 1;
                 if (mob instanceof Player) {
                     attackerLevel = (mob.getWeaponLevel() + mob.getLevel());
-                    if (mob.getNFTWeapon()?.isRanged()) {
-                        damageDealtModifier = mob.playerClassModifiers.rangedDamageDealt;
-                    } else {
-                        damageDealtModifier = mob.playerClassModifiers.meleeDamageDealt;
-                    }
+                    damageDealtModifier = mob.playerClassModifiers.pvpDamageDealt(mob.getNFTWeapon()?.isRanged());
                     let mobBuff = mob.getActiveBuff();
                     if (mobBuff && mobBuff.stat === "atk") {
                         attackerLevel = attackerLevel * (100 + mobBuff.percent) / 100;
@@ -813,10 +861,12 @@ module.exports = Player = Character.extend({
                     attackerLevel = mob.getWeaponLevel();
                 }
                 damage = Formulas.dmg(attackerLevel, totalLevel);
-                damage = damage * this.playerClassModifiers.meleeDamageTaken * damageDealtModifier;
+                const taken = mob instanceof Player ? this.playerClassModifiers.pvpDamageTaken : this.playerClassModifiers.meleeDamageTaken;
+                damage = damage * taken * damageDealtModifier;
                 damage = Math.round(damage);
             }
             this.applyDamage(mob, damage);
+            if (melee && damage > 0 && !this.isDead) this.server.scenes?.itemEffects?.meleeHit(this, mob, damage);
         }
     },
 
@@ -824,6 +874,10 @@ module.exports = Player = Character.extend({
         this.hitPoints -= damage;
         if (this.hitPoints <= 0 && this.turtleRide) this.revivePosition = this.turtleRide.dock;
         this.server.handleHurtEntity(this, mob, damage);
+        if (damage > 0 && this.companionHealing) {
+            const healing = healAfterDamage(this);
+            if (healing) this.notifyCompanionHeal(healing);
+        }
 
         if (mob instanceof Player) {
             mob.incrementNFTWeaponExperience(damage);
@@ -924,7 +978,7 @@ module.exports = Player = Character.extend({
         this.avatarAppearance = appearance;
         if (this.hasEnteredGame) {
             this.broadcast(new Messages.AvatarAppearance(this,
-                !!previous && appearance.evolutionLevel > previous.evolutionLevel), false);
+                appearance.evolutionLevel > (previous?.evolutionLevel ?? 1)), false);
         }
     },
 
@@ -1001,6 +1055,7 @@ module.exports = Player = Character.extend({
         state.push(this.selectedTrail || null);
         state.push(this.avatarAppearance || null);
         state.push(!!this.invincible);
+        state.push(!!this.courierTrail);
 
         return basestate.concat(state);
     },
@@ -1010,11 +1065,12 @@ module.exports = Player = Character.extend({
             const release = require('./hotreload').current?.()?.manifest;
             const builtAt = release?.builtAt || process.env.GAME_BUILD_DATE;
             // Optional trailing metadata keeps existing clients compatible.
-            const meta = builtAt ? {builtAt, revision: release?.revision} : {};
+            const meta = {companionHealing: true, courierTrail: true, ...(builtAt && {builtAt, revision: release?.revision})};
             if (this.server?.map?.waterSurfaces) meta.skippingStone = true;
+            if (photoWall.enabled(this.server?.id, this.hasWallGrant)) meta.photoWall = photoWall.tile;
             if (photographs.supported(this.server?.id)) meta.photoQuests = true;
-            if (Object.keys(meta).length) message = [...message, meta];
-            if (this.avatarAppearance) message = [...message.slice(0, 8), message[8] || null, this.avatarAppearance];
+            message = [...message, meta];
+            if (this.avatarAppearance) message.push(this.avatarAppearance);
         }
         this.connection.send(message);
     },
@@ -1175,10 +1231,12 @@ module.exports = Player = Character.extend({
         }
     },
 
+    maxHpWithoutFish: function () {
+        return Formulas.hp(this.getLevel()) * this.playerClassModifiers.maxHp;
+    },
+
     updateHitPoints: function () {
-        let level = this.getLevel();
-        let hp = Formulas.hp(level) * this.playerClassModifiers.maxHp;
-        this.resetHitPoints(hp);
+        this.resetHitPoints(this.maxHpWithoutFish());
         this.send(new Messages.HitPoints(this.maxHitPoints).serialize());
     },
 
@@ -1262,8 +1320,9 @@ module.exports = Player = Character.extend({
     getMoveSpeed: function () {
         const adjustedLevel = this.getLevel() * this.playerClassModifiers.moveSpeed;
         const minimumDuration = Math.ceil(MIN_PLAYER_TILE_DURATION * 100 / (this.movementSpeedLimit || 100));
-
-        return Math.max(minimumDuration, Math.round(BASE_SPEED - (adjustedLevel - 1) * 0.33));
+        // Class and temporary boosts alter level scaling. Boots increase actual tiles per second.
+        const duration = BASE_SPEED - (adjustedLevel - 1) * 0.33;
+        return Math.max(minimumDuration, Math.round(duration / this.playerClassModifiers.movementSpeedMultiplier));
     },
 
     setMovementSpeedLimit: function (limit) {
@@ -1360,15 +1419,21 @@ module.exports = Player = Character.extend({
         return this.getNFTWeaponActiveTrait();
     },
 
+    grantCourierBoots: function () {
+        this.hasCourierBoots = true;
+        this.playerClassModifiers.movementSpeedMultiplier = COURIER_BOOTS_SPEED;
+    },
+
     handleCompletedQuests: function (completedQuests) {
         if (this.completedQuestsIDs === undefined) {
             this.completedQuestsIDs = [];
         }
-        for (quest of completedQuests) {
+        for (const quest of completedQuests) {
             if (!this.completedQuestsIDs.includes(quest.id)) {
-                let xpReward = Formulas.xpPercentageOfLevel(quest.level, 5);
+                if (quest.id === courierQuest) this.grantCourierBoots();
+                let xpReward = quest.noExperience ? 0 : Formulas.xpPercentageOfLevel(quest.level, 5);
                 xpReward = Math.ceil(xpReward * this.playerClassModifiers.xp);
-                this.handleExperience(xpReward);
+                if (!quest.noExperience) this.handleExperience(xpReward);
                 let msg = new Messages.QuestComplete(quest.name, quest.endText, xpReward, quest.medal, quest.reward ? {
                     item: quest.reward.item, amount: quest.reward.amount,
                     name: Properties[Types.getKindAsString(quest.reward.item)]?.inventoryDescription
@@ -1402,6 +1467,13 @@ module.exports = Player = Character.extend({
         this.server.server.cache.set(this.sessionId, cache);
     },
 
+    notifyCompanionHeal: function ({item, name, healed}) {
+        this.server.pushToPlayer(this, this.health());
+        const message = 'Companion used ' + name + ' (+' + healed + ' HP)';
+        const usage = {item, ...getConsumableCooldown(this.server, this.nftId, item)};
+        this.server.pushToPlayer(this, new Messages.Notify(message, {companionHeal: usage}));
+    },
+
     consumeItem: function (item) {
         let cache = this.server.server.cache.get(this.sessionId);
         let gameData = cache.gameData;
@@ -1414,9 +1486,23 @@ module.exports = Player = Character.extend({
         let cooldownGroup = cooldownData.group !== undefined ? cooldownData.group : "";
         let onCooldown = cooldownGroup ? this.checkCooldown(cooldownGroup) : false;
 
-        if (itemCount > 0 && (Collectables.isConsumable(item) || Types.isProjectile(item)) && !onCooldown) {
-            this.getFishBuff(item);
-            Collectables.consume(item, this);
+        if (itemCount > 0 && (Collectables.isConsumable(item) || Types.isProjectile(item))) {
+            const properties = Properties[Types.getKindAsString(item)];
+            if (this.server.scenes?.itemEffects?.conflictsWithItem(this, properties?.consumeEffects ?? properties?.scriptedEffects)) {
+                this.server.pushToPlayer(this, new Messages.Notify('Let your brew wear off first.'));
+                return false;
+            }
+            let cooldownDuration = cooldownData.duration;
+            if (onCooldown) {
+                if (!cooldownData.extendOnce || this.isDead) return false;
+                const extension = this.playerClassModifiers.extendOnce(item);
+                if (!extension) return false;
+                const end = this.server.getConsumeGroupCooldown(this.nftId, cooldownGroup);
+                cooldownDuration = end - Date.now() + extension.cooldownBonusMs;
+            } else {
+                this.getFishBuff(item);
+                Collectables.consume(item, this);
+            }
             dao.saveConsumable(this.nftId, item, -1);
 
             gameData.items[item] = itemCount - 1;
@@ -1426,8 +1512,7 @@ module.exports = Player = Character.extend({
             if (Types.isResource(Number(item))) {
                 this.server.pushToPlayer(this, new Messages.Resource(Number(item), gameData.items[item]));
             }
-            let cooldownDuration = cooldownData.duration >= 0 ? cooldownData.duration : 0;
-            if (cooldownGroup && cooldownDuration) {
+            if (cooldownGroup && cooldownDuration > 0) {
                 this.applyCooldown(cooldownGroup, cooldownDuration);
             }
             return true;
@@ -1440,7 +1525,7 @@ module.exports = Player = Character.extend({
         let self = this;
         let buffData = Lakes.getBuffByFish(fish);
         if (buffData) {
-            let buffDuration = 1000 * 60 * 10;
+            let buffDuration = buffData.duration;
             let newBuff = true;
 
             if (self.consumableBuff) {
@@ -1488,13 +1573,8 @@ module.exports = Player = Character.extend({
         if (buff) {
             let buffStat = buff.stat;
             if (buffStat === 'hp') {
-                let level = this.getLevel();
-                let hp = Formulas.hp(level);
-                if (this.hitPoints > hp) {
-                    this.resetHitPoints(hp);
-                } else {
-                    this.maxHitpoints = hp;
-                }
+                this.maxHitPoints = this.maxHpWithoutFish();
+                this.hitPoints = Math.min(this.hitPoints, this.maxHitPoints);
                 this.send(new Messages.HitPoints(this.maxHitPoints).serialize());
             }
         }
@@ -1638,8 +1718,7 @@ module.exports = Player = Character.extend({
         }
     },
 
-    getBot: function() {
-        let playerCache = this.server.server.cache.get(this.sessionId);
+    getBot: function(playerCache = this.server.server.cache.get(this.sessionId)) {
         if (playerCache?.botSessionId) {
             let botCache = this.server.server.cache.get(playerCache.botSessionId);
             let bot = botCache && this.server.getPlayerById(botCache.entityId);

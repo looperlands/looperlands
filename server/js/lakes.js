@@ -6,9 +6,72 @@ const rarities = Object.fromEntries(Object.entries(require('../../shared/js/fish
 //---START CONFIG---
 //Not all rarities have to be defined within a lake, but a COMMON is mandatory
 const Lakes = {
-    burrwoodBrook: {level: 1, fish: {alderdace: "common", foxfin: "uncommon"}},
-    burrwoodReeds: {level: 2, fish: {reedloach: "common", plumgill: "rare"}},
-    burrwoodSpring: {level: 3, fish: {rootskulker: "common", rainbowchar: "epic"}},
+    burrwoodBrook: {
+        level: 1,
+        fish: {
+            alderdace: "common",
+            foxfin: "uncommon",
+            acornchub: "common",
+            quillfin: "uncommon",
+            waxseal: "rare",
+            sunletter: "epic",
+            briarbarb: "uncommon",
+            kingfisherdart: "rare",
+            willowveil: "legendary",
+            fishpetition: "rare",
+            ponddecoy: "uncommon",
+            tinyfiddle: "epic"
+        }
+    },
+    burrwoodReeds: {
+        level: 2,
+        fish: {
+            reedloach: "common",
+            plumgill: "rare",
+            mudbutton: "common",
+            catkinperch: "uncommon",
+            sundewgoby: "rare",
+            ribbonroach: "uncommon",
+            lanternbelly: "epic",
+            damrunner: "rare",
+            lotuscrown: "legendary",
+            oddsock: "uncommon",
+            riverwater: "rare"
+        }
+    },
+    burrwoodSpring: {
+        level: 3,
+        fish: {
+            rootskulker: "common",
+            rainbowchar: "epic",
+            pebblebull: "common",
+            mistfin: "uncommon",
+            copperwhisker: "uncommon",
+            echoeel: "rare",
+            spraywing: "epic",
+            fallwarden: "legendary",
+            snapdentures: "uncommon",
+            royalplunger: "epic"
+        }
+    },
+    burrwoodMillpool: {
+        level: 1,
+        fish: {
+            flourfin: "common",
+            splinterbarb: "common",
+            stonesucker: "common",
+            risingsack: "common",
+            pikelunch: "common",
+            spindleloach: "uncommon",
+            paddleperch: "uncommon",
+            pikepencil: "uncommon",
+            rivetscale: "rare",
+            clockduck: "rare",
+            glasswingkoi: "epic",
+            pocketmill: "epic",
+            bellringer: "legendary"
+        }
+    },
     mainPonds: {
         level: 1,
         fish: {
@@ -660,7 +723,7 @@ Lakes.isConsumable = function(fishName) {
 };
 
 Lakes.getBuffByFish = function(fishName) {
-    let buffObj = {};
+    let buffObj = {duration: 10 * 60 * 1000};
     let buff = Lakes.isConsumable(fishName);
     if (buff) {
         buffObj.stat = buff;
@@ -683,8 +746,11 @@ Lakes.getInventoryDescription = function(fishName){
     return description ? description.percent + "% " + description.stat : false;
 };
 
-Lakes.getEffectDescription = function(fishName){
-    return;
+Lakes.getEffectDescription = function(fishName) {
+    const buff = Lakes.getBuffByFish(fishName);
+    if (!buff) return;
+    const stat = {hp: 'max health', atk: 'attack', exp: 'XP'}[buff.stat];
+    return '+' + buff.percent + '% ' + stat + ' for ' + buff.duration / 60000 + ' min';
 };
 
 Lakes.getCooldownData = function(fishName){

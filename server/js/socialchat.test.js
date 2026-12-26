@@ -13,12 +13,12 @@ const os = require('os');
 const path = require('path');
 
 let cache, service;
-function player(id, mapId = 'main', title = 'Same title') {
+function player(id, mapId = 'main', title = 'Same title', {newLogin = true} = {}) {
     const walletId = '0x' + String(id).padStart(40, '0');
     const sessionId = 'session-' + id;
     cache.set(sessionId, { walletId, nftId:'0xabc' + id, mapId, title, entityId:String(id), resolvedName:'verified-' + id, gameData:{items:{}} });
     const result = {id:String(id),sessionId,walletId,nftId:'0xabc' + id,mapId,name:'forged HELLO name',isBot:()=>false,send:jest.fn()};
-    service.register(result); return result;
+    service.register(result, {newLogin}); return result;
 }
 function events(person, type) { return person.send.mock.calls.filter(([packet]) => packet[0] === type).map(([packet]) => packet[1]); }
 beforeEach(() => { cache = new NodeCache(); service = new SocialChat(cache); jest.clearAllMocks(); });
@@ -147,6 +147,35 @@ test('history is bounded and retains long multiline text safely', () => {
     expect(history).toHaveLength(100); expect(history[0].message).toBe('6'); expect(history.at(-1).message).toHaveLength(4000);
     service.send(alice,'map','','<script>bad()</script>hello');
     expect(events(alice,Types.Messages.CHAT_MESSAGE).at(-1).message).toBe('hello');
+});
+
+test('only other players receive a new login ID, even across maps', () => {
+    const alice = player(1), bob = player(2, 'taikotown');
+    const bobId = service.identity(bob).id;
+    expect(service.isOnline(bob.walletId.toUpperCase())).toBe(true);
+    expect(alice.send).toHaveBeenLastCalledWith([Types.Messages.CHAT_PLAYERS, service.roster(), bobId]);
+    expect(bob.send).toHaveBeenLastCalledWith([Types.Messages.CHAT_PLAYERS, service.roster()]);
+    expect(events(alice, Types.Messages.CHAT_MESSAGE)).toEqual([]);
+    expect(JSON.stringify(alice.send.mock.calls)).not.toContain(bob.walletId);
+});
+
+test('map handoffs, reconnects and roster refreshes stay silent until a fresh login', () => {
+    const alice = player(1), bob = player(2);
+    const bobId = service.identity(bob).id;
+    alice.send.mockClear();
+    service.unregister(bob);
+    const traveler = player(2, 'taikotown', 'Bob', {newLogin: false});
+    expect(service.identity(traveler).id).toBe(bobId);
+    expect(alice.send).toHaveBeenLastCalledWith([Types.Messages.CHAT_PLAYERS, service.roster()]);
+    const replacement = player(2, 'taikotown');
+    service.unregister(traveler);
+    service.broadcastPresence();
+    service.unregister(replacement);
+    expect(service.isOnline(bob.walletId)).toBe(false);
+    expect(alice.send.mock.calls.every(([[type, , joinedId]]) =>
+        type === Types.Messages.CHAT_PLAYERS && !joinedId)).toBe(true);
+    player(2);
+    expect(alice.send).toHaveBeenLastCalledWith([Types.Messages.CHAT_PLAYERS, service.roster(), bobId]);
 });
 
 test('an old connection closing does not remove its replacement from presence', () => {
@@ -369,4 +398,66 @@ test('a confirmed gift with a failed history write is retried without refunding 
     expect(await service.sendGift(returnedAlice, service.identity(returnedBob).id, 'Enjoy', item, 3, 'gift-storage-1')).toBe(true);
     expect(service.inventoryGateway.transferItems).not.toHaveBeenCalled();
     expect(await service.sendGift(returnedAlice, service.identity(returnedBob).id, 'Changed', item, 3, 'gift-storage-1')).toBe(false);
+});
+
+test('Locate shares live same-map tiles only with registered requesters using chat IDs', () => {
+    const alice = player(1), bob = player(2), away = player(3, 'burrwood');
+    const locate = target => service.locate(alice.sessionId, service.identity(target).id);
+    Object.assign(bob, {x: 40, y: 30});
+    expect(locate(bob)).toEqual({mapId: 'main', x: 40, y: 30, completed: []});
+    bob.x++;
+    expect(locate(bob).x).toBe(41);
+    expect(service.roster()[1]).not.toHaveProperty('x');
+    expect(locate(away)).toEqual({mapId: 'burrwood', completed: []});
+    expect(locate(alice)).toBeNull();
+    expect(service.locate(alice.sessionId, bob.walletId)).toBeNull();
+    expect(service.locate('invalid', service.identity(bob).id)).toBeNull();
+    service.unregister(bob);
+    expect(locate(bob)).toBeNull();
+    service.unregister(alice);
+    expect(locate(away)).toBeNull();
+});
+
+test('cross-map gifts move only the requested bottles and survive a lost chat receipt', async () => {
+    const {NpcMemory} = require('./npcmemory');
+    const brewing = require('../world-definitions/burrwood-brewing');
+    const alice = player(1, 'burrwood'), bob = player(2, 'main'), away = player(3);
+    const npcMemory = new NpcMemory();
+    const world = {server: {cache, npcMemory}, scenes: {get: () => ({stationAt: () => true})}};
+    const scene = brewing.createScene(world);
+    world.scenes.inventoryGifts = scene.inventoryGifts;
+    alice.server = world;
+    bob.server = {server: world.server, id: 'world_main'};
+    bob.server.scenes = brewing.createPotionScene(bob.server);
+    const target = service.identity(bob).id;
+    const exchanges = {spend: jest.fn()};
+    for (let i = 0; i < 3; i++) {
+        await scene.submit(alice, {revision: scene.state(alice).revision, action: 'bottle', items: ['sunplum', 'alderdace']}, exchanges);
+    }
+    const [stack] = service.inventory(alice);
+    expect(stack).toMatchObject({name: 'Silvercurrent', quantity: 3, art: {column: 2}});
+    const send = () => service.sendGift(alice, target, 'Cheers!', stack.item, 2, 'gift-brew-1');
+    expect(await service.sendGift(alice, service.identity(away).id, '', stack.item, 1, 'gift-away')).toBe(false);
+    expect(await service.sendGift(alice, target, '', stack.item, 4, 'gift-large')).toBe(false);
+    jest.spyOn(npcMemory, 'commit').mockImplementationOnce(() => { throw new Error('disk full'); });
+    expect(await send()).toBe(false);
+    expect(service.inventory(alice)).toEqual([stack]);
+    expect(service.inventory(bob)).toEqual([]);
+    jest.spyOn(service.history, 'append').mockImplementationOnce(() => { throw new Error('disk full'); });
+    expect(await send()).toBe(false);
+    service.gifts.flushAll();
+    expect(await send()).toBe(true);
+    expect(await send()).toBe(true);
+    expect(events(bob, Types.Messages.CHAT_MESSAGE).map(m => m.attachment)).toEqual([
+        expect.objectContaining({...stack, quantity: 2})
+    ]);
+    expect(service.inventory(alice)).toEqual([{...stack, quantity: 1}]);
+    expect(service.inventory(bob)).toEqual([{...stack, quantity: 2}]);
+    expect(await service.sendGift(alice, target, '', stack.item, 1, 'gift-brew-2')).toBe(true);
+    expect(service.inventory(alice)).toEqual([]);
+    expect(brewing.createScene(world).state(bob)).toMatchObject({bottles: [{qty: 3}], recipes: [], discoveries: {}});
+    expect(cache.get(bob.sessionId).gameData.items).toEqual({});
+    expect(await service.sendGift(bob, service.identity(alice).id, '', stack.item, 1, 'gift-back')).toBe(true);
+    expect(service.inventory(alice)).toEqual([{...stack, quantity: 1}]);
+    expect(service.inventory(bob)).toEqual([{...stack, quantity: 2}]);
 });

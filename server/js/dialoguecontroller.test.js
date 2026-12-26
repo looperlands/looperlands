@@ -1003,6 +1003,26 @@ describe('DialogueController - hasDialogueTree Error Handling', () => {
     });
 });
 
+test('filtering out the last authored reply ends the conversation and clears its transitions', () => {
+    const cache = new Map([['qa', {gameData: {items: {}}}]]);
+    const controller = new DialogueController(cache, {});
+    controller.dialogueTrees.main = [{npc: 40, localBuilder: true, start: 'welcome', nodes: {
+        welcome: {text: 'Welcome', options: [{text: 'Ask about the key', goto: 'key'}]},
+        key: {text: 'Lost my key.', options: [{text: 'I found it', goto: 'found', conditions: [{if: 'has_item', item: 'key'}]}]},
+        found: {text: 'Thanks!'}
+    }}];
+    const talk = () => controller.processDialogueTree('main', 40, cache, 'qa');
+    talk();
+    expect(controller.goto('main', 40, 'key', cache, 'qa')).toBe(true);
+    const end = talk();
+    expect(end.text).toBe('Lost my key.');
+    expect(end.options).toBeUndefined();
+    expect(end.replyGroup).toBeUndefined();
+    expect(cache.get('qa').dialogueTransitions).toEqual([]);
+    expect(controller.goto('main', 40, 'found', cache, 'qa')).toBe(false);
+    expect(talk().text).toBe('Welcome');
+});
+
 test('authored conversations advance through choices and Continue nodes without empty choice menus', () => {
     const cache = new Map([['qa', {nftId:'qa', gameData:{choices:[]}}]]);
     const controller = new DialogueController(cache, {});
@@ -1018,6 +1038,36 @@ test('authored conversations advance through choices and Continue nodes without 
     expect(controller.goto('main',40,'bye',cache,'qa')).toBe(true);
     expect(controller.processDialogueTree('main',40,cache,'qa')).toEqual({text:'Goodbye'});
     expect(cache.get('qa').currentNode).toBeNull();
+});
+
+test('completion follows available nested replies through Continue, ignoring return paths and future actions', () => {
+    const data = {choices: []};
+    const cache = new Map([['player', {gameData: data}]]);
+    const controller = new DialogueController(cache);
+    const story = {text: 'Story', goto: 'intro'};
+    const detail = {text: 'Tell me more', goto: 'details'};
+    const first = {text: 'First question', goto: 'end'};
+    const locked = {text: 'Second question', goto: 'end', conditions: [{if: 'choice_made', choice: 'unlock'}]};
+    controller.dialogueTrees.main = [{npc: 40, localBuilder: true, start: 'menu', nodes: {
+        menu: {options: [story, {text: 'Leave', goto: 'end'}]},
+        intro: {goto: 'story', options: []},
+        story: {options: [detail, {text: 'Back', goto: 'menu'}]},
+        details: {options: [first, locked, {text: 'Back', goto: 'story'}], record_choice: 'future'},
+        end: {text: 'Goodbye'}
+    }}];
+    const menu = () => controller.processDialogueTree('main', 40, cache, 'player');
+    const {key, fingerprint} = require('../../shared/js/dialoguereplies');
+    const visible = [fingerprint(key('story', detail)), fingerprint(key('details', first))];
+    const node = menu();
+    expect(node.options[0].requiredReplies).toEqual(visible);
+    expect(node.options[1]).not.toHaveProperty('requiredReplies');
+    expect(JSON.stringify(node)).not.toContain('First question');
+    expect(data.choices).toEqual([]);
+    expect(controller.goto('main', 40, 'details', cache, 'player')).toBe(false);
+
+    data.choices.push('unlock');
+    expect(menu().options[0].requiredReplies).toEqual([...visible, fingerprint(key('details', locked))]);
+    expect(story).not.toHaveProperty('requiredReplies');
 });
 
 test('a routine-scoped conversation never captures an NPC without that routine key', () => {

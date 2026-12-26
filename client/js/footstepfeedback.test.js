@@ -4,7 +4,7 @@ function setup() {
     let Feedback;
     const document = {hidden: false};
     vm.runInNewContext(fs.readFileSync(require.resolve('./footstepfeedback'), 'utf8'), {
-        document, define: factory => { Feedback = factory(); },
+        document, define: (_, factory) => { Feedback = factory({enabled: () => false}); },
     });
     const settings = {getReducedMotion: () => false, getCombatEffectsEnabled: () => true};
     const game = {started: true, mapId: 'main', sessionId: 'one', app: {settings},
@@ -122,6 +122,31 @@ test('a glide leaves the planted print behind, water takes precedence, and bare 
     expect(step(1400).map(mark => mark.surface)).toEqual(['snow', 'sand']);
     game.snowCover = undefined;
     expect(feedback.getFrame(1500).map(mark => mark.surface)).toEqual(['sand']);
+});
+
+test('a remote footfall supplies the puddle pass with a single contact even without snow', () => {
+    const {feedback, game, settings} = setup();
+    const friend = {...game.player, x: 988, y: 3584, isVisible: () => true, getScene: () => undefined};
+    game.camera = {isVisible: () => true};
+    game.map = {getCurrentScene: () => ({name: 'Town'})};
+    const move = time => {
+        feedback.onRemoteMove(friend);
+        feedback.onRemoteMove(friend);
+        return feedback.getFrame(time);
+    };
+    move(1000);
+    friend.x += 12;
+    expect(move(1100)).toEqual([{x: 1008, y: 3598, surface: 'ground', progress: 0}]);
+    game.map.getCurrentScene = () => ({name: 'Beach'});
+    friend.x += 12;
+    expect(move(1200).map(step => step.surface)).toEqual(['ground', 'sand']);
+    game.map.waterSurfaces = {sample: () => ({depth: 1})};
+    friend.x += 12;
+    expect(move(1300)).toHaveLength(2);
+    settings.getReducedMotion = () => true;
+    friend.x += 12;
+    expect(move(1400)).toEqual([]);
+    expect(game.audioManager.playFootstep).not.toHaveBeenCalled();
 });
 
 test('nearby visible players leave independent silent prints, with no trail across a warp or scene change', () => {

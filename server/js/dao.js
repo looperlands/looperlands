@@ -78,7 +78,7 @@ const loadWeapon = async function (wallet, nft) {
       printResponseJSON('getEquipped', responseData);
       if (weapon?.startsWith("0x")) {
         // Check if wallet still owns the equipped weapon
-        let ownsWeapon = await this.walletHasNFT(wallet, weapon);
+        const ownsWeapon = await walletHasNFT(wallet, weapon, {fresh: true});
         if (ownsWeapon === true) {
           return weapon.replace("0x", "NFT_");
         } else {
@@ -98,10 +98,10 @@ const loadWeapon = async function (wallet, nft) {
   }
 }
 
-const walletHasNFT = async function (wallet, nft, retry) {
-  let cached = daoCache.get(`${wallet}_${nft}`);
-  // Event loans can end between reconnects, even within the ordinary ownership TTL.
-  if (cached !== undefined && process.env.EVENT_EQUIPMENT_ENABLED !== 'true') {
+const walletHasNFT = async function (wallet, nft, {fresh = false, retries = MAX_RETRY_COUNT} = {}) {
+  const cached = daoCache.get(`${wallet}_${nft}`);
+  // Transfers and expired loans must be reflected when starting a session or equipping gear.
+  if (!fresh && cached !== undefined && process.env.EVENT_EQUIPMENT_ENABLED !== 'true') {
     return cached;
   }
 
@@ -113,15 +113,8 @@ const walletHasNFT = async function (wallet, nft, retry) {
     return isOwner;
   } catch (error) {
     console.error("Error while validating ownership", error, wallet, nft);
-    if (retry === undefined) {
-      retry = MAX_RETRY_COUNT;
-    }
-    retry -= 1;
-    if (retry > 0) {
-      return this.walletHasNFT(wallet, nft, retry);
-    } else {
-      throw error;
-    }
+    if (retries > 1) return walletHasNFT(wallet, nft, {fresh, retries: retries - 1});
+    throw error;
   }
 };
 
@@ -421,13 +414,14 @@ const saveMobKillEvent = async function (avatarId, mobId) {
   MOB_KILL_QUEUE.push({ nftId: avatarId, mob: mobId, amount: 1 });
 }
 
-const loadAvatarGameData = async function (avatarId, retry) {
+const loadAvatarGameData = async function (avatarId, options = {}) {
+  const {mobKills: travelKills, retries = MAX_RETRY_COUNT} = typeof options === 'number' ? {retries: options} : options;
   try {
-    const response = await platformClient.getGameData(avatarId);
-    printResponseJSON('getGameData', response);
-    let responseData = response;
+    const responseData = await platformClient.getGameData(avatarId, {includeKills: !travelKills});
+    printResponseJSON('getGameData', responseData);
 
-    let mobKills = responseData.kills;
+    const mobKills = travelKills ?? responseData.kills;
+    if (!mobKills || typeof mobKills !== 'object') throw new Error('Missing avatar kill progress');
     let items = responseData.items.reduce((avatarItems, itemCount) => {
       const itemId = itemCount.item;
       if (itemId) {
@@ -449,26 +443,26 @@ const loadAvatarGameData = async function (avatarId, retry) {
       return avatarQuests;
     }, {});
 
-    let choices = responseData.choices;
+    // An empty choices collection can arrive as {}. Quest consumers expect a list.
+    const choices = Array.isArray(responseData.choices) ? responseData.choices : [];
+    require('./quests/burrwood-bestiary').applyBookChoices({quests, choices});
 
+    const companion = responseData.companion;
+    if (companion !== undefined && (companion?.appearance?.assetType !== 'companion' ||
+        companion.appearance.nftId !== avatarId || !Number.isSafeInteger(companion.xp) || companion.xp < 0)) {
+      throw new Error('Invalid companion game data');
+    }
     return {
+      ...(companion && {companion}),
       mobKills: mobKills,
       quests: quests,
       items: items,
       choices: choices,
     };
   } catch (error) {
-    if (retry === undefined) {
-      retry = MAX_RETRY_COUNT;
-    }
-    retry -= 1;
-    if (retry > 0) {
-      console.log("Retry " + retry);
-      return loadAvatarGameData(avatarId, retry);
-    } else {
-      console.error("loadAvatarGameData", error);
-      throw error;
-    }
+    if (retries > 1) return loadAvatarGameData(avatarId, {mobKills: travelKills, retries: retries - 1});
+    console.error("loadAvatarGameData", error);
+    throw error;
   }
 }
 

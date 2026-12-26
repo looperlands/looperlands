@@ -7,6 +7,48 @@
     const grain = (x, y) => (Math.imul(x + 31, 73856093) ^ Math.imul(y + 17, 19349663)) >>> 0;
     const wrap = (value, span) => ((value % span) + span) % span;
     const actorOpacity = actor => Number.isFinite(actor.globalAlpha) ? actor.globalAlpha : 1;
+    const reflectedTint = 'rgba(30,93,119,.34)';
+    const reflectionClarity = roughness => 1 - .42 * roughness;
+
+    // The same pair of crossing waves bends every reflected silhouette. Sample
+    // in world rows so adjacent props agree, keeping their waterlines attached.
+    function reflectionShift(y, row, tick, roughness) {
+        if (row < 2) return 0;
+        const swell = Math.sin(y * .31 + tick * .24);
+        const ripple = Math.sin(y * .83 - tick * .42);
+        return Math.round((swell + (.38 + roughness) * ripple) * Math.min(1, row / 6));
+    }
+
+    // Narrow, broken specular streaks on the crest, softer sky on the slopes.
+    // Bake each colour once and reuse the drifting surface cells below.
+    let sunGlint, moonGlint;
+    function bakeGlint(color) {
+        const canvas = new OffscreenCanvas(40, 14), ink = canvas.getContext('2d', {willReadFrequently: true});
+        ink.fillStyle = '#91f5ff';
+        ink.globalAlpha = .10;
+        ink.fillRect(5, 3, 24, 6);
+        ink.fillRect(0, 5, 40, 3);
+        ink.fillRect(16, 1, 11, 12);
+        ink.fillRect(11, 4, 21, 6);
+        ink.fillStyle = color;
+        ink.globalAlpha = .38;
+        ink.fillRect(5, 4, 12, 1);
+        ink.fillRect(19, 2, 9, 1);
+        ink.fillRect(3, 6, 34, 1);
+        ink.fillRect(13, 11, 6, 1);
+        ink.globalAlpha = .94;
+        ink.fillRect(14, 6, 12, 1);
+        ink.fillRect(20, 5, 2, 3);
+        ink.fillRect(22, 9, 7, 1);
+        return canvas;
+    }
+
+    function reflectedSky(view) {
+        const sun = view.sunlight || 0;
+        const moon = (1 - (view.daylight ?? 1)) * (view.clearSky ?? 1);
+        if (sun > moon) return {glint: sunGlint ||= bakeGlint('#fff6bf'), strength: sun};
+        if (moon) return {glint: moonGlint ||= bakeGlint('#b1e4ff'), strength: .8 * moon};
+    }
 
     // One half of the splash, bottom aligned. Bake both wings once at native resolution.
     const foam = [
@@ -54,6 +96,52 @@
         return wet ? path : null;
     }
 
+    // A current can cover part of another ocean. Resolve tile-aligned holes once
+    // instead of stacking map-sized even-odd clips on every draw in the worker.
+    function paintMask(area, above) {
+        if (!above.length) return area;
+        const cells = new Uint8Array(area.width);
+        const rows = area.rows.map((row, y) => {
+            if (!row.length) return row;
+            cells.fill(0);
+            for (let i = 0; i < row.length; i += 2) cells.fill(1, row[i], row[i + 1]);
+            for (const other of above) {
+                const spans = other.rows[area.y + y - other.y];
+                if (!spans) continue;
+                const dx = other.x - area.x;
+                for (let i = 0; i < spans.length; i += 2) {
+                    cells.fill(0, Math.max(0, dx + spans[i]), Math.max(0, dx + spans[i + 1]));
+                }
+            }
+            const result = [];
+            for (let i = 0; i < cells.length; i++) {
+                if (cells[i] !== (cells[i - 1] || 0)) result.push(i);
+            }
+            if (cells.at(-1)) result.push(cells.length);
+            return result;
+        });
+        return {...area, rows};
+    }
+
+    // Test the whole footprint (including tails, glints and current trails).
+    // Main's moving tide can paint outside the tile mask, so keep its wider clip.
+    function wetPixels(area) {
+        if (!area.rows || area.edges?.length) return;
+        const x0 = area.x * tile, y0 = area.y * tile;
+        return (x, y, w, h) => {
+            const first = Math.max(0, Math.floor((y - y0) / tile));
+            const end = Math.min(area.height, Math.ceil((y + h - y0) / tile));
+            for (let row = first; row < end; row++) {
+                const spans = area.rows[row];
+                for (let i = 0; i < spans.length; i += 2) {
+                    if (x + w <= x0 + spans[i] * tile) break;
+                    if (x < x0 + spans[i + 1] * tile) return true;
+                }
+            }
+            return false;
+        };
+    }
+
     function visiblePath(surface, screen) {
         if (!surface.area.rows) return surface.path;
         // A map-wide ocean can have dry screens. Only include neighbouring
@@ -63,7 +151,7 @@
         const right = Math.ceil((screen.x + screen.w) / tile) + margin, bottom = Math.ceil((screen.y + screen.h) / tile) + margin;
         const cached = surface.clip;
         if (cached && cached.left === left && cached.top === top && cached.right === right && cached.bottom === bottom) return cached.path;
-        const path = oceanPath(surface.area, left, top, right, bottom);
+        const path = oceanPath(surface.mask, left, top, right, bottom);
         surface.clip = {left, top, right, bottom, path};
         return path;
     }
@@ -97,7 +185,7 @@
                 cell.x * tile, cell.y * tile, tile, tile);
         }
         ctx.globalCompositeOperation = 'source-atop';
-        ctx.fillStyle = 'rgba(38,103,124,.51)';
+        ctx.fillStyle = reflectedTint;
         ctx.fillRect(0, 0, w, h);
         const mirror = new OffscreenCanvas(w, h / 2), out = mirror.getContext('2d');
         out.imageSmoothingEnabled = false;
@@ -129,7 +217,11 @@
             this.surfaces = wet.map((area, i) => {
                 const box = bounds(area);
                 const excluded = dry.concat(wet.slice(i + 1)).filter(other => overlaps(box, bounds(other)));
-                return {area, box, path: paths.get(area), holes: excluded.map(outside),
+                const above = area.rows && !area.edges?.length ? excluded.filter(other => other.rows) : [];
+                const mask = paintMask(area, above);
+                const holes = excluded.filter(other => !above.includes(other)).map(outside);
+                const path = mask === area ? paths.get(area) : footprint(mask);
+                return {area, box, mask, wetPixels: wetPixels(mask), path, holes,
                     shelves: area.paint ? [1, 3, 7].map(n => footprint(area, n)) : []};
             });
             this.sources = sources.map(s => ({...s, box: {x: s.area.x * tile, y: (s.area.y + s.area.height) * tile,
@@ -216,12 +308,46 @@
             return {x: Math.round(arc.x + (arc.endX - arc.x) * p), y: Math.round(arc.y + (arc.endY - arc.y) * p),
                 height: reduced ? 0 : Math.round(arc.height * 4 * p * (1 - p))};
         }
+        // A slow frame elsewhere (or a background tab) isn't a reason to
+        // change the ocean. Require two slow seconds with measurable ocean
+        // work, and a longer run near the 60 Hz target before restoring it.
+        sampleOcean(time, cost) {
+            const q = this.quality;
+            if (!q || time <= q.last || time - q.last > 250) {
+                this.quality = {start: time, last: time, frames: 0, cost: 0, streak: 0, low: false};
+                return;
+            }
+            q.last = time;
+            q.frames++;
+            q.cost += Math.min(cost, 16);
+            const elapsed = time - q.start;
+            if (elapsed < 1000) return;
+            const fps = q.frames * 1000 / elapsed;
+            const change = q.low ? fps >= 55 : fps < 45 && q.cost / q.frames >= 1;
+            q.streak = change ? q.streak + 1 : 0;
+            if (q.streak >= (q.low ? 8 : 2)) {
+                q.low = !q.low;
+                q.streak = 0;
+            }
+            q.start = time;
+            q.frames = q.cost = 0;
+        }
         ground(ctx, view, sheet, drawPart) {
             const screen = {x: Math.round(view.cameraX), y: Math.round(view.cameraY), w: ctx.canvas.width, h: ctx.canvas.height};
             const visible = this.surfaces.filter(surface => overlaps(screen, surface.box));
-            if (!visible.length) { this.actors.clear(); this.marks.length = 0; return; }
+            if (!visible.length) {
+                this.quality = null;
+                this.actors.clear();
+                this.marks.length = 0;
+                return;
+            }
             const now = view.healthTime, tick = view.reducedMotion ? 0 : Math.floor(now / 125);
             const options = view.waterEffects || {};
+            const reflect = options.reflections !== false;
+            const sky = reflect && view.ambienceEnabled !== false && reflectedSky(view);
+            // Leave explicit Living World comparisons and frozen frames alone.
+            const clock = !view.waterEffects && !view.reducedMotion && root.performance;
+            let oceanCost = null;
             this.track(options.wakes === false ? [] : view.entityData, now, view.reducedMotion);
             const stones = view.stones || [];
             const activeStones = new Set(stones.map(([id]) => id));
@@ -235,6 +361,8 @@
                 const path = visiblePath(surface, screen);
                 if (!path) continue;
                 const ocean = area.kind === 'ocean' && (this.ocean ||= new root.Ocean());
+                const start = ocean && clock && clock.now();
+                const low = Boolean(ocean && clock && this.quality?.low);
                 // Atlases without matching shore art keep their original animated
                 // ocean beneath the fish, caustics and reflections.
                 const coast = ocean && options.tide !== false && area.edges?.length > 0;
@@ -256,21 +384,25 @@
                     }
                     ctx.restore();
                 }
-                if (ocean) ocean.draw(ctx, surface, screen, view, this.marks, coast);
-                if (options.reflections !== false) this.drawScenery(ctx, box, screen, sheet, tick, Boolean(area.flow));
+                if (ocean) ocean.draw(ctx, surface, screen, view, this.marks, coast, low);
+                const roughness = Math.min(1, (area.flow ? .45 : 0) + (view.rain || 0));
+                if (reflect) this.drawScenery(ctx, box, screen, sheet, tick, roughness);
                 for (const actor of view.entityData) {
-                    if (!(actor.waterMirror && options.reflections !== false) && !actor.submerged?.length) continue;
+                    if (!(actor.waterMirror && reflect) && !actor.submerged?.length) continue;
                     const silhouette = {x: actor.waterX - actorMirror.width/2, y: actor.waterY, w: actorMirror.width, h: actorMirror.height};
-                    if (overlaps(silhouette, box)) this.drawMirror(ctx, actor, view.scale, tick, drawPart, options.reflections !== false);
+                    if (overlaps(silhouette, box)) this.drawMirror(ctx, actor, view.scale, tick, drawPart, reflect, roughness);
                 }
-                this.surfaceDetails(ctx, area, box, screen, tick, view.reducedMotion ? 0 : view.parallaxTime);
+                this.surfaceDetails(ctx, area, box, screen, tick, view.reducedMotion ? 0 : view.parallaxTime, surface.wetPixels, low, sky);
                 if (options.refraction !== false) this.ripples(ctx, screen, area, now);
                 for (const mark of this.marks) {
                     if (options.wakes !== false || mark.type === 'splash') this.drawMark(ctx, mark, area, now);
                 }
                 if (coast) ocean.drawEdges(ctx, area.edges, screen, sheet, this.columns, view);
                 ctx.restore();
+                if (ocean && clock) oceanCost = (oceanCost ?? 0) + (clock.now() - start);
             }
+            if (oceanCost === null) this.quality = null;
+            else this.sampleOcean(view.parallaxTime, oceanCost);
             for (const stone of flyingStones) {
                 if (!stone) continue;
                 const {x, y, height} = stone;
@@ -314,7 +446,7 @@
                 ctx.drawImage(ring, cx - 40, cy - 24);
             }
         }
-        drawScenery(ctx, box, screen, sheet, tick, flowing) {
+        drawScenery(ctx, box, screen, sheet, tick, roughness = 0) {
             if (this.sheet !== sheet) {
                 for (const s of this.sources) s.image = null;
                 this.sheet = sheet;
@@ -325,17 +457,18 @@
                 const image = source.image ||= reflectionBitmap(source, sheet, this.columns);
                 for (let row = 0; row < h; row += 2) {
                     const disturbed = this.marks.some(m => m.type !== 'idle' && Math.abs(m.y - y - row) < 6 && m.x >= x - 5 && m.x < x + w + 5);
-                    const offset = row < 3 ? 0 : Math.round(Math.sin(row * .31 + tick * .24) * (disturbed || flowing ? 2 : 1));
-                    ctx.globalAlpha = .78 - .40 * row / h;
-                    const band = row > 6 && (row / 2 + (flowing ? 1 : 0)) % 5 === 0 ? 1 : 2;
+                    const chop = disturbed ? 1 : roughness;
+                    const offset = reflectionShift(y + row, row, tick, chop);
+                    ctx.globalAlpha = (.84 - .50 * row / h) * reflectionClarity(chop);
+                    const band = row > 6 && (y + row) % 10 === 0 ? 1 : 2;
                     ctx.drawImage(image, 0, row, w, band, x + offset, y + row, w, band);
                 }
             }
             ctx.globalAlpha = 1;
         }
-        drawMirror(ctx, actor, scale, tick, drawPart, reflect = true) {
+        drawMirror(ctx, actor, scale, tick, drawPart, reflect = true, roughness = 0) {
             const depth = actor.immersion ?? 0;
-            const opacity = actorOpacity(actor) * (.34 - .18 * depth);
+            const opacity = actorOpacity(actor) * (.48 - .32 * depth) * reflectionClarity(roughness);
             if (opacity === 0) return;
             const canvas = this.actorMirror ||= new OffscreenCanvas(64, 84), ink = canvas.getContext('2d', {willReadFrequently: true});
             ink.clearRect(0, 0, 64, 84);
@@ -348,7 +481,7 @@
             }
             ink.restore();
             ink.globalCompositeOperation = 'source-atop';
-            ink.fillStyle = 'rgba(53,99,122,.55)';
+            ink.fillStyle = reflectedTint;
             ink.fillRect(0, 0, 64, 84);
             ink.globalCompositeOperation = 'source-over';
             const x = Math.round(actor.waterX) - 32, y = Math.round(actor.waterY);
@@ -357,7 +490,7 @@
             for (let row = 0; row < length; row++) {
                 if (row > 5 && row % 4 === 1) continue;
                 ctx.globalAlpha = opacity * (1 - row / length);
-                const shift = row < 2 ? 0 : Math.round(Math.sin(row * .55 + tick * .28));
+                const shift = reflectionShift(y + row, row, tick, roughness);
                 ctx.drawImage(canvas, 0, 58 - row * 2, 64, 2, x + shift, y + row, 64, 1);
             }
             if (actor.submerged?.length) for (let row = 0; row < 12; row++) {
@@ -367,7 +500,7 @@
             }
             ctx.globalAlpha = 1;
         }
-        surfaceDetails(ctx, area, box, screen, tick, time) {
+        surfaceDetails(ctx, area, box, screen, tick, time, wet, low, sky) {
             const flow = currents[area.flow];
             const [dx, dy] = flow || [0, 0];
             const cell = flow ? 20 : 26;
@@ -375,16 +508,24 @@
             const offsetX = dx * distance, offsetY = dy * distance;
             const left = Math.max(box.x, screen.x), top = Math.max(box.y, screen.y);
             const right = Math.min(box.x + box.w, screen.x + screen.w), bottom = Math.min(box.y + box.h, screen.y + screen.h);
-            // Look upstream for the source cells. A four-pixel trail can reach
-            // ten pixels past its tip, including when the tip has left the view.
-            const margin = 10;
+            // Include partial crests and current tails outside the viewport.
+            const margin = sky && !low ? 22 : 10;
             const firstX = Math.floor((left - offsetX - margin) / cell);
             const firstY = Math.floor((top - offsetY - margin) / cell);
             for (let gy = firstY; gy * cell + offsetY < bottom + margin; gy++) {
                 for (let gx = firstX; gx * cell + offsetX < right + margin; gx++) {
                     const seed = grain(gx, gy);
+                    if (low && seed % 3) continue;
+                    const light = wrap(tick + seed % 57, 24);
+                    if (!flow && !area.paint && light >= 8) continue;
                     const x = gx * cell + seed % (cell - 3) + offsetX;
                     const y = gy * cell + (seed >>> 8) % (cell - 3) + offsetY;
+                    const glint = sky && !low && light < 8;
+                    if (wet) {
+                        const visible = glint ? wet(x - 18, y - 7, 40, 16)
+                            : flow ? wet(x - 7, y - 7, 18, 16) : wet(x, y, 5, 2);
+                        if (!visible) continue;
+                    }
                     if (area.paint && !flow) {
                         const edge = shore(area, x + .5, y + .5);
                         if (edge > 1 && edge < 8) {
@@ -393,7 +534,6 @@
                             ctx.fillStyle = '#76aaa2'; ctx.fillRect(x + 5, y - 2, 2, 1);
                         }
                     }
-                    const light = wrap(tick + seed % 57, 24);
                     if (flow) {
                         // Thin, broken wakes behind the brighter tips. Keep surface glints
                         // horizontal even where the current runs towards the camera.
@@ -406,6 +546,13 @@
                         ctx.fillStyle = '#bfc277'; ctx.fillRect(x, y, 3, 1);
                         ctx.fillStyle = '#819653'; ctx.fillRect(x + 1, y - 1, 2, 1);
                     } else if (light < 8 || flow) {
+                        if (glint) {
+                            const peak = 1 - Math.abs(light - 3.5) / 4;
+                            const reach = 6 + (seed >>> 4) % 9 + Math.round(peak * 6);
+                            ctx.globalAlpha = sky.strength * peak;
+                            ctx.drawImage(sky.glint, x + 2 - reach, y - 6, 2 * reach, 14);
+                            ctx.globalAlpha = 1;
+                        }
                         ctx.fillStyle = flow ? 'rgba(187,229,216,.68)' : 'rgba(190,230,210,.58)';
                         ctx.fillRect(x, y, light < 4 ? 5 : 3, 1);
                         if (light < 3) ctx.fillRect(x + 2, y + 1, 1, 1);

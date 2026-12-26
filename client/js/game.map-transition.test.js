@@ -4,7 +4,8 @@ beforeEach(() => jest.useFakeTimers());
 afterEach(() => {jest.clearAllTimers(); jest.useRealTimers();});
 
 function setup() {
-    const modules = {mapmakerentities: require('../../shared/js/mapmakerentities.json')}, workers = [], elements = new Map();
+    const modules = {mapmakerentities: require('../../shared/js/mapmakerentities.json'),
+        'couriers-worker': require('./couriers-worker'), 'burrwoodsky-worker': require('./burrwoodsky-worker')}, workers = [], elements = new Map();
     function $(selector) {
         if (!elements.has(selector)) {
             const element = {classes: new Set(), focused: false};
@@ -38,7 +39,8 @@ function setup() {
         vm.runInContext(fs.readFileSync(require.resolve(name), 'utf8'), sandbox);
     }
     for (const name of ['entity', 'transition', 'timer', 'animation', 'character', 'player', 'warrior',
-        'mob', 'item', 'projectile', 'area', 'audio', 'storage', 'bubble', 'tileactions', 'worldambience', 'worldscenery', 'renderer', 'app', 'game']) {
+        'mob', 'item', 'projectile', 'area', 'audio', 'storage', 'bubble', 'photowall', 'tileactions', 'worldambience',
+        'scenery-prompt', 'burrwood-sky', 'courier-trail', 'burrwood-couriers', 'worldscenery', 'renderer', 'app', 'game']) {
         vm.runInContext(fs.readFileSync(require.resolve('./' + name), 'utf8'), sandbox);
         modules[name] = modules.current;
     }
@@ -49,7 +51,7 @@ function setup() {
     const app = Object.assign(Object.create(modules.app.prototype), {storage, sessionId: storage.sessionId,
         settings: {getRenderText: () => true}, socialChat: {close: jest.fn()},
         closeChoicesPopup: jest.fn(), hideWindows: jest.fn(), hideFishing: jest.fn(),
-        fieldGuide: {close: jest.fn()}, eventBoard: {close: jest.fn()}, refreshConsumableHud: jest.fn(),
+        fieldGuide: {close: jest.fn(), revealSecret: jest.fn()}, eventBoard: {close: jest.fn()}, refreshConsumableHud: jest.fn(),
         initAchievementList: jest.fn(), initUnlockedAchievements: jest.fn(), showPlayerClassSelection: jest.fn(),
     });
     const renderer = Object.assign(Object.create(modules.renderer.prototype), {
@@ -235,7 +237,21 @@ test('arrival rebuilds destination collisions and discards source tiles, scenery
     game.zoningQueue = [{source: true}];
     game.worldAmbience.config = {particles: 'snow', particleCount: 30};
     game.previewTimeMode = 'midnight';
-    modules.worldscenery.update(renderer, {rendererExtensions: [{id: 'source-scenery', script: 'source-worker.js', data: {}}]}, game);
+    const previousClient = game.client;
+    const wall = {id: 'photo-wall', script: 'photo-wall-worker.js', data: {x: 39, y: 752}};
+    previousClient.sendMessage = jest.fn();
+    modules.worldscenery.update(renderer, {rendererExtensions: [wall]}, game);
+    expect(renderer.extensionData['photo-wall']).toEqual(wall.data);
+    expect(previousClient.sendMessage).not.toHaveBeenCalled();
+    expect(game.map.photoWallTile).toEqual(wall.data);
+    modules.worldscenery.update(renderer, null, game);
+    expect(game.map.photoWallTile).toBeUndefined();
+    previousClient.photoWall = wall.data;
+    modules.worldscenery.update(renderer, {photoWallRevision: 0, rendererExtensions: [wall]}, game);
+    previousClient.wallDisplayReply(-1, {error: 'access'});
+    expect(renderer.extensionData['photo-wall']).toEqual(wall.data);
+    modules.worldscenery.update(renderer, {photoWallRevision: 1, rendererExtensions: [wall]}, game);
+    expect(typeof previousClient.wallDisplayReply).toBe('function');
     renderer.staticTileData = {source: true};
     game.hoveringMinigamePrompt = game.minigameLoaded = true;
     const next = destination();
@@ -269,7 +285,9 @@ test('arrival rebuilds destination collisions and discards source tiles, scenery
     expect(game.currentZoning).toBeNull();
     expect(game.worldAmbience.getRenderState()).toBeNull();
     expect(game.previewTimeMode).toBeUndefined();
-    expect(renderer.extensionData['source-scenery']).toBeUndefined();
+    expect(renderer.extensionData['photo-wall']).toBeUndefined();
+    expect(previousClient.wallDisplayReply).toBeUndefined();
+    expect(renderer.worker.postMessage).toHaveBeenCalledWith({type: 'wallPrints', images: []});
     expect(renderer.syncedLights).toBe(false);
     expect(renderer.staticTileData).toBeNull();
     expect(renderer.redrawTerrain).toBe(true);
@@ -390,7 +408,45 @@ test('current-map quests, partner completion and dialogue choices still update t
     expect(app.initUnlockedAchievements).toHaveBeenCalledWith([]);
     expect(game.showQuestCompleteNotification).toHaveBeenCalledTimes(1);
     jest.advanceTimersByTime(500);
-    expect(game.makeNpcTalk).toHaveBeenCalledWith(npc);
+    expect(game.makeNpcTalk).toHaveBeenCalledWith(npc, 'yes');
+});
+
+test('a courier prompt submits only the nearby bag and ignores a late reply after leaving Burrwood', async () => {
+    const {game, http} = setup();
+    Object.assign(game, {arcadeSession: null, mapId: 'burrwood', gamepadListener: {isActive: () => false},
+        touchListener: {hasTouchInput: true}, createBubble: jest.fn(), assignBubbleTo: jest.fn(), showNotification: jest.fn()});
+    game.worldAmbience.config = {couriers: [{x: 28, y: 119, id: 'bag-dam', label: 'Recover mailbag'}]};
+    Object.assign(game.player, {gridX: 29, gridY: 118});
+    http.post = jest.fn().mockResolvedValue({data: {message: 'Recovered'}});
+    game.showArrivalPrompt();
+    const [, label, visible] = game.createBubble.mock.calls[0];
+    expect(label).toContain('Recover mailbag [Tap]');
+    expect(visible()).toBe(true);
+    game.interact();
+    game.interact();
+    expect(http.post).toHaveBeenCalledTimes(1);
+    expect(http.post).toHaveBeenCalledWith('/session/' + game.sessionId + '/burrwood-couriers', {id: 'bag-dam'});
+    game.mapId = 'main';
+    expect(visible()).toBe(false);
+    await flush();
+    expect(game.showNotification).not.toHaveBeenCalled();
+});
+
+test('the tappable camera preparation uses the same interaction as E before fishing', () => {
+    const {game} = setup();
+    game.arcadeSession = null;
+    game.mapId = 'burrwood';
+    game.worldAmbience.config = {sky: {active: true, preparations: {}, done: []}};
+    Object.assign(game.player, {gridX: 133, gridY: 121});
+    game.gamepadListener = {isActive: () => false};
+    game.touchListener = {hasTouchInput: true};
+    game.createBubble = jest.fn();
+    game.assignBubbleTo = jest.fn();
+    game.client.sendWorldPhoto = jest.fn();
+    game.showArrivalPrompt();
+    expect(game.createBubble.mock.calls[0][1]).toContain('Scatter crumbs for the fish [Tap]');
+    game.interact();
+    expect(game.client.sendWorldPhoto).toHaveBeenCalledWith(0, ['prepare:dive:1']);
 });
 
 test.each([false, true])('old quest, NPC and fishing responses stay silent during and after map travel (reset=%s)', async reset => {
@@ -578,6 +634,67 @@ test('only a successful choice in the current conversation records history', asy
     expect(record).toHaveBeenCalledTimes(1);
 });
 
+test('a resident story reveals the secret once and still plays the resolution on a reread', async () => {
+    const state = setup(), {game, http, app} = state, npc = npcFixture(state);
+    http.get.mockResolvedValueOnce({data: {text: 'The answer', solved: 'In Bloom'}})
+        .mockResolvedValueOnce({data: {text: 'The answer'}});
+    game.checkForQuests(npc);
+    await flush();
+    expect(app.fieldGuide.revealSecret).toHaveBeenCalledWith('In Bloom', 'Mystery solved');
+    game.checkForQuests(npc);
+    await flush();
+    expect(game.createBubble).toHaveBeenCalledTimes(2);
+    expect(app.fieldGuide.revealSecret).toHaveBeenCalledTimes(1);
+    expect(game.audioManager.playSound.mock.calls.filter(([name]) => name === 'achievement')).toHaveLength(1);
+});
+
+test.each([undefined, 'A mystery'])('a mystery reply delivers its own NPC line without restarting dialogue (solved=%s)', async solved => {
+    const state = setup(), {game, http} = state, npc = npcFixture(state);
+    const record = jest.fn(), release = jest.fn();
+    game.conversationHold.start.mockReturnValue(release);
+    game.makeNpcTalk = jest.fn();
+    http.get.mockResolvedValueOnce({data: {text: 'That was my first letter.', solved}});
+    game.makeChoice(npc.id, 'mystery-reply', record);
+    await flush();
+    expect(record).toHaveBeenCalledTimes(1);
+    expect(game.createBubble).toHaveBeenCalledWith(npc.id, 'That was my first letter.', undefined, {dialogue: true, onDismiss: release});
+    expect(game.app.fieldGuide.revealSecret).toHaveBeenCalledTimes(solved ? 1 : 0);
+    if (solved) {
+        expect(game.app.fieldGuide.revealSecret).toHaveBeenCalledWith(solved, 'Mystery solved');
+        expect(game.audioManager.playSound).toHaveBeenCalledWith('achievement');
+    }
+    jest.advanceTimersByTime(1000);
+    expect(game.makeNpcTalk).not.toHaveBeenCalled();
+});
+
+test('a late mystery reply cannot credit another player or speak in their conversation', async () => {
+    const state = setup(), {game, http} = state, npc = npcFixture(state);
+    const record = jest.fn(), reply = deferred();
+    game.showNotification = jest.fn();
+    http.get.mockReturnValueOnce(reply.promise);
+    game.makeChoice(npc.id, 'mystery-reply', record);
+    game.player = state.actor(8);
+    reply.resolve({data: {text: 'Old reply', solved: 'A mystery'}});
+    await flush();
+    expect(record).not.toHaveBeenCalled();
+    expect(game.createBubble).not.toHaveBeenCalled();
+    expect(game.showNotification).not.toHaveBeenCalled();
+    expect(game.app.fieldGuide.revealSecret).not.toHaveBeenCalled();
+});
+
+test('a rejected mystery reply releases the NPC and invites a retry without recording history', async () => {
+    const state = setup(), {game, http} = state, npc = npcFixture(state);
+    const record = jest.fn();
+    game.showNotification = jest.fn();
+    http.get.mockRejectedValueOnce(new Error('offline'));
+    game.makeChoice(npc.id, 'mystery-reply', record);
+    await flush();
+    expect(game.conversationHold.stop).toHaveBeenCalled();
+    expect(game.showNotification).toHaveBeenCalledWith(expect.stringMatching(/ask again/i));
+    expect(record).not.toHaveBeenCalled();
+    expect(game.createBubble).not.toHaveBeenCalled();
+});
+
 test('world clicks stop at the input boundary while a postcard is open', () => {
     const {game} = setup();
     game.app.christmasPostcards = {isOpen: () => true};
@@ -586,4 +703,40 @@ test('world clicks stop at the input boundary while a postcard is open', () => {
     game.click();
     expect(game.getMouseGridPosition).not.toHaveBeenCalled();
     expect(game.app.hideChat).not.toHaveBeenCalled();
+});
+
+test('a quest hand-in removes the previous bubble and leaves the story to QUEST_COMPLETE', async () => {
+    const state = setup(), {game, http} = state, npc = npcFixture(state);
+    game.conversationHold.npc = npc.id;
+    game.destroyBubble = jest.fn();
+    http.get.mockResolvedValue({data: {text: 'Sedge unlocks the stairs.', questCompleted: true}});
+    game.checkForQuests(npc);
+    await flush();
+    expect(game.destroyBubble).toHaveBeenCalledWith(npc.id);
+    expect(game.createBubble).not.toHaveBeenCalled();
+    expect(game.showQuestCompleteNotification).not.toHaveBeenCalled();
+    expect(game.conversationHold.stop).toHaveBeenCalled();
+});
+
+test('a late quest hand-in cannot release a different speaker', async () => {
+    const state = setup(), {game, http} = state, npc = npcFixture(state);
+    game.destroyBubble = jest.fn();
+    http.get.mockResolvedValue({data: {questCompleted: true}});
+    game.checkForQuests(npc);
+    game.conversationHold.npc = npc.id + 1;
+    await flush();
+    expect(game.conversationHold.stop).not.toHaveBeenCalled();
+});
+
+test('plain NPC answers and extra pages hold the speaker until the line disappears', async () => {
+    const state = setup(), {game, http} = state, npc = npcFixture(state);
+    const release = jest.fn();
+    game.conversationHold.start.mockReturnValue(release);
+    http.get.mockResolvedValue({data: {text: ['First', 'Last']}});
+    game.checkForQuests(npc);
+    await flush();
+    game.checkForQuests(npc);
+    expect(game.conversationHold.start.mock.calls).toEqual([[npc.id], [npc.id]]);
+    expect(game.conversationHold.stop).not.toHaveBeenCalled();
+    expect(game.createBubble).toHaveBeenLastCalledWith(npc.id, 'Last', undefined, {dialogue: true, onDismiss: release});
 });

@@ -34,6 +34,19 @@ test('editing one routine preserves quest links and global settings; stale saves
     const reset = saveBehavior(root, {mapId: 'fixture', revision: saved.revision, resetKey: 'town-watch'}, base());
     expect(reset.config).toEqual(base());
 });
+test('a conversation needs its last routine, but resetting a bundled speaker is safe', () => {
+    const source = base();
+    const neighbour = {...routine(), key: 'neighbour', kind: 'villager', origin: {x: 8, y: 8}};
+    source.conversations = [{cooldownSeconds: 30, steps: [
+        {npc: 'town-watch', text: 'Morning!'}, {npc: 'neighbour', text: 'Already?'}
+    ]}];
+    write('tools/npcs/fixture.json', {version: 1, npcs: [neighbour, {...routine(), stepMs: 400}]});
+    const reset = resetKey => saveBehavior(root, {mapId: 'fixture', revision: before.revision, resetKey}, source);
+    const before = readBehavior(root, 'fixture', source);
+    expect(() => reset('neighbour')).toThrow('bundled conversations');
+    expect(readBehavior(root, 'fixture', source)).toEqual(before);
+    expect(reset('town-watch').config.npcs).toEqual([routine(), neighbour]);
+});
 test('a new routine is loaded on the next game start and the engine runs its saved schedule', () => {
     const npc = {...routine(), key: 'neighbour', kind: 'villager', origin: {x: 8, y: 8}, route: [{x: 9, y: 8, waitSeconds: 1}]};
     npc.schedule = {buildings: [], phases: [{at: 0, key: 'work', activity: 'working', label: 'market', location: 'outside', explanation: 'At work.', travelling: 'walking to work', route: npc.route}, {at: 12, key: 'sleep', activity: 'sleeping', label: 'garden', location: 'outside', explanation: 'Resting.', travelling: 'going to rest', route: [{x: 10, y: 8, waitSeconds: 1}]}]};

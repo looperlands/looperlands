@@ -135,7 +135,7 @@ small { font-size: .8em; }
 #vertical::before { content: '↕'; }
 #release .sweeping { color: #ffdf84; background: #533933; box-shadow: inset 0 -3px #ee9e4c; }
 #release .locked { color: var(--mint); background: #17463e; }
-#release .locked::before { content: '✓'; }
+#release .locked::before { content: ''; width: 10px; height: 10px; background: url('../../img/common/checkmarks.png') 0 0 no-repeat; }
 #goal { display: grid; place-items: center; padding: 0 .5em; background: #171526; color: var(--gold); font-weight: normal; }
 #status { min-height: 2.35em; line-height: 1.17; text-align: center; display: grid; align-content: center; overflow-wrap: anywhere; }
 #status strong { color: var(--gold); font-weight: normal; }

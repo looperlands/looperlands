@@ -87,7 +87,9 @@ class GameSettings {
         document.getElementById('combatEffectsEnabled').checked = this.getCombatEffectsEnabled();
         document.getElementById('fishCatchCardsEnabled').checked = this.getFishCatchCardsEnabled();
         document.getElementById('musicEnabled').checked = this.getMusicEnabled();
+        document.getElementById('playerJoinAlertsEnabled').checked = this.getPlayerJoinAlertsEnabled();
         document.getElementById('streamMusicEnabled').checked = this.getStreamMusicEnabled();
+        document.getElementById('showMusicPlayer').checked = this.getShowMusicPlayer();
         document.getElementById('centeredCamera').checked = this.getCenteredCamera();
         document.getElementById('animatedTiles').checked = this.getAnimatedTiles();
         document.getElementById('highlightTargetTiles').checked = this.getHighlightTargetTiles();
@@ -130,6 +132,22 @@ class GameSettings {
             this.setSettings({savePreview: true});
             app.toggleSettings();
         });
+    }
+
+    loadCompanionHealing(supported) {
+        const {walletId, nftId} = this.app.storage;
+        const input = document.getElementById('companionHealing');
+        // Spending inventory is opt-in for each wallet and avatar on this device.
+        this.companionHealingKey = supported && walletId && nftId
+            ? 'looperlands.companionHealing.' + JSON.stringify([walletId, nftId]) : null;
+        input.disabled = !this.companionHealingKey;
+        this.resetCompanionHealing();
+        if (input.checked) this.app.game.client.sendCompanionHealing(true);
+    }
+
+    resetCompanionHealing() {
+        document.getElementById('companionHealing').checked = !!this.companionHealingKey &&
+            localStorage.getItem(this.companionHealingKey) === 'true';
     }
 
     setBuildInfo(info) {
@@ -195,15 +213,22 @@ class GameSettings {
         return localStorage.getItem('musicEnabled') === 'true';
     }
 
-    // Methods to get and set each setting
+    getPlayerJoinAlertsEnabled() {
+        return localStorage.getItem('playerJoinAlertsEnabled') !== 'false';
+    }
+
     getStreamMusicEnabled() {
         return localStorage.getItem('streamMusicEnabled') === 'true';
+    }
+
+    getShowMusicPlayer() {
+        return localStorage.getItem('showMusicPlayer') === 'true';
     }
 
     setMusicEnabled(enabled) {
         localStorage.setItem('musicEnabled', enabled ? 'true' : 'false');
         if (enabled) {
-            this.app.game.audioManager.enable();
+            this.app.game.audioManager.enable({showMusicPlayer: this.getShowMusicPlayer()});
         } else {
             this.app.game.audioManager.disable();
         }
@@ -251,8 +276,14 @@ class GameSettings {
     }
 
     setFullscreen(enabled) {
+        const changed = enabled !== this.getFullscreen();
         localStorage.setItem('fullscreen', enabled ? 'true' : 'false');
-        this.app.fitGameToViewport();
+        if (changed && this.app.usesMobileLayout()) {
+            this.app.setBrowserFullscreen(enabled);
+            this.app.resizeUi();
+        } else {
+            this.app.fitGameToViewport();
+        }
     }
 
     setRenderMyText(enabled) {
@@ -388,6 +419,17 @@ class GameSettings {
             ? document.getElementById('movementSpeedLimit').value : this.getMovementSpeedLimit());
         if (this.getCombatEffectsEnabled()) this.app.game?.combatFeedback?.clear();
         this.app.game?.audioManager?.setVolumes?.(this.getAudioVolumes());
+        if (savePreview) {
+            if (this.companionHealingKey) {
+                const enabled = document.getElementById('companionHealing').checked;
+                localStorage.setItem(this.companionHealingKey, String(enabled));
+                this.app.game.client.sendCompanionHealing(enabled);
+            }
+            localStorage.setItem('showMusicPlayer', String(document.getElementById('showMusicPlayer').checked));
+            const joinAlerts = document.getElementById('playerJoinAlertsEnabled').checked;
+            localStorage.setItem('playerJoinAlertsEnabled', String(joinAlerts));
+            if (!joinAlerts) this.app.socialChat?.clearJoinAlert();
+        }
         this.setMusicEnabled(document.getElementById('musicEnabled').checked);
         this.setStreamMusicEnabled(document.getElementById('streamMusicEnabled').checked);
         this.setCenteredCamera(document.getElementById('centeredCamera').checked);

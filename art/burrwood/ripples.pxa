@@ -1,0 +1,51 @@
+PXA 2
+SIZE 16 16
+NAME "Burrwood · Sunlit ripples"
+PAL #076c89 #0b8d9f #18adad #4bd7c4 #a8f7da #f4ffde
+LAYER wake "Surface" 1 0
+LAYER shine "Reflected light" 1 0
+PART arc 9 2
+SPAN 2 0 2222111
+SPAN 0 1 121
+ENDPART
+PART shimmer 6 2
+SPAN 0 0 34443
+SPAN 3 1 233
+ENDPART
+PART crest 8 3
+SPAN 0 0 222
+SPAN 2 1 345543
+SPAN 5 2 113
+ENDPART
+PART ebb 7 2
+SPAN 1 0 12222
+SPAN 0 1 0000000
+ENDPART
+ANIM surface "Ripples" 4
+FRAME first 240 CLEAR KEY
+CEL wake
+USE top arc 1 5
+USE low ebb 7 10
+CEL shine
+USE glint shimmer 2 5
+FRAME second 240 FROM first
+CEL wake
+AT top 2 5
+AT low 6 11
+CEL shine
+SWAP glint crest
+AT glint 3 4
+FRAME third 240 CLEAR KEY
+CEL wake
+USE top arc 5 5
+USE low arc 3 11 R180
+CEL shine
+USE glint shimmer 7 5
+USE echo shimmer 5 10 FX
+FRAME fourth 240 CLEAR
+CEL wake
+USE top arc 1 5
+USE low ebb 5 10
+CEL shine
+USE echo shimmer 7 10 FX
+END

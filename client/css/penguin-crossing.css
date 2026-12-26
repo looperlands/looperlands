@@ -19,7 +19,7 @@
 #penguin-crossing::backdrop { background: transparent; }
 body:has(#penguin-crossing[open]) #shadow-preview.active { visibility: hidden; }
 #penguin-crossing .ice-cabinet { display: none; }
-#penguin-crossing.at-cabinet-screen .ice-cabinet {
+#penguin-crossing.at-cabinet-screen:not(.stacked) .ice-cabinet {
     display: block;
     position: absolute;
     pointer-events: none;
@@ -48,7 +48,6 @@ body:has(#penguin-crossing[open]) #shadow-preview.active { visibility: hidden; }
     border: 2px solid #a7d9d2;
     box-shadow: 0 0 0 2px #173044, 3px 4px 0 1px #101b29;
 }
-#penguin-crossing .ice-rotate { display: none; }
 #penguin-crossing [hidden] { display: none; }
 #penguin-crossing .ice-head, #penguin-crossing .ice-controls { display: flex; align-items: center; gap: 8px; }
 #penguin-crossing .ice-head { justify-content: space-between; }
@@ -93,10 +92,18 @@ body:has(#penguin-crossing[open]) #shadow-preview.active { visibility: hidden; }
     #penguin-crossing [data-action="close"] { min-width: 44px; }
     #penguin-crossing.compact .ice-hud { min-width: 156px; }
 }
-@media (max-width: 800px) and (orientation: portrait) {
-    #penguin-crossing .ice-hud { top: auto; right: 12px; bottom: 16px; transform: none; }
-    #penguin-crossing .ice-rotate { display: block; }
-    #penguin-crossing :is(.ice-rules, .ice-console, .ice-controls) { display: none; }
+#penguin-crossing.stacked .ice-hud {
+    top: auto;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    right: 50%;
+    transform: translateX(50%);
+    width: min(460px, var(--ice-width) - 24px);
+    /* Keep the middle of the screen free for the six-row rink. */
+    max-height: calc(var(--ice-height) * .5 - var(--ice-width) * .2 - 20px);
+}
+#penguin-crossing.stacked .ice-console {
+    grid-template-columns: auto 1fr;
+    align-items: center;
 }
 
 #penguin-crossing .ice-perfect {

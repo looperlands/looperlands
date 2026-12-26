@@ -119,6 +119,7 @@ waypoints and activities define their behaviour. Each entry includes:
 | `area` | Rectangle containing the origin and route; routines wake while players are in it. |
 | `stepMs` | Time between server steps, from 300 to 2000 milliseconds. |
 | `route` | Ordered `{x, y, waitSeconds, activity}` stops, repeating in a loop. |
+| `route[].idleAnimation` | Optional `idle_…` sprite row during this wait, including scheduled stops. Talking suspends the pose. Missing rows use the normal directional idle. |
 | `route[].line` | Optional short plain-text line on arrival. |
 | `route[].sound` | Optional nearby `watersplash`, `honk` or `npc` sound. |
 | `lines` | Rotating `greeting`, `return`, `talk`, `kill` and `quest` lines. |
@@ -132,6 +133,13 @@ door tiles and characters/chests. Blocked paths are retried, then an unreachable
 stop is skipped after 20 seconds. There is no teleport recovery. Legacy NPC sprites
 reuse their front-facing idle frames while moving; directional sheets retain their
 normal animations. Managed NPCs do not activate player map triggers.
+
+For example, Pike's `idle_inspect_gear` plays at (34, 116) for his existing
+24-second wait. Each client reads the row's `speed` array in milliseconds from
+the sprite manifest. Set `holdOnReducedMotion` to `true` on a work row to hold
+its first frame when the player prefers reduced motion. The server shares the
+pose name only. If the last reader leaves before the wait ends, the pose resumes
+for the remaining time.
 
 `conversations` references NPC keys, with ordered `{npc, text}` steps and a
 `cooldownSeconds` value. Conversations only start with nearby players and participants

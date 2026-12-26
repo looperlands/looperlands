@@ -43,6 +43,11 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
         <link rel="stylesheet" href="css/game-panel.css">
         <link rel="stylesheet" href="css/relay-access.css">
         <link rel="stylesheet" href="css/christmas-postcards.css">
+        <link rel="stylesheet" href="css/stitch-in-time.css">
+        <link rel="stylesheet" href="css/rye-bakery.css">
+        <link rel="stylesheet" href="css/mill-bench.css">
+        <link rel="stylesheet" href="css/midnight-kitchen.css">
+        <link rel="stylesheet" href="css/burrwood-brewing.css">
         <link rel="stylesheet" href="css/social-chat.css" type="text/css">
         <link rel="stylesheet" href="css/player-name.css" type="text/css">
         <link rel="stylesheet" href="css/quest-celebration.css" type="text/css">
@@ -53,6 +58,7 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
         <link rel="stylesheet" href="css/field-guide.css" type="text/css">
         <link rel="stylesheet" href="css/beachwaves.css" type="text/css">
         <link rel="stylesheet" href="css/turtlesurfer.css" type="text/css">
+        <link rel="stylesheet" href="css/burrwood-river-race.css" type="text/css">
         <link rel="stylesheet" href="css/ufochase.css" type="text/css">
         <link rel="stylesheet" href="css/pinball.css" type="text/css">
         <link rel="stylesheet" href="css/midway.css" type="text/css">
@@ -115,8 +121,9 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
 	<body class="intro">
         <div id="client-recovery" role="status" aria-live="polite" hidden>
             <div class="client-recovery-card">
-                <h1>Updating game</h1>
+                <h1 id="client-recovery-title">Updating game</h1>
                 <p id="client-recovery-message">Loading the updated game…</p>
+                <button id="client-recovery-retry" type="button" hidden>Try again</button>
                 <a id="client-recovery-reconnect" href="https://looperlands.io" hidden>Choose your character</a>
             </div>
         </div>
@@ -134,12 +141,6 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
 	               
 	           </span>
 	        </h1>
-	        <article id="portrait">
-	            <p>
-	               Please rotate your device to landscape mode. In the Loopring Wallet, tap on the "…" and select Force Rotate.
-	            </p>
-	            <div id="tilt"></div>
-	        </article>
 	        <section id="parchment" class="createcharacter">
 	            <div class="parchment-left"></div>
 	            <div class="parchment-middle">
@@ -195,6 +196,13 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
                 <a href="https://looperlands.io">Character selection</a>
             </div>
         </article>
+		<article id="inventory" class="panel clickable" role="dialog" aria-labelledby="inventory-title">
+			<header class="field-heading">
+				<h1 id="inventory-title">Inventory</h1>
+				<button type="button" class="close" id="close-inventory" aria-label="Close inventory">×</button>
+			</header>
+			<div id="inventorycontent"></div>
+		</article>
 		<div id="container" class="pixel-corners">
 		    <div id="canvasborder">
 		        <article id="instructions" class="panel field-window clickable" role="dialog" aria-labelledby="controls-title">
@@ -255,13 +263,6 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
 						<p>In Inventory, drag a consumable onto a quick slot or select the item and choose a slot. Use the number keys or D-pad while playing to use that item.</p>
 					</div>
 				</article>
-				<article id="inventory" class="panel clickable" role="dialog" aria-labelledby="inventory-title">
-					<div class="field-heading">
-						<h1 id="inventory-title">Inventory</h1>
-						<button type="button" class="close" id="close-inventory" aria-label="Close inventory">×</button>
-					</div>
-					<div id="inventorycontent"></div>
-				</article>
 				<article id="miniMap" class="panel field-window clickable" role="dialog" aria-labelledby="miniMap-title">
 					<header class="field-heading">
 						<h1 id="miniMap-title" class="panelTitle pixel-corners-xs">Area Map</h1>
@@ -314,6 +315,16 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
 					<form id="settingsForm">
 						<div class="settings-options">
 							<section class="settings-panel" role="tabpanel" id="settings-panel-combat" data-settings-panel="combat" aria-labelledby="settings-tab-combat" tabindex="0">
+								<div class="companion-healing">
+									<h2>Companion</h2>
+									<ul class="settings-list">
+										<li>
+											<input type="checkbox" id="companionHealing" name="companionHealing" aria-describedby="companionHealingHint" disabled>
+											<label for="companionHealing">Auto-heal below 25% HP</label>
+										</li>
+									</ul>
+								</div>
+								<p class="settings-hint" id="companionHealingHint">On hit, use one item from your bag that only restores HP.</p>
 								<h2>Combat feedback</h2>
 								<ul class="settings-list">
 									<li>
@@ -462,9 +473,17 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
 										<label for="musicEnabled">Game audio</label>
 									</li>
 									<li>
+										<input type="checkbox" id="playerJoinAlertsEnabled" name="playerJoinAlertsEnabled" value="true">
+										<label for="playerJoinAlertsEnabled">Player join alerts (message and sound)</label>
+									</li>
+									<li>
 										<input type="checkbox" id="streamMusicEnabled" name="streamMusicEnabled" value="true">
 										<label for="streamMusicEnabled">Music streams</label>
 									</li>
+                                    <li>
+                                        <input type="checkbox" id="showMusicPlayer" name="showMusicPlayer" value="true">
+                                        <label for="showMusicPlayer">Show music player</label>
+                                    </li>
 								</ul>
 							</section>
 						</div>
@@ -550,6 +569,27 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
                     <button type="button" id="moonwave-preview" hidden title="Cast a ripple of moonlight from your current position">Moonwave</button>
                     <button type="button" id="shadow-proxy-toggle" hidden disabled>Loading shadow proxies…</button>
                 </div>
+                <div id="now-playing" role="group" aria-label="Music player" hidden>
+                    <button type="button" class="track-next" aria-label="Next track" title="Next track">
+                        <svg viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="M1 1h2v1h1v1h2v1h1v1h2v2H7v1H6v1H4v1H3v1H1zm8 0h2v10H9z"/></svg>
+                    </button>
+                    <div class="track-info">
+                        <span role="status" aria-atomic="true"></span>
+                        <div class="track-progress" aria-hidden="true"><i></i></div>
+                    </div>
+                    <button type="button" class="track-home" aria-label="Return to area music" title="Return to area music" disabled>
+                        <svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">
+                            <path fill="#130f21" d="M5 0h6v1h2v1h1v1h1v2h1v6h-1v2h-1v1h-1v1h-2v1H5v-1H3v-1H2v-1H1v-2H0V5h1V3h1V2h1V1h2z"/>
+                            <path fill="#514052" d="M5 1h6v1h2v1h1v2h1v6h-1v2h-1v1h-2v1H5v-1H3v-1H2v-2H1V5h1V3h1V2h2z"/>
+                            <path fill="#251e35" d="M5 2h6v1h2v2h1v6h-1v2h-2v1H5v-1H3v-2H2V5h1V3h2z"/>
+                            <path fill="#94b7b2" d="M4 3h2v1H4v2H3V4h1zm8 7h1v2h-1v1h-2v-1h2z"/>
+                            <path fill="#ec8b42" d="M6 5h4v1h1v4h-1v1H6v-1H5V6h1z"/>
+                            <path fill="#ffe698" d="M7 6h2v1h1v2H9v1H7V9H6V7h1z"/>
+                            <path fill="#431f31" d="M7 7h2v2H7z"/>
+                        </svg>
+                        <svg viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="M4 1h1v2h5v1h1v5h-1v1H5V8h4V5H5v2H4V6H3V5H2V4H1V3h1V2h2z"/></svg>
+                    </button>
+                </div>
     			<div id="bubbles">
     			</div>
 			<div id="evolution-notification" role="status" aria-live="polite" aria-atomic="true"></div>
@@ -578,6 +618,14 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
 				</div>
 				<button type="button" id="minigameprompt" class="clickable" aria-keyshortcuts="E"><kbd aria-hidden="true">E</kbd></button>
                 <button type="button" class="clickable" id="turtle-surf-scores">Global highscores</button>
+                <div id="field-hud">
+                    <div id="resources" class="hidden pixel-corners-bottom"></div>
+                    <div id="objective-guide" hidden>
+                        <button type="button" hidden>Stop locating</button>
+                        <select aria-label="Quest to follow" hidden></select>
+                        <span role="status"></span>
+                    </div>
+                </div>
                 <div id="bar-container" class="clickable">
                     <button id="vitals" type="button" data-action="character" title="Character (B)">
                         <span id="healthbar" aria-hidden="true">
@@ -588,9 +636,13 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
                     </button>
                     <button id="weapon" type="button" data-action="weapon" aria-label="Equipment" aria-keyshortcuts="V" title="Equipment (V)"></button>
                     <button id="armor" type="button" data-action="character" aria-label="Character" aria-keyshortcuts="B" title="Character (B)"></button>
+                    <button id="companion" type="button" data-action="companion" aria-label="Companion" title="Companion" hidden>
+                        <span id="companion-timer" hidden></span>
+                    </button>
                     <div id="bar-status">
                         <span id="hud-progress"></span>
                         <div id="notifications" role="status" aria-atomic="true"></div>
+                        <div id="player-online" role="status" aria-atomic="true"></div>
                     </div>
                     <button id="emoteMenuToggle" type="button" aria-label="Emotes" title="Emotes" aria-expanded="false" aria-controls="emoteMenu"></button>
                     <button id="playercount" type="button" data-action="players" aria-controls="population" aria-expanded="false" title="Online players">
@@ -612,8 +664,11 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
                 <div id="emoteMenu" class="clickable" role="group" aria-label="Choose an emote"></div>
                 <section id="field-menu" class="game-panel clickable" role="dialog" aria-label="Game menu" hidden>
                     <button type="button" data-action="character">Character<kbd>B</kbd></button>
+                    <button type="button" data-action="companion" hidden>Companion</button>
                     <button type="button" data-action="inventory">Inventory<kbd data-pad="Y">Z</kbd></button>
                     <button type="button" data-action="journal">Journal<kbd data-pad="Back">X</kbd></button>
+                    <button type="button" data-action="hints" aria-keyshortcuts="H" aria-pressed="false" hidden><span>Show hints</span><kbd>H</kbd></button>
+                    <button type="button" data-action="fullscreen" hidden>Full screen</button>
                     <button type="button" data-action="map">Map<kbd data-pad="R3">M</kbd></button>
                     <button type="button" data-action="chat">Chat<kbd>Enter</kbd></button>
                     <button type="button" data-action="camera" aria-haspopup="dialog" hidden>Camera<kbd>P</kbd></button>
@@ -692,7 +747,6 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
 					<div id="projectileContainer"></div>
 				</div>
 
-				<div id="resources" class="hidden pixel-corners-bottom"></div>
 				<div id="resources-minigame" class="hidden">
 					<div id="resource-text"></div>
 				</div>
@@ -808,7 +862,6 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
                     <div><span data-ice="level"></span><h2 id="penguin-title"></h2></div>
                     <button type="button" data-action="close" aria-label="Close puzzle">×</button>
                 </div>
-                <p class="ice-rotate">Rotate your device to see the ice.</p>
                 <p class="ice-rules">Slide until a block or the edge stops you. Come to rest on the flag.</p>
                 <section class="ice-finale" data-ice="finale" aria-labelledby="ice-cup-title" hidden>
                     <img data-ice="cup" alt="" width="32" height="32">
@@ -896,17 +949,32 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
             </form>
         </header>
         <section id="photo-album" hidden>
-            <div class="album-info"><span role="status"></span><span>Saved in this browser</span></div>
-            <figure hidden>
-                <img class="album-print" alt="">
-                <figcaption></figcaption>
+            <div class="album-views" role="group" aria-label="Album view">
+                <button type="button" aria-controls="album-photos" aria-pressed="true">Photos</button>
+                <button type="button" aria-controls="album-panorama" aria-pressed="false">Panorama</button>
+            </div>
+            <div id="album-photos">
+                <div class="album-info"><span role="status"></span><span>Saved in this browser</span></div>
+                <figure hidden>
+                    <img class="album-print" alt="">
+                    <figcaption></figcaption>
+                    <div class="album-browse">
+                        <button class="album-previous" type="button" aria-label="Previous photo">‹</button>
+                        <div class="album-strip" role="group" aria-label="Photos"></div>
+                        <button class="album-next" type="button" aria-label="Next photo">›</button>
+                    </div>
+                    <div class="postcard-actions"><a download>Download PNG</a></div>
+                </figure>
+            </div>
+            <div id="album-panorama" hidden>
+                <div class="album-info"><span role="status"></span><span>Only you can see this</span></div>
+                <canvas width="320" height="160" class="album-print" role="img" aria-label="Burrwood from the treetops to the river" hidden></canvas>
                 <div class="album-browse">
-                    <button class="album-previous" type="button" aria-label="Previous photo">‹</button>
-                    <div class="album-strip" role="group" aria-label="Photos"></div>
-                    <button class="album-next" type="button" aria-label="Next photo">›</button>
+                    <span class="panorama-note"></span>
+                    <label class="panorama-butterfly" hidden><input type="checkbox"> Show blue butterfly</label>
+                    <button type="button" hidden>Pause</button>
                 </div>
-                <div class="postcard-actions"><a download>Download PNG</a></div>
-            </figure>
+            </div>
         </section>
         <div id="postcard-camera-body">
         <div id="postcard-photo-result" role="status" aria-live="polite" aria-atomic="true"></div>

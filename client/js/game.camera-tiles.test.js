@@ -3,7 +3,7 @@ const vm = require('vm');
 const _ = require('underscore');
 
 function setup(centered = false, {sceneBounded = false} = {}) {
-    const modules = {'../../shared/js/taiko-stage': require('../../shared/js/taiko-stage')};
+    const modules = {npc: class {}, '../../shared/js/taiko-stage': require('../../shared/js/taiko-stage')};
     const element = () => ({style: {}, append() {}, setAttribute() {}, remove() {}});
     const sandbox = {
         _, Date, console: {debug() {}},
@@ -161,6 +161,37 @@ test.each(['camera_reset', 'end', 'timeout', 'disconnect'])('%s restores the pla
     expect(frame.animatedHigh).toEqual([h.game.highAnimatedTiles[0]]);
 });
 
+test('a fishing prompt follows the player while a tile prompt tracks the final camera position', () => {
+    const {game, frame} = setup(true);
+    function bubble() {
+        const style = {};
+        return {style, element: {outerWidth: () => 40, outerHeight: () => 20,
+            css(key, value) {style[key] = parseFloat(value);}}};
+    }
+    const fish = bubble(), tile = bubble();
+    game.bubbleManager = {
+        getBubbleById: id => id === 'tile' ? tile : fish,
+        forEachBubble: callback => [fish, tile].forEach(callback),
+    };
+    game.assignBubbleTo(game.player, 0, 'fish');
+    game.assignBubbleTo({id: 'tile', x: 256, y: 112}, -24);
+    const start = {...fish.style}, sign = {...tile.style};
+    game.player.x += 6.5;
+    game.player.y += 3;
+    frame(1100);
+    expect(fish.style).toEqual(start);
+    expect(tile.style).toEqual({left: sign.left - 6.5, top: sign.top - 3});
+
+    game.canUseCenteredCamera = () => false;
+    game.player.x += 4;
+    game.worldFx = {lift: actor => actor === game.player ? 2 : 0};
+    frame(1200);
+    expect(fish.style).toEqual({left: start.left + 4, top: start.top - 2});
+    game.worldFx = null;
+    frame(1300);
+    expect(fish.style.top).toBe(start.top);
+});
+
 test('direct camera moves refresh cached terrain while sub-tile movement reuses it', () => {
     const h = setup();
     h.camera.setGridPosition(70, 65);
@@ -174,6 +205,35 @@ test('direct camera moves refresh cached terrain while sub-tile movement reuses 
     const next = h.frame(1300);
     expect(next.ground.tiles).not.toBe(first.ground.tiles);
     expectTerrainAt(next, h.map, 86, 72);
+});
+
+test.each([true, false])('a phone photo leaves the live camera and terrain intact (capture succeeds=%s)', succeeds => {
+    const {game, map, camera, viewport} = setup(true);
+    const {renderer} = game;
+    Object.assign(viewport, {innerWidth: 840, innerHeight: 630});
+    Object.assign(renderer, {canvas: {}, forecanvas: {}, backcanvas: {}, context: {}, foreground: {}, background: {}, upscaledRendering: true});
+    renderer.rescale();
+    camera.lookAt(game.player);
+    map.mapId = 'burrwood';
+    const original = [camera.x, camera.y, renderer.canvas.width, renderer.canvas.height];
+    expect([camera.gridW, camera.gridH]).toEqual([15, 7]);
+    renderer.photoView = {mapId: 'burrwood', focus: {x: 40 * 16, y: 30 * 16}};
+    const draw = renderer.renderFrame;
+    delete renderer.renderFrame;
+    renderer.drawWorldFrame = jest.fn(captureOnly => {
+        expect([camera.gridW, camera.gridH]).toEqual([30, 14]);
+        expect(captureOnly).toBe(true);
+        expect(game.visibleTileArea).toMatchObject({x: 25, y: 23, w: 30, h: 14});
+        if (!succeeds) throw Error('unavailable');
+    });
+    if (succeeds) renderer.renderFrame();
+    else expect(() => renderer.renderFrame()).toThrow('unavailable');
+    expect(renderer.drawWorldFrame).toHaveBeenCalledTimes(1);
+    expect([camera.gridW, camera.gridH]).toEqual([15, 7]);
+    expect([camera.x, camera.y, renderer.canvas.width, renderer.canvas.height]).toEqual(original);
+    renderer.renderFrame = draw;
+    game.tick();
+    expect(game.visibleTileArea).toMatchObject({x: camera.gridX, y: camera.gridY, w: 15, h: 7});
 });
 
 test('resizing the camera refreshes newly visible tiles even without a position change', () => {
@@ -198,7 +258,7 @@ test.each([false, true])('a player step refreshes only the final camera grid (ce
     Object.assign(map, {preloadNearDoors() {}, findNearestActionTileAround: () => null});
     const source = fs.readFileSync(require.resolve('./game'), 'utf8');
     const start = source.indexOf('self.player.onStep(');
-    vm.runInNewContext(source.slice(start, source.indexOf('self.player.onStopPathing(', start)), {self: game});
+    vm.runInNewContext(source.slice(start, source.indexOf('self.player.onStopPathing(', start)), {self: game, WorldScenery: {}});
     const refresh = jest.spyOn(game, 'findVisibleTiles');
     game.player.x += 16;
     game.player.gridX++;
@@ -383,4 +443,20 @@ test('a nearby return pan keeps control until the last frame and distant reveals
     h.pan();
     expectTerrainAt(h.frame(1650), h.map, 90, 80);
     expect(h.game.getViewScene()).toBe(h.scenes[1]);
+});
+
+test('rotating to landscape keeps the player on screen with camera following off', () => {
+    const {game, camera, viewport} = setup(false);
+    game.app = {initEquipmentIcons: jest.fn()};
+    const renderer = game.renderer;
+    Object.assign(renderer, {canvas: {}, backcanvas: {}, forecanvas: {}, context: {}, foreground: {}, background: {},
+        upscaledRendering: true, viewportHeight: 1005, renderStaticCanvases: jest.fn()});
+    Object.assign(viewport, {innerWidth: 390, innerHeight: 844});
+    Object.assign(game.player, {x: 160, y: 352, gridX: 10, gridY: 22});
+    game.resize();
+    expect(camera.isVisible(game.player)).toBe(true);
+    Object.assign(viewport, {innerWidth: 844, innerHeight: 390});
+    renderer.viewportHeight = 188;
+    game.resize();
+    expect(camera.isVisible(game.player)).toBe(true);
 });

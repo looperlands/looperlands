@@ -8,6 +8,21 @@ const tree=()=>({id:'guard_talk',name:'Gate guard',npc:40,key:'',start:'welcome'
 const atmosphere=(sceneId='*')=>({sceneId,cycle:true,dayDarkness:0,nightDarkness:0.8,color:'#142438',music:'forest',particles:[{type:'fireflies',count:12}]});
 beforeEach(()=>{root=fs.mkdtempSync(path.join(os.tmpdir(),'world-authoring-'));write('server/config.json',{maps:['one','other']});for(const id of ['one','other']){const map={width:20,height:20,tilesize:16,data:Array(400).fill(1),collisions:[],staticEntities:{'42':'guard','43':'boss'},triggers:[],doors:[],scenes:[{id:1,name:'Forest',x:1,y:1,w:10,h:10}],checkpoints:[]};write('server/maps/world_server_'+id+'.json',map);write('client/maps/world_client_'+id+'.json',map);write('tools/maps/tmx/'+id+'.tmx','<map width="20" height="20" tilewidth="16" tileheight="16"><objectgroup name="doors"><object id="7" x="32" y="48"><properties><property name="x" value="3"/><property name="y" value="3"/><property name="tid" value="boss-clear"/></properties></object></objectgroup></map>');}write('client/js/audio.js',"this.musicNames = ['forest'];this.soundNames = ['npc'];");write('client/audio/music/forest.mp3','');write('client/audio/sounds/npc.mp3','');});
 afterEach(()=>fs.rmSync(root,{recursive:true,force:true}));
+test('a local catch is a dialogue inventory condition without becoming a numeric loot trigger', async () => {
+    const file = 'server/maps/world_server_one.json';
+    const map = JSON.parse(fs.readFileSync(path.join(root, file)));
+    write(file, {...map, fishingTiles: {1: 'burrwoodMillpool'}});
+    const {catalog, revision} = await W.readTool(root, 'one', 'dialogues');
+    expect(catalog.inventory).toContainEqual({id: 'pikelunch', name: 'Pike’s lunch'});
+    expect(catalog.items.some(row => row.id === 'pikelunch')).toBe(false);
+    const conversation = tree();
+    conversation.nodes.welcome.options[0].conditions = [{if: 'has_item', item: 'pikelunch', amount: 1}];
+    const saved = await W.saveTool(root, {mapId: 'one', tool: 'dialogues', revision, entries: [conversation]});
+    const options = items => C.previewNode(saved.entries[0], 'welcome', {items}).node.options.map(row => row.text);
+    expect(options({})).toEqual(['Goodbye']);
+    expect(options({pikelunch: 1})).toEqual(['Help', 'Goodbye']);
+}, 15000);
+
 test.each(['events','dialogues','atmosphere'])('%s reads local sources with NPC, quest, scene, audio and exact gate catalogues',async(tool)=>{
     const data=await W.readTool(root,'one',tool);
     expect(data.entries).toEqual([]);
@@ -19,6 +34,17 @@ test('stale and concurrent saves do not overwrite a newer section',async()=>{con
 test('build lock is checked immediately before writing after asynchronous catalogue loading',async()=>{const base=await W.readTool(root,'one','events');await expect(W.saveTool(root,{mapId:'one',tool:'events',revision:base.revision,entries:[rule()]},()=>{throw Object.assign(new Error('Build started'),{status:409});})).rejects.toMatchObject({status:409});expect(fs.existsSync(path.join(root,'tools/worlds/one.json'))).toBe(false);});
 test('trigger feedback loops are rejected, while disabled rules do not form active cycles',()=>{const a=rule('a'),b=rule('b');a.when={type:'trigger.activated',options:{trigger:'a'}};a.actions=[{type:'trigger.deactivate',options:{trigger:'b'}}];b.when={type:'trigger.deactivated',options:{trigger:'b'}};b.actions=[{type:'trigger.activate',options:{trigger:'a'}}];expect(()=>W.validateRules([a,b])).toThrow('cycle');b.enabled=false;expect(()=>W.validateRules([a,b])).not.toThrow();});
 test('unsupported blocks, duplicate IDs, invalid references and oversized chains fail validation',()=>{expect(()=>W.validateRules([rule(),rule()])).toThrow('unique');const r=rule();r.when.type='constructor';expect(()=>W.validateRules([r])).toThrow('supported');const unknown=rule();expect(()=>W.validateRules([unknown],{mobs:[]})).toThrow('Unknown Mob');const long=rule();long.actions=Array(21).fill(long.actions[0]);expect(()=>W.validateRules([long])).toThrow('20');});
+test('a full map of effects survives an editor save without raising other section limits', async () => {
+    const base = await W.readTool(root, 'one', 'fx');
+    const entries = Array.from({length: 200}, (_, i) => ({
+        id: 'fire' + i, name: 'Fire', effect: 'fire/campfire', x: i % 20, y: Math.floor(i / 20),
+        width: 1, height: 1, scale: 1, hazard: null
+    }));
+    await W.saveTool(root, {mapId: 'one', tool: 'fx', revision: base.revision, entries});
+    expect(W.readDocument(root, 'one').placedFx).toEqual(entries);
+    write('tools/worlds/one.json', {version: 1, rules: Array(101).fill(rule())});
+    expect(() => W.readDocument(root, 'one')).toThrow('at most 100');
+});
 test('boss FX conditions save and reload only map mob references, preserving the draft on an invalid choice',async()=>{
     const base=await W.readTool(root,'one','fx');expect(base.catalog.mobs).toEqual(expect.arrayContaining([{id:13,name:expect.any(String)}]));
     const row={id:'boss_fx',name:'Boss flames',effect:'fire/flame-pillar',x:2,y:2,width:2,height:2,scale:.5,palette:'leaf',options:{height:100,stone:'#227744'},attackingMob:13,hazard:null};
@@ -36,6 +62,15 @@ test('conversation preview filters choices and simulates actions in a cloned pla
 test.each(['production','development'])('saved dialogues override bundled trees in %s',environment=>{write('tools/worlds/one.json',{version:1,rules:[],dialogues:[tree()],atmosphere:[]});const {WorldDefinitions}=require('./worlddefinitions'),target=new WorldDefinitions();target.register('one',{id:'original',dialogues:[{npc:40,start:'old',nodes:{old:{text:'Old'}}}]});const before=process.env.NODE_ENV;try{process.env.NODE_ENV=environment;W.registerDialogues(root,target);expect(target.dialogues('one')).toHaveLength(2);expect(target.dialogues('one')[0]).toMatchObject({id:'guard_talk',localBuilder:true});}finally{if(before===undefined)delete process.env.NODE_ENV;else process.env.NODE_ENV=before;}});
 test('atmosphere overrides preserve geometry, prefer a specific scene, and expose correct music IDs',()=>{const map={width:20,height:20,data:[1],scenes:[{id:1,x:1,y:2,w:5,h:6,name:'Forest'},{id:2,x:10,y:10,w:5,h:5,name:'Cave'}],musicAreas:[{id:'old',x:0,y:0,w:20,h:20}]},before=JSON.stringify(map);const specific={...atmosphere('2'),cycle:false,dayDarkness:0.5,music:''},result=W.applyAtmosphere(map,[atmosphere(),specific]);expect(JSON.stringify(map)).toBe(before);expect(result.data).toBe(map.data);expect(result.scenes[1]).toMatchObject({id:2,authoringAtmosphere:{cycle:false,dayDarkness:0.5},ambience:[{type:'fireflies',count:12}]});expect(result.scenes.slice(0,2).map(s=>s.authoringMusic)).toEqual(['forest','']);expect(result.musicAreas.map(a=>a.id)).toEqual(['old']);});
 test('atmosphere validates unique scenes, lighting ranges, color and particle budget',()=>{expect(()=>W.validateAtmosphere([atmosphere(),atmosphere()])).toThrow('unique');for(const change of [{dayDarkness:2},{color:'red'},{particles:[{type:'mist',count:24},{type:'leaves',count:1}]}])expect(()=>W.validateAtmosphere([{...atmosphere(),...change}])).toThrow();expect(()=>W.validateAtmosphere([atmosphere('deleted')],{scenes:[]})).toThrow('no longer exists');});
+test('only Sundew Mere opts into night shoals and the setting must be boolean', () => {
+    const {atmosphere: scenes} = require('../../tools/worlds/burrwood.json');
+    const map = {scenes: scenes.map(({sceneId}) => ({id: sceneId}))};
+    const rendered = W.applyAtmosphere(map, W.validateAtmosphere(scenes));
+    const glowing = rendered.scenes.filter(scene => scene.authoringAtmosphere?.bioluminescentFish);
+    expect(glowing.map(scene => scene.id)).toEqual(['205']);
+    expect(() => W.validateAtmosphere([{...atmosphere(), bioluminescentFish: 'false'}])).toThrow('Bioluminescent fish');
+});
+
 test('custom particle designs survive scene save, reload and both runtime map transports',async()=>{
     const effect={type:'custom',count:8,design:require('../../client/js/worldfxconfig').custom({shape:'star',colors:['#abcdef'],velocityY:-12})};
     const base=await W.readTool(root,'one','scenes');base.entries[1].atmosphere={...atmosphere('1'),particles:[effect]};

@@ -1,0 +1,1081 @@
+PXA 2
+SIZE 48 48
+NAME "Bogbloom"
+PAL #1d1534 #302342 #153557 #1c536c #1f8993 #5dd9bf #bbffd4 #fff5ce #8b2252 #d4315d #f45965 #ffa173 #ffd965 #236148 #6fbc54 #c2f563
+LAYER creature "Pose" 1 0
+OUTLINE 0
+PART petal 4 4
+SPAN 2 0 B
+SPAN 1 1 CB
+SPAN 0 2 BA9
+SPAN 0 3 99
+ENDPART
+PART glint 5 5
+SPAN 2 0 6
+SPAN 2 1 7
+SPAN 0 2 67776
+SPAN 2 3 7
+SPAN 2 4 6
+ENDPART
+PART seed 2 2
+SPAN 0 0 56
+SPAN 0 1 45
+ENDPART
+PART body 20 13
+SPAN 5 0 5555555555
+SPAN 3 1 55655554455554
+SPAN 2 2 5665544544455544
+SPAN 1 3 554444545554444443
+SPAN 1 4 544455443344455443
+SPAN 0 5 45444443333344444443
+SPAN 0 6 44443333333333444443
+SPAN 0 7 43333444444444333333
+SPAN 0 8 33345566666665543332
+SPAN 0 9 33456677777776654332
+SPAN 1 10 236667777777766632
+SPAN 2 11 2366666666666632
+SPAN 4 12 233333333332
+ENDPART
+PART head 25 14
+SPAN 3 0 56655.........55665
+SPAN 2 1 567765555555555567765
+SPAN 1 2 56776555566555555567765
+SPAN 1 3 56411134455555443111465
+SPAN 0 4 5541771134444444311771455
+SPAN 0 5 5440CC0134444444300CC0445
+SPAN 0 6 5441CC1144333334411CC1445
+SPAN 0 7 4453113443344433443113544
+SPAN 0 8 34AA54444444444444445AA43
+SPAN 1 9 34555441111111114455543
+SPAN 2 10 346661171111171166643
+SPAN 3 11 2366677777777766632
+SPAN 5 12 236666666666632
+SPAN 8 13 233333332
+ENDPART
+PART profile 20 12
+SPAN 3 0 555566655
+SPAN 2 1 556677766555
+SPAN 1 2 5554431113455555
+SPAN 0 3 5544417711134444555
+SPAN 0 4 544441CC111344444445
+SPAN 0 5 444440CC011344433334
+SPAN 0 6 33444311134444444444
+SPAN 0 7 3444AA54444444444443
+SPAN 1 8 345555411111111111
+SPAN 2 9 3466661711111716
+SPAN 3 10 23666677777766
+SPAN 6 11 2333333333
+ENDPART
+PART nape 23 11
+SPAN 4 0 55555.....55555
+SPAN 3 1 56666655555666665
+SPAN 2 2 5665555555555555565
+SPAN 1 3 55555445555554455555
+SPAN 1 4 55444445544554444445
+SPAN 0 5 4444544444444444544444
+SPAN 0 6 4444455443333445544444
+SPAN 0 7 3444444444444444444443
+SPAN 1 8 33333445555554433333
+SPAN 3 9 2233344444433322
+SPAN 5 10 222333333222
+ENDPART
+PART gill 12 13
+SPAN 2 0 B
+SPAN 2 1 BA
+SPAN 2 2 BBA
+SPAN 3 3 BA9
+SPAN 0 4 B..BA9
+SPAN 0 5 BAA.BA9
+SPAN 1 6 BBAABA9
+SPAN 2 7 A99BA9
+SPAN 4 8 99BA9
+SPAN 0 9 BBAA..9BA9
+SPAN 2 10 BBAA9AA98
+SPAN 4 11 9999AA98
+SPAN 7 12 88998
+ENDPART
+PART foot 9 6
+SPAN 2 0 44443
+SPAN 1 1 4555433
+SPAN 1 2 5444332
+SPAN 0 3 455555543
+SPAN 0 4 565656553
+SPAN 0 5 63.63.63
+ENDPART
+PART stem 11 5
+SPAN 5 0 E
+SPAN 2 1 F.EFE.F
+SPAN 1 2 EFEFEFEFE
+SPAN 1 3 EEDDDDEEE
+SPAN 2 4 DDDDDDD
+ENDPART
+PART bud 11 8
+SPAN 5 0 7
+SPAN 4 1 7CB
+SPAN 3 2 7CBBA
+SPAN 3 3 CBBAA
+SPAN 2 4 CBBBA99
+SPAN 2 5 BBAA999
+SPAN 2 6 AA99988
+SPAN 3 7 98888
+ENDPART
+PART flower 18 10
+SPAN 8 0 7
+SPAN 3 1 7...7C7...7
+SPAN 3 2 7B..7CBC..B7
+SPAN 3 3 7BA.7CBC.AB7
+SPAN 0 4 7B..BAAC7CAAB..B7
+SPAN 0 5 C7BAABAFFFAABA7BC
+SPAN 1 6 CBBAAC777CAABBC
+SPAN 2 7 BAA9FCCCF9AAB
+SPAN 4 8 999AAA999
+SPAN 6 9 88888
+ENDPART
+PART tail 16 11
+SPAN 7 0 55
+SPAN 5 1 565555
+SPAN 4 2 56554444
+SPAN 3 3 5654333444
+SPAN 2 4 565433..3444
+SPAN 1 5 56543.....3444
+SPAN 1 6 5443......34443
+SPAN 0 7 5433.......33443
+SPAN 0 8 543........33333
+SPAN 0 9 43..........333
+SPAN 0 10 3
+ENDPART
+ANIM death "death" 10
+FRAME death-0 105 CLEAR KEY
+CEL creature
+USE leg-l foot 12 29 FX
+PIVOT leg-l 4 2
+USE leg-r foot 28 29
+PIVOT leg-r 4 2
+USE body body 14 19
+PIVOT body 9 6
+USE gill-l gill 5 11
+PIVOT gill-l 11 11
+ROTATE gill-l -22
+USE gill-r gill 31 11 FX
+PIVOT gill-r 0 11
+ROTATE gill-r 22
+USE head head 12 16
+PIVOT head 11 9
+USE pad stem 19 13
+PIVOT pad 5 4
+USE bloom flower 16 5
+PIVOT bloom 8 9
+ROTATE bloom -3
+FRAME death-1 105 CLEAR BREAKDOWN
+CEL creature
+USE leg-l foot 12 34 FX
+PIVOT leg-l 4 2
+USE leg-r foot 28 34
+PIVOT leg-r 4 2
+USE body body 14 24
+PIVOT body 9 6
+USE gill-l gill 5 16
+PIVOT gill-l 11 11
+ROTATE gill-l -22
+USE gill-r gill 31 16 FX
+PIVOT gill-r 0 11
+ROTATE gill-r 22
+USE head head 12 21
+PIVOT head 11 9
+USE pad stem 19 18
+PIVOT pad 5 4
+USE bloom flower 16 10
+PIVOT bloom 8 9
+FRAME death-2 95 CLEAR KEY
+CEL creature
+USE p0 glint 30 21
+ROTATE p0 30
+USE p1 petal 29 27
+ROTATE p1 90
+USE p2 glint 21 30
+ROTATE p2 150
+USE p3 petal 14 27
+ROTATE p3 210
+USE p4 glint 15 21
+ROTATE p4 270
+USE p5 petal 23 18
+ROTATE p5 330
+USE core glint 22 23
+FRAME death-3 135 CLEAR INBETWEEN
+CEL creature
+USE p0 seed 36 22
+ROTATE p0 45
+USE p1 petal 35 32
+ROTATE p1 105
+USE p2 seed 21 36
+ROTATE p2 165
+USE p3 petal 8 30
+ROTATE p3 225
+USE p4 seed 9 20
+ROTATE p4 285
+USE p5 petal 23 16
+ROTATE p5 345
+ANIM atk_right "atk_right" 10
+FRAME atk_right-0 130 CLEAR KEY
+CEL creature
+USE tail tail 2 21
+PIVOT tail 14 7
+ROTATE tail -8
+USE leg-l foot 10 33 FX
+PIVOT leg-l 4 2
+USE leg-r foot 26 33
+PIVOT leg-r 4 2
+USE body body 12 23
+PIVOT body 9 6
+USE gill-l gill 7 14
+PIVOT gill-l 11 11
+ROTATE gill-l 11
+USE gill-r gill 15 12
+PIVOT gill-r 11 11
+ROTATE gill-r -25
+USE head profile 16 19
+PIVOT head 11 9
+USE pad stem 12 16
+PIVOT pad 5 4
+USE bloom bud 12 10
+PIVOT bloom 5 7
+ROTATE bloom -3
+FRAME atk_right-1 65 CLEAR BREAKDOWN
+CEL creature
+USE tail tail 7 17
+PIVOT tail 14 7
+ROTATE tail 4
+USE leg-l foot 15 29 FX
+PIVOT leg-l 4 2
+USE leg-r foot 31 29
+PIVOT leg-r 4 2
+USE body body 17 19
+PIVOT body 9 6
+USE gill-l gill 12 10
+PIVOT gill-l 11 11
+ROTATE gill-l -21
+USE gill-r gill 20 8
+PIVOT gill-r 11 11
+ROTATE gill-r 7
+USE head profile 21 15
+PIVOT head 11 9
+USE pad stem 17 12
+PIVOT pad 5 4
+USE bloom flower 14 4
+PIVOT bloom 8 9
+USE spray0 petal 39 11
+USE spray1 glint 40 16
+ROTATE spray1 45
+USE spray2 petal 41 21
+ROTATE spray2 90
+FRAME atk_right-2 85 CLEAR KEY
+CEL creature
+USE tail tail 8 18
+PIVOT tail 14 7
+ROTATE tail 9
+USE leg-l foot 16 30 FX
+PIVOT leg-l 4 2
+USE leg-r foot 32 30
+PIVOT leg-r 4 2
+USE body body 18 20
+PIVOT body 9 6
+USE gill-l gill 13 11
+PIVOT gill-l 11 11
+ROTATE gill-l -25
+USE gill-r gill 21 9
+PIVOT gill-r 11 11
+ROTATE gill-r 11
+USE head profile 22 16
+PIVOT head 11 9
+USE pad stem 18 13
+PIVOT pad 5 4
+USE bloom flower 15 5
+PIVOT bloom 8 9
+ROTATE bloom 4
+USE spray0 petal 40 12
+USE spray1 glint 41 17
+ROTATE spray1 45
+USE spray2 petal 42 22
+ROTATE spray2 90
+FRAME atk_right-3 140 CLEAR INBETWEEN
+CEL creature
+USE tail tail 5 20
+PIVOT tail 14 7
+ROTATE tail -4
+USE leg-l foot 13 32 FX
+PIVOT leg-l 4 2
+USE leg-r foot 29 32
+PIVOT leg-r 4 2
+USE body body 15 22
+PIVOT body 9 6
+USE gill-l gill 10 13
+PIVOT gill-l 11 11
+ROTATE gill-l -10
+USE gill-r gill 18 11
+PIVOT gill-r 11 11
+ROTATE gill-r -4
+USE head profile 19 18
+PIVOT head 11 9
+USE pad stem 15 15
+PIVOT pad 5 4
+USE bloom flower 12 7
+PIVOT bloom 8 9
+ROTATE bloom 2
+ANIM walk_right "walk_right" 9
+FRAME walk_right-0 105 CLEAR KEY
+CEL creature
+USE tail tail 4 19
+PIVOT tail 14 7
+ROTATE tail -8
+USE leg-l foot 14 31 FX
+PIVOT leg-l 4 2
+USE leg-r foot 26 31
+PIVOT leg-r 4 2
+USE body body 14 21
+PIVOT body 9 6
+USE gill-l gill 9 12
+PIVOT gill-l 11 11
+ROTATE gill-l -11
+USE gill-r gill 17 10
+PIVOT gill-r 11 11
+ROTATE gill-r -3
+USE head profile 18 17
+PIVOT head 11 9
+USE pad stem 14 14
+PIVOT pad 5 4
+USE bloom bud 14 8
+PIVOT bloom 5 7
+ROTATE bloom -3
+FRAME walk_right-1 105 CLEAR BREAKDOWN
+CEL creature
+USE tail tail 4 18
+PIVOT tail 14 7
+ROTATE tail 4
+USE leg-l foot 12 31 FX
+PIVOT leg-l 4 2
+USE leg-r foot 28 29
+PIVOT leg-r 4 2
+USE body body 14 20
+PIVOT body 9 6
+USE gill-l gill 9 11
+PIVOT gill-l 11 11
+ROTATE gill-l -16
+USE gill-r gill 17 9
+PIVOT gill-r 11 11
+ROTATE gill-r 2
+USE head profile 18 16
+PIVOT head 11 9
+USE pad stem 14 13
+PIVOT pad 5 4
+USE bloom bud 14 7
+PIVOT bloom 5 7
+FRAME walk_right-2 105 CLEAR KEY
+CEL creature
+USE tail tail 4 19
+PIVOT tail 14 7
+ROTATE tail 9
+USE leg-l foot 10 31 FX
+PIVOT leg-l 4 2
+USE leg-r foot 30 31
+PIVOT leg-r 4 2
+USE body body 14 21
+PIVOT body 9 6
+USE gill-l gill 9 12
+PIVOT gill-l 11 11
+ROTATE gill-l -6
+USE gill-r gill 17 10
+PIVOT gill-r 11 11
+ROTATE gill-r -8
+USE head profile 18 17
+PIVOT head 11 9
+USE pad stem 14 14
+PIVOT pad 5 4
+USE bloom bud 14 8
+PIVOT bloom 5 7
+ROTATE bloom 4
+FRAME walk_right-3 105 CLEAR INBETWEEN
+CEL creature
+USE tail tail 4 17
+PIVOT tail 14 7
+ROTATE tail -4
+USE leg-l foot 12 29 FX
+PIVOT leg-l 4 2
+USE leg-r foot 28 31
+PIVOT leg-r 4 2
+USE body body 14 19
+PIVOT body 9 6
+USE gill-l gill 9 10
+PIVOT gill-l 11 11
+ROTATE gill-l -10
+USE gill-r gill 17 8
+PIVOT gill-r 11 11
+ROTATE gill-r -4
+USE head profile 18 15
+PIVOT head 11 9
+USE pad stem 14 12
+PIVOT pad 5 4
+USE bloom bud 14 6
+PIVOT bloom 5 7
+ROTATE bloom 2
+ANIM idle_right "idle_right" 5
+FRAME idle_right-0 230 CLEAR KEY
+CEL creature
+USE tail tail 4 19
+PIVOT tail 14 7
+ROTATE tail -8
+USE leg-l foot 12 31 FX
+PIVOT leg-l 4 2
+USE leg-r foot 28 31
+PIVOT leg-r 4 2
+USE body body 14 21
+PIVOT body 9 6
+USE gill-l gill 9 12
+PIVOT gill-l 11 11
+ROTATE gill-l -4
+USE gill-r gill 17 10
+PIVOT gill-r 11 11
+ROTATE gill-r -10
+USE head profile 18 17
+PIVOT head 11 9
+USE pad stem 14 14
+PIVOT pad 5 4
+USE bloom bud 14 8
+PIVOT bloom 5 7
+ROTATE bloom -3
+FRAME idle_right-1 195 CLEAR BREAKDOWN
+CEL creature
+USE tail tail 4 18
+PIVOT tail 14 7
+ROTATE tail 4
+USE leg-l foot 12 31 FX
+PIVOT leg-l 4 2
+USE leg-r foot 28 31
+PIVOT leg-r 4 2
+USE body body 14 20
+PIVOT body 9 6
+USE gill-l gill 9 11
+PIVOT gill-l 11 11
+ROTATE gill-l -11
+USE gill-r gill 17 9
+PIVOT gill-r 11 11
+ROTATE gill-r -3
+USE head profile 18 16
+PIVOT head 11 9
+USE pad stem 14 13
+PIVOT pad 5 4
+USE bloom bud 14 7
+PIVOT bloom 5 7
+FRAME idle_right-2 205 CLEAR KEY
+CEL creature
+USE tail tail 4 19
+PIVOT tail 14 7
+ROTATE tail 9
+USE leg-l foot 12 31 FX
+PIVOT leg-l 4 2
+USE leg-r foot 28 31
+PIVOT leg-r 4 2
+USE body body 14 21
+PIVOT body 9 6
+USE gill-l gill 9 12
+PIVOT gill-l 11 11
+ROTATE gill-l -14
+USE gill-r gill 17 10
+PIVOT gill-r 11 11
+USE head profile 18 17
+PIVOT head 11 9
+USE pad stem 14 14
+PIVOT pad 5 4
+USE bloom flower 11 6
+PIVOT bloom 8 9
+ROTATE bloom 4
+FRAME idle_right-3 190 CLEAR INBETWEEN
+CEL creature
+USE tail tail 4 20
+PIVOT tail 14 7
+ROTATE tail -4
+USE leg-l foot 12 31 FX
+PIVOT leg-l 4 2
+USE leg-r foot 28 31
+PIVOT leg-r 4 2
+USE body body 14 22
+PIVOT body 9 6
+USE gill-l gill 9 13
+PIVOT gill-l 11 11
+ROTATE gill-l -8
+USE gill-r gill 17 11
+PIVOT gill-r 11 11
+ROTATE gill-r -6
+USE head profile 18 18
+PIVOT head 11 9
+USE pad stem 14 15
+PIVOT pad 5 4
+USE bloom bud 14 9
+PIVOT bloom 5 7
+ROTATE bloom 2
+ANIM atk_up "atk_up" 10
+FRAME atk_up-0 130 CLEAR KEY
+CEL creature
+USE leg-l foot 12 35 FX
+PIVOT leg-l 4 2
+USE leg-r foot 28 35
+PIVOT leg-r 4 2
+USE body body 14 25
+PIVOT body 9 6
+USE gill-l gill 5 14
+PIVOT gill-l 11 11
+ROTATE gill-l 18
+USE gill-r gill 31 14 FX
+PIVOT gill-r 0 11
+ROTATE gill-r -18
+USE head nape 13 19
+PIVOT head 11 9
+USE tail tail 12 27
+PIVOT tail 14 7
+ROTATE tail -4
+USE pad stem 19 19
+PIVOT pad 5 4
+USE bloom bud 19 13
+PIVOT bloom 5 7
+ROTATE bloom -3
+FRAME atk_up-1 65 CLEAR BREAKDOWN
+CEL creature
+USE leg-l foot 12 26 FX
+PIVOT leg-l 4 2
+USE leg-r foot 28 26
+PIVOT leg-r 4 2
+USE body body 14 16
+PIVOT body 9 6
+USE gill-l gill 5 5
+PIVOT gill-l 11 11
+ROTATE gill-l -14
+USE gill-r gill 31 5 FX
+PIVOT gill-r 0 11
+ROTATE gill-r 14
+USE head nape 13 10
+PIVOT head 11 9
+USE tail tail 12 18
+PIVOT tail 14 7
+ROTATE tail 2
+USE pad stem 19 10
+PIVOT pad 5 4
+USE bloom flower 16 2
+PIVOT bloom 8 9
+USE spray0 petal 12 8
+USE spray1 glint 22 10
+ROTATE spray1 45
+USE spray2 petal 32 8
+ROTATE spray2 90
+FRAME atk_up-2 85 CLEAR KEY
+CEL creature
+USE leg-l foot 12 26 FX
+PIVOT leg-l 4 2
+USE leg-r foot 28 26
+PIVOT leg-r 4 2
+USE body body 14 16
+PIVOT body 9 6
+USE gill-l gill 5 5
+PIVOT gill-l 11 11
+ROTATE gill-l -18
+USE gill-r gill 31 5 FX
+PIVOT gill-r 0 11
+ROTATE gill-r 18
+USE head nape 13 10
+PIVOT head 11 9
+USE tail tail 12 18
+PIVOT tail 14 7
+ROTATE tail 7
+USE pad stem 19 10
+PIVOT pad 5 4
+USE bloom flower 16 2
+PIVOT bloom 8 9
+ROTATE bloom 4
+USE spray0 petal 12 8
+USE spray1 glint 22 10
+ROTATE spray1 45
+USE spray2 petal 32 8
+ROTATE spray2 90
+FRAME atk_up-3 140 CLEAR INBETWEEN
+CEL creature
+USE leg-l foot 12 31 FX
+PIVOT leg-l 4 2
+USE leg-r foot 28 31
+PIVOT leg-r 4 2
+USE body body 14 21
+PIVOT body 9 6
+USE gill-l gill 5 10
+PIVOT gill-l 11 11
+ROTATE gill-l -3
+USE gill-r gill 31 10 FX
+PIVOT gill-r 0 11
+ROTATE gill-r 3
+USE head nape 13 15
+PIVOT head 11 9
+USE tail tail 12 23
+PIVOT tail 14 7
+USE pad stem 19 15
+PIVOT pad 5 4
+USE bloom flower 16 7
+PIVOT bloom 8 9
+ROTATE bloom 2
+ANIM walk_up "walk_up" 9
+FRAME walk_up-0 105 CLEAR KEY
+CEL creature
+USE leg-l foot 14 31 FX
+PIVOT leg-l 4 2
+USE leg-r foot 26 31
+PIVOT leg-r 4 2
+USE body body 14 21
+PIVOT body 9 6
+USE gill-l gill 5 10
+PIVOT gill-l 11 11
+ROTATE gill-l -4
+USE gill-r gill 31 10 FX
+PIVOT gill-r 0 11
+ROTATE gill-r 4
+USE head nape 13 15
+PIVOT head 11 9
+USE tail tail 12 23
+PIVOT tail 14 7
+ROTATE tail -4
+USE pad stem 19 15
+PIVOT pad 5 4
+USE bloom bud 19 9
+PIVOT bloom 5 7
+ROTATE bloom -3
+FRAME walk_up-1 105 CLEAR BREAKDOWN
+CEL creature
+USE leg-l foot 12 31 FX
+PIVOT leg-l 4 2
+USE leg-r foot 28 29
+PIVOT leg-r 4 2
+USE body body 14 20
+PIVOT body 9 6
+USE gill-l gill 5 9
+PIVOT gill-l 11 11
+ROTATE gill-l -9
+USE gill-r gill 31 9 FX
+PIVOT gill-r 0 11
+ROTATE gill-r 9
+USE head nape 13 14
+PIVOT head 11 9
+USE tail tail 12 22
+PIVOT tail 14 7
+ROTATE tail 2
+USE pad stem 19 14
+PIVOT pad 5 4
+USE bloom bud 19 8
+PIVOT bloom 5 7
+FRAME walk_up-2 105 CLEAR KEY
+CEL creature
+USE leg-l foot 10 31 FX
+PIVOT leg-l 4 2
+USE leg-r foot 30 31
+PIVOT leg-r 4 2
+USE body body 14 21
+PIVOT body 9 6
+USE gill-l gill 5 10
+PIVOT gill-l 11 11
+ROTATE gill-l 1
+USE gill-r gill 31 10 FX
+PIVOT gill-r 0 11
+ROTATE gill-r -1
+USE head nape 13 15
+PIVOT head 11 9
+USE tail tail 12 23
+PIVOT tail 14 7
+ROTATE tail 7
+USE pad stem 19 15
+PIVOT pad 5 4
+USE bloom bud 19 9
+PIVOT bloom 5 7
+ROTATE bloom 4
+FRAME walk_up-3 105 CLEAR INBETWEEN
+CEL creature
+USE leg-l foot 12 29 FX
+PIVOT leg-l 4 2
+USE leg-r foot 28 31
+PIVOT leg-r 4 2
+USE body body 14 19
+PIVOT body 9 6
+USE gill-l gill 5 8
+PIVOT gill-l 11 11
+ROTATE gill-l -3
+USE gill-r gill 31 8 FX
+PIVOT gill-r 0 11
+ROTATE gill-r 3
+USE head nape 13 13
+PIVOT head 11 9
+USE tail tail 12 21
+PIVOT tail 14 7
+USE pad stem 19 13
+PIVOT pad 5 4
+USE bloom bud 19 7
+PIVOT bloom 5 7
+ROTATE bloom 2
+ANIM idle_up "idle_up" 5
+FRAME idle_up-0 230 CLEAR KEY
+CEL creature
+USE leg-l foot 12 31 FX
+PIVOT leg-l 4 2
+USE leg-r foot 28 31
+PIVOT leg-r 4 2
+USE body body 14 21
+PIVOT body 9 6
+USE gill-l gill 5 10
+PIVOT gill-l 11 11
+ROTATE gill-l 3
+USE gill-r gill 31 10 FX
+PIVOT gill-r 0 11
+ROTATE gill-r -3
+USE head nape 13 15
+PIVOT head 11 9
+USE tail tail 12 23
+PIVOT tail 14 7
+ROTATE tail -4
+USE pad stem 19 15
+PIVOT pad 5 4
+USE bloom bud 19 9
+PIVOT bloom 5 7
+ROTATE bloom -3
+FRAME idle_up-1 195 CLEAR BREAKDOWN
+CEL creature
+USE leg-l foot 12 31 FX
+PIVOT leg-l 4 2
+USE leg-r foot 28 31
+PIVOT leg-r 4 2
+USE body body 14 20
+PIVOT body 9 6
+USE gill-l gill 5 9
+PIVOT gill-l 11 11
+ROTATE gill-l -4
+USE gill-r gill 31 9 FX
+PIVOT gill-r 0 11
+ROTATE gill-r 4
+USE head nape 13 14
+PIVOT head 11 9
+USE tail tail 12 22
+PIVOT tail 14 7
+ROTATE tail 2
+USE pad stem 19 14
+PIVOT pad 5 4
+USE bloom bud 19 8
+PIVOT bloom 5 7
+FRAME idle_up-2 205 CLEAR KEY
+CEL creature
+USE leg-l foot 12 31 FX
+PIVOT leg-l 4 2
+USE leg-r foot 28 31
+PIVOT leg-r 4 2
+USE body body 14 21
+PIVOT body 9 6
+USE gill-l gill 5 10
+PIVOT gill-l 11 11
+ROTATE gill-l -7
+USE gill-r gill 31 10 FX
+PIVOT gill-r 0 11
+ROTATE gill-r 7
+USE head nape 13 15
+PIVOT head 11 9
+USE tail tail 12 23
+PIVOT tail 14 7
+ROTATE tail 7
+USE pad stem 19 15
+PIVOT pad 5 4
+USE bloom flower 16 7
+PIVOT bloom 8 9
+ROTATE bloom 4
+FRAME idle_up-3 190 CLEAR INBETWEEN
+CEL creature
+USE leg-l foot 12 31 FX
+PIVOT leg-l 4 2
+USE leg-r foot 28 31
+PIVOT leg-r 4 2
+USE body body 14 22
+PIVOT body 9 6
+USE gill-l gill 5 11
+PIVOT gill-l 11 11
+ROTATE gill-l -1
+USE gill-r gill 31 11 FX
+PIVOT gill-r 0 11
+ROTATE gill-r 1
+USE head nape 13 16
+PIVOT head 11 9
+USE tail tail 12 24
+PIVOT tail 14 7
+USE pad stem 19 16
+PIVOT pad 5 4
+USE bloom bud 19 10
+PIVOT bloom 5 7
+ROTATE bloom 2
+ANIM atk_down "atk_down" 10
+FRAME atk_down-0 130 CLEAR KEY
+CEL creature
+USE leg-l foot 12 31 FX
+PIVOT leg-l 4 2
+USE leg-r foot 28 31
+PIVOT leg-r 4 2
+USE body body 14 21
+PIVOT body 9 6
+USE gill-l gill 5 13
+PIVOT gill-l 11 11
+ROTATE gill-l 18
+USE gill-r gill 31 13 FX
+PIVOT gill-r 0 11
+ROTATE gill-r -18
+USE head head 12 18
+PIVOT head 11 9
+USE pad stem 19 15
+PIVOT pad 5 4
+USE bloom bud 19 9
+PIVOT bloom 5 7
+ROTATE bloom -3
+FRAME atk_down-1 65 CLEAR BREAKDOWN
+CEL creature
+USE leg-l foot 12 32 FX
+PIVOT leg-l 4 2
+USE leg-r foot 28 32
+PIVOT leg-r 4 2
+USE body body 14 22
+PIVOT body 9 6
+USE gill-l gill 5 14
+PIVOT gill-l 11 11
+ROTATE gill-l -14
+USE gill-r gill 31 14 FX
+PIVOT gill-r 0 11
+ROTATE gill-r 14
+USE head head 12 19
+PIVOT head 11 9
+USE pad stem 19 16
+PIVOT pad 5 4
+USE bloom flower 16 8
+PIVOT bloom 8 9
+USE spray0 petal 12 34
+USE spray1 glint 22 36
+ROTATE spray1 45
+USE spray2 petal 32 34
+ROTATE spray2 90
+FRAME atk_down-2 85 CLEAR KEY
+CEL creature
+USE leg-l foot 12 34 FX
+PIVOT leg-l 4 2
+USE leg-r foot 28 34
+PIVOT leg-r 4 2
+USE body body 14 24
+PIVOT body 9 6
+USE gill-l gill 5 16
+PIVOT gill-l 11 11
+ROTATE gill-l -18
+USE gill-r gill 31 16 FX
+PIVOT gill-r 0 11
+ROTATE gill-r 18
+USE head head 12 21
+PIVOT head 11 9
+USE pad stem 19 18
+PIVOT pad 5 4
+USE bloom flower 16 10
+PIVOT bloom 8 9
+ROTATE bloom 4
+USE spray0 petal 12 36
+USE spray1 glint 22 38
+ROTATE spray1 45
+USE spray2 petal 32 36
+ROTATE spray2 90
+FRAME atk_down-3 140 CLEAR INBETWEEN
+CEL creature
+USE leg-l foot 12 33 FX
+PIVOT leg-l 4 2
+USE leg-r foot 28 33
+PIVOT leg-r 4 2
+USE body body 14 23
+PIVOT body 9 6
+USE gill-l gill 5 15
+PIVOT gill-l 11 11
+ROTATE gill-l -3
+USE gill-r gill 31 15 FX
+PIVOT gill-r 0 11
+ROTATE gill-r 3
+USE head head 12 20
+PIVOT head 11 9
+USE pad stem 19 17
+PIVOT pad 5 4
+USE bloom flower 16 9
+PIVOT bloom 8 9
+ROTATE bloom 2
+ANIM walk_down "walk_down" 9
+FRAME walk_down-0 105 CLEAR KEY
+CEL creature
+USE leg-l foot 14 31 FX
+PIVOT leg-l 4 2
+USE leg-r foot 26 31
+PIVOT leg-r 4 2
+USE body body 14 21
+PIVOT body 9 6
+USE gill-l gill 5 13
+PIVOT gill-l 11 11
+ROTATE gill-l -4
+USE gill-r gill 31 13 FX
+PIVOT gill-r 0 11
+ROTATE gill-r 4
+USE head head 12 18
+PIVOT head 11 9
+USE pad stem 19 15
+PIVOT pad 5 4
+USE bloom bud 19 9
+PIVOT bloom 5 7
+ROTATE bloom -3
+FRAME walk_down-1 105 CLEAR BREAKDOWN
+CEL creature
+USE leg-l foot 12 31 FX
+PIVOT leg-l 4 2
+USE leg-r foot 28 29
+PIVOT leg-r 4 2
+USE body body 14 20
+PIVOT body 9 6
+USE gill-l gill 5 12
+PIVOT gill-l 11 11
+ROTATE gill-l -9
+USE gill-r gill 31 12 FX
+PIVOT gill-r 0 11
+ROTATE gill-r 9
+USE head head 12 17
+PIVOT head 11 9
+USE pad stem 19 14
+PIVOT pad 5 4
+USE bloom bud 19 8
+PIVOT bloom 5 7
+FRAME walk_down-2 105 CLEAR KEY
+CEL creature
+USE leg-l foot 10 31 FX
+PIVOT leg-l 4 2
+USE leg-r foot 30 31
+PIVOT leg-r 4 2
+USE body body 14 21
+PIVOT body 9 6
+USE gill-l gill 5 13
+PIVOT gill-l 11 11
+ROTATE gill-l 1
+USE gill-r gill 31 13 FX
+PIVOT gill-r 0 11
+ROTATE gill-r -1
+USE head head 12 18
+PIVOT head 11 9
+USE pad stem 19 15
+PIVOT pad 5 4
+USE bloom bud 19 9
+PIVOT bloom 5 7
+ROTATE bloom 4
+FRAME walk_down-3 105 CLEAR INBETWEEN
+CEL creature
+USE leg-l foot 12 29 FX
+PIVOT leg-l 4 2
+USE leg-r foot 28 31
+PIVOT leg-r 4 2
+USE body body 14 19
+PIVOT body 9 6
+USE gill-l gill 5 11
+PIVOT gill-l 11 11
+ROTATE gill-l -3
+USE gill-r gill 31 11 FX
+PIVOT gill-r 0 11
+ROTATE gill-r 3
+USE head head 12 16
+PIVOT head 11 9
+USE pad stem 19 13
+PIVOT pad 5 4
+USE bloom bud 19 7
+PIVOT bloom 5 7
+ROTATE bloom 2
+ANIM idle_down "idle_down" 5
+FRAME idle_down-0 230 CLEAR KEY
+CEL creature
+USE leg-l foot 12 31 FX
+PIVOT leg-l 4 2
+USE leg-r foot 28 31
+PIVOT leg-r 4 2
+USE body body 14 21
+PIVOT body 9 6
+USE gill-l gill 5 13
+PIVOT gill-l 11 11
+ROTATE gill-l 3
+USE gill-r gill 31 13 FX
+PIVOT gill-r 0 11
+ROTATE gill-r -3
+USE head head 12 18
+PIVOT head 11 9
+USE pad stem 19 15
+PIVOT pad 5 4
+USE bloom bud 19 9
+PIVOT bloom 5 7
+ROTATE bloom -3
+FRAME idle_down-1 195 CLEAR BREAKDOWN
+CEL creature
+USE leg-l foot 12 31 FX
+PIVOT leg-l 4 2
+USE leg-r foot 28 31
+PIVOT leg-r 4 2
+USE body body 14 20
+PIVOT body 9 6
+USE gill-l gill 5 12
+PIVOT gill-l 11 11
+ROTATE gill-l -4
+USE gill-r gill 31 12 FX
+PIVOT gill-r 0 11
+ROTATE gill-r 4
+USE head head 12 17
+PIVOT head 11 9
+USE pad stem 19 14
+PIVOT pad 5 4
+USE bloom bud 19 8
+PIVOT bloom 5 7
+FRAME idle_down-2 205 CLEAR KEY
+CEL creature
+USE leg-l foot 12 31 FX
+PIVOT leg-l 4 2
+USE leg-r foot 28 31
+PIVOT leg-r 4 2
+USE body body 14 21
+PIVOT body 9 6
+USE gill-l gill 5 13
+PIVOT gill-l 11 11
+ROTATE gill-l -7
+USE gill-r gill 31 13 FX
+PIVOT gill-r 0 11
+ROTATE gill-r 7
+USE head head 12 18
+PIVOT head 11 9
+USE pad stem 19 15
+PIVOT pad 5 4
+USE bloom flower 16 7
+PIVOT bloom 8 9
+ROTATE bloom 4
+FRAME idle_down-3 190 CLEAR INBETWEEN
+CEL creature
+USE leg-l foot 12 31 FX
+PIVOT leg-l 4 2
+USE leg-r foot 28 31
+PIVOT leg-r 4 2
+USE body body 14 22
+PIVOT body 9 6
+USE gill-l gill 5 14
+PIVOT gill-l 11 11
+ROTATE gill-l -1
+USE gill-r gill 31 14 FX
+PIVOT gill-r 0 11
+ROTATE gill-r 1
+USE head head 12 19
+PIVOT head 11 9
+USE pad stem 19 16
+PIVOT pad 5 4
+USE bloom bud 19 10
+PIVOT bloom 5 7
+ROTATE bloom 2
+BONE leg-l creature leg-l PARENT body
+BONE leg-r creature leg-r PARENT body
+BONE body creature body PARENT -
+BONE gill-l creature gill-l PARENT head
+BONE gill-r creature gill-r PARENT head
+BONE head creature head PARENT body
+BONE pad creature pad PARENT body
+BONE bloom creature bloom PARENT pad
+BONE tail creature tail PARENT body
+END

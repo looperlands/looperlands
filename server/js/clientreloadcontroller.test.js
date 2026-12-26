@@ -3,6 +3,7 @@ const {once} = require('events');
 const express = require('express');
 const NodeCache = require('node-cache');
 const {ClientReloadController} = require('./clientreloadcontroller');
+const syncExperience = require('./experiencesync');
 const REVISION = 'b'.repeat(40), SESSION = 'a'.repeat(40);
 let root, fixtures, httpServer;
 beforeEach(() => {root = fs.mkdtempSync(path.join(os.tmpdir(), 'looperlands-client-resume-')); fixtures = [];});
@@ -35,6 +36,7 @@ function fixture() {
 
 test('tickets contain server-authored position, health, quests and absolute buff/cooldown expiries', async () => {
     const f = fixture();
+    f.player.sceneProgress = {relayFactoryTapes: [1, 3], relayRail: {issued: true}};
     f.player.consumableBuff = {buff: {stat: 'atk', percent: 15}, expireTime: Date.now() + 60000,
         buffTimeout: setTimeout(() => {}, 60000)};
     // Real Node timers are circular objects and must never enter the snapshot.
@@ -42,6 +44,7 @@ test('tickets contain server-authored position, health, quests and absolute buff
         const id = await f.controller.ticket(f.player, REVISION);
         expect(id).toMatch(/^[a-f0-9]{40}$/);
         const session = f.server.cache.get(id);
+        expect(session.sceneProgress).toEqual(f.player.sceneProgress);
         expect(session).toMatchObject({x: 12, y: 23, checkpointId: 8, isDirty: false, xp: 150,
             gameData: {items: {potion: 3}}, resumeState: {revision: REVISION, hp: 41, dead: false, orientation: 2,
                 consumableBuff: {buff: {stat: 'atk', percent: 15}, expireTime: f.player.consumableBuff.expireTime},
@@ -194,6 +197,62 @@ test('combat delays a client reload without blocking updates for players elsewhe
     expect(f.controller.busy(f.player)).toBe(true);
     f.player.target = null; f.player.attackers.mob = {};
     expect(f.controller.busy(f.player)).toBe(true);
+});
+
+function weaponWithLateReward() {
+    const weapon = {accumulatedExperience: 40};
+    const save = jest.fn().mockImplementationOnce(async () => {
+        weapon.accumulatedExperience += 5;
+        return 1040;
+    }).mockResolvedValue(1045);
+    weapon.syncExperience = () => syncExperience(weapon, 500, save, () => {});
+    return weapon;
+}
+
+test('a late weapon reward cancels every prepared ticket before one clean reboot retry', async () => {
+    const f = fixture();
+    const equipment = weaponWithLateReward();
+    const second = {...f.player, id: 8, walletId: 'other', sessionId: 'd'.repeat(40), getNFTWeapon: () => equipment};
+    f.world.players[second.id] = second;
+    f.server.cache.set(second.sessionId, {...f.server.cache.get(SESSION), entityId: second.id, walletId: second.walletId});
+
+    await expect(f.controller.reboot(REVISION)).rejects.toThrow('New experience pending during handoff');
+    expect(f.controller.rebooting).toBe(false);
+    expect(f.emit).not.toHaveBeenCalled();
+    expect(f.player.invincible).toBe(false);
+    expect(second.invincible).toBe(false);
+    expect(JSON.parse(fs.readFileSync(f.options.file))).toEqual([]);
+    await expect(f.controller.reboot(REVISION)).resolves.toBe(2);
+    expect(f.emit).toHaveBeenCalledTimes(2);
+    f.controller.cancelReboot();
+});
+
+test('an unconfirmed save takes precedence over late rewards on the other asset', async () => {
+    const f = fixture();
+    f.player.accumulatedExperience = 12;
+    const weapon = weaponWithLateReward();
+    f.player.getNFTWeapon = () => weapon;
+    await expect(f.controller.reboot(REVISION)).rejects.toThrow('Player experience is not saved yet');
+    expect(f.emit).not.toHaveBeenCalled();
+    expect(f.controller.rebooting).toBe(false);
+});
+
+test('a shared reward that starts saving after a ticket was prepared blocks publication', async () => {
+    const f = fixture();
+    let finish, write;
+    f.flush.mockResolvedValueOnce().mockImplementationOnce(async () => {
+        f.player.accumulatedExperience = 550;
+        write = syncExperience(f.player, 500, () => new Promise(resolve => {finish = resolve;}), () => {});
+    });
+    await expect(f.controller.reboot(REVISION)).rejects.toThrow('Player experience is not saved yet');
+    expect(f.player.accumulatedExperience).toBe(0);
+    expect(f.emit).not.toHaveBeenCalled();
+    expect(f.controller.records.size).toBe(0);
+    expect(f.player.invincible).toBe(false);
+    finish(700);
+    await write;
+    await expect(f.controller.reboot(REVISION)).resolves.toBe(1);
+    f.controller.cancelReboot();
 });
 
 test('a failed reboot preparation releases every issued ticket and flushes writes even without online humans', async () => {

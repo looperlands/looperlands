@@ -1,4 +1,4 @@
-define(['jquery', 'animation', 'sprites'], function ($, Animation, sprites) {
+define(['jquery', 'animation', 'sprites', '../../shared/js/woodland-folk'], function ($, Animation, sprites, WoodlandFolk) {
 
 	const groundAnchorWorkers = new WeakMap();
 	let nextGroundAnchorRequestId = 0;
@@ -92,6 +92,9 @@ define(['jquery', 'animation', 'sprites'], function ($, Animation, sprites) {
 			switch (assetType) {
 				case "looper":
 					template = sprites["clotharmor"];
+					if (WoodlandFolk.isTokenHash(tokenHash)) {
+						template = {...template, weaponGrip: "woodland"};
+					}
 					break;
 				case "weapon":
 					template = sprites["redsword"];
@@ -102,7 +105,6 @@ define(['jquery', 'animation', 'sprites'], function ($, Animation, sprites) {
 				case "float":
 					template = sprites["item-NFT_344a35ef18eafc0708b2e42b14443db0990fa39977d9347fb256905cbd5ba819"];
 					this.filepath = `https://looperlands.sfo3.digitaloceanspaces.com/assets/fishingrod/1/${tokenHash}_icon.png`;
-					this.useWebworker = false;
 					break;
 				case "companion":
 					template = sprites["clotharmor"];
@@ -138,13 +140,14 @@ define(['jquery', 'animation', 'sprites'], function ($, Animation, sprites) {
 				nftId = nftId.replace("0x", "NFT_");
 			}
 			// Forms share their NFT identity but need distinct renderer image slots.
-			this.loadJSON(template, assetType === "looper" ? this.name : nftId);
+			this.loadJSON(template, assetType === "looper" || assetType === "companion" ? this.name : nftId);
 		},
 
 		loadJSON: function (data, id) {
 			this.id = id === undefined ? data.id : id;
 			this.filepath = this.filepath === undefined ? this.baseImageURL + this.scale + "/" + this.id + ".png" : this.filepath;
 			this.animationData = data.animations;
+			this.weaponGrip = data.weaponGrip;
 			this.width = data.width;
 			this.height = data.height;
 			this.offsetX = (data.offset_x !== undefined) ? data.offset_x : -16;
@@ -161,7 +164,7 @@ define(['jquery', 'animation', 'sprites'], function ($, Animation, sprites) {
 		load: function () {
 			// World artwork is fetched by the renderer when it first becomes visible.
 			// Only sprites also drawn on the main thread need an Image up front.
-			if (this.useWebworker !== false && (this.deferImage || this.dynamicNFT || this.id.startsWith("NFT_"))) {
+			if (this.deferImage || this.dynamicNFT || this.id.startsWith("NFT_")) {
 				this.isLoaded = true;
 				this.sendToWorker();
 			} else {
@@ -281,6 +284,7 @@ define(['jquery', 'animation', 'sprites'], function ($, Animation, sprites) {
 				ctx.putImageData(spriteData, 0, 0);
 
 				this.whiteSprite = {
+					weaponGrip: this.weaponGrip,
 					image: canvas,
 					isLoaded: true,
 					offsetX: this.offsetX,
@@ -364,6 +368,7 @@ define(['jquery', 'animation', 'sprites'], function ($, Animation, sprites) {
 			ctx.putImageData(finalData, 0, 0);
 
 			this.silhouetteSprite = {
+				weaponGrip: this.weaponGrip,
 				id: this.name + "_hl",
 				name: this.name + "_silhouette",
 				image: canvas,

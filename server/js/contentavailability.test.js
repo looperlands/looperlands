@@ -76,3 +76,26 @@ test('only development local playtests can override the content calendar', () =>
         expect(isAvailable({annual: {start: '12-01', end: '12-02'}})).toBe(true);
     } finally {process.env = saved; jest.useRealTimers();}
 });
+
+test('fixed annual dates use the configured local year and leave UTC schedules unchanged', () => {
+    const timeZone = 'Europe/Amsterdam';
+    const annual = {start: '12-29', end: '01-04'};
+    const midnight = Date.parse('2026-12-28T23:00:00Z');
+    expect(isAvailable({annual}, midnight)).toBe(false);
+    expect(isAvailable({annual: {...annual, timeZone}}, midnight)).toBe(true);
+    expect(isAvailable({annual: {...annual, timeZone}}, Date.parse('2027-01-03T23:00:00Z'))).toBe(false);
+});
+
+test.each([
+    {timeZone: 'Nowhere/MadeUp', start: '11-01', end: '12-31'},
+    {timeZone: null, start: '11-01', end: '12-31'},
+    {relativeTo: 'unknown', start: -2, end: 2},
+    {relativeTo: 'easter', start: '01-01', end: '02-02'},
+    {relativeTo: 'easter', start: -2.5, end: 2},
+    {relativeTo: 'easter', start: 2, end: -2},
+    {relativeTo: 'easter', start: -81, end: 2},
+    {relativeTo: 'easter', start: -2, end: 252}
+])('invalid local annual schedules are rejected and inactive: %j', annual => {
+    expect(() => validate({annual})).toThrow();
+    expect(isAvailable({annual})).toBe(false);
+});

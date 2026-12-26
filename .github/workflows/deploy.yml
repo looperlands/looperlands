@@ -29,9 +29,12 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    name: Build and Deploy
+    name: Build production image
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    outputs:
+      reason_base64: ${{ steps.reboot.outputs.reason_base64 }}
+      notice_seconds: ${{ steps.reboot.outputs.notice_seconds }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
@@ -81,7 +84,19 @@ jobs:
           cache-from: type=registry,ref=balkshamster/looperlands:latest
           cache-to: type=inline
 
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    outputs:
+      unreachable: ${{ steps.destination.outputs.unreachable }}
+    steps: &deploy_steps
+      - name: Checkout deployment scripts
+        uses: actions/checkout@v6
+        with:
+          sparse-checkout: bin
+
       - name: Check deployment destination
+        id: destination
         env:
           DEPLOY_HOST: ${{ secrets.HOST }}
         run: |
@@ -98,9 +113,22 @@ jobs:
               print("Resolves to current game IP 62.72.0.23:",
                     "62.72.0.23" in addresses)
           except OSError:
-              print("Deployment hostname could not be resolved")
+              raise SystemExit("Deployment hostname could not be resolved")
+          try:
+              with socket.create_connection((host, 22), timeout=10):
+                  print("SSH port reachable")
+          except TimeoutError:
+              if os.environ.get("FINAL_ATTEMPT") == "true":
+                  raise SystemExit("SSH port timed out on both runners")
+              print("::warning::SSH port timed out. Trying a fresh runner before uploading.")
+              with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+                  print("unreachable=true", file=output)
+          except OSError:
+              raise SystemExit("Cannot connect to deployment host on port 22")
           PY
       - name: Upload deployment safeguards
+        id: upload
+        if: steps.destination.outputs.unreachable != 'true'
         uses: appleboy/scp-action@v0.1.7
         with:
           host: ${{ secrets.HOST }}
@@ -111,10 +139,11 @@ jobs:
           target: "/tmp/looperlands-deploy-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}"
 
       - name: Deploy both game servers with automatic HMR or announced reboots
+        if: steps.upload.outcome == 'success'
         uses: appleboy/ssh-action@v0.1.7
         env:
-          REBOOT_REASON_BASE64: ${{ steps.reboot.outputs.reason_base64 }}
-          REBOOT_NOTICE_SECONDS: ${{ steps.reboot.outputs.notice_seconds }}
+          REBOOT_REASON_BASE64: ${{ needs.build.outputs.reason_base64 }}
+          REBOOT_NOTICE_SECONDS: ${{ needs.build.outputs.notice_seconds }}
           DEPLOY_MODE: ${{ inputs.deployment_mode || 'auto' }}
           LIVE_UPDATE_IMAGE: balkshamster/looperlands:${{ github.sha }}
           LIVE_UPDATE_SERVICES: ${{ vars.GAME_SERVER_LIVE_SERVICES || 'gameserver gameserver2' }}
@@ -140,7 +169,7 @@ jobs:
             done
 
       - name: Clean deployment uploads
-        if: always()
+        if: always() && (steps.upload.outcome == 'success' || steps.upload.outcome == 'failure')
         uses: appleboy/ssh-action@v0.1.7
         with:
           host: ${{ secrets.HOST }}
@@ -165,3 +194,11 @@ jobs:
                 if entry.name == current or expired:
                     shutil.rmtree(entry.path)
             PY
+
+  retry_connection:
+    needs: [build, deploy]
+    if: needs.deploy.outputs.unreachable == 'true'
+    runs-on: ubuntu-latest
+    env:
+      FINAL_ATTEMPT: 'true'
+    steps: *deploy_steps

@@ -27,7 +27,10 @@ function christmasForecast(root, mapId) {
 
 function createChristmasPostcardScene(root, mapId) {
     const active = {christmasPostcards: true};
-    if (typesForMap(mapId).includes(snow.type)) active.christmasWeather = christmasForecast(root, mapId);
+    // Burrwood keeps its own cycle, including occasional snow, during the postcard event.
+    if (mapId !== 'burrwood' && typesForMap(mapId).includes(snow.type)) {
+        active.christmasWeather = christmasForecast(root, mapId);
+    }
     return {
         packet(player) {
             return isAvailable(availability, player?.holidayPreview?.date) ? active : undefined;

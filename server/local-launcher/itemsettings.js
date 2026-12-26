@@ -42,6 +42,7 @@
             const cooldown = el('div', '', {className: 'asset-field-grid'}); this.consumption.append(cooldown);
             field('cooldownSeconds', 'Cooldown · seconds', 'input', {type: 'number', min: '0', max: '86400', step: '0.001', required: true}, cooldown);
             field('cooldownGroup', 'Shared cooldown group · optional', 'input', {maxLength: 64, pattern: '[A-Za-z0-9_-]*'}, cooldown);
+            field('extendOnce', 'Allow one extra use in the second half (+50% effect time and cooldown)', 'input', {type: 'checkbox'}, cooldown);
             this.consumption.append(el('p', 'Leave the group blank for this item alone. Items with the same group share a cooldown. Use 0 seconds for no cooldown.', {className: 'field-hint'}));
             field('effectDescription', 'Effect tooltip · optional', 'textarea', {maxLength: 500, rows: 3});
             const tooltipHint = el('p', 'Shown below the inventory description. Leave blank to describe configured effects automatically.', {className: 'field-hint asset-wide-field'});
@@ -74,6 +75,7 @@
             f.effectMode.value = Array.isArray(g.consumeEffects) || !asset.hasScriptedEffect ? 'configured' : 'scripted';
             f.cooldownSeconds.value = (g.cooldown?.duration || 0) / 1000;
             f.cooldownGroup.value = g.cooldown?.group || '';
+            f.extendOnce.checked = !!g.cooldown?.extendOnce;
             this.effects = JSON.parse(JSON.stringify(g.consumeEffects || []));
             this.renderEffects(); this.update();
         }
@@ -102,7 +104,7 @@
                 };
                 const type = el('select');
                 type.append(el('option', 'Restore health', {value: 'heal'}), ...Object.entries(window.ItemEffects.modifiers).map(([key, name]) => el('option', name + ' multiplier', {value: key})),
-                    el('option', 'Change mob drop percentages', {value: 'drops'}), ...['mob','item','npc'].map(key=>el('option','Spawn '+(key==='npc'?'NPC':key),{value:'spawn_'+key})));
+                    el('option', 'Heat shimmer across vision', {value: 'shimmer'}), el('option', 'Change mob drop percentages', {value: 'drops'}), ...['mob','item','npc'].map(key=>el('option','Spawn '+(key==='npc'?'NPC':key),{value:'spawn_'+key})));
                 type.value = effect.type === 'modifier' ? effect.stat : effect.type === 'spawn' ? 'spawn_' + effect.entityType : effect.type;
                 type.onchange = () => {
                     if (type.value.startsWith('spawn_')) {
@@ -110,6 +112,7 @@
                         const entity = this.catalog.find(entry=>entry.type===entityType && entry.id===defaults[entityType]) || this.catalog.find(entry=>entry.type===entityType);
                         this.effects[index] = {type:'spawn',entityType,entity:entity?.id||'',amount:1,...(entityType==='npc'?{duration:20000}:{})};
                     } else if (type.value === 'drops') this.effects[index] = {type:'drops',mob:'',drops:{wood:50},duration:30000};
+                    else if (type.value === 'shimmer') this.effects[index] = {type: 'shimmer', duration: 15000};
                     else this.effects[index] = type.value === 'heal' ? {type: 'heal', amount: 75} : {type: 'modifier', stat: type.value, multiplier: 2, duration: 30000};
                     this.renderEffects(); this.update();
                 };
@@ -137,13 +140,13 @@
                     },{title:'Temporary loot table',emptyText:'Add an item and its drop chance.',description:'Replaces normal loot for your kills while active. Chances total at most 100%; the remainder gives no drop. Other players keep their normal loot.'});
                     dropEditor.setItems(this.catalog.filter(entry=>entry.type==='item'));dropEditor.setValue(effect.drops);
                     this.dropEditors.push({effect,editor:dropEditor});
-                } else {
+                } else if (effect.type !== 'shimmer') {
                     const heal = effect.type === 'heal';
                     const value = el('input', '', {type: 'number', min: heal ? '1' : '0.01', max: heal ? '100000' : '100', step: heal ? '1' : '0.01', value: String(heal ? effect.amount : effect.multiplier), required: true});
                     value.oninput = () => {effect[heal ? 'amount' : 'multiplier'] = Number(value.value);};
                     field(heal ? 'Health restored · HP' : 'Multiplier', value, 'value');
                 }
-                if (effect.type === 'modifier' || effect.type === 'drops' || effect.type === 'spawn' && effect.entityType === 'npc') {
+                if (effect.type === 'shimmer' || effect.type === 'modifier' || effect.type === 'drops' || effect.type === 'spawn' && effect.entityType === 'npc') {
                     const duration = el('input', '', {type: 'number', min: '1', max: '86400', step: '0.001', value: String(effect.duration / 1000), required: true});
                     duration.oninput = () => {effect.duration = Math.round(Number(duration.value) * 1000);};
                     field(effect.type === 'spawn' ? 'Lifetime · seconds' : 'Duration · seconds', duration, 'duration');
@@ -159,6 +162,7 @@
             this.consumption.hidden = !active; this.consumption.disabled = !active;
             this.effectEditor.hidden = !configured; this.scriptHint.hidden = configured;
             for (const input of this.effectEditor.querySelectorAll('input,select,button')) input.disabled = !active || !configured;
+            f.extendOnce.disabled = !active || !configured;
             this.add.disabled ||= this.effects.length >= window.ItemEffects.maxEffects;
             this.previewName.textContent = this.parent.querySelector('[name="inventoryDescription"]').value || 'Item description';
             this.previewEffect.textContent = f.effectDescription.value || (configured ? window.ItemEffects.describe(this.effects) : 'Existing scripted effect');
@@ -171,7 +175,8 @@
                 resource: f.inventoryCategory.value === 'resource', consumable: f.consumable.checked,
                 effectDescription: f.effectDescription.value,
                 consumeEffects: f.effectMode.value === 'scripted' ? null : this.effects,
-                cooldown: {duration: Math.round(Number(f.cooldownSeconds.value) * 1000), group: f.cooldownGroup.value}
+                cooldown: {duration: Math.round(Number(f.cooldownSeconds.value) * 1000), group: f.cooldownGroup.value,
+                    ...(!f.extendOnce.disabled && f.extendOnce.checked && {extendOnce: true})}
             }};
         }
     };

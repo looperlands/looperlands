@@ -1,4 +1,4 @@
-<?xml version='1.0' encoding='UTF-8'?>
+<?xml version="1.0" encoding="UTF-8"?>
 <map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="172" height="500" tilewidth="16" tileheight="16" infinite="0" nextlayerid="88" nextobjectid="741">
  <tileset firstgid="1" name="tilesheet" tilewidth="16" tileheight="16" tilecount="3740" columns="20">
   <image source="../../../client/img/1/tilesheet_main.png" width="320" height="3000"/>
@@ -5835,121 +5835,7 @@
     <property name="c" value=""/>
    </properties>
   </tile>
-  <tile id="3600">
-   <properties>
-    <property name="v" value=""/>
-   </properties>
-  </tile>
-  <tile id="3601">
-   <properties>
-    <property name="v" value=""/>
-   </properties>
-  </tile>
-  <tile id="3602">
-   <properties>
-    <property name="v" value=""/>
-   </properties>
-  </tile>
-  <tile id="3603">
-   <properties>
-    <property name="v" value=""/>
-   </properties>
-  </tile>
-  <tile id="3620">
-   <properties>
-    <property name="v" value=""/>
-   </properties>
-  </tile>
-  <tile id="3621">
-   <properties>
-    <property name="v" value=""/>
-   </properties>
-  </tile>
-  <tile id="3622">
-   <properties>
-    <property name="v" value=""/>
-   </properties>
-  </tile>
-  <tile id="3623">
-   <properties>
-    <property name="v" value=""/>
-   </properties>
-  </tile>
-  <tile id="3640">
-   <properties>
-    <property name="v" value=""/>
-   </properties>
-  </tile>
-  <tile id="3641">
-   <properties>
-    <property name="v" value=""/>
-   </properties>
-  </tile>
-  <tile id="3642">
-   <properties>
-    <property name="v" value=""/>
-   </properties>
-  </tile>
-  <tile id="3643">
-   <properties>
-    <property name="v" value=""/>
-   </properties>
-  </tile>
-  <tile id="3660">
-   <properties>
-    <property name="c" value=""/>
-    <property name="action" value="event_board"/>
-   </properties>
-  </tile>
-  <tile id="3661">
-   <properties>
-    <property name="c" value=""/>
-    <property name="action" value="event_board"/>
-   </properties>
-  </tile>
-  <tile id="3662">
-   <properties>
-    <property name="c" value=""/>
-    <property name="action" value="event_board"/>
-   </properties>
-  </tile>
-  <tile id="3663">
-   <properties>
-    <property name="c" value=""/>
-    <property name="action" value="event_board"/>
-   </properties>
-  </tile>
- <tile id="3605">
-   <properties>
-    <property name="c" value=""/>
-   </properties>
-  </tile>
-  <tile id="3606">
-   <properties>
-    <property name="c" value=""/>
-   </properties>
-  </tile>
-  <tile id="3607">
-   <properties>
-    <property name="c" value=""/>
-   </properties>
-  </tile>
-  <tile id="3625">
-   <properties>
-    <property name="c" value=""/>
-   </properties>
-  </tile>
-  <tile id="3626">
-   <properties>
-    <property name="c" value=""/>
-   </properties>
-  </tile>
-  <tile id="3627">
-   <properties>
-    <property name="c" value=""/>
-   </properties>
-  </tile>
- <tile id="3240">
+  <tile id="3240">
    <properties>
     <property name="v" value=""/>
    </properties>
@@ -6031,7 +5917,121 @@
     <property name="c" value=""/>
    </properties>
   </tile>
-  </tileset>
+  <tile id="3600">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="3601">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="3602">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="3603">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="3605">
+   <properties>
+    <property name="c" value=""/>
+   </properties>
+  </tile>
+  <tile id="3606">
+   <properties>
+    <property name="c" value=""/>
+   </properties>
+  </tile>
+  <tile id="3607">
+   <properties>
+    <property name="c" value=""/>
+   </properties>
+  </tile>
+  <tile id="3620">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="3621">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="3622">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="3623">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="3625">
+   <properties>
+    <property name="c" value=""/>
+   </properties>
+  </tile>
+  <tile id="3626">
+   <properties>
+    <property name="c" value=""/>
+   </properties>
+  </tile>
+  <tile id="3627">
+   <properties>
+    <property name="c" value=""/>
+   </properties>
+  </tile>
+  <tile id="3640">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="3641">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="3642">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="3643">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="3660">
+   <properties>
+    <property name="c" value=""/>
+    <property name="action" value="event_board"/>
+   </properties>
+  </tile>
+  <tile id="3661">
+   <properties>
+    <property name="c" value=""/>
+    <property name="action" value="event_board"/>
+   </properties>
+  </tile>
+  <tile id="3662">
+   <properties>
+    <property name="c" value=""/>
+    <property name="action" value="event_board"/>
+   </properties>
+  </tile>
+  <tile id="3663">
+   <properties>
+    <property name="c" value=""/>
+    <property name="action" value="event_board"/>
+   </properties>
+  </tile>
+ </tileset>
  <tileset firstgid="3741" name="Mobs" tilewidth="16" tileheight="16" tilecount="240" columns="20">
   <image source="mobset_main.png" width="320" height="200"/>
   <tile id="0">
@@ -39810,7 +39810,7 @@
     <property name="y" value="10"/>
    </properties>
   </object>
- <object id="739" name="Burrwood" type="portal" x="608" y="3408" width="16" height="16">
+  <object id="739" name="Burrwood" type="portal" x="608" y="3408" width="16" height="16">
    <properties>
     <property name="map" value="burrwood"/>
     <property name="o" value="u"/>
@@ -40488,7 +40488,7 @@
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-</data>
+  </data>
  </layer>
  <objectgroup id="81" name="triggers">
   <object id="605" name="Message" x="1216" y="4080" width="96" height="16">
@@ -43006,8 +43006,8 @@
  <objectgroup id="87" name="survivalWaves">
   <object id="730" name="Graveyard" x="880" y="2096" width="160" height="128">
    <properties>
-    <property name="waveSeconds" value="30"/>
-    <property name="commonMob" value="goblin"/>
+    <property name="waveSeconds" value="30" />
+    <property name="commonMob" value="goblin" />
    </properties>
   </object>
  </objectgroup>

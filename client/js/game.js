@@ -1,18 +1,29 @@
 define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animation', 'sprite', 'tile',
         'warrior', 'gameclient', 'audio', 'updater', 'transition', 'combatfeedback', 'toolimpactfeedback',
         'item', 'mob', 'npc', 'player', 'character', 'chest', 'mobs', 'exceptions', 'fieldeffect', 'config', 'float', 'projectile', 'tileactions',
-        'worldambience', 'worldscenery', 'conversationhold', 'worldfx', 'pixelfx', 'worldtime-worker', 'pickupfeedback', 'combatprototype', 'maptransition', 'scriptedsequenceplayer', 'ufochase', 'turtlesurfer', 'beachwaves', 'pinball', 'nexuspiano', 'taiko-band', 'dartsfeedback', 'darts-room-sound', 'pinball-room-audio', 'cabinet-audio', 'bowling-spectator', '../../shared/js/tilevisibility', 'skipping-stone', 'midway', 'relay-access', '../../shared/js/gametypes', '../../shared/js/altnames'],
+        'worldambience', 'worldscenery', 'conversationhold', 'worldfx', 'pixelfx', 'worldtime-worker', 'pickupfeedback', 'combatprototype', 'maptransition', 'scriptedsequenceplayer', 'ufochase', 'turtlesurfer', 'beachwaves', 'pinball', 'nexuspiano', 'taiko-band', 'dartsfeedback', 'darts-room-sound', 'pinball-room-audio', 'cabinet-audio', 'bowling-spectator', '../../shared/js/tilevisibility', 'skipping-stone', 'midway', 'woodland-access', 'relay-access', '../../shared/js/gametypes', '../../shared/js/altnames'],
 
     function (FootstepFeedback, InfoManager, BubbleManager, Renderer, Mapx, Animation, Sprite, AnimatedTile,
               Warrior, GameClient, AudioManager, Updater, Transition, CombatFeedback, ToolImpactFeedback,
-              Item, Mob, Npc, Player, Character, Chest, Mobs, Exceptions, Fieldeffect, Config, Float, Projectile, TileActions, WorldAmbience, WorldScenery, ConversationHold, WorldFx, PixelFx, WorldTime, PickupFeedback, CombatPrototype, MapTransition, SequencePlayer, UfoChase, TurtleSurfer, BeachWaves, Pinball, NexusPiano, TaikoBand, DartsFeedback, playDartsRoomSound, PinballRoomAudio, CabinetAudio, BowlingSpectator, TileVisibility, SkippingStone, Midway, RelayAccess) {
+              Item, Mob, Npc, Player, Character, Chest, Mobs, Exceptions, Fieldeffect, Config, Float, Projectile, TileActions, WorldAmbience, WorldScenery, ConversationHold, WorldFx, PixelFx, WorldTime, PickupFeedback, CombatPrototype, MapTransition, SequencePlayer, UfoChase, TurtleSurfer, BeachWaves, Pinball, NexusPiano, TaikoBand, DartsFeedback, playDartsRoomSound, PinballRoomAudio, CabinetAudio, BowlingSpectator, TileVisibility, SkippingStone, Midway, WoodlandAccess, RelayAccess) {
         const mainFish = [
             'pennyfin', 'lilyperch', 'millpondkoi', 'bottlefin',
             'brookdarter', 'copperbarbel', 'glasspike',
             'sunskipjack', 'coralbream', 'stormray', 'lanterneel', 'tidecrown',
             'emberguppy', 'obsidiankoi', 'cinderpuffer', 'magmamanta', 'calderawyrm'
         ];
-        const burrwoodFish = ['alderdace', 'foxfin', 'reedloach', 'plumgill', 'rootskulker', 'rainbowchar'];
+        const burrwoodFish = [
+            'alderdace', 'foxfin', 'reedloach', 'plumgill', 'rootskulker',
+            'rainbowchar', 'acornchub', 'quillfin', 'waxseal', 'sunletter',
+            'briarbarb', 'kingfisherdart', 'willowveil', 'mudbutton', 'catkinperch',
+            'sundewgoby', 'ribbonroach', 'lanternbelly', 'damrunner', 'lotuscrown',
+            'pebblebull', 'mistfin', 'copperwhisker', 'echoeel', 'spraywing',
+            'fallwarden', 'fishpetition', 'oddsock', 'ponddecoy', 'snapdentures',
+            'riverwater', 'tinyfiddle', 'royalplunger',
+            'flourfin', 'splinterbarb', 'stonesucker', 'risingsack', 'pikelunch',
+            'spindleloach', 'paddleperch', 'pikepencil', 'rivetscale', 'clockduck',
+            'glasswingkoi', 'pocketmill', 'bellringer'
+        ];
         const vendingMachineLakes = new Set(['m88nDreamPond3', 'mrmchipmachine', 'mrmsodamachine']);
 
         function tileClipScene(game) {
@@ -50,8 +61,9 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         return this.started && !this.player.isDead && npc && Math.abs(npc.gridX - this.player.gridX) + Math.abs(npc.gridY - this.player.gridY) <= 5;
                     },
                     listen: (id, active) => {
+                        app.questCelebration?.setPaused(active, 'dialogue');
                         const npc = this.getEntityById(id);
-                        if (!npc) return;
+                        if (!npc?.behaviorControlled) return;
                         fetch('/session/' + this.sessionId + '/npc/' + npc.kind + '/listen?entityId=' + npc.id,
                             {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({active})}).catch(() => {});
                     },
@@ -6590,9 +6602,9 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.playerPositionReady = false;
 
                 this.player.setSpriteName(this.storage.data.player.armor);
-                if (this.storage.hasAlreadyPlayed()) {
-                    this.player.setWeaponName(this.storage.data.player.weapon);
-                }
+                // A new avatar can already have an equipped weapon with its own progress.
+                const equipped = this.storage.data.player.weapon;
+                if (typeof equipped === 'string' && equipped) this.player.setWeaponName(equipped);
 
                 const player = this.player, sessionId = this.sessionId;
                 const spriteName = player.getSpriteName();
@@ -6778,6 +6790,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         obj.targetName = AltNames.getName(Types.getKindAsString(obj.target));
                     });
 
+                    WorldScenery?.sky?.restore(self, self.achievements);
+                    WorldScenery?.trail?.restore(self, self.achievements);
                     self.app.initAchievementList(self.achievements);
 
                     if (self.storage.hasAlreadyPlayed()) {
@@ -6843,7 +6857,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.spritesets[1] = {};
                 this.spritesets[2] = {};
                 const authoredSprites = Types.mapmakerEntities.map(entry => entry.sprite.id);
-                for (const name of [...burrwoodFish, ...mainFish, 'burrwood_willowrod', 'float-burrwood_willowrod', ...authoredSprites]) {
+                for (const name of [...burrwoodFish, ...mainFish, 'burrwood_willowrod', 'float-burrwood_willowrod', 'float-burrwood_sunrise', ...authoredSprites]) {
                     if (!this.spriteNames.includes(name)) this.spriteNames.push(name);
                 }
                 _.map(this.spriteNames, (name) => {
@@ -6935,6 +6949,10 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
             focusPlayer: function () {
                 this.renderer.camera.lookAt(this.player);
+            },
+
+            photoFocus: function () {
+                return WorldScenery.sky.photoFocus(this);
             },
 
             addEntity: function (entity) {
@@ -7348,6 +7366,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     this.updater.update();
                     if (this.movementSpeedLimitSync) this.flushMovementSpeedLimit();
                     this.scriptedSequence?.tick(this.currentTime);
+                    this.objectiveGuide?.update();
                     this.turtleSurfer?.render();
                     if (this.arcadeSession?.updateView) this.arcadeSession.updateView(this.currentTime);
                     else if (this.penguinCrossing?.active) this.penguinCrossing.updateView();
@@ -7365,17 +7384,10 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         this.findVisibleTiles();
                     }
                     this.toolImpactFeedback.render(this.renderer, this.currentTime);
-                    const hadMotion = this.worldFx?.motion?.size;
                     this.worldFx?.render?.(this.renderer, this.currentTime);
                     this.footstepFeedback?.render(this.renderer, this.currentTime);
-                    // A landing or hover can move a bubble after the final movement callback.
-                    if (hadMotion || this.worldFx?.motion?.size) {
-                        this.bubbleManager.forEachBubble(({assignedTo}) => {
-                            if (assignedTo && assignedTo.lift !== this.worldFx.lift(assignedTo.character)) {
-                                this.assignBubbleTo(assignedTo.character, assignedTo.extraYOffset);
-                            }
-                        });
-                    }
+                    // Project anchors once the camera and actor heights are final for this frame.
+                    this.bubbleManager?.forEachBubble(bubble => this.positionBubble(bubble));
                     this.stoneSkipping?.update(this.currentTime);
                     this.pixelFx?.render(this.renderer);
                     this.pickupFeedback?.render(this.renderer, this.currentTime);
@@ -7545,6 +7557,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         }
                     } else session?.receiveRecord?.(receipt);
                 };
+                this.client.highPostState = state => self.arcadeSession?.receiveHighPost?.(state);
                 this.client.chessState = state => self.handleChess(state);
                 this.client.bowlingEvent = event => {
                     if (event.type === 'spectator-roll') {
@@ -7572,14 +7585,16 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.client.isRecovering = this.app.clientUpdates?.recovering;
                 if (this.client.isRecovering) this.app.clientUpdates.recoveryStatus('Reconnecting to the game server…');
                 this.bindTileActionCallbacks();
-                this.client.onSocialChat((type, data) => self.app.socialChat.receive(type, data));
+                this.client.onSocialChat((type, data, joinedId) => self.app.socialChat.receive(type, data, joinedId));
                 this.client.avatarAppearance_callback = (id, appearance, celebrate) => {
                     const entity = id === self.playerId ? self.player : self.getEntityById(id);
                     if (entity) self.applyAvatarAppearance(entity, appearance, celebrate);
                 };
-                this.client.onPlayerTrail((id, trail) => {
+                this.client.onPlayerTrail((id, trail, courierTrail) => {
                     const player = id === self.playerId ? self.player : self.entities[id];
-                    if (player) player.selectedTrail = trail;
+                    if (!player) return;
+                    player.selectedTrail = trail;
+                    if (player !== self.player) player.courierTrail = courierTrail;
                 });
                 this.client.onPlayerTitle((id, name, title) => {
                     const player = id === self.playerId ? self.player : self.entities[id];
@@ -7670,6 +7685,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     console.log("Received player ID from server : " + id);
                     self.player.id = id;
                     self.playerId = id;
+                    self.app.settings?.loadCompanionHealing?.(buildInfo?.companionHealing === true);
+                    WorldScenery?.trail?.publish(self);
                     self.applyAvatarAppearance(self.player, avatarAppearance);
                     // Always accept name received from the server which will
                     // sanitize and shorten names exceeding the allowed length.
@@ -7857,6 +7874,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                             self.audioManager.updateMusic();
                         }
 
+                        if (self.blueButterfly) WorldScenery.sky.follow(self);
+                        if (WorldScenery?.prompt?.(self)) return;
                         // Find the nearest entity with interaction capabilities
                         const condition = (entity) => Types.isNpc(entity.kind) && entity.hasInteraction();
                         const nearestEntity = self.forNearestEntityAround(self.player.gridX, self.player.gridY, 1, condition);
@@ -7867,10 +7886,10 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                             const label = nearestEntity.interactionLabel || (entityName ? "Talk to " + entityName : "Talk");
                             const msg = self.getInteractionPrompt(label);
 
-                            // Destroy the previous 'to talk' bubble if it exists
-                            if (self.lastActionBubbleId) self.destroyBubble(self.lastActionBubbleId);
+                            if (self.lastActionBubbleId && self.lastActionBubbleId !== nearestEntity.id) {
+                                self.destroyBubble(self.lastActionBubbleId);
+                            }
 
-                            // Create new bubble for the nearest entity and update the lst bubble ID
                             self.createBubble(nearestEntity.id, msg, function () {
                                 return self.player.isAdjacent(nearestEntity);
                             });
@@ -8026,22 +8045,21 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                                 const stillHere = () => self.map === doorMap && self.player === player && self.sessionId === sessionId &&
                                     !player.isDead && !self.disconnected && player.gridX === x && player.gridY === y;
                                 self.doorCheck = true;
-                                let access;
-                                if (dest.collection === 'Relay-07' && dest.map === 'relayfactory') {
+                                const entrance = [WoodlandAccess, RelayAccess].find(gate => gate.isEntrance(doorMap, dest));
+                                if (entrance) {
                                     self.keyboardHandler?.handleBlur();
                                     self.touchListener?.reset();
-                                    access = RelayAccess.check(lookup, stillHere);
-                                } else {
-                                    access = lookup().then(owns => {
-                                        if (!owns && stillHere()) self.showNotification(dest.collection_message || dest.message || "You don't own the required NFT to enter.");
-                                        return owns === true;
-                                    });
                                 }
+                                const access = entrance ? entrance.check(lookup, stillHere) : lookup();
                                 access.then(allowed => {
-                                    if (allowed && stillHere()) checkTrigger();
+                                    if (!stillHere()) return;
+                                    if (allowed === true) checkTrigger();
+                                    else if (!entrance) self.showNotification(dest.collection_message || dest.message || "You don't own the required NFT to enter.");
                                 }).catch(() => {
                                     if (stillHere()) self.showNotification('Ownership could not be checked. Please try again.');
-                                }).finally(() => { self.doorCheck = false; });
+                                }).finally(() => {
+                                    if (self.sessionId === sessionId && self.player === player) self.doorCheck = false;
+                                });
                             } else if (dest.http_redirect !== undefined) {
                                 window.open(dest.http_redirect, '_blank');
                             } else if (dest.level !== undefined ) {
@@ -8108,17 +8126,6 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         self.beginPlayerDeath(surfDeath);
                     });
 
-                    self.player.onHasMoved(function (player) {
-                        self.bubbleManager.forEachBubble(function (bubble) {
-                            let character = self.getEntityById(bubble.id);
-                            if (character) {
-                                self.assignBubbleTo(character);
-                            } else if (bubble.assignedTo) {
-                                self.assignBubbleTo(bubble.assignedTo.character, bubble.assignedTo.extraYOffset)
-                            }
-                        });
-                    });
-
                     self.player.onArmorLoot(function (armorName) {
                         return;
                     });
@@ -8177,7 +8184,9 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     self.client.onSpawnCharacter(function (entity, x, y, orientation, targetId) {
                         if (self.refreshEntityState({id: entity.id, kind: entity.kind, x, y, orientation,
                             target: targetId, name: entity.name, title: entity.title, level: entity.level,
-                            armor: entity.networkArmor, weapon: entity.networkWeapon, avatarAppearance: entity.avatarAppearance, invincible: entity.invincible, appearance: entity})) return;
+                            armor: entity.networkArmor, weapon: entity.networkWeapon, avatarAppearance: entity.avatarAppearance,
+                            selectedTrail: entity.selectedTrail, courierTrail: entity.courierTrail,
+                            invincible: entity.invincible, appearance: entity})) return;
 
                         if (!self.entityIdExists(entity.id)) {
                             try {
@@ -8373,7 +8382,6 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
                                         entity.onHasMoved(function (entity) {
                                             if (entity instanceof Player) self.footstepFeedback?.onRemoteMove(entity);
-                                            self.assignBubbleTo(entity); // Make chat bubbles follow moving entities
                                         });
 
                                         self.setEntityAttack(entity.id, targetId);
@@ -8651,11 +8659,13 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         if (npc instanceof Npc) npc.applyBehaviorState(state);
                     });
                     self.client.onWorldAmbience(config => {
+                        self.objectiveGuide?.progressChanged(config?.hintRevision);
                         self.previewTimeMode = config?.previewTimeMode;
                         self.holidayPreviewClock = config?.holidayPreviewClock;
                         self.christmasWeather = config?.christmasWeather;
                         self.app.christmasPostcards?.setAvailable(true, config?.christmasPostcards === true);
                         self.worldAmbience.setConfig(config);
+                        if (self.playerPositionReady) WorldScenery.prompt?.(self);
                         self.worldFx?.configure?.(config);
                         self.combatPrototype?.configure(config);
                         WorldScenery.update(self.renderer, config, self);
@@ -8700,7 +8710,10 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     self.client.pianoEvent = event => self.piano?.receive(event);
                     self.client.bandEvent = event => self.band?.receive(event);
                     self.client.skippingStone = (...packet) => self.stoneSkipping?.receive(...packet);
-                    self.client.photoResult = (shot, result) => self.app.christmasPostcards?.showPhotoResult(shot, result);
+                    self.client.photoResult = (shot, result) => {
+                        if (shot === 0 && result?.message) self.showNotification(result.message);
+                        else self.app.christmasPostcards?.showPhotoResult(shot, result);
+                    };
                     self.client.midway = (...packet) => self.midway?.receive(...packet);
                     self.client.pinballCue = (id, type, note) => self.pinballRoomAudio?.receive(id, type, note);
                     self.client.onSound(self.handleSound);
@@ -8773,6 +8786,9 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     });
 
                     self.client.onQuestComplete(function (questName, endText, xpReward, medal, reward) {
+                        WorldScenery.sky?.completed(self, questName);
+                        WorldScenery.trail?.completed(self, questName);
+                        self.objectiveGuide?.clear();
                         self.app.growth?.firstQuestCompleted();
                         console.log("Completed Quest!", questName, endText, xpReward, medal);
                         self.showQuestCompleteNotification(questName, endText, xpReward, medal, reward);
@@ -8806,8 +8822,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         self.renderer.camera.setGridPosition(cameraX, cameraY);
                     })
 
-                    self.client.onSpawnFloat(function (id, name, x, y) {
-                        let float = new Float(x, y, id, name);
+                    self.client.onSpawnFloat(function (id, name, x, y, floatSprite) {
+                        let float = new Float(x, y, id, name, floatSprite);
                         self.castFloat(float);
                     });
 
@@ -8895,8 +8911,11 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     });
 
                     self.client.onNotify(function (text, details) {
+                        if (details?.companionHeal) self.app.onCompanionItem(details.companionHeal);
                         if (details?.fieldGuide) self.app.fieldGuide?.recordMonsters(details.fieldGuide);
-                        if (text) {
+                        if (details?.secrets?.length) {
+                            for (const title of details.secrets) self.app.fieldGuide.revealSecret(title);
+                        } else if (text) {
                             self.showNotification(text);
                         }
                     });
@@ -8922,7 +8941,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     })
 
                     self.gamestart_callback();
-                    self.showFishingPrompt();
+                    self.showArrivalPrompt();
 
                     // A reconnect can put the Looper back at a game without a movement event.
                     const arrival = self.map.getCurrentTrigger(self.player);
@@ -8993,6 +9012,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     if (state.name !== undefined) entity.name = state.name;
                     if (state.title !== undefined) entity.title = state.title;
                     if (state.selectedTrail !== undefined) entity.selectedTrail = state.selectedTrail;
+                    if (state.courierTrail !== undefined) entity.courierTrail = state.courierTrail;
                     if (state.level !== undefined) entity.level = state.level;
                     if (entity instanceof Npc) {
                         entity.setShowIndicator(state.indicator);
@@ -9062,13 +9082,20 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 }
             },
 
+            ownsEvolution: function (entity, appearance) {
+                return entity === this.player || (appearance?.assetType === 'companion' &&
+                    appearance.ownerId != null && appearance.ownerId === this.player?.id);
+            },
+
             cancelAvatarAppearance: function (entity) {
                 if (!entity) return;
                 clearTimeout(entity.avatarAppearanceRequest?.revealTimer);
                 entity.avatarAppearanceRequest = null;
                 entity.pendingAvatarEvolution = null;
                 this.worldFx?.cancelEvolution?.(entity);
-                if (entity === this.player) this.app.hideEvolutionNotification?.();
+                if (this.ownsEvolution(entity, entity.avatarAppearance)) {
+                    this.app.hideEvolutionNotification?.(entity.avatarAppearance?.nftId);
+                }
             },
 
             applyAvatarAppearance: function (entity, appearance, celebrate = false) {
@@ -9077,7 +9104,11 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 const previous = entity.displayedAvatarAppearance || entity.avatarAppearance;
                 const identity = appearance.nftId.replace('0x', 'NFT_');
                 const visualName = identity + '__form_' + appearance.tokenHash;
-                const canHoldWeapon = appearance.canHoldWeapon !== false;
+                const companion = appearance.assetType === 'companion';
+                const notify = this.ownsEvolution(entity, appearance);
+                const canHoldWeapon = !companion && appearance.canHoldWeapon !== false;
+                // One reward can pass several thresholds. Show the earned level above the companion.
+                if (companion && Number.isInteger(appearance.level)) entity.level = appearance.level;
                 const appearanceKey = JSON.stringify([visualName, appearance.evolutionLevel, canHoldWeapon]);
                 entity.avatarAppearance = appearance;
                 entity.spriteName = identity;
@@ -9095,7 +9126,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 const sessionId = this.sessionId, map = this.map;
                 const request = {visualName, appearanceKey, sessionId, map};
                 entity.avatarAppearanceRequest = request;
-                const sprite = this.sprites[visualName] || this.loadSprite(visualName, appearance.tokenHash, 'looper', appearance.nftId);
+                const sprite = this.sprites[visualName] || this.loadSprite(visualName, appearance.tokenHash,
+                    companion ? 'companion' : 'looper', appearance.nftId);
                 if (sprite.hasShadow === undefined) sprite.hasShadow = Types.hasShadow(identity);
                 this.sprites[visualName] = sprite;
                 // Travel stops the old world, but the destination receives WELCOME before the transition ends.
@@ -9111,8 +9143,9 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         delete this.sprites[visualName];
                         return; // Retain the displayed form and retry from a later snapshot.
                     }
-                    const unlocked = (celebrate || entity.pendingAvatarEvolution === appearance.evolutionLevel) && previous &&
-                        previous.nftId === appearance.nftId && appearance.evolutionLevel > previous.evolutionLevel;
+                    const unlocked = (celebrate || entity.pendingAvatarEvolution === appearance.evolutionLevel) &&
+                        (previous ? previous.nftId === appearance.nftId : companion) &&
+                        appearance.evolutionLevel > (previous?.evolutionLevel ?? 1);
                     const reveal = () => {
                         if (!current()) {
                             if (entity.avatarAppearanceRequest === request) this.cancelAvatarAppearance(entity);
@@ -9145,16 +9178,16 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                             this.app.initEquipmentIcons?.();
                             this.app.updateWeaponAppearanceNotice?.();
                             this.app.progressionCards?.refreshAvatar?.();
-                            if (unlocked) {
-                                this.app.showEvolutionNotification?.(appearance);
-                                this.audioManager?.playSound?.('achievement');
-                            }
+                        }
+                        if (unlocked && notify) {
+                            this.app.showEvolutionNotification?.(appearance);
+                            this.audioManager?.playSound?.('achievement');
                         }
                     };
                     if (entity.isDead || entity.isDying) {reveal(); return;}
                     const anticipation = unlocked ? this.worldFx?.evolve?.(entity) || 0 : 0;
                     if (anticipation > 0) {
-                        if (entity === this.player) this.app.showEvolutionNotification?.(appearance, true);
+                        if (notify) this.app.showEvolutionNotification?.(appearance, true);
                         request.revealTimer = setTimeout(reveal, anticipation);
                     } else reveal();
                 };
@@ -9374,7 +9407,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
             /**
              *
              */
-            makeNpcTalk: function (npc) {
+            makeNpcTalk: function (npc, reply) {
                 if (npc && this.beachWaves?.talk(npc)) return;
                 const dialogueText = npc && this.bubbleManager?.getBubbleById(npc.id)?.dialogueText;
                 if (dialogueText?.isTyping) { dialogueText.finish(); return; }
@@ -9389,7 +9422,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.lastNPCTalk = now;
 
                 if (npc) {
-                    this.checkForQuests(npc);
+                    this.checkForQuests(npc, reply);
                     this.checkForPartnerTask(npc);
                 }
 
@@ -9441,7 +9474,9 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.createBubble(action.id, msg, () => {
                     return this.isNearTileAction(action);
                 });
-                this.assignBubbleTo(action, stage.bubbleOffsetY ?? -24);
+                // Leave room for the pier sign and for plants that grow above their tile.
+                const offset = action.action === 'raceWalnutBoats' || action.resource ? 0 : -24;
+                this.assignBubbleTo(action, stage.bubbleOffsetY ?? offset);
                 this.lastActionBubbleId = action.id;
             },
 
@@ -9478,19 +9513,25 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 }
             },
 
-            checkForQuests: function (npc) {
+            showNpcLine: function (npc, message) {
+                const onDismiss = this.conversationHold.start(npc.id);
+                npc.hasTalked();
+                this.createBubble(npc.id, message, undefined, {dialogue: true, onDismiss});
+                this.assignBubbleTo(npc);
+                this.audioManager.playSound("npc");
+            },
+
+            checkForQuests: function (npc, reply) {
                 const self = this, player = this.player, map = this.map, sessionId = this.sessionId;
                 const isCurrent = () => self.player === player && self.map === map && self.sessionId === sessionId &&
                     !self.mapTransition?.active && self.getEntityById(npc.id) === npc;
                 if (!isCurrent()) return;
+                this.objectiveGuide?.clear();
                 npc.dialogueUntil = Date.now() + 20000;
                 let url = '/session/' + self.sessionId + '/npc/' + npc.kind + '?entityId=' + npc.id;
                 if (npc.thoughts.length > 0) {
                     let message = npc.thoughts.shift()
-                    npc.hasTalked();
-                    self.createBubble(npc.id, message, undefined, {dialogue: true});
-                    self.assignBubbleTo(npc);
-                    self.audioManager.playSound("npc");
+                    self.showNpcLine(npc, message);
 
                     if (npc.thoughts.length === 0 && npc.thoughtsClearedCallback) {
                         setTimeout(() => {
@@ -9505,6 +9546,12 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 }
                 axios.get(url).then(function (response) {
                     if (!isCurrent()) return;
+                    if (response.data?.solved) self.showMysterySolved(response.data.solved);
+                    if (response.data?.questCompleted) {
+                        self.destroyBubble(npc.id);
+                        if (self.conversationHold.npc === npc.id) self.conversationHold.stop();
+                        return;
+                    }
                     if (response.data !== "") {
                         if (response.data?.holidayPreviewQuestChanged) self.initAchievements();
                         const reward = response.data?.holidayPreviewReward;
@@ -9530,8 +9577,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                             self.handleInputOptions(npc.id, response.data);
                             return;
                         }
+                        if (reply && response.data.text && !response.data.quest && WorldScenery?.playReply?.(self, npc, reply)) return;
 
-                        self.conversationHold.stop();
                         let messages;
                         if (_.isObject(response.data)) {
                             messages = (!_.isArray(response.data.text) ? [response.data.text] : response.data.text);
@@ -9555,34 +9602,30 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                                 }, 1500);
                             }
                         }
-                        npc.hasTalked();
-                        self.createBubble(npc.id, message, undefined, {dialogue: true});
-                        self.assignBubbleTo(npc);
-                        self.audioManager.playSound("npc");
+                        self.showNpcLine(npc, message);
                     } else {
-                        self.conversationHold.stop();
-                        msg = npc.talk(self.storage.walletId);
+                        const msg = npc.talk(self.storage.walletId);
                         self.previousClickPosition = {};
                         if (msg) {
                             if (msg.startsWith("/openShop")) {
+                                self.conversationHold.stop();
                                 let shop = msg.split(" ");
                                 shop.shift();
                                 let shopId = shop.shift();
                                 let shopName = shop.join(" ");
                                 self.app.openShop(shopId, shopName)
                             } else {
-                                npc.hasTalked();
-                                self.createBubble(npc.id, msg, undefined, {dialogue: true});
-                                self.assignBubbleTo(npc);
-                                self.audioManager.playSound("npc");
+                                self.showNpcLine(npc, msg);
                             }
                         } else {
                             self.destroyBubble(npc.id);
+                            self.conversationHold.stop();
                             self.audioManager.playSound("npc-end");
                         }
                     }
                 }).catch(function (error) {
                     if (!isCurrent()) return;
+                    if (self.conversationHold.npc === npc.id) self.conversationHold.stop();
                     console.error("Error while checking for quests.", error);
                 });
             },
@@ -10067,6 +10110,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
                 this.app.hideChat();
                 if (pos === undefined) {
+                    if (this.map?.photoWallTile && WorldScenery.inspectPhoto(this)) return;
                     pos = this.getMouseGridPosition();
                 }
 
@@ -10118,10 +10162,26 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 if (this.started
                     && this.player
                     && !this.player.isDead
-                    && (!this.hoveringCollidingTile || pos.keyboard || this.hoveringFishableTile)
                     && (!this.hoveringPlateauTile || pos.keyboard)
                     && !hoveringPanel
                     && !(this.doorCheck)) {
+
+                    // A swimmer or item can occupy the same tile as our float.
+                    if (this.player.isFishing) {
+                        const cast = this.fishingRequest || this.floats[this.player.id];
+                        fishablePos = this.canFish(pos.x, pos.y, pos.keyboard);
+                        if (fishablePos && cast?.gridX === fishablePos.gridX && cast.gridY === fishablePos.gridY) {
+                            this.previousClickPosition = {};
+                            this.clickFishingBar();
+                            return;
+                        }
+                    }
+
+                    if (this.hoveringCollidingTile && !pos.keyboard && !this.hoveringFishableTile) {
+                        // A fixture can be inspected without making its solid artwork walkable.
+                        if (this.tileActions?.inspectAt(pos.x, pos.y)) this.previousClickPosition = {};
+                        return;
+                    }
 
                     entity = this.getEntityAt(pos.x, pos.y);
 
@@ -10153,19 +10213,15 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         }
                     } else if (entity instanceof Chest) {
                         this.makePlayerOpenChest(entity);
-                    } else if (fishablePos = this.canFish(pos.x, pos.y, pos.keyboard)) { // this assignment inside a condition is intentional
+                    } else if (fishablePos ??= this.canFish(pos.x, pos.y, pos.keyboard)) {
                         // A bite or a new cast often targets the same tile as the previous cast.
                         this.previousClickPosition = {};
-                        if (this.player.isFishing
-                            && $('#fishingbar').hasClass('active')
-                            && this.floats[this.player.id] !== undefined
-                            && this.floats[this.player.id].gridX === fishablePos.gridX
-                            && this.floats[this.player.id].gridY === fishablePos.gridY) {
-                            this.clickFishingBar();
-                        } else {
-                            this.startFishing(fishablePos.gridX, fishablePos.gridY);
-                        }
+                        this.startFishing(fishablePos.gridX, fishablePos.gridY);
                     } else {
+                        if (!pos.keyboard && this.tileActions?.inspectAt(pos.x, pos.y)) {
+                            this.previousClickPosition = {};
+                            return;
+                        }
                         const z = !pos.keyboard && (this.getZoningOrientation(pos.x, pos.y)
                             || this.getClickSceneExitOrientation(pos.x, pos.y));
                         if (z) {
@@ -10426,7 +10482,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                             self.showNotification(error.message || 'The arcade could not load. Please try again.');
                             rearm();
                         });
-                        const titles = {luckyfunkz: 'Lucky Funkz', turtlesurfer: 'Turtle Surfer', spaceowls: 'Space Owls', ufochase: 'Duckville UFO Chase', penguinglide: 'Penguin Glide', pocketpool: 'Pocket Pool', piano: 'Nexus Grand', band: 'Taiko Live', bowling: 'Nexus Bowling', chess: 'Nexus Chess', darts: 'Nexus Darts',
+                        const titles = {luckyfunkz: 'Lucky Funkz', turtlesurfer: 'Turtle Surfer', spaceowls: 'Space Owls', ufochase: 'Duckville UFO Chase', penguinglide: 'Penguin Glide', pocketpool: 'Pocket Pool', piano: 'Nexus Grand', band: 'Taiko Live', bowling: 'Nexus Bowling', chess: 'Nexus Chess', highpost: 'High Post', darts: 'Nexus Darts',
                             'pinball.dragonforge': 'Dragonforge', 'pinball.lunaria-orbit': 'Lunaria Orbit', 'pinball.nexus-undertow': 'Nexus Undertow'};
                         prompt.attr('title', 'Play ' + (titles[trigger.minigame] || self.midway?.name(trigger.minigame) || 'minigame'))
                             .addClass('active').one('click', launch);
@@ -10801,7 +10857,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
             resetZone: function () {
                 this.bubbleManager.clean();
                 // Scene redraws clear bubbles even when the player is still at the water.
-                if (this.playerPositionReady && this.gamepadListener) this.showFishingPrompt();
+                if (this.playerPositionReady && this.gamepadListener) this.showArrivalPrompt();
                 this.initAnimatedTiles();
                 this.renderer.renderStaticCanvases();
             },
@@ -10828,21 +10884,28 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 if (id === self.lastBubbleToTalkBubbleId) self.lastBubbleToTalkBubbleId = null;
             },
 
-            assignBubbleTo: function (character, extraYOffset) {
-                if (character === undefined) {
-                    return;
-                }
-                var bubble = this.bubbleManager.getBubbleById(character.id);
+            assignBubbleTo: function (character, extraYOffset, bubbleId = character?.id) {
+                if (!character) return;
+                const bubble = this.bubbleManager.getBubbleById(bubbleId);
+                if (!bubble) return;
+                bubble.assignedTo = {character, extraYOffset};
+                this.positionBubble(bubble);
+            },
 
-                if (bubble) {
+            positionBubble: function (bubble) {
+                const anchor = bubble.assignedTo;
+                if (anchor) {
+                    const {character, extraYOffset} = anchor;
                     const lift = this.worldFx?.lift?.(character) || 0;
-                    bubble.assignedTo = {character, extraYOffset, lift};
-                    var s = this.renderer.scale,
-                        t = 16 * s, // tile size
-                        x = ((character.x - this.camera.x) * s),
-                        y = ((character.y + (character.sprite?.groundOffsetY || 0) - lift - this.camera.y) * s) - (t * 2),
-                        offsetY = 0;
-
+                    const s = this.renderer.scale, t = 16 * s;
+                    const x = (character.x - this.camera.x) * s;
+                    const y = (character.y + (character.sprite?.groundOffsetY || 0) - lift - this.camera.y) * s - t * 2;
+                    // A centered player usually stays in the same place on screen while walking.
+                    if (anchor.x === x && anchor.y === y && anchor.scale === s) return;
+                    anchor.x = x;
+                    anchor.y = y;
+                    anchor.scale = s;
+                    var offsetY = 0;
                     var lineHeight = this.renderer.mobile ? 24 : 35;
                     var charOffsetX = 0;
                     var charOffsetY = 0;
@@ -11028,10 +11091,15 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
             },
 
             resize: function () {
-                var newScale = this.renderer.getScaleFactor();
-
-                this.renderer.rescale(newScale);
+                const {gridW, gridH} = this.renderer.camera;
+                this.renderer.rescale();
                 this.camera = this.renderer.camera;
+                // With camera following off, rotation can leave the player outside the new view.
+                if ((gridW !== this.camera.gridW || gridH !== this.camera.gridH) &&
+                    this.player && !this.canUseCenteredCamera() && !this.scriptedSequence?.cameraActive &&
+                    !this.arcadeSession && !this.penguinCrossing?.active && !this.camera.isVisible(this.player)) {
+                    this.focusPlayer();
+                }
 
                 this.renderer.renderStaticCanvases();
                 this.app.initEquipmentIcons();
@@ -11079,11 +11147,25 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 axios.get(url).then(function (response) {
                     if (!isCurrent()) return;
                     onAccepted?.();
+                    if (response.data?.text) {
+                        self.showNpcLine(npc, response.data.text);
+                        if (response.data.solved) self.showMysterySolved(response.data.solved);
+                        return;
+                    }
                     setTimeout(() => {
                         if (!isCurrent()) return;
-                        self.makeNpcTalk(npc);
+                        self.makeNpcTalk(npc, choice);
                     }, 500);
-                }).catch(() => { if (isCurrent()) self.conversationHold.stop(); });
+                }).catch(() => {
+                    if (!isCurrent()) return;
+                    self.conversationHold.stop();
+                    if (String(choice).startsWith('mystery-')) self.showNotification('Could not save your reply. Please ask again.');
+                });
+            },
+
+            showMysterySolved: function (title) {
+                this.app.fieldGuide.revealSecret(title, 'Mystery solved');
+                this.audioManager.playSound('achievement');
             },
 
             showNewQuestPopup: function (quest) {
@@ -11272,6 +11354,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     const level = Number(asset.info?.currentLevel);
                     if (asset.id == null || !Number.isInteger(level) || level < 1) continue;
                     const key = asset.label + ':' + asset.id;
+                    if (asset.info === bot && asset.entity) asset.entity.level = Math.max(asset.entity.level || 1, level);
                     const previous = this.assetLevels.get(key);
                     this.assetLevels.set(key, level);
                     if (previous !== undefined && level > previous) {
@@ -11287,7 +11370,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 const weaponName = player?.weaponName;
                 const request = this.statisticsRequest = (this.statisticsRequest || 0) + 1;
                 function validLevelInfo(info) {
-                    return info != null && Number.isFinite(Number(info.currentLevel)) && Number(info.currentLevel) > 0 &&
+                    return info != null && (info.currentLevel === 0 || (Number.isFinite(Number(info.currentLevel)) && Number(info.currentLevel) > 0)) &&
                         info.percentage != null && Number.isFinite(Number(info.percentage));
                 }
 
@@ -11516,33 +11599,55 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 });
             },
 
-            isFishingAtMainCoast: function () {
+            isReelDirection: function ({dx, dy}) {
                 const cast = this.fishingRequest || this.floats[this.player.id];
-                return this.map.mapId === 'main' && !!cast
+                if (!cast) return false;
+                if (this.map.mapId === 'burrwood') {
+                    return dx === Math.sign(cast.gridX - this.player.gridX)
+                        && dy === Math.sign(cast.gridY - this.player.gridY);
+                }
+                return this.map.mapId === 'main' && dy === 1
                     && this.map.getBaseLakeName(cast.gridX, cast.gridY) === 'mainCoast';
             },
 
+            onBurrwoodBank: function () {
+                const {gridX, gridY} = this.player;
+                return this.map.mapId === 'burrwood' && !this.map.waterSurfaces?.sample(gridX * 16 + 8, gridY * 16 + 8);
+            },
+
             fishingInteractionSpot: function () {
-                const ponds = this.map.mapId === 'burrwood';
-                if ((!ponds && this.map.mapId !== 'main') || this.mapTransition?.active) return;
+                const bank = this.onBurrwoodBank();
+                if ((!bank && this.map.mapId !== 'main') || this.mapTransition?.active) return;
                 const {gridX, gridY} = this.player;
                 if (this.map.isDoor(gridX, gridY)) return;
-                // Movement into a swimming pond stays walkable. Offer a cast only on its dry bank.
-                if (ponds && this.map.waterSurfaces?.sample(gridX * 16 + 8, gridY * 16 + 8)) return;
 
-                // Base markers survive catch table overrides. A closed spot has no active lake.
+                // Burrwood's piers can have an authored catch table without a base marker.
                 for (const distance of [1, 2]) {
                     for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) {
                         const x = gridX + dx * distance, y = gridY + dy * distance;
                         if (this.map.isOutOfBounds(x, y)) continue;
+                        if (distance === 2 && this.map.isDoor(gridX + dx, gridY + dy)) continue;
                         const baseLake = this.map.getBaseLakeName(x, y);
-                        const pond = ponds && baseLake && !this.map.isColliding(x, y);
                         const offshore = baseLake === 'mainCoast' && dy === 1;
-                        if (!pond && !offshore && baseLake !== 'mainLava') continue;
+                        if (!bank && !offshore && baseLake !== 'mainLava') continue;
                         if (this.map.isDoor(x, y) || !this.map.getLakeName(x, y)) continue;
                         return {gridX: x, gridY: y, baseLake};
                     }
                 }
+            },
+
+            showArrivalPrompt: function () {
+                if (this.mapTransition?.active || this.arcadeSession || this.player.isDead || this.player.isFishing) return;
+                if (this.blueButterfly) WorldScenery.sky.follow(this);
+                if (WorldScenery?.prompt?.(this)) return;
+                if (this.mapId === 'burrwood' && this.map.authoringActions) {
+                    const action = this.map.findNearestActionTileAround(this.player.gridX, this.player.gridY, 1);
+                    if (action?.action === 'raceWalnutBoats' || action?.resource) {
+                        this.showTileActionBubble(action, this.tileActions.getImmediateStage(action));
+                        return;
+                    }
+                }
+                this.showFishingPrompt();
             },
 
             showFishingPrompt: function () {
@@ -11553,11 +11658,11 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
                 const label = spot.baseLake === 'mainLava' ? 'Fish in lava' : 'Fish';
                 const {gridX, gridY} = player;
-                const id = 'fish-' + gridX + '-' + gridY;
+                const id = 'fishing-prompt';
                 this.createBubble(id, this.getInteractionPrompt(label), () =>
                     this.player === player && !player.isDead && (!player.isFishing || !!this.fishingRequest)
                     && player.gridX === gridX && player.gridY === gridY, {duration: Infinity});
-                this.assignBubbleTo({id, x: gridX * 16, y: gridY * 16});
+                this.assignBubbleTo(player, 0, id);
             },
 
             canFish: function (gX, gY, keyboard) {
@@ -11566,6 +11671,9 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 // Door traversal takes priority over overlapping or nearby fishing targets.
                 if (this.map.isDoor(gX, gY) || this.map.isDoor(gridX, gridY)) return false;
                 const lake = this.map.getLakeName(gX, gY);
+                // A tap on our line is a reel, even on water we could swim through.
+                const cast = this.player.isFishing && (this.fishingRequest || this.floats[this.player.id]);
+                if (cast && cast.gridX === gX && cast.gridY === gY) return {gridX: gX, gridY: gY};
                 // Snap a slightly off-centre click to a legal cast directly ahead. A single
                 // step into open surf still swims, even when the player owns a rod.
                 if (!keyboard && gY === gridY + 2 && Math.abs(gX - gridX) <= 1) {
@@ -11574,7 +11682,9 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         return {gridX: spot.gridX, gridY: spot.gridY};
                     }
                 }
-                if (!vendingMachineLakes.has(lake) && !this.map.isColliding(gX, gY)) {
+                const rodCast = lake && !keyboard && this.onBurrwoodBank()
+                    && Types.isFishingRod(Types.getKindFromString(this.player.weaponName));
+                if (!rodCast && !vendingMachineLakes.has(lake) && !this.map.isColliding(gX, gY)) {
                     const stepX = gridX + Math.sign(gX - gridX);
                     const stepY = gridY + Math.sign(gY - gridY);
                     if (!this.map.isColliding(stepX, stepY)) return false;
@@ -11610,6 +11720,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 const isCurrent = () => self.player === player && self.map === map && self.sessionId === sessionId && !self.mapTransition?.active;
                 if (!isCurrent()) return;
                 if (!this.player.isFishing && !this.fishingRequest) {
+                    // A manual cast supersedes the queued recast even if the request is denied.
+                    clearTimeout(this.uniFishTimeout);
                     this.removeFloat(player.id);
                     clearTimeout(this.fishingBarTimeout);
                     this.app.hideFishing();
@@ -11629,14 +11741,13 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                             self.showNotification(response.data.error || "You need level " + response.data.reqLevel + " fishing to fish here.");
                             return;
                         }
-                        let float = new Float(gX, gY, self.player.id, response.data.rod || self.player.getWeaponName());
+                        let float = new Float(gX, gY, self.player.id, response.data.rod || self.player.getWeaponName(), response.data.floatSprite);
                         self.castFloat(float);
                         let traitText = self.getFishingTraitProcText(response.data.trait);
 
                         const waitMin = 6000,
                             waitMax = 12000;
                         let waitDuration = Math.random() * (waitMax - waitMin) + waitMin;
-                        clearTimeout(self.uniFishTimeout);
                         self.uniFishTimeout = setTimeout(function () {
                             if (!isCurrent() || !player.isFishing) return;
                             self.playCatchFish(response.data.fish, response.data.difficulty, response.data.speed, response.data.bullseyeSize);
@@ -11687,6 +11798,10 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
             stopFishing: function () {
                 this.removeFloat(this.player.id);
+                if (!this.player.isFishing) {
+                    clearTimeout(this.uniFishTimeout);
+                    return;
+                }
                 this.finishFishing(false, false, false);
             },
 
@@ -11755,13 +11870,28 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 let minBullseyePos = minTargetPos + this.fishingData.bullseyeRelPos;
                 let maxBullseyePos = minBullseyePos + this.fishingData.bullseyeHeight;
 
-                if (clickPos >= minTargetPos && clickPos < maxTargetPos) {
-                    this.finishFishing(true, false, clickPos >= minBullseyePos && clickPos < maxBullseyePos);
-                } else {
+                const caught = clickPos >= minTargetPos && clickPos < maxTargetPos;
+                const holdDuration = caught ? 0 : 2000;
+                if (!caught) {
                     this.audioManager.playSound("fishingfail");
                     this.showNotification("Failed to catch " + this.fishingData.fishName);
-                    this.finishFishing(false, 2000, false);
                 }
+                this.finishFishing(caught, holdDuration, caught && clickPos >= minBullseyePos && clickPos < maxBullseyePos);
+
+                // Only an active reel continues fishing. An unanswered bite ends the sequence.
+                if (float) this.scheduleFishingRecast(float, holdDuration || 1000);
+            },
+
+            scheduleFishingRecast: function (float, delay) {
+                const {player, map, sessionId} = this;
+                const {gridX, gridY, pathRequestId} = player;
+                this.uniFishTimeout = setTimeout(() => {
+                    if (!this.started || this.disconnected || this.player !== player || this.map !== map || this.sessionId !== sessionId) return;
+                    if (player.isDead || player.gridX !== gridX || player.gridY !== gridY || player.pathRequestId !== pathRequestId
+                        || player.path != null || player.pendingPathRequestId != null || player.hasTarget()) return;
+                    if (player.switchingWeapon || player.getWeaponName() !== float.rodName || this.arcadeSession || this.minigameLoaded) return;
+                    if (map.getLakeName(float.gridX, float.gridY)) this.startFishing(float.gridX, float.gridY);
+                }, delay);
             },
 
             msToTime: function (duration) {
@@ -11846,6 +11976,11 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
             interact: function () {
                 let self = this;
+                if (this.player.isFishing && !this.player.isDead) {
+                    this.clickFishingBar();
+                    return;
+                }
+                if (WorldScenery?.interact?.(this)) return;
                 if (this.map.authoringActions?.[this.player.gridX + '.' + this.player.gridY]) {
                     this.interactAtTile(this.player.gridX, this.player.gridY);
                     return;

@@ -2,11 +2,12 @@
 define(function() {
 
     var Float = Class.extend({
-        init: function(gX, gY, playerId, fishingRod) {
+        init: function(gX, gY, playerId, fishingRod, floatSprite) {
             this.gridX = gX;
             this.gridY = gY;
             this.id = playerId;
             this.rodName = fishingRod;
+            this.floatSprite = floatSprite;
             this.spriteName = "item-" + fishingRod;
             this.castAt = Date.now();
             this.releaseAt = this.castAt + 120;

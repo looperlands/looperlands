@@ -88,7 +88,7 @@ function validateObject(row, current, dimensions) {
             const channels = value.split(',');
             if (channels.length !== 3 || channels.some(v => !/^\d{1,3}$/.test(v.trim()) || Number(v) > 255)) fail('Use a color with three RGB channels from 0 to 255.');
         } else if (key === 'animation') {
-            if (value !== 'fire') fail('Use the fire animation or remove animation for a steady light.');
+            if (!Object.hasOwn(Lighting.animations, value)) fail('Choose a supported light animation or remove animation for a steady light.');
         } else {
             const numeric = Number(value.replace(',', '.'));
             const max = ['intensity', 'light', 'shadow'].includes(key) ? 1 : ['radius', 'innerRadius'].includes(key) ? 64 : 360;

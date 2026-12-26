@@ -1,6 +1,10 @@
 define(function () {
     const site = 'https://looperlands.io/relay-07';
 
+    function isEntrance(map, destination) {
+        return map.mapId === 'relaygate' && destination.map === 'relayfactory' && destination.collection === 'Relay-07';
+    }
+
     function element(tag, text, className) {
         const node = document.createElement(tag);
         if (className) node.className = className;
@@ -95,5 +99,5 @@ define(function () {
         return false;
     }
 
-    return {check, openKiosk, kioskAt};
+    return {isEntrance, check, openKiosk, kioskAt};
 });

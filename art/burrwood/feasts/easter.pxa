@@ -1,0 +1,65 @@
+PXA 2
+SIZE 80 24
+NAME "Primrose & willow"
+PAL #351f31 #69313b #b44933 #ee7436 #ffb642 #ffe987 #fff4cf #153e42 #217356 #629443 #bbd84f #9d2042 #e64341 #ff9876 #44b4aa #a6f0d0
+LAYER swag "Over the lintel" 1 0
+LAYER small "Table setting" 1 0
+LAYER flank "At the door" 1 0
+
+PART leaf 12 7
+SPAN 0 0 ........77..
+SPAN 0 1 .77....7A97.
+SPAN 0 2 7A97..7A987.
+SPAN 0 3 .7A977A987..
+SPAN 0 4 .799898877..
+SPAN 0 5 ..788887....
+SPAN 0 6 ...7777.....
+ENDPART
+PART bloom 7 7
+SPAN 0 0 ..11...
+SPAN 0 1 .1661..
+SPAN 0 2 1666611
+SPAN 0 3 16D5461
+SPAN 0 4 .1D461.
+SPAN 0 5 .16D1..
+SPAN 0 6 ..11...
+ENDPART
+PART nest 14 11
+SPAN 0 0 ....77........
+SPAN 0 1 ...7FF7..11...
+SPAN 0 2 ..7FEE7116D1..
+SPAN 0 3 ..7E65E16DC1..
+SPAN 0 4 .7FEEFE1D64D1.
+SPAN 0 5 .7E55EE1CCDC1.
+SPAN 0 6 .078EEF16DCC1.
+SPAN 0 7 01447771111110
+SPAN 0 8 .034534534531.
+SPAN 0 9 .014343434320.
+SPAN 0 10 ..0111111110..
+ENDPART
+ANIM still "Still" 1
+FRAME one 1000 CLEAR
+CEL swag
+LINE 1 1 12 5 0
+LINE 12 5 20 6 0
+LINE 20 6 27 6 0
+LINE 27 6 35 5 0
+LINE 35 5 46 1 0
+USE l leaf 1 1
+USE r leaf 35 1 FX
+USE a bloom 5 3
+USE b bloom 36 3
+USE middle leaf 18 4
+USE c bloom 21 6
+USE d bloom 13 5
+RESIZE d 5 5
+USE e bloom 30 5
+RESIZE e 5 5
+CEL small
+USE basket nest 49 11
+CEL flank
+USE stems leaf 66 13
+USE sprout leaf 65 16 FX
+USE high bloom 71 9
+USE low bloom 64 13
+END

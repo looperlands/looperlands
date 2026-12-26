@@ -33,12 +33,17 @@ define(['player', 'entityfactory', 'lib/bison', 'mob'], function(Player, EntityF
             this.handlers[Types.Messages.PIANO] = data => this.pianoEvent?.(data[1]);
             this.handlers[Types.Messages.CABINET_CUE] = data => this.cabinetCue?.(data[1], data[2], data[3]);
             this.handlers[Types.Messages.SKIPPING_STONE] = data => this.skippingStone?.(...data.slice(1));
+            this.handlers[Types.Messages.PHOTO_WALL] = data => {
+                if (data[1] < 0) this.wallDisplayReply?.(data[1], data[2]);
+                else this.wallReply?.(data[1], data[2]);
+            };
             this.handlers[Types.Messages.WORLD_PHOTO] = data => this.photoResult?.(data[1], data[2]);
             this.handlers[Types.Messages.MIDWAY] = data => this.midway?.(data[1], data[2], data[3], data[4], data[5]);
             this.handlers[Types.Messages.PINBALL_CUE] = data => this.pinballCue?.(data[1], data[2], data[3]);
             this.handlers[Types.Messages.BEACH_WAVES] = data => this.beachState?.(data[1]);
             this.handlers[Types.Messages.BOWLING] = data => this.bowlingEvent?.(data[1]);
             this.handlers[Types.Messages.DARTS] = data => this.dartsState?.(data[1]);
+            this.handlers[Types.Messages.HIGHPOST] = data => this.highPostState?.(data[1]);
             this.handlers[Types.Messages.CHESS] = data => this.chessState?.(data[1]);
             this.handlers[Types.Messages.TURTLE_SURF] = data => this.surfState?.(data[1], data[2]);
             this.handlers[Types.Messages.WELCOME] = this.receiveWelcome;
@@ -52,7 +57,7 @@ define(['player', 'entityfactory', 'lib/bison', 'mob'], function(Player, EntityF
             this.handlers[Types.Messages.CHAT] = this.receiveChat;
             this.handlers[Types.Messages.PIXEL_FX] = data => this.pixelFx_callback?.(data[1]);
             this.handlers[Types.Messages.AVATAR_APPEARANCE] = data => this.avatarAppearance_callback?.(data[1], data[2], data[3] === true);
-            this.handlers[Types.Messages.PLAYER_TRAIL] = data => this.playerTrail_callback?.(data[1], data[2]);
+            this.handlers[Types.Messages.PLAYER_TRAIL] = data => this.playerTrail_callback?.(data[1], data[2], data[3] === true);
             this.handlers[Types.Messages.PLAYER_TITLE] = data => this.playerTitle_callback?.(data[1], data[2], data[3]);
             [Types.Messages.CHAT_STATE, Types.Messages.CHAT_MESSAGE, Types.Messages.CHAT_PLAYERS, Types.Messages.CHAT_ERROR, Types.Messages.CHAT_INVENTORY].forEach(type => {
                 this.handlers[type] = this.receiveSocialChat;
@@ -215,8 +220,17 @@ define(['player', 'entityfactory', 'lib/bison', 'mob'], function(Player, EntityF
             if (this.supportsPhotoQuests) this.sendMessage([Types.Messages.WORLD_PHOTO, shot, subjects]);
         },
 
+        sendCompanionHealing: function(enabled) {
+            this.sendMessage([Types.Messages.COMPANION_HEALING, enabled]);
+        },
+
+        sendCourierTrail: function(enabled) {
+            if (this.supportsCourierTrail) this.sendMessage([Types.Messages.COURIER_TRAIL, enabled]);
+        },
+
         sendMessage: function(json) {
-            if (this.sequencePlayer?.locked && ![Types.Messages.CHAT,Types.Messages.WHO,Types.Messages.ZONE,Types.Messages.HURT].includes(Number(json[0]))) return;
+            if (this.sequencePlayer?.locked && ![Types.Messages.CHAT, Types.Messages.WHO, Types.Messages.ZONE,
+                Types.Messages.HURT, Types.Messages.COMPANION_HEALING, Types.Messages.COURIER_TRAIL].includes(Number(json[0]))) return;
             if(!this.isDisposed && this.connection?.connected) {
                 this.connection.emit("message", json);
             }
@@ -279,6 +293,8 @@ define(['player', 'entityfactory', 'lib/bison', 'mob'], function(Player, EntityF
     
         receiveWelcome: function(data) {
             this.supportsSkippingStone = data[8]?.skippingStone === true;
+            this.supportsCourierTrail = data[8]?.courierTrail === true;
+            this.photoWall = data[8]?.photoWall;
             this.supportsPhotoQuests = data[8]?.photoQuests === true;
             var id = data[1],
                 name = data[2],
@@ -326,7 +342,8 @@ define(['player', 'entityfactory', 'lib/bison', 'mob'], function(Player, EntityF
             const state = {id: data[1], kind: data[2], x: data[3], y: data[4]};
             if (Types.isPlayer(state.kind)) {
                 Object.assign(state, {name: data[5], orientation: data[6], armor: data[7],
-                    weapon: data[8], title: data[9], level: data[10], target: data[11], selectedTrail: data[12] || null, avatarAppearance: data[13] || null, invincible: data[14]});
+                    weapon: data[8], title: data[9], level: data[10], target: data[11], selectedTrail: data[12] || null,
+                    avatarAppearance: data[13] || null, invincible: data[14], courierTrail: data[15] === true});
             } else if (Types.isMob(state.kind)) {
                 Object.assign(state, {orientation: data[5], level: data[6], target: data[7]});
             } else if (Types.isNpc(state.kind)) {
@@ -424,6 +441,7 @@ define(['player', 'entityfactory', 'lib/bison', 'mob'], function(Player, EntityF
                     if (latest.name !== undefined) character.name = latest.name;
                     if (latest.title !== undefined) character.title = latest.title;
                     if (latest.selectedTrail !== undefined) character.selectedTrail = latest.selectedTrail;
+                    if (latest.courierTrail !== undefined) character.courierTrail = latest.courierTrail;
                     if (latest.level !== undefined) character.level = latest.level;
                     character.avatarAppearance = latest.avatarAppearance;
                     if (latest.invincible) character.startInvincibility();
@@ -499,7 +517,7 @@ define(['player', 'entityfactory', 'lib/bison', 'mob'], function(Player, EntityF
         },
     
         receiveSocialChat: function(data) {
-            if (this.socialChat_callback) this.socialChat_callback(data[0], data[1]);
+            if (this.socialChat_callback) this.socialChat_callback(data[0], data[1], data[2]);
         },
 
         receiveChat: function(data) {
@@ -733,14 +751,8 @@ define(['player', 'entityfactory', 'lib/bison', 'mob'], function(Player, EntityF
         onWorldTime: function(callback) { this.worldTime_callback = callback; },
 
         receiveSpawnFloat: function(data) {
-            let id = data[1],
-                name = data[2],
-                x = data[3],
-                y = data[4];
-        
-            if(this.spawnFloat_callback) {
-                this.spawnFloat_callback(id, name, x, y);
-            }
+            const [, id, rod, x, y, floatSprite] = data;
+            this.spawnFloat_callback?.(id, rod, x, y, floatSprite);
         },
 
         receiveDespawnFloat: function(data) {

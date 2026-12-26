@@ -51,7 +51,7 @@ class PointsStoreController {
             const trail = profile.rewards.find(reward => reward.id === profile.selectedTrail && reward.type === 'trail' && profile.unlocks.includes(reward.id))?.id || null;
             if ((live.player.selectedTrail || null) !== trail) {
                 live.player.selectedTrail = trail;
-                live.world.pushBroadcast({serialize:()=>[Types.Messages.PLAYER_TRAIL,live.player.id,trail]});
+                live.world.pushBroadcast(new Messages.PlayerTrail(live.player));
             }
             if (!titleChanged) continue;
             live.player.name = gameplayNameFromSession(session);
@@ -98,7 +98,7 @@ class PointsStoreController {
         } catch (_) {return res.status(503).json({error:'Rewards are temporarily unavailable.'});}
     }
     async refreshAsset(wallet,nftId) {
-        const asset = await this.platform.getNFT(nftId);
+        const asset = await this.platform.getAssetInfo(nftId);
         for (const id of this.cache.keys()) {
             const session = this.cache.get(id);
             if (!session?.walletId || walletKey(session.walletId) !== walletKey(wallet)) continue;

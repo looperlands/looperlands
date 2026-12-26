@@ -4,15 +4,13 @@ define(function () {
             this.app = app;
             this.items = {};
             this.cooling = new Map();
+            this.sharedCooldowns = new Set();
             this.readyUntil = new Map();
             this.pending = new Set();
             this.effects = new Map();
             this.effectPanels = new Map();
-            const bar = document.getElementById('bar-container');
-            if (!bar) return;
-            this.anchor = document.createElement('div');
-            this.anchor.id = 'consumable-hud-anchor';
-            bar.insertAdjacentElement('beforebegin', this.anchor);
+            const fieldHud = document.getElementById('field-hud');
+            if (!fieldHud) return;
             this.root = document.createElement('div');
             this.root.id = 'consumable-hud';
             this.root.setAttribute('aria-label', 'Consumables and active effects');
@@ -27,7 +25,7 @@ define(function () {
             this.effectsRoot.setAttribute('aria-label', 'Active effects');
             this.root.appendChild(this.slots);
             this.root.appendChild(this.effectsRoot);
-            this.anchor.appendChild(this.root);
+            fieldHud.appendChild(this.root);
             this.buttons = new Map();
             this.tick(Date.now());
             this.interval = setInterval(() => this.tick(Date.now()), 250);
@@ -59,7 +57,9 @@ define(function () {
                 if (duration <= 0) continue;
                 const previous = this.effects.get(effect.id);
                 const expires = now + duration;
-                next.set(effect.id, {label: effect.label, expires,
+                const icon = typeof effect.image === 'string' && /^item-[a-zA-Z0-9_-]+$/.test(effect.image)
+                    ? 'img/3/' + effect.image + '.png' : undefined;
+                next.set(effect.id, {label: effect.label, expires, icon, entityId: effect.entityId, extension: effect.extension,
                     minuteCells: Math.max(previous?.minuteCells || 1, String(Math.floor(Math.ceil(duration / 1000) / 60)).length)});
                 if (!previous || previous.label !== effect.label || expires > previous.expires + 1000) {
                     changed.push({...effect, duration});
@@ -69,6 +69,43 @@ define(function () {
             this.effects = next;
             this.tick(now);
             return changed;
+        }
+
+        // Only the item actually used should claim an automatic slot. Pinned items stay visible.
+        trackCooldown(used, group) {
+            for (const id of group) this.sharedCooldowns.add(String(id));
+            this.sharedCooldowns.delete(String(used));
+        }
+
+        extensionSeconds(id, now = Date.now()) {
+            for (const {extension, expires} of this.effects.values()) {
+                if (extension?.item === String(id) && now < expires && expires - now <= extension.bonusMs) {
+                    return extension.bonusMs / 1000;
+                }
+            }
+            return 0;
+        }
+
+        remainingMs(id, now = Date.now()) {
+            return Math.max(0, (this.effects.get(id)?.expires ?? 0) - now);
+        }
+
+        companionEffects(now, entityId) {
+            const active = [];
+            for (const [id, effect] of this.effects) {
+                if (!id.startsWith('companion:') || effect.expires <= now) continue;
+                if (effect.entityId != null && effect.entityId !== entityId) continue;
+                active.push({id, label: effect.label.replace(/^Companion /, ''), seconds: Math.ceil((effect.expires - now) / 1000),
+                    ...(effect.icon && {icon: effect.icon})});
+            }
+            return active;
+        }
+
+        clearCompanionEffects() {
+            for (const id of this.effects.keys()) {
+                if (id.startsWith('companion:')) this.effects.delete(id);
+            }
+            this.tick(Date.now());
         }
 
         createEffectPanel(id) {
@@ -88,7 +125,8 @@ define(function () {
             timeGroup.appendChild(timer);
             label.appendChild(name);
             label.appendChild(timeGroup);
-            this.effectsRoot.appendChild(label);
+            if (id === 'shimmer') this.effectsRoot.insertBefore(label, this.effectsRoot.children[0] || null);
+            else this.effectsRoot.appendChild(label);
             return {label, name, timer, timeGroup};
         }
 
@@ -97,9 +135,12 @@ define(function () {
             button.type = 'button';
             button.className = 'hud-consumable';
             button.dataset.item = id;
-            const icon = document.createElement('img');
-            icon.alt = '';
-            icon.src = 'img/3/' + this.items[id].image + '.png';
+            const item = this.items[id];
+            const icon = item.art ? this.app.inventorySheetIcon(item.art) : document.createElement('img');
+            if (!item.art) {
+                icon.alt = '';
+                icon.src = 'img/3/' + item.image + '.png';
+            }
             const key = document.createElement('span');
             key.className = 'hud-key';
             const count = document.createElement('span');
@@ -131,7 +172,8 @@ define(function () {
                 this.cooling.set(id, active);
             }
             const assigned = (this.app.settings.getInventorySlots() || []).slice(0, 4).map(String);
-            const active = Object.keys(this.items).filter(id => this.cooling.get(id) || now < this.readyUntil.get(id));
+            const active = Object.keys(this.items).filter(id => !this.items[id].quickSlotOnly && !this.sharedCooldowns.has(id) &&
+                (this.cooling.get(id) || now < this.readyUntil.get(id)));
             const ids = [...new Set([...assigned, ...active])].filter(id => this.items[id]?.consumable).slice(0, 4);
             for (const [id, slot] of this.buttons) {
                 if (!ids.includes(id)) { slot.button.remove(); this.buttons.delete(id); }
@@ -144,20 +186,22 @@ define(function () {
                 }
                 const item = this.items[id];
                 const seconds = Math.max(0, Math.ceil(((this.app.cooldownMap[id] || 0) - now) / 1000));
+                const bonus = item.qty > 0 && this.extensionSeconds(id, now);
                 const key = assigned.indexOf(id);
                 slot.key.textContent = key >= 0 ? String(key + 1) : '';
                 slot.count.textContent = String(item.qty || 0);
-                slot.timer.textContent = seconds >= 60 ? Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
+                slot.timer.textContent = bonus ? '+' + bonus + 's' : seconds >= 60 ? Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
                     : seconds ? String(seconds) + 's' : '';
-                slot.timer.hidden = !seconds;
-                slot.button.disabled = Boolean(seconds || !(Number(item.qty) > 0) || this.pending.has(id) ||
+                slot.timer.hidden = !seconds && !bonus;
+                slot.button.disabled = Boolean((seconds && !bonus) || !(Number(item.qty) > 0) || this.pending.has(id) ||
                     this.app.game?.started === false || this.app.game?.player?.isDead);
-                slot.button.classList.toggle('cooling', seconds > 0);
+                slot.button.classList.toggle('cooling', seconds > 0 && !bonus);
+                slot.button.classList.toggle('extendable', Boolean(bonus));
                 slot.button.classList.toggle('cooldown-ready', now < (this.readyUntil.get(id) || 0));
-                const name = item.description || 'Consumable';
+                const name = item.name || item.description || 'Consumable';
                 slot.button.setAttribute('aria-label', name + ', ' + (item.qty || 0) + ' remaining' +
-                    (seconds ? ', ready in ' + seconds + ' seconds' : ', ready'));
-                slot.button.title = name + (seconds ? ' · ' + seconds + 's' : key >= 0 ? ' · ' + (key + 1) : '');
+                    (bonus ? ', extend by ' + bonus + ' seconds' : seconds ? ', ready in ' + seconds + ' seconds' : ', ready'));
+                slot.button.title = name + (item.effect ? ' · ' + item.effect : '') + (bonus ? ' · Extend by ' + bonus + 's' : seconds ? ' · ' + seconds + 's' : key >= 0 ? ' · ' + (key + 1) : '');
             }
             for (const [id, effect] of this.effects) {
                 if (effect.expires <= now) this.effects.delete(id);
@@ -171,7 +215,7 @@ define(function () {
                 const seconds = Math.ceil((effect.expires - now) / 1000);
                 const name = effect.label;
                 if (panel.name.textContent !== name) panel.name.textContent = name;
-                const showTimer = this.app.settings.getEffectTimersEnabled?.() !== false;
+                const showTimer = id === 'shimmer' || this.app.settings.getEffectTimersEnabled?.() !== false;
                 panel.timeGroup.hidden = !showTimer;
                 panel.label.title = effect.label + (showTimer ? '' : ' · ' + seconds + 's remaining');
                 panel.label.setAttribute('aria-label', effect.label + ', ' + seconds + ' seconds remaining');
@@ -192,7 +236,6 @@ define(function () {
         destroy() {
             clearInterval(this.interval);
             this.root?.remove();
-            this.anchor?.remove();
         }
     }
     return ConsumableHud;

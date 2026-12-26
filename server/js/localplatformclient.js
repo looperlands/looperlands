@@ -76,6 +76,17 @@ class LocalPlatformClient {
         return clone(this.state.assets[nftId]);
     }
 
+    unusedAsset(candidates) {
+        return candidates.find(row => row.nftId && !own(this.state.assets, row.nftId));
+    }
+
+    seedTestCharacter(nftId, {quests, choices, items}) {
+        this.change(state => {
+            if (own(state.assets, nftId)) throw failure('test_character_in_use');
+            Object.assign(this.asset(state, nftId), {quests, choices, items});
+        });
+    }
+
     prepareSession(body) {
         return this.change(state => {
             const asset = this.asset(state, body.nftId);
@@ -108,9 +119,15 @@ class LocalPlatformClient {
         return require('./localminigamescores').standings(this.state, boardId, nftId);
     }
 
+    async photoWall(request, owner) {
+        return require('./localphotowall').perform(this, owner, request);
+    }
+
     async createOrUpdateGameServer() {}
     async takeGameServerOffline() {}
     async checkOwnership(nft, wallet, session) {return require('./localdooraccess').checkOwnership('nft', nft, wallet, session);}
+    async holdsLooper(collection, wallet) {return require('./localdooraccess').holdsLooper(collection, wallet);}
+
     async checkOwnershipOfCollection(collection, wallet, session) {return require('./localdooraccess').checkOwnership('collection', collection, wallet, session);}
 
     async getNFT(nftId) {
@@ -189,7 +206,7 @@ class LocalPlatformClient {
             if (asset.wallet !== wallet.toLowerCase() || !nftId.startsWith('0x')) continue;
             const kind = Types.getKindFromString(nftId.replace(/^0x/, 'NFT_'));
             if (kind === undefined) continue;
-            const row = {nftId, xp: asset.xp};
+            const row = {nftId, xp: asset.xp, trait: asset.trait};
             if (Types.isWeapon(kind)) inventory.weapons.push(row);
             else if (Types.isSpecialItem(kind)) inventory.tools.push(row);
             // Local companions need a running companion client, not just ownership.
@@ -363,6 +380,15 @@ class LocalPlatformClient {
     }
     async getTileSequenceState(mapId,x,y,signature,owner) {
         return clone(this.state.tileSequences?.[this.tileSequenceKey(mapId,x,y,signature,owner)] || {revision:0});
+    }
+    async getTileSequenceCooldowns(mapId, signature, owner) {
+        const sites = [];
+        for (const [key, state] of Object.entries(this.state.tileSequences || {})) {
+            if (state.stage !== null || !state.readyAt) continue;
+            const [map, x, y, definition, player] = JSON.parse(key);
+            if (map === mapId && definition === signature && player === owner) sites.push({x, y, readyAt: state.readyAt});
+        }
+        return sites;
     }
     async resetTileSequence(t) {
         return this.change(state => {

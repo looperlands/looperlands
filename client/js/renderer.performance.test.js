@@ -8,8 +8,8 @@ function setup() {
     let now = 0;
     function context(id) {
         const ctx = {imageSmoothingEnabled: false};
-        for (const method of ['clearRect','save','restore','translate','scale','rotate','beginPath','moveTo','lineTo','closePath','fill','fillRect','arc','rect','clip','strokeText','fillText','drawImage']) {
-            ctx[method] = jest.fn((...args) => operations.push({id, method, args}));
+        for (const method of ['clearRect','save','restore','translate','scale','rotate','beginPath','moveTo','quadraticCurveTo','stroke','ellipse','lineTo','closePath','fill','fillRect','arc','rect','clip','strokeText','fillText','drawImage']) {
+            ctx[method] = jest.fn((...args) => operations.push({id, method, args, alpha: ctx.globalAlpha}));
         }
         ctx.measureText = jest.fn(text => ({width: text.length * 8, actualBoundingBoxAscent: 12, actualBoundingBoxDescent: 3}));
         ctx.createRadialGradient = ctx.createConicGradient = jest.fn(() => ({addColorStop: jest.fn()}));
@@ -211,6 +211,11 @@ test('panel shadow updates follow the sun and nearby indoor fire at the player',
     expect(sample(2250)).toEqual({x: 3, y: 6});
 });
 
+function contactDraws(worker) {
+    return worker.operations.filter(op => op.id === 'entities' && op.method === 'drawImage' &&
+        op.args[0]?.ctx?.drawImage.mock.calls[0]?.[0] === 'shadow16');
+}
+
 test('the main-map atlas powers outdoor shadows and the live proxy view', async () => {
     const worker = setup(), draw = jest.fn();
     worker.setTileset({width: 320, height: 3000});
@@ -243,12 +248,13 @@ test('the main-map atlas powers outdoor shadows and the live proxy view', async 
     actor.translateX = 16 * 3; // The player stands inside the two-tile-wide test scene.
     actor.drawData[0].shadowBody = 'player';
     actor.drawData.unshift({...actor.drawData[0], shadowBody: undefined, spriteName: 'shadow16'});
-    vm.runInContext("sprites.shadow16 = {image: 'contact-shadow'}", worker.sandbox);
+    vm.runInContext("sprites.shadow16 = {image: 'shadow16'}", worker.sandbox);
     const actorContext = worker.canvases.entities.ctx;
-    function drewBlob() {
-        const drawn = actorContext.drawImage.mock.calls.some(([image]) => image === 'contact-shadow');
-        actorContext.drawImage.mockClear();
-        return drawn;
+    function contactAlpha() {
+        const contacts = contactDraws(worker);
+        worker.operations.length = 0;
+        expect(contacts).toHaveLength(1);
+        return contacts[0].alpha;
     }
     function tileSource(x) {
         const terrain = worker.canvases.background.ctx.drawImage.mock.lastCall[0];
@@ -264,43 +270,43 @@ test('the main-map atlas powers outdoor shadows and the live proxy view', async 
     expect(cleaned).toMatchObject({width: 16, height: 16});
     expect(worker.allocations.some(canvas => canvas.width === 320 && canvas.height === 3000)).toBe(false);
     const painted = actorContext.drawImage.mock.calls.map(([image]) => image);
-    expect(painted).toEqual([worker.canvases.background, castSurface, 'contact-shadow', {avatar: true}]);
+    expect(painted).toEqual([worker.canvases.background, castSurface, contactDraws(worker)[0].args[0], {avatar: true}]);
     expect(worker.canvases.highEntities.ctx.drawImage.mock.calls.map(([image]) => image)).toEqual([worker.canvases.high, castSurface]);
     expect(worker.canvases.lighting.ctx.drawImage.mock.calls.some(([image]) => image === castSurface)).toBe(false);
-    expect(drewBlob()).toBe(true);
+    expect(contactAlpha()).toBe(1);
     expect(draw).toHaveBeenCalledTimes(1);
     expect(draw.mock.calls[0][6]).toEqual({shadows: true, playerShadow: false});
     options.shadows = false;
     options.playerShadow = true;
     worker.send(data);
     expect(tileSource(0)).toBe(original);
-    expect(drewBlob()).toBe(false);
+    expect(contactAlpha()).toBe(.5); // Projected sunlight shares the same patch of ground.
     expect(draw.mock.calls[1][6]).toEqual({shadows: false, playerShadow: true});
     options.playerShadow = false;
     worker.send(data);
-    expect(drewBlob()).toBe(true);
+    expect(contactAlpha()).toBe(1);
     expect(draw).toHaveBeenCalledTimes(2);
     options.inspectShadowProxies = true;
     worker.send(data);
     expect(worker.canvases.combined.ctx.drawImage.mock.lastCall[0]).toBe(proxyView);
-    expect(drewBlob()).toBe(true);
+    expect(contactAlpha()).toBe(1);
     options.inspectShadowProxies = false;
     options.shadows = true;
     options.playerShadow = true;
     data.scene.weatherExposure = 'indoor';
     worker.send(data);
     expect(tileSource(0)).toBe(original);
-    expect(drewBlob()).toBe(true);
+    expect(contactAlpha()).toBe(1);
     data.scene.weatherExposure = 'outdoor';
     data.mapId = 'duckville';
     worker.send(data);
-    expect(drewBlob()).toBe(true);
+    expect(contactAlpha()).toBe(1);
     expect(draw).toHaveBeenCalledTimes(3);
     expect(worker.canvases.combined.ctx.drawImage.mock.lastCall[0]).toBe(worker.canvases.lighting);
     data.mapId = 'main';
     actor.drawData[1].spriteName = 'still-loading';
     worker.send(data);
-    expect(drewBlob()).toBe(true);
+    expect(contactAlpha()).toBe(1);
 });
 
 test('a failed proxy image can be retried without restarting the game', async () => {
@@ -329,6 +335,70 @@ test('effect lights use the current overhead mask inside the native scene lighti
     expect(draw).toHaveBeenCalledWith(worker.canvases.lighting.ctx,{active:true},{cameraX:10,cameraY:21,scale:1,sources:{overhead:worker.canvases.highEntities}});
     expect(worker.canvases.highEntities.ctx.drawImage).toHaveBeenCalledWith(worker.canvases.high,0,0);
     draw.mockClear();worker.send(frame());expect(draw).not.toHaveBeenCalled();
+});
+
+test('the line and bobber are painted over terrain, beneath players and high parallax', () => {
+    const worker = setup(), packet = frame(10.25, 20.75);
+    worker.send({type: 'registerExtension', module: 'fishing-renderer-worker.js'});
+    worker.sandbox.self.RendererExtensions.register('parallax-entities', {layer: 'entities', entries: () => [
+        {y: 48, renderAbove: true, draw: ctx => ctx.drawImage('canopy', 0, 0)}
+    ]});
+    vm.runInContext(`sprites.float = {image: {width: 16}, width: 16, height: 16, offsetX: 0, offsetY: 0,
+        sourceScale: 1, animationData: {idle: {length: 1, row: 0}}}`, worker.sandbox);
+    const cast = {tip: {x: 54, y: 32}, spriteName: 'float', gridX: 2, gridY: 1, landAt: 0};
+    packet.extensions = {fishing: {casts: [cast], size: 16, now: 1000}, 'parallax-entities': {}};
+    worker.send(packet);
+    const world = worker.canvases.entities.ctx;
+    expect(world.translate).toHaveBeenCalledWith(-10, -21);
+    expect(world.drawImage.mock.calls.map(([image]) => image)).toEqual([worker.canvases.background, {width: 16}, {avatar: true}]);
+    expect(world.quadraticCurveTo.mock.invocationCallOrder[0]).toBeGreaterThan(world.drawImage.mock.invocationCallOrder[0]);
+    expect(world.quadraticCurveTo.mock.invocationCallOrder[0]).toBeLessThan(world.drawImage.mock.invocationCallOrder[1]);
+    expect(worker.canvases.highEntities.ctx.drawImage).toHaveBeenCalledWith('canopy', 0, 0);
+    const layers = worker.canvases.combined.ctx.drawImage.mock.calls.map(([image]) => image);
+    expect(layers[0]).toBe(worker.canvases.entities);
+    expect(layers.indexOf(worker.canvases.highEntities)).toBeGreaterThan(0);
+});
+
+test('courier sparks and sealed mail stay between the ground and the player, beneath high tiles', () => {
+    const worker = setup(), packet = frame(3, 5);
+    worker.send({type: 'registerExtension', module: 'courier-trail-worker.js'});
+    vm.runInContext("sprites['item-burrwood_letter'] = {image: 'sealed letter'}", worker.sandbox);
+    packet.extensions = {'courier-trail': [{x: 40, y: 46, dx: 1, dy: 0, side: -1, index: 0, progress: .2}]};
+    worker.send(packet);
+    const world = worker.canvases.entities.ctx;
+    const draws = ctx => ctx.drawImage.mock.calls.map(([image]) => image);
+    expect(draws(world)).toEqual([worker.canvases.background, 'sealed letter', {avatar: true}]);
+    const glow = world.createRadialGradient.mock.invocationCallOrder[0];
+    expect(glow).toBeGreaterThan(world.drawImage.mock.invocationCallOrder[0]);
+    expect(glow).toBeLessThan(world.drawImage.mock.invocationCallOrder[2]);
+    const layers = draws(worker.canvases.combined.ctx);
+    expect(layers[0]).toBe(worker.canvases.entities);
+    expect(layers.indexOf(worker.canvases.highEntities)).toBeGreaterThan(0);
+});
+
+test('the blue butterfly and glow paint after the player but under the next actor and canopy, even in a photo', () => {
+    const worker = setup(), packet = frame(3, 5);
+    worker.send({type: 'registerExtension', module: 'burrwood-sky-worker.js'});
+    const wing = worker.sandbox.self.BurrwoodSkyArt.blue;
+    const actors = packet.renderData.find(layer => layer.type === 'entities').entityData;
+    actors.push({...actors[0], depthY: 49, translateY: 99});
+    Object.assign(actors[0], {depthY: 48, localPlayer: {x: 32, y: 32}});
+    packet.extensions = {'burrwood-blue': {}};
+    const port = {postMessage: jest.fn(), close: jest.fn()};
+    worker.sandbox.onmessage({data: {type: 'captureWorldPhoto', mapId: 'main', expiresAt: Date.now() + 4000}, ports: [port]});
+    worker.send({...packet, mapId: 'main'});
+    const world = worker.canvases.entities.ctx;
+    const draws = ctx => ctx.drawImage.mock.calls.map(([image]) => image);
+    expect(draws(world)).toEqual([worker.canvases.background, {avatar: true}, wing, wing, {avatar: true}]);
+    const glow = world.createRadialGradient.mock.invocationCallOrder[0];
+    expect(glow).toBeGreaterThan(world.drawImage.mock.invocationCallOrder[1]);
+    expect(glow).toBeLessThan(world.drawImage.mock.invocationCallOrder[2]);
+    const [{bitmap}] = port.postMessage.mock.lastCall;
+    for (const ctx of [worker.canvases.combined.ctx, bitmap.photo.ctx]) {
+        expect(draws(ctx)[0]).toBe(worker.canvases.entities);
+        expect(draws(ctx).indexOf(worker.canvases.highEntities)).toBeGreaterThan(0);
+        expect(draws(ctx)).not.toContain(wing);
+    }
 });
 
 test('an overhead animation follows its scenery above the player while ordinary effects keep their depth', () => {
@@ -418,6 +488,26 @@ test('terrain bitmaps survive fractional camera scrolling and rebuild on tile ch
     worker.send(frame(1200,800,2));
     expect(worker.canvases.entities).toMatchObject({width:320,height:150});
     expect(worker.state().terrain).toBe(2);
+});
+
+test('viewport changes keep the last displayed frame until the replacement can be drawn', () => {
+    const worker = setup(), output = worker.canvases.combined;
+    worker.send(frame());
+    output.ctx.drawImage.mockClear();
+    worker.send({type: 'setCanvasSize', width: 480, height: 980});
+    expect(output).toMatchObject({width: 1440, height: 672});
+
+    worker.sandbox.extension = {ready: jest.fn().mockReturnValueOnce(false).mockReturnValue(true), draw() {}};
+    vm.runInContext('rendererExtensions = extension', worker.sandbox);
+    worker.send({type: 'setCanvasSize', width: 480, height: 1005});
+    worker.send(frame());
+    expect(output).toMatchObject({width: 1440, height: 672});
+    expect(output.ctx.drawImage).not.toHaveBeenCalled();
+
+    worker.send(frame());
+    expect(output).toMatchObject({width: 480, height: 1005});
+    expect(worker.canvases.text).toMatchObject({width: 480, height: 1005});
+    expect(output.ctx.drawImage).toHaveBeenCalledWith(worker.canvases.entities, 0, 0, 480, 1005);
 });
 
 test('retained terrain rebuilds after camera, viewport and scale changes without resending tile arrays', () => {
@@ -524,7 +614,10 @@ test('temporary tile replacements guard the current cell and restore cached base
     const worker = setup(); let appearances = [];
     worker.sandbox.appearanceRegistry = {tileAppearance: () => appearances, draw() {}};
     vm.runInContext('rendererExtensions = appearanceRegistry', worker.sandbox);
-    const packet = retainTerrain(worker, frame()), original = JSON.stringify(packet);
+    const scene = frame();
+    worker.setTileset({width: 256, height: 256});
+    for (const tile of scene.renderData[1].tiles) delete tile.setH;
+    const packet = retainTerrain(worker, scene), original = JSON.stringify(packet);
     const terrain = () => worker.canvases.background.ctx.drawImage.mock.calls.at(-1)[0];
     const tileAt = (buffer, x) => buffer.ctx.drawImage.mock.calls.find(call => call[1] === x * 16)[0];
     worker.send(packet);
@@ -705,6 +798,29 @@ test('fire pulses smoothly around authored settings, stays local to each source 
     expect(base).toEqual({x:100,y:200,radius:4,intensity:0.8,animation:'fire'});
 });
 
+test('pulsing light and glow brighten together without moving the source or its shadows', () => {
+    const worker = setup(), output = new worker.Canvas(160, 100);
+    const source = Object.freeze({x: 40, y: 48, radius: 5, intensity: .8, glowIntensity: .6, animation: 'pulse'});
+    const values = [];
+    let opacity;
+    output.ctx.drawImage.mockImplementation(() => {opacity = output.ctx.globalAlpha;});
+    for (let time = 0; time <= 4800; time += 200) {
+        const light = worker.updateAnimatedLightSource(source, time);
+        expect(light).toMatchObject({x: 40, y: 48, radius: 5});
+        output.ctx.globalAlpha = 1;
+        worker.sandbox.drawEmissiveGlow(output.ctx, [source], 0, 0, {time});
+        expect(opacity / source.glowIntensity).toBeCloseTo(light.intensity / source.intensity);
+        values.push(light.intensity);
+    }
+    expect(values.at(-1)).toBeCloseTo(values[0]);
+    expect(Math.max(...values) - Math.min(...values)).toBeGreaterThan(.4);
+    expect(Math.min(...values)).toBeGreaterThan(0);
+    expect(Math.max(...values)).toBeLessThanOrEqual(source.intensity);
+    expect(worker.updateAnimatedLightSource({...source, x: 56}, 0).intensity).not.toBeCloseTo(values[0]);
+    worker.options(true, true, false);
+    expect(worker.updateAnimatedLightSource(source, 0)).toBe(source);
+});
+
 test('daylight sets a white floor for colored point lights and fire keeps a white-hot center at night', () => {
     const worker = setup(), target = worker.canvases.lighting.ctx;
     worker.setPlayer({x: 99999, y: 99999});
@@ -772,8 +888,8 @@ test('image caches are bounded by bytes and replacing a key does not duplicate e
     expect(worker.state().cacheKeys).toHaveLength(8);
 });
 
-function mainRenderer() {
-    const sandbox = {console, _: {forEach: (values,fn) => values.forEach(fn)},
+function mainRenderer(globals = {}) {
+    const sandbox = {...globals, console, _: {forEach: (values,fn) => values.forEach(fn)},
         $: () => ({hasClass: () => false}),
         define: (dependencies,factory) => {sandbox.Renderer = factory();}};
     vm.createContext(sandbox);
@@ -794,7 +910,7 @@ test('the retained ground mask skips blocked tiles, mapped water and absent terr
     map.grid = [[0, 1, 0, 0, 0, 0]];
     renderer.game.visibleAnimatedTiles = [{index: 4, frames: 3}, {index: 4, frames: 1}];
     const {Field} = require('./watersurfaces');
-    map.waterSurfaces = new Field([{kind: 'pond', shape: 'rect', depth: 'wade', x: 2, y: 0, width: 1, height: 1}]);
+    map.renderedWater = new Field([{kind: 'pond', shape: 'rect', depth: 'wade', x: 2, y: 0, width: 1, height: 1}]);
     renderer.game.visibleTerrainTiles = [0, 1, 2, 3, 3, 4].map(cellid => ({cellid, gridW: map.width, tileid: 1}));
     renderer.drawTerrain();
     const {columns, cells, banks} = renderer.worker.postMessage.mock.lastCall[0].walkable;
@@ -805,12 +921,115 @@ test('the retained ground mask skips blocked tiles, mapped water and absent terr
     expect(renderer.worker.postMessage).toHaveBeenCalledTimes(1);
 });
 
+test('water follows the active scene’s twilight and respects the glow setting', () => {
+    const worker = setup(), packet = frame(), samples = [];
+    worker.sandbox.self.WaterPainter = class {
+        prepare() {}
+        ground(ctx, view) {samples.push(view.fishGlow ?? 0);}
+    };
+    worker.send({type: 'setWaterSurfaces', wet: [{kind: 'ocean'}]});
+    const atmosphere = {cycle: true, dayNight: require('./sceneenvironment').defaults.dayNight,
+        dayDarkness: 0, nightDarkness: .8, bioluminescentFish: true};
+    packet.scene.authoringAtmosphere = atmosphere;
+    const render = hour => worker.send({...packet, worldTime: hour * 150000});
+    render(12);
+    render(atmosphere.dayNight.dusk + .75 * atmosphere.dayNight.duskDuration);
+    render(23);
+    packet.renderData.find(layer => layer.id === 'lights').options.emissiveGlow = false;
+    render(23);
+    packet.renderData.find(layer => layer.id === 'lights').options.emissiveGlow = true;
+    delete packet.scene.authoringAtmosphere;
+    render(23);
+    expect(samples).toEqual([0, expect.any(Number), 1, 0, 0]);
+    expect(samples[1]).toBeGreaterThan(0);
+    expect(samples[1]).toBeLessThan(1);
+});
+
+test('painted banks cover moving water and admit pixel snow without turning a channel into land', () => {
+    const renderer = mainRenderer(), map = renderer.game.map;
+    const {Field} = require('./watersurfaces');
+    const stacks = [[120, 36, 7167], [38, 6932], [40], [2, 6887], [120, 38, 12970]];
+    map.grid = [[1, 0, 0, 0, 1]];
+    map.waterTrim = {first: 5828, last: 8953, overhangs: [[11137, 13248]]};
+    map.renderedWater = new Field([{kind: 'ocean', tiles: [7167, 6932, 40, 12970], x: 0, y: 0, width: 5, height: 1}],
+        {width: map.width, data: stacks});
+    const tiles = stacks.flatMap((stack, cellid) => stack.map(gid => ({tileid: gid - 1, cellid, gridW: map.width, setW: 64})));
+    const walkable = renderer.walkableTerrain(tiles);
+    expect([...walkable.cells]).toEqual([3]);
+    expect([...walkable.banks]).toEqual([0, 1, 4]);
+    // The timber tip can catch snow, but redrawing it would double its shadow.
+    expect(walkable.bankTiles.map(tile => tile.tileid + 1)).toEqual([7167, 6932]);
+
+    const worker = setup(), packet = retainTerrain(worker, frame());
+    const water = {};
+    worker.sandbox.self.WaterPainter = class {
+        prepare() {}
+        ground(ctx) {ctx.drawImage(water, 0, 0);}
+    };
+    worker.send({type: 'setWaterSurfaces', wet: map.renderedWater.wet});
+    worker.send({type: 'setTerrain', id: 'background', revision: 1, tiles, walkable});
+    worker.send(packet);
+    const draws = worker.canvases.entities.ctx.drawImage.mock.calls;
+    const start = draws.findIndex(([source]) => source === water);
+    expect(start).toBeGreaterThan(-1);
+    // The two cached bank sprites go back at their original world positions.
+    const restored = draws.slice(start + 1, start + 3).map(([sprite, x, y]) => {
+        const [, sx, sy] = sprite.ctx.drawImage.mock.calls[0];
+        return {gid: 1 + sx / 16 + sy / 16 * 64, x, y};
+    });
+    expect(restored).toEqual([{gid: 7167, x: 0, y: 0}, {gid: 6932, x: 16, y: 0}]);
+});
+
+test('the mill reflects between cattails, with the bank and stems restored over the water', () => {
+    let MapAssets;
+    vm.runInNewContext(fs.readFileSync(require.resolve('./mapassets'), 'utf8'), {
+        define: (_, factory) => {MapAssets = factory('{}');}
+    });
+    const renderer = mainRenderer(), {Field} = require('./watersurfaces');
+    const map = require('../maps/world_client_burrwood.json');
+    const {waterSurfaces} = require('../../tools/worlds/burrwood.json');
+    const waterTrim = MapAssets.waterTrim('burrwood');
+    const renderedWater = new Field(waterSurfaces, map, waterTrim.foreground);
+    const grid = [], tiles = [];
+    for (let y = 119; y <= 121; y++) {
+        grid[y] = new Uint8Array(map.width).fill(1);
+        for (let x = 19; x <= 21; x++) {
+            const cellid = y * map.width + x;
+            expect(renderedWater.sample(x * 16 + 8, y * 16 + 8)).toBeTruthy();
+            for (const gid of map.data[cellid]) tiles.push({cellid, tileid: gid - 1});
+        }
+    }
+    Object.assign(renderer.game.map, {width: map.width, grid, renderedWater, waterTrim});
+    const {bankTiles} = renderer.walkableTerrain(tiles);
+    expect(bankTiles.map(t => t.tileid + 1)).toEqual([
+        5162, 5163, 5164, 6133, 5226, 5227, 5228, 5290, 5291, 5292
+    ]);
+    // The adjacent dock and the southern bank still interrupt the reflection.
+    for (const [x, y] of [[18, 119], [24, 121]]) expect(renderedWater.sample(x * 16 + 8, y * 16 + 8)).toBeNull();
+});
+
+test('the Stump Square bend retains every painted bank layer in order, leaving open water clear', () => {
+    const renderer = mainRenderer(), {Field} = require('./watersurfaces');
+    const {width, data} = require('../maps/world_client_burrwood.json');
+    const {waterSurfaces} = require('../../tools/worlds/burrwood.json');
+    const cell = 85 * width + 103;
+    const channel = new Field(waterSurfaces, {width, data});
+    const grid = [];
+    grid[85] = new Uint8Array(width);
+    Object.assign(renderer.game.map, {width, grid, renderedWater: channel, waterTrim: {first: 5828, last: 8953}});
+    const tiles = data[cell].map(gid => ({cellid: cell, tileid: gid - 1}));
+    const mask = renderer.walkableTerrain(tiles);
+    expect(mask.cells.has(cell)).toBe(false);
+    expect(mask.banks.has(cell)).toBe(true);
+    expect(mask.bankTiles.map(tile => tile.tileid + 1)).toEqual(data[cell].slice(1));
+});
+
 test('a beach made only of one-frame animation tiles accepts weather on dry sand', () => {
     const renderer = mainRenderer();
     const map = renderer.game.map;
     map.grid = [[0, 0, 1, 0]];
     const {Field} = require('./watersurfaces');
-    map.waterSurfaces = new Field([{kind: 'pond', shape: 'rect', depth: 'wade', x: 1, y: 0, width: 1, height: 1}]);
+    map.renderedWater = new Field([{kind: 'pond', shape: 'rect', depth: 'wade', x: 1, y: 0, width: 1, height: 1}]);
     renderer.game.visibleTerrainTiles = [];
     renderer.game.visibleAnimatedTiles = [0, 1, 2, 3].map(index => ({index, frames: 1}));
     renderer.drawTerrain();
@@ -876,7 +1095,7 @@ test('frame packets keep animated commands and toggled layers but omit static ar
         syncedLights: true, extensionData: {}, canvas: {width: 1440, height: 672},
         context: {clearRect() {}, save() {}, restore() {}, translate() {}},
         drawToggledLayers: jest.fn(), drawPathingCells() {}, drawEntities: () => [[], []],
-        drawFloats() {}, drawCombatInfo: () => [], drawDebugInfo() {}, cursorController: {update: () => false}
+        updateFishingCasts() {}, drawCombatInfo: () => [], drawDebugInfo() {}, cursorController: {update: () => false}
     });
     renderer.renderFrame(); offset = 1; renderer.renderFrame();
     const messages = renderer.worker.postMessage.mock.calls.map(([message]) => message);
@@ -952,7 +1171,7 @@ test('trunks interleave with actor feet while ground effects remain beneath them
     expect(draws.map(op => op.method === 'fillRect' ? op.args[0] : 'actor')).toEqual(['actor', 'actor', 25, 'actor', 45, 'actor']);
 });
 
-test('paints every fallback contact below overlapping actors, equipment and depth-sorted scenery', () => {
+test('reuses a soft contact below overlapping actors, equipment and depth-sorted scenery', () => {
     const worker = setup(), message = frame();
     vm.runInContext(`for (const name of ['shadow16', 'player', 'weapon', 'mob']) sprites[name] = {image: name};
         rendererExtensions = {draw(){}, sorted(){return [{y: 32, draw(ctx){ctx.drawImage('trunk', 0, 0);}}];}};`, worker.sandbox);
@@ -962,12 +1181,18 @@ test('paints every fallback contact below overlapping actors, equipment and dept
         return {...base, depthY, globalAlpha, drawData: parts.map(spriteName => ({...base.drawData[0], spriteName}))};
     }
     actors.entityData = [actor(31, 1, ['shadow16', 'player', 'weapon']), actor(33, .4, ['shadow16', 'mob']),
-        {...actor(34, 1, ['shadow16', 'mob']), dissolve: {visible: 0, pixelSize: 3}}];
-    const calls = [], ctx = worker.canvases.entities.ctx;
-    ctx.drawImage.mockImplementation(image => { if (typeof image === 'string') calls.push([image, ctx.globalAlpha]); });
+        {...actor(34, 1, ['shadow16', 'mob']), dissolve: {visible: 0, pixelSize: 3}},
+        {...actor(35, 1, ['shadow16', 'mob']), waterArea: 'pond'}];
     worker.send(message);
-    expect(calls.map(([image]) => image)).toEqual(['shadow16', 'shadow16', 'player', 'weapon', 'trunk', 'mob']);
-    expect(calls.slice(0, 2)).toEqual([['shadow16', 1], ['shadow16', .4]]);
+    const contacts = contactDraws(worker);
+    expect(contacts.map(op => op.alpha)).toEqual([1, .4]);
+    const texture = contacts[0].args[0];
+    expect(contacts[1].args[0]).toBe(texture);
+    expect(texture.ctx.createRadialGradient).toHaveBeenCalledTimes(1);
+    const painted = worker.canvases.entities.ctx.drawImage.mock.calls.map(([image]) => image);
+    expect(painted).toEqual([worker.canvases.background, texture, texture, 'player', 'weapon', 'trunk', 'mob', 'mob']);
+    worker.send(message);
+    expect(contactDraws(worker).at(-1).args[0]).toBe(texture);
 });
 
 test('night particles use the authored daylight window and shared map weather takes precedence', () => {
@@ -1065,7 +1290,7 @@ test('the foreground stencil keeps depth-sorted trunks and equipment lit but cut
     expect(passes).toEqual(['trunk', {avatar: true}, worker.canvases.high, 'item']);
 });
 
-test('an indoor foot-contact sprite gives way inside an external torch beam and returns outside it', () => {
+test('an indoor foot contact softens gradually as a projected torch shadow takes over', () => {
     const worker = setup(), packet = frame();
     packet.mapId = 'duckville';
     const settings = packet.renderData.find(layer => layer.id === 'lights').options;
@@ -1075,19 +1300,24 @@ test('an indoor foot-contact sprite gives way inside an external torch beam and 
     actor.drawData.unshift({...actor.drawData[0], spriteName: 'shadow16', shadowBody: undefined});
     const pass = {pointFrame: {}, prepare: jest.fn(), pointMask: jest.fn()};
     worker.sandbox.self.HeightShadows = {...require('./height-shadows-worker'), Pass: jest.fn(() => pass)};
-    vm.runInContext("sprites.shadow16 = {image: 'contact'}", worker.sandbox);
+    vm.runInContext("sprites.shadow16 = {image: 'shadow16'}", worker.sandbox);
     function contact(lights) {
         worker.send({type: 'setLights', lights});
-        worker.canvases.entities.ctx.drawImage.mockClear();
+        worker.operations.length = 0;
         worker.send(packet);
-        return worker.canvases.entities.ctx.drawImage.mock.calls.some(([image]) => image === 'contact');
+        return contactDraws(worker)[0]?.alpha;
     }
     const torch = {x: 40, y: 30, radius: 3, shadow: .8, spread: 70, angle: 0};
-    expect(contact([])).toBe(true); // The carried lantern cannot replace its carrier's contact.
-    expect(contact([torch])).toBe(false);
-    expect(contact([{...torch, angle: 180}])).toBe(true);
-    expect(contact([{...torch, x: 300}])).toBe(true);
-    expect(contact([{...torch, shadow: 0}])).toBe(true);
+    expect(contact([])).toBe(1); // The carrier's own lantern cannot cast their shadow.
+    const lit = contact([torch]), edge = contact([{...torch, y: 5}]);
+    expect(lit).toBeGreaterThan(0);
+    expect(edge).toBeGreaterThan(lit);
+    expect(edge).toBeLessThan(1);
+    expect(contact([{...torch, angle: 180}])).toBe(1);
+    expect(contact([{...torch, x: 300}])).toBe(1);
+    expect(contact([{...torch, shadow: 0}])).toBe(1);
+    settings.playerShadow = false;
+    expect(contact([torch])).toBe(1);
 });
 
 test('point lights restrict their scratch work to the viewport and clip only foreground that intersects a cast', () => {
@@ -1230,6 +1460,44 @@ test('a slower tileset load cannot replace the active profile after changing map
     expect(api.fetch).toHaveBeenCalledTimes(3);
     await worker.send({type: 'setObstacles', obstacles: [], bodyMap: null});
     expect(api.self.postMessage).toHaveBeenLastCalledWith({type: 'shadowProxyAtlas', available: false, ready: false});
+});
+
+test('outdoor water and the compositor share the sky without a height atlas and clear it indoors', () => {
+    const worker = setup(), {sandbox} = worker;
+    sandbox.WebGL2RenderingContext = class {};
+    const device = sandbox.device = {begin: () => true, draw: jest.fn(() => true), backend: 'webgl2'};
+    const water = sandbox.water = {prepare() {}, ground: jest.fn()};
+    vm.runInContext('compositor = device; waterPainter = water', sandbox);
+    const packet = frame(17.25, 31.5), options = packet.renderData.find(l => l.id === 'lights').options;
+    packet.mapId = 'main';
+    packet.scene.weatherExposure = 'outdoor';
+    options.emissiveGlow = false;
+    const render = hour => {
+        packet.worldTime = hour * 150000;
+        worker.send(packet);
+        const [, view] = water.ground.mock.lastCall;
+        const [, , , , sunlight, environment] = device.draw.mock.lastCall;
+        return {view, sunlight, environment};
+    };
+    const morning = render(7);
+    expect(morning.view.daylight).toBe(1);
+    expect(morning.view.sunlight).toBe(morning.sunlight);
+    expect(morning.sunlight).toBeGreaterThan(0);
+    expect(morning.environment).toMatchObject({atmosphere: true, bloom: false, cameraX: 17.25, cameraY: 31.5});
+    expect(morning.environment.skyX).toBeGreaterThan(0);
+    options.emissiveGlow = true;
+    options.ambience = false;
+    const evening = render(16);
+    expect(evening.environment).toMatchObject({atmosphere: false, bloom: true});
+    expect(evening.environment.skyX).toBeLessThan(0);
+    const night = render(20);
+    expect(night.view).toMatchObject({daylight: 0, sunlight: 0});
+    packet.scene.weatherExposure = 'indoor';
+    options.ambience = true;
+    const indoor = render(12);
+    expect(indoor.view.daylight).toBeUndefined();
+    expect(indoor.sunlight).toBe(0);
+    expect(indoor.environment.atmosphere).toBe(false);
 });
 
 test('terrain lighting and projected sun shadows use the same outdoor cloud field before local lights', async () => {
@@ -1397,10 +1665,10 @@ test('emission clips to the selected scene and scales authored pixels in the map
     expect(output.ctx.drawImage.mock.lastCall.slice(1)).toEqual([0, 0, 32, 32, 6, 8, 8, 8]);
 });
 
-test('glow-only fire animates opacity independently and motion preferences freeze it without disabling emission', () => {
+test.each(['fire', 'pulse'])('glow-only %s respects motion preferences without disabling emission', animation => {
     const worker = setup(), output = new worker.Canvas(160, 100), alpha = [];
     output.ctx.drawImage.mockImplementation(() => alpha.push(output.ctx.globalAlpha));
-    const source = {x: 40, y: 40, intensity: 0, shadow: 0, glowIntensity: .3, animation: 'fire'};
+    const source = {x: 40, y: 40, intensity: 0, shadow: 0, glowIntensity: .3, animation};
     for (const time of [0, 500]) {
         output.ctx.globalAlpha = 1;
         worker.sandbox.drawEmissiveGlow(output.ctx, [source], 0, 0, {time});
@@ -1535,17 +1803,31 @@ test('lava spill reuses a bounded cutout field and lights the native world befor
 });
 
 
-test('a world photo uses a clean composite and leaves the display and subsequent frames intact', () => {
-    const worker = setup(), port = {postMessage: jest.fn(), close: jest.fn()};
-    const packet = {...frame(7, 11), mapId: 'main'};
-    worker.sandbox.onmessage({data: {type: 'captureWorldPhoto', mapId: 'main', expiresAt: Date.now() + 4000}, ports: [port]});
+function photoChannel() {
+    const receiver = {close: jest.fn()}, sender = {postMessage: jest.fn(), close: jest.fn()};
+    const schedule = jest.fn(() => 1), cancel = jest.fn();
+    const renderer = mainRenderer({
+        MessageChannel: jest.fn(() => ({port1: receiver, port2: sender})),
+        setTimeout: schedule, clearTimeout: cancel
+    });
+    return {renderer, receiver, sender, expire: () => schedule.mock.calls[0][0](), cancel};
+}
+
+test('a world photo uses a clean composite and leaves the display and subsequent frames intact', async () => {
+    const worker = setup(), {renderer, receiver, sender, cancel} = photoChannel();
+    renderer.worker.postMessage.mockImplementation((data, ports) => worker.sandbox.onmessage({data, ports}));
+    renderer.game.client = {supportsPhotoQuests: true};
+    const packet = {...frame(7, 11), mapId: 'burrwood'};
+    packet.renderData.find(layer => layer.type === 'entities').entityData[0].photoActor = {id: '812', x: 40, y: 36};
+    const shot = renderer.captureWorldPhoto(packet.mapId);
     worker.setTileset(undefined);
     worker.send(packet);
-    expect(port.postMessage).not.toHaveBeenCalled();
+    expect(sender.postMessage).not.toHaveBeenCalled();
 
     worker.setTileset({tiles: true});
     worker.send(packet);
-    const [{bitmap, focus}, transfer] = port.postMessage.mock.lastCall;
+    const [data, transfer] = sender.postMessage.mock.lastCall;
+    const {bitmap, focus} = data;
     expect(focus).toEqual({x: 99, y: 75});
     expect(transfer).toEqual([bitmap]);
     expect(bitmap.photo.ctx.drawImage.mock.calls.map(([layer]) => layer)).toEqual([
@@ -1554,9 +1836,49 @@ test('a world photo uses a clean composite and leaves the display and subsequent
     expect(worker.canvases.combined.ctx.drawImage.mock.calls.map(([layer]) => layer)).toEqual([
         worker.canvases.entities, worker.canvases.text, worker.canvases.highEntities, worker.canvases.lighting
     ]);
-    expect(port.close).toHaveBeenCalledTimes(1);
+    // Firefox cannot deserialize an ImageBitmap if its sender closes before delivery.
+    expect(sender.close).not.toHaveBeenCalled();
+    expect(receiver.close).not.toHaveBeenCalled();
+    receiver.onmessage({data});
+    await expect(shot).resolves.toMatchObject({bitmap, focus, subjects: [{id: '812', points: [99, 75]}]});
+    expect(receiver.close).toHaveBeenCalledTimes(1);
+    expect(cancel).toHaveBeenCalledWith(1);
     worker.send(packet);
-    expect(port.postMessage).toHaveBeenCalledTimes(1);
+    expect(sender.postMessage).toHaveBeenCalledTimes(1);
+});
+
+test.each([
+    ['unavailable frame', ({receiver}) => receiver.onmessage({data: null}), 'World photo unavailable'],
+    ['unreadable reply', ({receiver}) => receiver.onmessageerror(), 'World photo transfer failed'],
+    ['timeout', ({expire}) => expire(), 'Timed out']
+])('the camera releases the channel on %s', async (_, fail, reason) => {
+    const channel = photoChannel();
+    channel.renderer.mobile = true;
+    channel.renderer.game.photoFocus = () => ({x: 40, y: 32});
+    const shot = channel.renderer.captureWorldPhoto('burrwood');
+    expect(channel.renderer.photoView).toMatchObject({mapId: 'burrwood'});
+    fail(channel);
+    await expect(shot).rejects.toThrow(reason);
+    expect(channel.renderer.photoView).toBeNull();
+    expect(channel.receiver.close).toHaveBeenCalledTimes(1);
+    expect(channel.cancel).toHaveBeenCalledWith(1);
+});
+
+test('a nearby prepared scene sets the shutter focus and appears in the clean captured world', () => {
+    const worker = setup(), port = {postMessage: jest.fn(), close: jest.fn()};
+    worker.send({type: 'registerExtension', module: 'burrwood-sky-worker.js'});
+    const sky = {active: true, preparations: {dive: 1}, done: [], conditions: {sunrise: true}};
+    const x = 133 * 16, y = 121 * 16;
+    const packet = {...frame(x - 240, y - 112), mapId: 'burrwood', player: {x, y}, worldTime: 5000, captureOnly: true,
+        scene: {x: 112, y: 80, width: 60, height: 80, darkness: 0}, extensions: {'burrwood-sky': sky}};
+    worker.sandbox.onmessage({data: {type: 'captureWorldPhoto', mapId: 'burrwood', trackSubjects: true,
+        expiresAt: Date.now() + 4000}, ports: [port]});
+    worker.send(packet);
+    const [{bitmap, focus, subjects}] = port.postMessage.mock.lastCall;
+    expect(focus).toEqual({x: (240 + 8) * 3, y: (112 + 32 + 8 - 11) * 3});
+    expect(subjects).toEqual([expect.objectContaining({id: 'sky:dive', focus, whole: true})]);
+    expect(bitmap.photo.ctx.drawImage.mock.calls.map(([image]) => image)).toContain(worker.sandbox.self.BurrwoodSkyArt.kingfisher);
+    expect(worker.canvases.combined.ctx.drawImage).not.toHaveBeenCalled();
 });
 
 test('a long exposure blends sampled clean world frames and resolves only after its shutter window', () => {
@@ -1577,7 +1899,7 @@ test('a long exposure blends sampled clean world frames and resolves only after 
     expect(samples).toHaveLength(5);
     expect(new Set(samples.map(([canvas]) => canvas)).size).toBe(1);
     expect(samples[0][0].ctx.drawImage.mock.calls).not.toContainEqual([worker.canvases.text, 0, 0]);
-    expect(port.close).toHaveBeenCalledTimes(1);
+    expect(port.close).not.toHaveBeenCalled();
 });
 
 test('a photo request cannot return a frame from another map', () => {
@@ -1585,7 +1907,8 @@ test('a photo request cannot return a frame from another map', () => {
     worker.sandbox.onmessage({data: {type: 'captureWorldPhoto', mapId: 'main', expiresAt: Date.now() + 4000}, ports: [port]});
     worker.send({...frame(), mapId: 'duckville'});
     expect(port.postMessage).toHaveBeenCalledWith(null);
-    expect(port.close).toHaveBeenCalledTimes(1);
+    worker.send({...frame(), mapId: 'main'});
+    expect(port.postMessage).toHaveBeenCalledTimes(1);
 });
 
 
@@ -1936,10 +2259,10 @@ test('a lost WebGL2 device during a playtest photo never produces a Canvas photo
     worker.sandbox.onmessage({data: {type: 'captureWorldPhoto', mapId: 'main', expiresAt: Date.now() + 4000}, ports: [port]});
     worker.send(packet);
     expect(port.postMessage).toHaveBeenCalledWith(null);
-    expect(port.close).toHaveBeenCalledTimes(1);
     expect(worker.canvases.combined.ctx.drawImage).not.toHaveBeenCalled();
     expect(worker.sandbox.self.postMessage).toHaveBeenLastCalledWith({type: 'renderBackend', backend: 'none', unavailable: true});
     worker.send(packet);
+    expect(port.postMessage).toHaveBeenCalledTimes(1);
     expect(worker.sandbox.self.postMessage).toHaveBeenLastCalledWith({type: 'renderBackend', backend: 'webgl2', unavailable: false});
 });
 

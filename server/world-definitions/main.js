@@ -2,6 +2,7 @@ const picnic = require('../npc-behaviors/lantern-picnic');
 const {Cutscene} = require('../js/cutscene');
 const picnicScene = require('../npc-behaviors/lantern-picnic-cutscene');
 function register(target) {
+    target.register('main', require('./main-fishing'));
     target.register('main', {id: 'lantern-picnic', quests: picnic.quests, dialogues: picnic.dialogues, npcBehavior: picnic.behavior,
         createScene(world) {
             if (!world.npcBehavior) return null;

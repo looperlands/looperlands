@@ -2,17 +2,25 @@
 
 Open the **Journal** from the existing quest-book button on the HUD. It contains **Quests** and **Field Guide** tabs. **X** opens the quest view; **J** opens Field Guide directly. The guide is not part of Settings. Quests retain the existing quest API, statuses, descriptions, and objective progress, with filters for In progress, Completed, Current map, and All quests. Current map includes active and completed quests whose giver appears on the player's map. The quest response supplies additive `mapIds` metadata from actual NPC locations, falling back to registered maps for unspawned story givers. Their parchment rows slide in, valid medal artwork returns, and supported quest targets animate using their idle frames. Missing or unsupported medals are omitted; reduced-motion preferences disable animations.
 
-Items, Fish, and Monsters use the Inventory panel's copper raster frame, compact sprite slots, yellow headings, compact floating entry details, and original red close sprite at 32px inside a 44px interaction target. Chat shares the same frame, title plaque, and smaller close control.
+Each Burrwood quest has a pen-and-ink sketch that follows the quest across maps. The handwritten notes are decorative. Keep directions in the quest text. The [Pixel Studio sheet](../art/journal/burrwood.pxa) has five rows of four 416 × 112 cells. The fifth row starts with **Two Tugs for Up**. Export it at 1× to `client/img/journal/burrwood.png`. The `questArt` table in [fieldguide.js](../client/js/fieldguide.js) counts cells from zero, left to right across each row.
+
+In Iris’s photo books, select a portrait for directions. A [pencil circle](../art/journal/pencil-circle.pxa) marks the selection. Credited photos have richer color and a green check beside the name. The traveller and village books use each subject’s front-facing idle frame from the game. The wildlife book uses single images in `client/img/quest-photos/BURR_PHOTOS/`, including the [open-wing butterfly](../art/journal/copper-butterfly.pxa).
+
+Items, Fish, and Monsters use parchment tiles and a matching detail card. A green check marks completed entries. The Journal, Inventory, and other game panels share the pixel artwork in `art/checkmarks.pxa`, exported at native size to `client/img/common/checkmarks.png`.
 
 The guide follows the player's current map. Discovered and completed totals sit beside the Journal tabs. Selecting a tile opens compact floating details beside it, with enlarged pixel-sharp artwork beside the name and status, followed by a short hint. Discovery pinning is not available. Details follow scrolling, stay within the viewport, and hide when their tile scrolls out of view. It has no map selector, search, or status filter. Keyboard focus stays inside the guide; Escape closes it. Narrow screens stack the three categories.
 
 ## Progress and visibility
+
+The first time you discover a secret collection entry, solve a mystery or open a hidden passage, a banner appears in the game. Discoveries appear one at a time, even with the Journal closed. Reduced motion shows the finished banner immediately. Clues, repeat visits and loading saved progress don’t trigger a reveal. Finding a passage leaves its mystery open until you uncover the answer inside.
 
 On first contact, the monster’s question mark fades into its idle sprite when its tile comes into view in the Field Guide. The first credited defeat stamps the tile with a check mark. If both happen before you open the Journal, the stamp follows the reveal. Reduced motion shows the final tile immediately. Pending reveals follow the avatar in this browser, or the current session for free-to-play characters.
 
 Discovery and completion are separate lifetime facts for each Looper. Facing a monster reveals it; normal defeat credit completes it. Receiving a fish reveals it, while a successful personal catch completes it. An ordinary Obtain entry accepts purchases and gifts. A Loot entry requires an item dropped by a defeated monster. Consuming, selling, or gifting an item never removes completion.
 
 Unknown entries show question marks and approved hints. Secret entries are omitted from guide responses and standard totals until discovered; they remain bonuses after discovery. Excluded entries never appear or count.
+
+On Burrwood, **Field Guide → Mysteries & Secrets** has its own solved count, separate from the collection totals. The guide response includes an ordered `mysteries` list. Each unsolved mystery contains only a `title` and a starting `hint`. When the player solves it, the server replaces the `hint` with the `answer` and the guide crosses off the title. For the seven resident stories, the guide reads the same saved dialogue choices that Sloe uses. Hearing both clues leaves a story open until the player hears its resolution. Existing saves need no migration or replay. Maps without mysteries open the collection directly.
 
 Permanently non-attackable creatures are omitted from the generated catalog and totals, using `nonCombat: true` in server mob properties. The `friendly` flag alone is insufficient: it also marks attackable targets that are immune to area damage. Harvest targets and enemies that become hostile remain eligible. Spawning alone does not grant discovery.
 

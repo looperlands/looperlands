@@ -154,6 +154,7 @@ define(['jquery', 'mapnames', 'holidaypreviewcommand'], function ($, mapNames, h
 
         disconnect() {
             this.connected = false;
+            this.clearJoinAlert();
             this.renderHud();
             this.players = [];
             for (const request of this.pending.values()) clearTimeout(request.timer);
@@ -162,7 +163,7 @@ define(['jquery', 'mapnames', 'holidaypreviewcommand'], function ($, mapNames, h
             this.renderRoster(); this.renderComposerState();
         }
 
-        receive(type, data) {
+        receive(type, data, joinedId) {
             if (type === Types.Messages.CHAT_STATE) {
                 if (this.me && key(this.me.id) !== key(data.me.id)) {
                     this.unread.clear(); this.publicUnread.clear();
@@ -176,7 +177,10 @@ define(['jquery', 'mapnames', 'holidaypreviewcommand'], function ($, mapNames, h
                 data.direct.forEach(message => this.storeMessage(message));
                 this.clearError(); this.render();
             } else if (type === Types.Messages.CHAT_PLAYERS) {
+                const joined = joinedId && !this.players.some(player => player.id === joinedId)
+                    && data.find(player => player.id === joinedId);
                 this.setRoster(data); this.renderRoster(); this.renderHeader(); this.renderComposerState();
+                if (joined && joined.id !== this.me?.id) this.showJoinAlert(joined.label);
             } else if (type === Types.Messages.CHAT_MESSAGE) {
                 const {channel, added} = this.storeMessage(data);
                 this.recordOverlayMessage(data);
@@ -188,6 +192,10 @@ define(['jquery', 'mapnames', 'holidaypreviewcommand'], function ($, mapNames, h
                     if (request.attachment) this.attachments.delete(request.channel);
                     if (this.drafts.get(request.channel) === request.text) this.drafts.set(request.channel, '');
                     if (request.channel === this.channelKey()) this.node('chatinput').value = this.drafts.get(request.channel) || '';
+                }
+                if (added && data.attachment?.art) {
+                    if (this.app.isInventoryVisible) this.app.showInventory();
+                    else this.app.refreshConsumableHud?.();
                 }
                 if (added && key(data.sender.id) !== key(this.me.id)) {
                     if (data.channel === 'direct' && !this.isReading(channel)) {
@@ -210,6 +218,7 @@ define(['jquery', 'mapnames', 'holidaypreviewcommand'], function ($, mapNames, h
                 const errors = {
                     history_unavailable: 'Chat history could not be saved. Your message has not been sent. Please retry.',
                     player_offline: 'This player is offline. Your message has not been sent.',
+                    gift_same_map: 'Meet on the same map to share this item.',
                     item_not_transferable: 'This item cannot be gifted. Remove it and choose another item.',
                     insufficient_items: 'You do not have enough of this item. Adjust or remove the gift.',
                     gift_pending: 'Gift confirmation is pending. Retry to check delivery; it will not send the gift twice.',
@@ -219,6 +228,29 @@ define(['jquery', 'mapnames', 'holidaypreviewcommand'], function ($, mapNames, h
                 this.error(errors[data.code] || 'Your message could not be sent. Your draft has been kept.');
                 this.renderComposerState();
             }
+        }
+
+        showJoinAlert(label) {
+            if (!this.connected || document.hidden || !this.app.settings.getPlayerJoinAlertsEnabled()) return;
+            const notice = this.node('player-online');
+            if (this.joinAlertTimer) {
+                notice.textContent = ++this.joinCount + ' players came online';
+                return;
+            }
+            this.joinCount = 1;
+            notice.replaceChildren(element('bdi', '', label), ' is online');
+            notice.classList.add('showing');
+            this.joinAlertTimer = setTimeout(() => this.clearJoinAlert(), 3000);
+            this.app.game.audioManager?.playPlayerJoin();
+        }
+
+        clearJoinAlert() {
+            if (!this.joinAlertTimer) return;
+            clearTimeout(this.joinAlertTimer);
+            this.joinAlertTimer = null;
+            const notice = this.node('player-online');
+            notice.classList.remove('showing');
+            notice.textContent = '';
         }
 
         setRoster(players) {
@@ -464,6 +496,12 @@ define(['jquery', 'mapnames', 'holidaypreviewcommand'], function ($, mapNames, h
         }
 
         itemImage(item) {
+            if (item.art) {
+                const icon = this.app.inventorySheetIcon(item.art);
+                icon.className = 'sc-item-image';
+                icon.title = item.description;
+                return icon;
+            }
             const image = element('img', 'sc-item-image'); image.alt = '';
             image.onerror = () => { image.style.visibility = 'hidden'; };
             image.src = 'img/1/' + encodeURIComponent(item.image) + '.png';
@@ -518,7 +556,7 @@ define(['jquery', 'mapnames', 'holidaypreviewcommand'], function ($, mapNames, h
                 else if (!items.length) list.append(element('p', 'sc-empty', 'No items match your search.'));
                 else items.forEach(item => {
                     const choice = element('button', 'sc-gift-choice'); choice.type = 'button'; choice.setAttribute('aria-pressed', state.selected === item.item);
-                    const copy = element('span'); copy.append(element('strong', '', item.name), element('small', '', item.quantity + ' available'));
+                    const copy = element('span'); copy.append(element('strong', '', item.name), element('small', '', item.quantity + ' available' + (item.art ? ' · ' + item.description : '')));
                     choice.append(this.itemImage(item), copy); choice.onclick = () => { state.selected = item.item; this.renderGiftPicker(); }; list.append(choice);
                 });
             };
@@ -558,6 +596,7 @@ define(['jquery', 'mapnames', 'holidaypreviewcommand'], function ($, mapNames, h
         updateProfileLocation() {
             const status = this.players.find(player => key(player.id) === this.profilePlayerId);
             const node = this.panel.querySelector('.sc-profile-status');
+            for (const action of this.panel.querySelectorAll('.sc-profile-card .sc-player-action')) action.disabled = !status;
             if (node) node.textContent = status ? 'Online · ' + this.locationName(status) : 'Offline';
         }
 
@@ -605,7 +644,18 @@ define(['jquery', 'mapnames', 'holidaypreviewcommand'], function ($, mapNames, h
             const status = this.players.find(p => key(p.id) === key(player.id));
             card.append(close, this.avatar(player), this.identity(player), element('p', 'sc-profile-status', status ? 'Online · ' + this.locationName(status) : 'Offline'));
             if (key(player.id) !== key(this.me.id)) {
-                const message = element('button', 'sc-primary', 'Message'); message.type = 'button'; message.disabled = !status; message.onclick = () => this.startDirect(player); card.append(message);
+                const action = (label, run) => {
+                    const button = element('button', 'sc-primary sc-player-action', label);
+                    button.type = 'button';
+                    button.disabled = !status;
+                    button.onclick = run;
+                    card.append(button);
+                };
+                action('Message', () => this.startDirect(player));
+                action('Locate…', () => {
+                    this.app.hideChat();
+                    this.app.game.objectiveGuide.locate(player.id, player.label);
+                });
             }
             shade.append(card); shade.onclick = event => { if (event.target === shade) this.closeProfile(); };
             card.addEventListener('keydown', event => {

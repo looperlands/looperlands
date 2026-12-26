@@ -17,6 +17,66 @@ class DeploymentError(RuntimeError):
     pass
 
 
+class CommandFailed(DeploymentError):
+    def __init__(self, args, result):
+        super().__init__('Command failed: ' + ' '.join(args[:2]))
+        self.stderr = result.stderr
+        self.returncode = result.returncode
+
+
+BUSY_HANDOFFS = ('Player requests are still finishing', 'New experience pending during handoff')
+
+
+def handoff_rejection(detail):
+    # The installed server can return raw exception text, including session data
+    # or paths. Report only fixed labels, never a substring of the response.
+    # Extra lines can contain Node warnings or stack frames. The first line
+    # helps classify the failure, but only the complete message permits retry.
+    detail = detail.partition(b'\n')[0].strip()
+    for reason in BUSY_HANDOFFS + (
+        'Equipment experience is not saved yet', 'Player experience is not saved yet',
+        'Inventory writes are not saved', 'Kill writes are not saved',
+        'Player session changed or reload timed out', 'Client reload is already pending',
+        'A reboot is already pending', 'Invalid reboot handoff', 'Reboot cancelled',
+        'Maximum call stack size exceeded', 'Invalid string length',
+        'Cannot convert undefined or null to object', 'Cache max keys amount exceeded',
+        'Invalid accumulated XP', 'Invalid XP sync response',
+    ):
+        if detail == reason.encode():
+            return reason
+    for code in ('ENOSPC', 'EDQUOT', 'EACCES', 'EPERM', 'EROFS', 'EIO', 'ENOENT', 'EMFILE'):
+        if detail.startswith(code.encode() + b':'):
+            return 'ticket storage error (' + code + ')'
+    if detail.startswith(b'Converting circular structure to JSON'):
+        return 'circular reference in session data'
+    if detail == b'Do not know how to serialize a BigInt':
+        return 'BigInt in session data'
+    if detail.startswith(b'Cannot read properties of '):
+        return 'missing object during player handoff'
+    if detail.startswith(b'The key argument has to be of type'):
+        return 'invalid session cache key'
+    if detail.startswith(b'HTTP error! status:'):
+        return 'platform HTTP error'
+    if detail.startswith(b'No response received'):
+        return 'platform did not respond'
+    # Older servers return only Error.message. Keep the vocabulary limited to
+    # public code identifiers and runtime diagnostics, even for unknown errors.
+    vocabulary = (
+        'is not a function defined iterable object undefined null string number '
+        'Cannot read set properties of reading property assign to only value '
+        'Invalid argument type received expected must be The was has been '
+        'failed error response unknown request timeout exceeded length size '
+        'player item session sessionId server cache this world players current '
+        'syncExperience getNFTWeapon isBot getPlayerById hasUnconfirmedExperience '
+        'connection _connection emit flush persist ticket savePlayer checkExperience '
+        'unfreeze clientReloadPending setTimeout clearTimeout unref JSON stringify parse'
+    ).split()
+    words = {word.encode(): word for word in vocabulary}
+    tokens = re.findall(rb'[a-zA-Z0-9_]+', detail[:256])[:24]
+    signature = ' '.join(words.get(token, '?') for token in tokens)
+    return 'unrecognized HTTP 409 response (' + signature + ')'
+
+
 class Deployer:
     def __init__(self, environment=None, run=None, sleep=time.sleep, state_dir=None):
         self.env = dict(os.environ if environment is None else environment)
@@ -46,7 +106,7 @@ class Deployer:
                 target.close()
         if result.returncode:
             # Command bodies, configuration and credential-bearing responses stay private.
-            raise DeploymentError('Command failed: ' + ' '.join(args[:2]))
+            raise CommandFailed(args, result)
         return result.stdout or b''
 
     def json(self, args, data=None):
@@ -180,6 +240,27 @@ for(const filename of [history,spool]){
             self.sleep(1)
         raise DeploymentError('Game release did not become ready')
 
+    def prepare_handoffs(self, expected, revision):
+        # Match the installed requester exactly. A lost response could mean tickets
+        # were issued. Unsaved XP can also mean an increment went unacknowledged.
+        prefix = b'Live update rejected (HTTP 409): '
+        retryable = {prefix + reason.encode(): reason for reason in BUSY_HANDOFFS}
+        for attempt in range(4):
+            try:
+                return self.request('reboot-handoffs', {'expectedRevision': expected, 'revision': revision})
+            except CommandFailed as error:
+                message = error.stderr.strip()
+                if message in retryable:
+                    if attempt == 3:
+                        raise DeploymentError(retryable[message]) from error
+                    print(retryable[message] + '. Retrying reboot handoff.', flush=True)
+                    self.sleep(1)
+                    continue
+                if message.startswith(prefix):
+                    reason = handoff_rejection(message[len(prefix):])
+                    raise DeploymentError('Reboot handoff rejected: ' + reason) from error
+                raise DeploymentError('Reboot handoff failed (docker exec exit ' + str(error.returncode) + ')') from error
+
     def reboot(self, bundle, before, work):
         seconds = self.env.get('REBOOT_NOTICE_SECONDS', '60')
         if not re.fullmatch(r'[1-9][0-9]{0,2}', seconds) or int(seconds) > 600:
@@ -202,7 +283,7 @@ for(const filename of [history,spool]){
         try:
             if before and before.get('clientReload'):
                 handoffs = True
-                self.request('reboot-handoffs', {'expectedRevision': before['revision'], 'revision': revision})
+                self.prepare_handoffs(before['revision'], revision)
             temporary.replace(override)
             compose = self.compose_args if str(override) in self.compose_args else self.compose_args + ['-f', str(override)]
             self.command(compose + ['up', '--detach', '--no-deps', '--pull', 'never', '--force-recreate', self.service])

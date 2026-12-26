@@ -16,3 +16,19 @@ test('listening hold renews during reading and releases on close, switching NPC 
     hold.stop(); hold.start(9); hold.stop(); expect(view.listen).toHaveBeenLastCalledWith(9, false);
     jest.useRealTimers();
 });
+
+test('only the current line can release the listener when advancing pages or switching speakers', () => {
+    jest.useFakeTimers();
+    const view = {nearby: () => true, listen: jest.fn()};
+    const hold = new Hold(view);
+    const first = hold.start(4), second = hold.start(4);
+    first();
+    expect(view.listen.mock.calls).toEqual([[4, true]]);
+    const third = hold.start(5);
+    second();
+    expect(hold.npc).toBe(5);
+    third();
+    expect(view.listen.mock.calls).toEqual([[4, true], [4, false], [5, true], [5, false]]);
+    expect(jest.getTimerCount()).toBe(0);
+    jest.useRealTimers();
+});

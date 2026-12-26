@@ -1,0 +1,1235 @@
+PXA 2
+SIZE 96 48
+NAME "Burrwood · Sky jay"
+PAL #151c3c #24335d #284d95 #3374cf #42b2ec #8ae9ff #ffeaad #fff9e1 #c8d9ea #8195ae #eb8128 #fcb63e
+LAYER animal "Sky jay" 1 0
+PART chest 11 8
+SPAN 3 0 33333
+SPAN 2 1 33442221
+SPAN 1 2 1534487711
+SPAN 0 3 24833777771
+SPAN 0 4 12828877777
+SPAN 2 5 218887776
+SPAN 3 6 1888666
+SPAN 4 7 19999
+ENDPART
+PART tail 10 7
+SPAN 0 0 58
+SPAN 0 1 7421
+SPAN 0 2 941221
+SPAN 0 3 1323332
+SPAN 1 4 82334432
+SPAN 3 5 1212232
+SPAN 5 6 1111
+ENDPART
+PART crest 8 4
+SPAN 0 0 55
+SPAN 0 1 34455
+SPAN 1 2 34444
+SPAN 2 3 433333
+ENDPART
+PART head 10 8
+SPAN 2 0 455544
+SPAN 1 1 44444433
+SPAN 0 2 3444443333
+SPAN 0 3 3333877833
+SPAN 0 4 2177111188
+SPAN 0 5 1877711111
+SPAN 1 6 18777788
+SPAN 2 7 188877
+ENDPART
+PART eye 2 3
+SPAN 0 0 07
+SPAN 0 1 00
+SPAN 0 2 00
+ENDPART
+PART blink 2 2
+SPAN 0 1 00
+ENDPART
+PART bill 5 3
+SPAN 0 0 111
+SPAN 0 1 19A11
+SPAN 0 2 111
+ENDPART
+PART wing 8 8
+SPAN 3 0 4444
+SPAN 2 1 455543
+SPAN 1 2 4444333
+SPAN 0 3 83333222
+SPAN 0 4 7277721
+SPAN 0 5 133211
+SPAN 0 6 5812
+SPAN 0 7 72
+ENDPART
+PART up 10 11
+SPAN 0 0 55.44
+SPAN 0 1 78834.4
+SPAN 0 2 1224434
+SPAN 0 3 82123443
+SPAN 0 4 712344433
+SPAN 0 5 223344443
+SPAN 1 6 333354444
+SPAN 2 7 24443333
+SPAN 3 8 1733332
+SPAN 4 9 782221
+SPAN 6 10 1111
+ENDPART
+PART flat 12 6
+SPAN 0 0 5883344334
+SPAN 0 1 712244444444
+SPAN 0 2 811233335554
+SPAN 2 3 1112234433
+SPAN 4 4 1873332
+SPAN 6 5 1122
+ENDPART
+PART down 10 10
+SPAN 6 0 334
+SPAN 4 1 344443
+SPAN 3 2 3455543
+SPAN 2 3 34444333
+SPAN 2 4 8333222
+SPAN 1 5 7311233
+SPAN 2 6 81122
+SPAN 1 7 7312
+SPAN 0 8 7811
+SPAN 0 9 71
+ENDPART
+PART toe 3 3
+SPAN 0 0 1
+SPAN 0 1 A
+SPAN 0 2 ABB
+ENDPART
+ANIM habitat "Peck, take off and glide" 12
+FRAME f000 83 CLEAR KEY
+CEL animal
+USE tail tail 31 33
+PIVOT tail 8 4
+USE far toe 46 41
+PIVOT far 0 0
+USE leg toe 42 41
+PIVOT leg 0 0
+USE body chest 38 34
+PIVOT body 5 4
+USE crest crest 42 27
+PIVOT crest 6 3
+USE head head 43 29
+PIVOT head 3 6
+USE beak bill 51 33
+PIVOT beak 0 1
+USE eye eye 49 32
+PIVOT eye 0 1
+USE wing wing 36 33
+PIVOT wing 6 2
+FRAME f001 83 FROM f000 INBETWEEN
+CEL animal
+ROTATE tail 3
+FRAME f002 83 FROM f001 INBETWEEN
+CEL animal
+ROTATE tail 5
+FRAME f003 83 FROM f002 INBETWEEN
+CEL animal
+ROTATE tail 8
+FRAME f004 83 FROM f003 INBETWEEN
+CEL animal
+AT tail 31 35
+ROTATE tail 10
+AT body 38 36
+AT crest 44 33
+AT head 45 35
+AT beak 53 41
+ROTATE beak 33
+SWAP eye blink
+AT eye 51 38
+AT wing 36 35
+FRAME f005 83 FROM f004 KEY
+CEL animal
+ROTATE tail 11
+FRAME f006 83 FROM f005 INBETWEEN
+CEL animal
+AT tail 31 33
+AT body 38 34
+AT crest 42 27
+AT head 43 29
+AT beak 51 33
+ROTATE beak 0
+SWAP eye eye
+AT eye 49 32
+AT wing 36 33
+FRAME f007 83 FROM f006 INBETWEEN
+FRAME f008 83 FROM f007 INBETWEEN
+CEL animal
+ROTATE tail 10
+FRAME f009 83 FROM f008 INBETWEEN
+CEL animal
+ROTATE tail 8
+FRAME f010 83 FROM f009 INBETWEEN
+CEL animal
+AT tail 31 35
+ROTATE tail 5
+AT body 38 36
+AT crest 42 29
+AT head 43 31
+AT beak 51 35
+AT eye 49 34
+AT wing 36 35
+FRAME f011 83 FROM f010 KEY
+CEL animal
+ROTATE tail 3
+FRAME f012 83 FROM f011 INBETWEEN
+CEL animal
+AT tail 31 32
+ROTATE tail -23
+AT far 46 37
+ROTATE far 76
+AT leg 42 37
+ROTATE leg 76
+AT body 38 33
+AT crest 43 28
+ROTATE crest -20
+AT head 44 30
+AT beak 52 34
+AT eye 50 33
+SWAP wing up
+AT wing 34 25
+FRAME f013 83 FROM f012 INBETWEEN
+CEL animal
+AT tail 33 29
+AT far 48 34
+AT leg 44 34
+AT body 40 30
+AT crest 45 25
+AT head 46 27
+AT beak 54 31
+AT eye 52 30
+SWAP wing flat
+AT wing 34 29
+FRAME f014 83 FROM f013 INBETWEEN
+CEL animal
+AT tail 36 27
+AT far 51 32
+AT leg 47 32
+AT body 43 28
+AT crest 48 23
+AT head 49 25
+AT beak 57 29
+AT eye 55 28
+SWAP wing down
+AT wing 39 28
+FRAME f015 83 FROM f014 INBETWEEN
+CEL animal
+AT tail 38 24
+AT far 53 29
+AT leg 49 29
+AT body 45 25
+AT crest 50 20
+AT head 51 22
+AT beak 59 26
+AT eye 57 25
+SWAP wing flat
+AT wing 39 24
+FRAME f016 83 FROM f015 INBETWEEN
+CEL animal
+AT tail 40 22
+AT far 55 27
+AT leg 51 27
+AT body 47 23
+AT crest 52 18
+AT head 53 20
+AT beak 61 24
+AT eye 59 23
+SWAP wing up
+AT wing 43 15
+FRAME f017 83 FROM f016 INBETWEEN
+CEL animal
+AT tail 42 21
+AT far 57 26
+AT leg 53 26
+AT body 49 22
+AT crest 54 17
+AT head 55 19
+AT beak 63 23
+AT eye 61 22
+SWAP wing flat
+AT wing 43 21
+FRAME f018 83 FROM f017 INBETWEEN
+CEL animal
+AT tail 45 20
+AT far 60 25
+AT leg 56 25
+AT body 52 21
+AT crest 57 16
+AT head 58 18
+AT beak 66 22
+AT eye 64 21
+SWAP wing down
+AT wing 48 21
+FRAME f019 83 FROM f018 INBETWEEN
+CEL animal
+AT tail 47 19
+AT far 62 24
+AT leg 58 24
+AT body 54 20
+AT crest 59 15
+AT head 60 17
+AT beak 68 21
+AT eye 66 20
+SWAP wing flat
+AT wing 48 19
+FRAME f020 83 FROM f019 INBETWEEN
+CEL animal
+AT tail 49 19
+AT far 64 24
+AT leg 60 24
+AT body 56 20
+AT crest 61 15
+AT head 62 17
+AT beak 70 21
+AT eye 68 20
+SWAP wing up
+AT wing 52 12
+FRAME f021 83 FROM f020 KEY
+CEL animal
+AT tail 51 20
+AT far 66 25
+AT leg 62 25
+AT body 58 21
+AT crest 63 16
+AT head 64 18
+AT beak 72 22
+AT eye 70 21
+SWAP wing flat
+AT wing 52 20
+FRAME f022 83 FROM f021 INBETWEEN
+CEL animal
+AT tail 54 21
+AT far 69 26
+AT leg 65 26
+AT body 61 22
+AT crest 66 17
+AT head 67 19
+AT beak 75 23
+AT eye 73 22
+SWAP wing down
+AT wing 57 22
+FRAME f023 83 FROM f022 INBETWEEN
+CEL animal
+AT tail 56 22
+AT far 71 27
+AT leg 67 27
+AT body 63 23
+AT crest 68 18
+AT head 69 20
+AT beak 77 24
+AT eye 75 23
+SWAP wing flat
+FRAME f024 83 FROM f023 INBETWEEN
+CEL animal
+AT tail 58 24
+AT far 73 29
+AT leg 69 29
+AT body 65 25
+AT crest 70 20
+AT head 71 22
+AT beak 79 26
+AT eye 77 25
+SWAP wing up
+AT wing 61 17
+FRAME f025 83 FROM f024 INBETWEEN
+CEL animal
+AT tail 60 27
+AT far 75 32
+AT leg 71 32
+AT body 67 28
+AT crest 72 23
+AT head 73 25
+AT beak 81 29
+AT eye 79 28
+SWAP wing flat
+AT wing 61 27
+FRAME f026 83 FROM f025 INBETWEEN
+CEL animal
+AT tail 63 29
+AT far 78 34
+AT leg 74 34
+AT body 70 30
+AT crest 75 25
+AT head 76 27
+AT beak 84 31
+AT eye 82 30
+SWAP wing down
+AT wing 66 30
+FRAME f027 83 FROM f026 INBETWEEN
+CEL animal
+AT tail 65 35
+ROTATE tail 8
+AT far 80 41
+ROTATE far 0
+AT leg 76 41
+ROTATE leg 0
+AT body 72 36
+AT crest 76 29
+ROTATE crest 0
+AT head 77 31
+AT beak 85 35
+AT eye 83 34
+SWAP wing wing
+AT wing 70 35
+FRAME f028 83 FROM f027 KEY
+CEL animal
+AT tail 65 33
+ROTATE tail 10
+AT body 72 34
+AT crest 76 27
+AT head 77 29
+AT beak 85 33
+AT eye 83 32
+AT wing 70 33
+FRAME f029 83 FROM f028 INBETWEEN
+CEL animal
+ROTATE tail 11
+FRAME f030 83 FROM f029 INBETWEEN
+CEL animal
+SWAP eye blink
+FRAME f031 83 FROM f030 INBETWEEN
+CEL animal
+SWAP eye eye
+FRAME f032 83 FROM f031 INBETWEEN
+CEL animal
+ROTATE tail 10
+FRAME f033 83 FROM f032 INBETWEEN
+CEL animal
+ROTATE tail 8
+FRAME f034 83 FROM f033 INBETWEEN
+CEL animal
+ROTATE tail 5
+FRAME f035 83 FROM f034 INBETWEEN
+CEL animal
+ROTATE tail 3
+FRAME f036 83 FROM f035 INBETWEEN
+CEL animal
+ROTATE tail 0
+FRAME f037 83 FROM f036 INBETWEEN
+CEL animal
+ROTATE tail -3
+FRAME f038 83 FROM f037 INBETWEEN
+CEL animal
+ROTATE tail -5
+FRAME f039 83 FROM f038 INBETWEEN
+CEL animal
+AT tail 65 35
+ROTATE tail -8
+AT body 72 36
+AT crest 78 33
+AT head 79 35
+AT beak 87 41
+ROTATE beak 33
+SWAP eye blink
+AT eye 85 38
+AT wing 70 35
+FRAME f040 83 FROM f039 KEY
+CEL animal
+ROTATE tail -10
+FRAME f041 83 FROM f040 INBETWEEN
+CEL animal
+AT tail 65 33
+ROTATE tail -11
+AT body 72 34
+AT crest 76 27
+AT head 77 29
+AT beak 85 33
+ROTATE beak 0
+SWAP eye eye
+AT eye 83 32
+AT wing 70 33
+FRAME f042 83 FROM f041 INBETWEEN
+FRAME f043 83 FROM f042 INBETWEEN
+CEL animal
+AT tail 65 35
+AT body 72 36
+AT crest 78 33
+AT head 79 35
+AT beak 87 41
+ROTATE beak 33
+SWAP eye blink
+AT eye 85 38
+AT wing 70 35
+FRAME f044 83 FROM f043 INBETWEEN
+CEL animal
+ROTATE tail -10
+FRAME f045 83 FROM f044 INBETWEEN
+CEL animal
+AT tail 65 33
+ROTATE tail -8
+AT body 72 34
+AT crest 76 27
+AT head 77 29
+AT beak 85 33
+ROTATE beak 0
+SWAP eye eye
+AT eye 83 32
+AT wing 70 33
+FRAME f046 83 FROM f045 INBETWEEN
+CEL animal
+ROTATE tail -6
+FRAME f047 83 FROM f046 INBETWEEN
+CEL animal
+ROTATE tail -3
+FRAME f048 83 FROM f047 INBETWEEN
+CEL animal
+ROTATE tail 0
+FRAME f049 83 FROM f048 INBETWEEN
+CEL animal
+ROTATE tail 3
+FRAME f050 83 FROM f049 INBETWEEN
+CEL animal
+ROTATE tail 6
+FRAME f051 83 FROM f050 INBETWEEN
+CEL animal
+ROTATE tail 8
+FRAME f052 83 FROM f051 INBETWEEN
+CEL animal
+ROTATE tail 10
+FRAME f053 83 FROM f052 INBETWEEN
+CEL animal
+ROTATE tail 11
+FRAME f054 83 FROM f053 INBETWEEN
+FRAME f055 83 FROM f054 INBETWEEN
+CEL animal
+SWAP eye blink
+FRAME f056 83 FROM f055 INBETWEEN
+CEL animal
+ROTATE tail 10
+SWAP eye eye
+FRAME f057 83 FROM f056 INBETWEEN
+CEL animal
+ROTATE tail 8
+FRAME f058 83 FROM f057 INBETWEEN
+CEL animal
+ROTATE tail 6
+FRAME f059 83 FROM f058 INBETWEEN
+CEL animal
+ROTATE tail 3
+FRAME f060 83 FROM f059 KEY
+CEL animal
+AT tail 65 35
+ROTATE tail 0
+AT body 72 36
+AT crest 76 29
+AT head 77 31
+AT beak 85 35
+AT eye 83 34
+AT wing 70 35
+FRAME f061 83 FROM f060 INBETWEEN
+CEL animal
+TURN tail FX
+AT tail 81 35
+PIVOT tail 1 4
+ROTATE tail 3
+TURN far FX
+AT far 73 41
+PIVOT far 2 0
+TURN leg FX
+AT leg 77 41
+PIVOT leg 2 0
+TURN body FX
+AT body 73 36
+TURN crest FX
+AT crest 72 29
+PIVOT crest 1 3
+TURN head FX
+AT head 69 31
+PIVOT head 6 6
+TURN beak FX
+AT beak 66 35
+PIVOT beak 4 1
+TURN eye FX
+AT eye 71 34
+PIVOT eye 1 1
+TURN wing FX
+AT wing 78 35
+PIVOT wing 1 2
+FRAME f062 83 FROM f061 INBETWEEN
+CEL animal
+AT tail 81 32
+ROTATE tail 23
+AT far 73 37
+ROTATE far -76
+AT leg 77 37
+ROTATE leg -76
+AT body 73 33
+AT crest 71 28
+ROTATE crest 20
+AT head 68 30
+AT beak 65 34
+AT eye 70 33
+SWAP wing down
+AT wing 78 33
+PIVOT wing 3 2
+FRAME f063 83 FROM f062 INBETWEEN
+CEL animal
+AT tail 78 29
+AT far 70 34
+AT leg 74 34
+AT body 70 30
+AT crest 68 25
+AT head 65 27
+AT beak 62 31
+AT eye 67 30
+SWAP wing flat
+AT wing 75 29
+PIVOT wing 5 2
+FRAME f064 83 FROM f063 INBETWEEN
+CEL animal
+AT tail 75 26
+AT far 67 31
+AT leg 71 31
+AT body 67 27
+AT crest 65 22
+AT head 62 24
+AT beak 59 28
+AT eye 64 27
+SWAP wing up
+AT wing 72 19
+PIVOT wing 3 2
+FRAME f065 83 FROM f064 INBETWEEN
+CEL animal
+AT tail 73 23
+AT far 65 28
+AT leg 69 28
+AT body 65 24
+AT crest 63 19
+AT head 60 21
+AT beak 57 25
+AT eye 62 24
+SWAP wing flat
+AT wing 70 23
+PIVOT wing 5 2
+FRAME f066 83 FROM f065 INBETWEEN
+CEL animal
+AT tail 70 21
+AT far 62 26
+AT leg 66 26
+AT body 62 22
+AT crest 60 17
+AT head 57 19
+AT beak 54 23
+AT eye 59 22
+SWAP wing down
+AT wing 67 22
+PIVOT wing 3 2
+FRAME f067 83 FROM f066 INBETWEEN
+CEL animal
+AT tail 67 18
+AT far 59 23
+AT leg 63 23
+AT body 59 19
+AT crest 57 14
+AT head 54 16
+AT beak 51 20
+AT eye 56 19
+SWAP wing flat
+AT wing 64 18
+PIVOT wing 5 2
+FRAME f068 83 FROM f067 INBETWEEN
+CEL animal
+AT tail 64 16
+AT far 56 21
+AT leg 60 21
+AT body 56 17
+AT crest 54 12
+AT head 51 14
+AT beak 48 18
+AT eye 53 17
+SWAP wing up
+AT wing 61 9
+PIVOT wing 3 2
+FRAME f069 83 FROM f068 INBETWEEN
+CEL animal
+AT tail 62 14
+AT far 54 19
+AT leg 58 19
+AT body 54 15
+AT crest 52 10
+AT head 49 12
+AT beak 46 16
+AT eye 51 15
+SWAP wing flat
+AT wing 59 14
+PIVOT wing 5 2
+FRAME f070 83 FROM f069 INBETWEEN
+CEL animal
+AT tail 59 13
+AT far 51 18
+AT leg 55 18
+AT body 51 14
+AT crest 49 9
+AT head 46 11
+AT beak 43 15
+AT eye 48 14
+SWAP wing down
+AT wing 56 14
+PIVOT wing 3 2
+FRAME f071 83 FROM f070 INBETWEEN
+CEL animal
+AT tail 56 12
+AT far 48 17
+AT leg 52 17
+AT body 48 13
+AT crest 46 8
+AT head 43 10
+AT beak 40 14
+AT eye 45 13
+SWAP wing flat
+AT wing 53 12
+PIVOT wing 5 2
+FRAME f072 83 FROM f071 KEY
+CEL animal
+AT tail 53 11
+AT far 45 16
+AT leg 49 16
+AT body 45 12
+AT crest 43 7
+AT head 40 9
+AT beak 37 13
+AT eye 42 12
+SWAP wing up
+AT wing 50 4
+PIVOT wing 3 2
+FRAME f073 83 FROM f072 INBETWEEN
+CEL animal
+AT tail 51 11
+AT far 43 16
+AT leg 47 16
+AT body 43 12
+AT crest 41 7
+AT head 38 9
+AT beak 35 13
+AT eye 40 12
+SWAP wing flat
+AT wing 48 11
+PIVOT wing 5 2
+FRAME f074 83 FROM f073 INBETWEEN
+CEL animal
+AT tail 48 11
+AT far 40 16
+AT leg 44 16
+AT body 40 12
+AT crest 38 7
+AT head 35 9
+AT beak 32 13
+AT eye 37 12
+SWAP wing down
+AT wing 45 12
+PIVOT wing 3 2
+FRAME f075 83 FROM f074 INBETWEEN
+CEL animal
+AT tail 45 12
+AT far 37 17
+AT leg 41 17
+AT body 37 13
+AT crest 35 8
+AT head 32 10
+AT beak 29 14
+AT eye 34 13
+SWAP wing flat
+AT wing 42 12
+PIVOT wing 5 2
+FRAME f076 83 FROM f075 INBETWEEN
+CEL animal
+AT tail 42 13
+AT far 34 18
+AT leg 38 18
+AT body 34 14
+AT crest 32 9
+AT head 29 11
+AT beak 26 15
+AT eye 31 14
+SWAP wing up
+AT wing 39 6
+PIVOT wing 3 2
+FRAME f077 83 FROM f076 INBETWEEN
+CEL animal
+AT tail 39 14
+AT far 31 19
+AT leg 35 19
+AT body 31 15
+AT crest 29 10
+AT head 26 12
+AT beak 23 16
+AT eye 28 15
+SWAP wing flat
+AT wing 36 14
+PIVOT wing 5 2
+FRAME f078 83 FROM f077 INBETWEEN
+CEL animal
+AT tail 37 16
+AT far 29 21
+AT leg 33 21
+AT body 29 17
+AT crest 27 12
+AT head 24 14
+AT beak 21 18
+AT eye 26 17
+SWAP wing down
+AT wing 34 17
+PIVOT wing 3 2
+FRAME f079 83 FROM f078 INBETWEEN
+CEL animal
+AT tail 34 18
+AT far 26 23
+AT leg 30 23
+AT body 26 19
+AT crest 24 14
+AT head 21 16
+AT beak 18 20
+AT eye 23 19
+SWAP wing flat
+AT wing 31 18
+PIVOT wing 5 2
+FRAME f080 83 FROM f079 INBETWEEN
+CEL animal
+AT tail 31 21
+AT far 23 26
+AT leg 27 26
+AT body 23 22
+AT crest 21 17
+AT head 18 19
+AT beak 15 23
+AT eye 20 22
+SWAP wing up
+AT wing 28 14
+PIVOT wing 3 2
+FRAME f081 83 FROM f080 INBETWEEN
+CEL animal
+AT tail 28 23
+AT far 20 28
+AT leg 24 28
+AT body 20 24
+AT crest 18 19
+AT head 15 21
+AT beak 12 25
+AT eye 17 24
+SWAP wing flat
+AT wing 25 23
+PIVOT wing 5 2
+FRAME f082 83 FROM f081 INBETWEEN
+CEL animal
+AT tail 26 26
+AT far 18 31
+AT leg 22 31
+AT body 18 27
+AT crest 16 22
+AT head 13 24
+AT beak 10 28
+AT eye 15 27
+SWAP wing down
+AT wing 23 27
+PIVOT wing 3 2
+FRAME f083 83 FROM f082 INBETWEEN
+CEL animal
+AT tail 23 29
+AT far 15 34
+AT leg 19 34
+AT body 15 30
+AT crest 13 25
+AT head 10 27
+AT beak 7 31
+AT eye 12 30
+SWAP wing flat
+AT wing 20 29
+PIVOT wing 5 2
+FRAME f084 83 FROM f083 KEY
+CEL animal
+AT tail 20 35
+ROTATE tail 0
+AT far 12 41
+ROTATE far 0
+AT leg 16 41
+ROTATE leg 0
+AT body 12 36
+AT crest 11 29
+ROTATE crest 0
+AT head 8 31
+AT beak 5 35
+AT eye 10 34
+SWAP wing wing
+AT wing 17 35
+PIVOT wing 1 2
+FRAME f085 83 FROM f084 INBETWEEN
+CEL animal
+AT tail 20 33
+ROTATE tail 3
+AT body 12 34
+AT crest 11 27
+AT head 8 29
+AT beak 5 33
+AT eye 10 32
+AT wing 17 33
+FRAME f086 83 FROM f085 INBETWEEN
+CEL animal
+ROTATE tail 5
+FRAME f087 83 FROM f086 INBETWEEN
+CEL animal
+ROTATE tail 8
+FRAME f088 83 FROM f087 INBETWEEN
+CEL animal
+ROTATE tail 10
+FRAME f089 83 FROM f088 INBETWEEN
+CEL animal
+ROTATE tail 11
+SWAP eye blink
+FRAME f090 83 FROM f089 INBETWEEN
+CEL animal
+SWAP eye eye
+FRAME f091 83 FROM f090 INBETWEEN
+FRAME f092 83 FROM f091 INBETWEEN
+CEL animal
+ROTATE tail 10
+FRAME f093 83 FROM f092 INBETWEEN
+CEL animal
+ROTATE tail 8
+FRAME f094 83 FROM f093 INBETWEEN
+CEL animal
+ROTATE tail 6
+FRAME f095 83 FROM f094 INBETWEEN
+CEL animal
+ROTATE tail 3
+FRAME f096 83 FROM f095 INBETWEEN
+CEL animal
+TURN tail N
+AT tail 4 33
+PIVOT tail 8 4
+ROTATE tail 0
+TURN far N
+AT far 19 41
+PIVOT far 0 0
+TURN leg N
+AT leg 15 41
+PIVOT leg 0 0
+TURN body N
+AT body 11 34
+TURN crest N
+AT crest 15 27
+PIVOT crest 6 3
+TURN head N
+AT head 16 29
+PIVOT head 3 6
+TURN beak N
+AT beak 24 33
+PIVOT beak 0 1
+TURN eye N
+AT eye 22 32
+PIVOT eye 0 1
+TURN wing N
+AT wing 9 33
+PIVOT wing 6 2
+FRAME f097 83 FROM f096 INBETWEEN
+CEL animal
+ROTATE tail 3
+FRAME f098 83 FROM f097 INBETWEEN
+CEL animal
+ROTATE tail 5
+FRAME f099 83 FROM f098 INBETWEEN
+CEL animal
+ROTATE tail 8
+FRAME f100 83 FROM f099 INBETWEEN
+CEL animal
+ROTATE tail 10
+FRAME f101 83 FROM f100 KEY
+CEL animal
+AT tail 4 35
+ROTATE tail 11
+AT body 11 36
+AT crest 17 33
+AT head 18 35
+AT beak 26 41
+ROTATE beak 33
+SWAP eye blink
+AT eye 24 38
+AT wing 9 35
+FRAME f102 83 FROM f101 INBETWEEN
+FRAME f103 83 FROM f102 INBETWEEN
+CEL animal
+AT tail 4 33
+AT body 11 34
+AT crest 15 27
+AT head 16 29
+AT beak 24 33
+ROTATE beak 0
+SWAP eye eye
+AT eye 22 32
+AT wing 9 33
+FRAME f104 83 FROM f103 INBETWEEN
+CEL animal
+ROTATE tail 10
+FRAME f105 83 FROM f104 INBETWEEN
+CEL animal
+AT tail 4 35
+ROTATE tail 8
+AT body 11 36
+AT crest 17 33
+AT head 18 35
+AT beak 26 41
+ROTATE beak 33
+SWAP eye blink
+AT eye 24 38
+AT wing 9 35
+FRAME f106 83 FROM f105 INBETWEEN
+CEL animal
+ROTATE tail 6
+FRAME f107 83 FROM f106 INBETWEEN
+CEL animal
+AT tail 4 33
+ROTATE tail 3
+AT body 11 34
+AT crest 15 27
+AT head 16 29
+AT beak 24 33
+ROTATE beak 0
+SWAP eye eye
+AT eye 22 32
+AT wing 9 33
+FRAME f108 83 FROM f107 INBETWEEN
+CEL animal
+ROTATE tail 0
+FRAME f109 83 FROM f108 INBETWEEN
+CEL animal
+ROTATE tail -3
+FRAME f110 83 FROM f109 INBETWEEN
+CEL animal
+ROTATE tail -6
+FRAME f111 83 FROM f110 INBETWEEN
+CEL animal
+ROTATE tail -8
+FRAME f112 83 FROM f111 INBETWEEN
+CEL animal
+ROTATE tail -10
+FRAME f113 83 FROM f112 INBETWEEN
+CEL animal
+ROTATE tail -11
+FRAME f114 83 FROM f113 INBETWEEN
+FRAME f115 83 FROM f114 INBETWEEN
+FRAME f116 83 FROM f115 INBETWEEN
+CEL animal
+ROTATE tail -10
+SWAP eye blink
+FRAME f117 83 FROM f116 INBETWEEN
+CEL animal
+AT tail 4 35
+ROTATE tail -8
+AT body 11 36
+AT crest 15 29
+AT head 16 31
+AT beak 24 35
+SWAP eye eye
+AT eye 22 34
+AT wing 9 35
+FRAME f118 83 FROM f117 KEY
+CEL animal
+ROTATE tail -6
+FRAME f119 83 FROM f118 INBETWEEN
+CEL animal
+AT tail 4 32
+ROTATE tail -23
+AT far 19 37
+ROTATE far 76
+AT leg 15 37
+ROTATE leg 76
+AT body 11 33
+AT crest 16 28
+ROTATE crest -20
+AT head 17 30
+AT beak 25 34
+AT eye 23 33
+SWAP wing flat
+AT wing 5 32
+FRAME f120 83 FROM f119 INBETWEEN
+CEL animal
+AT tail 6 28
+AT far 21 33
+AT leg 17 33
+AT body 13 29
+AT crest 18 24
+AT head 19 26
+AT beak 27 30
+AT eye 25 29
+SWAP wing up
+AT wing 9 21
+FRAME f121 83 FROM f120 INBETWEEN
+CEL animal
+AT tail 9 25
+AT far 24 30
+AT leg 20 30
+AT body 16 26
+AT crest 21 21
+AT head 22 23
+AT beak 30 27
+AT eye 28 26
+SWAP wing flat
+AT wing 10 25
+FRAME f122 83 FROM f121 INBETWEEN
+CEL animal
+AT tail 11 22
+AT far 26 27
+AT leg 22 27
+AT body 18 23
+AT crest 23 18
+AT head 24 20
+AT beak 32 24
+AT eye 30 23
+SWAP wing down
+AT wing 14 23
+FRAME f123 83 FROM f122 INBETWEEN
+CEL animal
+AT tail 14 20
+AT far 29 25
+AT leg 25 25
+AT body 21 21
+AT crest 26 16
+AT head 27 18
+AT beak 35 22
+AT eye 33 21
+SWAP wing flat
+AT wing 15 20
+FRAME f124 83 FROM f123 INBETWEEN
+CEL animal
+AT tail 16 19
+AT far 31 24
+AT leg 27 24
+AT body 23 20
+AT crest 28 15
+AT head 29 17
+AT beak 37 21
+AT eye 35 20
+SWAP wing up
+AT wing 19 12
+FRAME f125 83 FROM f124 KEY
+CEL animal
+AT tail 19 19
+AT far 34 24
+AT leg 30 24
+AT body 26 20
+AT crest 31 15
+AT head 32 17
+AT beak 40 21
+AT eye 38 20
+SWAP wing flat
+AT wing 20 19
+FRAME f126 83 FROM f125 INBETWEEN
+CEL animal
+AT tail 21 20
+AT far 36 25
+AT leg 32 25
+AT body 28 21
+AT crest 33 16
+AT head 34 18
+AT beak 42 22
+AT eye 40 21
+SWAP wing down
+AT wing 24 21
+FRAME f127 83 FROM f126 INBETWEEN
+CEL animal
+AT tail 24 22
+AT far 39 27
+AT leg 35 27
+AT body 31 23
+AT crest 36 18
+AT head 37 20
+AT beak 45 24
+AT eye 43 23
+SWAP wing flat
+AT wing 25 22
+FRAME f128 83 FROM f127 INBETWEEN
+CEL animal
+AT tail 26 25
+AT far 41 30
+AT leg 37 30
+AT body 33 26
+AT crest 38 21
+AT head 39 23
+AT beak 47 27
+AT eye 45 26
+SWAP wing up
+AT wing 29 18
+FRAME f129 83 FROM f128 INBETWEEN
+CEL animal
+AT tail 29 28
+AT far 44 33
+AT leg 40 33
+AT body 36 29
+AT crest 41 24
+AT head 42 26
+AT beak 50 30
+AT eye 48 29
+SWAP wing flat
+AT wing 30 28
+FRAME f130 83 FROM f129 INBETWEEN
+CEL animal
+AT tail 31 35
+ROTATE tail 6
+AT far 46 41
+ROTATE far 0
+AT leg 42 41
+ROTATE leg 0
+AT body 38 36
+AT crest 42 29
+ROTATE crest 0
+AT head 43 31
+AT beak 51 35
+AT eye 49 34
+SWAP wing wing
+AT wing 36 35
+FRAME f131 83 FROM f130 INBETWEEN
+CEL animal
+AT tail 31 33
+ROTATE tail 3
+AT body 38 34
+AT crest 42 27
+AT head 43 29
+AT beak 51 33
+AT eye 49 32
+AT wing 36 33
+FRAME f132 83 FROM f131 INBETWEEN
+CEL animal
+ROTATE tail 0
+FRAME f133 83 FROM f132 KEY
+CEL animal
+ROTATE tail -3
+FRAME f134 83 FROM f133 INBETWEEN
+CEL animal
+ROTATE tail -5
+FRAME f135 83 FROM f134 INBETWEEN
+CEL animal
+ROTATE tail -8
+FRAME f136 83 FROM f135 INBETWEEN
+CEL animal
+ROTATE tail -10
+FRAME f137 83 FROM f136 INBETWEEN
+CEL animal
+ROTATE tail -11
+FRAME f138 83 FROM f137 INBETWEEN
+FRAME f139 83 FROM f138 INBETWEEN
+FRAME f140 83 FROM f139 INBETWEEN
+CEL animal
+ROTATE tail -10
+SWAP eye blink
+FRAME f141 83 FROM f140 INBETWEEN
+CEL animal
+ROTATE tail -8
+SWAP eye eye
+FRAME f142 83 FROM f141 INBETWEEN
+CEL animal
+ROTATE tail -5
+FRAME f143 83 FROM f142 INBETWEEN
+CEL animal
+ROTATE tail -3
+BONE body animal body PARENT -
+BONE tail animal tail PARENT body
+BONE wing animal wing PARENT body
+BONE head animal head PARENT body
+BONE crest animal crest PARENT head
+BONE eye animal eye PARENT head
+BONE beak animal beak PARENT head
+BONE leg animal leg PARENT body
+BONE far animal far PARENT body
+END

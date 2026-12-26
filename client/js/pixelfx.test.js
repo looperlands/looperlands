@@ -175,3 +175,22 @@ test('local pickup bursts follow map coordinates and respect reduced motion and 
     normal.fx.render(normal.renderer);
     expect(rendered(normal,'pixel-fx')).toEqual([]);
 });
+
+test('the Toothmark wheel catches until Pike releases it, respecting reduced motion', () => {
+    const observer = setup(false);
+    const {game, fx, renderer} = observer;
+    game.mapId = 'burrwood';
+    game.map = {mill: {jammed: true}};
+    const wheel = require('../../tools/worlds/burrwood.json').placedFx.find(r => r.id === 'wheel0');
+    fx.receive({type: 'map', mapId: 'world_burrwood', rows: [wheel], epoch: 0, now: 0});
+    function frame(time) {
+        localNow = time;
+        fx.render(renderer);
+        return Math.floor(rendered(observer, 'pixel-fx')[0].time * wheel.sprite.fps / 1000);
+    }
+    expect([2400, 2500, 2600, 2700, 2800, 2900, 3000, 4500].map(frame)).toEqual([0, 1, 2, 3, 2, 1, 0, 0]);
+    game.map.mill.jammed = false;
+    expect([5000, 5500, 6000, 6500].map(frame)).toEqual([0, 6, 12, 18]);
+    game.app.settings.getReducedMotion = () => true;
+    expect(frame(6700)).toBe(frame(7310));
+});

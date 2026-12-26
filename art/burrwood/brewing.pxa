@@ -1,0 +1,997 @@
+PXA 2
+SIZE 24 24
+NAME "Morel’s Kettle · sips and discoveries"
+PAL #20152f #50304b #975346 #da783e #ffbe47 #fff0a1 #ffffed #125452 #24ad81 #9ff87b #2285b0 #5bedec #b498ff #803b9a #ff5072 #ff862c
+LAYER spell "Potion" 1 0
+LAYER glint "Sparkles" 1 0
+PART glass 13 13
+SPAN 0 0 ....00000
+SPAN 0 1 ....56BC0
+SPAN 0 2 ....0BC10
+SPAN 0 3 ...06BBC10
+SPAN 0 4 ..06A77CC10
+SPAN 0 5 .06B....AC10
+SPAN 0 6 06B.......C10
+SPAN 0 7 0B6.......A10
+SPAN 0 8 0B........A10
+SPAN 0 9 0C........A10
+SPAN 0 10 .0CA.....A10
+SPAN 0 11 ..01CAAA110
+SPAN 0 12 ...0000000
+ENDPART
+PART cork 6 3
+SPAN 0 0 044440
+SPAN 0 1 053320
+SPAN 0 2 .0220
+ENDPART
+PART shine 5 5
+SPAN 0 0 ..5
+SPAN 0 1 ..6
+SPAN 0 2 56665
+SPAN 0 3 ..6
+SPAN 0 4 ..5
+ENDPART
+PART clover 11 12
+SPAN 0 0 ..33...33
+SPAN 0 1 .3553.3543
+SPAN 0 2 35654444543
+SPAN 0 3 35444444443
+SPAN 0 4 .344454443
+SPAN 0 5 .344565443
+SPAN 0 6 35444444443
+SPAN 0 7 34444344433
+SPAN 0 8 .3433.3433
+SPAN 0 9 ..3..3
+SPAN 0 10 .....34
+SPAN 0 11 ......3
+ENDPART
+PART fish 13 10
+SPAN 0 0 ......A.6
+SPAN 0 1 .....A6BA
+SPAN 0 2 .....ABB6...B
+SPAN 0 3 ...AABB6BA.BA
+SPAN 0 4 .AA6BB6BBAABA
+SPAN 0 5 A6BB06BBBBAA
+SPAN 0 6 A6BB0BB6BAABA
+SPAN 0 7 .ABB6655A..BA
+SPAN 0 8 ...A55AA....B
+SPAN 0 9 .....A
+ENDPART
+PART fly 5 4
+SPAN 0 0 66.66
+SPAN 0 1 9B.B9
+SPAN 0 2 .757
+SPAN 0 3 ..6
+ENDPART
+PART bud 4 6
+SPAN 0 0 ..E
+SPAN 0 1 .EFE
+SPAN 0 2 .FE.
+SPAN 0 3 87.8
+SPAN 0 4 .88
+SPAN 0 5 ..7
+ENDPART
+PART moon 8 10
+SPAN 0 0 ...CCCB
+SPAN 0 1 ..CB66
+SPAN 0 2 .CB6..
+SPAN 0 3 C6B
+SPAN 0 4 C6B
+SPAN 0 5 C6BC
+SPAN 0 6 CB6B...6
+SPAN 0 7 .CB6BBC
+SPAN 0 8 ..CBBB
+SPAN 0 9 ...CC
+ENDPART
+PART bubble 4 4
+SPAN 0 0 .11
+SPAN 0 1 1C10
+SPAN 0 2 1110
+SPAN 0 3 .00
+ENDPART
+PART flame 4 6
+SPAN 0 0 ..E
+SPAN 0 1 ..E
+SPAN 0 2 .EFE
+SPAN 0 3 EFFE
+SPAN 0 4 E54E
+SPAN 0 5 .44
+ENDPART
+PART gem 5 5
+SPAN 0 0 ..5
+SPAN 0 1 .545
+SPAN 0 2 56443
+SPAN 0 3 .543
+SPAN 0 4 ..3
+ENDPART
+ANIM bottle "bottle" 10
+FRAME bottle0 130 CLEAR KEY
+CEL spell
+RECT 8 13 9 1 9
+RECT 7 14 11 1 8
+RECT 7 15 11 1 8
+RECT 7 16 11 1 8
+RECT 7 17 11 1 8
+RECT 8 18 9 1 7
+RECT 9 19 7 1 7
+USE glass glass 6 8
+USE cork cork 10 6
+RECT 8 15 1 1 9
+CEL glint
+USE star0 shine 19 10
+RESIZE star0 3 3
+USE star1 shine 1 10
+FRAME bottle1 90 CLEAR INBETWEEN
+CEL spell
+RECT 8 13 9 1 9
+RECT 7 14 11 1 8
+RECT 7 15 11 1 8
+RECT 7 16 11 1 8
+RECT 7 17 11 1 8
+RECT 8 18 9 1 7
+RECT 9 19 7 1 7
+USE glass glass 6 8
+USE cork cork 10 6
+RECT 9 16 1 1 9
+CEL glint
+USE star0 shine 16 16
+RESIZE star0 3 3
+USE star1 shine 4 4
+RESIZE star1 3 3
+FRAME bottle2 90 CLEAR BREAKDOWN
+CEL spell
+RECT 8 12 9 1 9
+RECT 7 13 11 1 8
+RECT 7 14 11 1 8
+RECT 7 15 11 1 8
+RECT 7 16 11 1 8
+RECT 8 17 9 1 7
+RECT 9 18 7 1 7
+USE glass glass 6 7
+USE cork cork 10 5
+RECT 10 16 1 1 9
+CEL glint
+USE star0 shine 10 18
+USE star1 shine 10 2
+RESIZE star1 3 3
+FRAME bottle3 80 CLEAR INBETWEEN
+CEL spell
+RECT 8 11 9 1 9
+RECT 7 12 11 1 8
+RECT 7 13 11 1 8
+RECT 7 14 11 1 8
+RECT 7 15 11 1 8
+RECT 8 16 9 1 7
+RECT 9 17 7 1 7
+USE glass glass 6 6
+USE cork cork 10 4
+RECT 11 13 1 1 9
+CEL glint
+USE star0 shine 4 16
+RESIZE star0 3 3
+USE star1 shine 16 4
+RESIZE star1 3 3
+FRAME bottle4 100 CLEAR KEY
+CEL spell
+RECT 8 11 9 1 9
+RECT 7 12 11 1 8
+RECT 7 13 11 1 8
+RECT 7 14 11 1 8
+RECT 7 15 11 1 8
+RECT 8 16 9 1 7
+RECT 9 17 7 1 7
+USE glass glass 6 6
+USE cork cork 10 4
+RECT 12 14 1 1 9
+CEL glint
+USE star0 shine 1 10
+RESIZE star0 3 3
+USE star1 shine 19 10
+FRAME bottle5 100 CLEAR INBETWEEN
+CEL spell
+RECT 8 11 9 1 9
+RECT 7 12 11 1 8
+RECT 7 13 11 1 8
+RECT 7 14 11 1 8
+RECT 7 15 11 1 8
+RECT 8 16 9 1 7
+RECT 9 17 7 1 7
+USE glass glass 6 6
+USE cork cork 10 4
+RECT 13 15 1 1 9
+CEL glint
+USE star0 shine 4 4
+RESIZE star0 3 3
+USE star1 shine 16 16
+RESIZE star1 3 3
+FRAME bottle6 90 CLEAR BREAKDOWN
+CEL spell
+RECT 8 12 9 1 9
+RECT 7 13 11 1 8
+RECT 7 14 11 1 8
+RECT 7 15 11 1 8
+RECT 7 16 11 1 8
+RECT 8 17 9 1 7
+RECT 9 18 7 1 7
+USE glass glass 6 7
+USE cork cork 10 5
+RECT 14 14 1 1 9
+CEL glint
+USE star0 shine 10 2
+USE star1 shine 10 18
+RESIZE star1 3 3
+FRAME bottle7 120 CLEAR INBETWEEN
+CEL spell
+RECT 8 13 9 1 9
+RECT 7 14 11 1 8
+RECT 7 15 11 1 8
+RECT 7 16 11 1 8
+RECT 7 17 11 1 8
+RECT 8 18 9 1 7
+RECT 9 19 7 1 7
+USE glass glass 6 8
+USE cork cork 10 6
+RECT 15 16 1 1 9
+CEL glint
+USE star0 shine 16 4
+RESIZE star0 3 3
+USE star1 shine 4 16
+RESIZE star1 3 3
+ANIM spark "spark" 10
+FRAME spark0 130 CLEAR KEY
+CEL spell
+USE shine shine 10 10
+RESIZE shine 6 6
+CEL glint
+USE star0 shine 19 10
+RESIZE star0 3 3
+USE star1 shine 1 10
+FRAME spark1 90 CLEAR INBETWEEN
+CEL spell
+USE shine shine 10 11
+RESIZE shine 4 4
+CEL glint
+USE star0 shine 16 16
+RESIZE star0 3 3
+USE star1 shine 4 4
+RESIZE star1 3 3
+FRAME spark2 90 CLEAR BREAKDOWN
+CEL spell
+USE shine shine 10 12
+RESIZE shine 6 6
+CEL glint
+USE star0 shine 10 18
+USE star1 shine 10 2
+RESIZE star1 3 3
+FRAME spark3 80 CLEAR INBETWEEN
+CEL spell
+USE shine shine 10 11
+RESIZE shine 4 4
+CEL glint
+USE star0 shine 4 16
+RESIZE star0 3 3
+USE star1 shine 16 4
+RESIZE star1 3 3
+FRAME spark4 100 CLEAR KEY
+CEL spell
+USE shine shine 10 10
+RESIZE shine 6 6
+CEL glint
+USE star0 shine 1 10
+RESIZE star0 3 3
+USE star1 shine 19 10
+FRAME spark5 100 CLEAR INBETWEEN
+CEL spell
+USE shine shine 10 9
+RESIZE shine 4 4
+CEL glint
+USE star0 shine 4 4
+RESIZE star0 3 3
+USE star1 shine 16 16
+RESIZE star1 3 3
+FRAME spark6 90 CLEAR BREAKDOWN
+CEL spell
+USE shine shine 10 8
+RESIZE shine 6 6
+CEL glint
+USE star0 shine 10 2
+USE star1 shine 10 18
+RESIZE star1 3 3
+FRAME spark7 120 CLEAR INBETWEEN
+CEL spell
+USE shine shine 10 9
+RESIZE shine 4 4
+CEL glint
+USE star0 shine 16 4
+RESIZE star0 3 3
+USE star1 shine 4 16
+RESIZE star1 3 3
+ANIM clover "clover" 10
+FRAME clover0 130 CLEAR KEY
+CEL spell
+USE clover clover 8 7
+RESIZE clover 8 9
+CEL glint
+USE star0 shine 19 10
+RESIZE star0 3 3
+USE star1 shine 1 10
+FRAME clover1 90 CLEAR INBETWEEN
+CEL spell
+USE clover clover 7 7
+RESIZE clover 10 11
+CEL glint
+USE star0 shine 16 16
+RESIZE star0 3 3
+USE star1 shine 4 4
+RESIZE star1 3 3
+FRAME clover2 90 CLEAR BREAKDOWN
+CEL spell
+USE clover clover 6 7
+RESIZE clover 12 13
+CEL glint
+USE star0 shine 10 18
+USE star1 shine 10 2
+RESIZE star1 3 3
+FRAME clover3 80 CLEAR INBETWEEN
+CEL spell
+USE clover clover 7 7
+RESIZE clover 11 12
+CEL glint
+USE star0 shine 4 16
+RESIZE star0 3 3
+USE star1 shine 16 4
+RESIZE star1 3 3
+FRAME clover4 100 CLEAR KEY
+CEL spell
+USE clover clover 7 6
+RESIZE clover 11 12
+CEL glint
+USE star0 shine 1 10
+RESIZE star0 3 3
+USE star1 shine 19 10
+FRAME clover5 100 CLEAR INBETWEEN
+CEL spell
+USE clover clover 7 5
+RESIZE clover 11 12
+CEL glint
+USE star0 shine 4 4
+RESIZE star0 3 3
+USE star1 shine 16 16
+RESIZE star1 3 3
+FRAME clover6 90 CLEAR BREAKDOWN
+CEL spell
+USE clover clover 7 4
+RESIZE clover 10 11
+CEL glint
+USE star0 shine 10 2
+USE star1 shine 10 18
+RESIZE star1 3 3
+FRAME clover7 120 CLEAR INBETWEEN
+CEL spell
+USE clover clover 8 6
+RESIZE clover 9 10
+CEL glint
+USE star0 shine 16 4
+RESIZE star0 3 3
+USE star1 shine 4 16
+RESIZE star1 3 3
+ANIM ripple "ripple" 10
+FRAME ripple0 130 CLEAR KEY
+CEL spell
+USE fish fish 5 11
+PIVOT fish 6 5
+ROTATE fish 30
+RECT 10 19 4 1 11
+RECT 6 21 12 1 10
+CEL glint
+USE star0 shine 19 10
+RESIZE star0 3 3
+USE star1 shine 1 10
+FRAME ripple1 90 CLEAR INBETWEEN
+CEL spell
+USE fish fish 5 8
+PIVOT fish 6 5
+ROTATE fish 28
+RECT 9 19 6 1 11
+RECT 5 21 14 1 10
+CEL glint
+USE star0 shine 16 16
+RESIZE star0 3 3
+USE star1 shine 4 4
+RESIZE star1 3 3
+FRAME ripple2 90 CLEAR BREAKDOWN
+CEL spell
+USE fish fish 5 6
+PIVOT fish 6 5
+ROTATE fish 21
+RECT 8 19 8 1 11
+RECT 4 21 16 1 10
+CEL glint
+USE star0 shine 10 18
+USE star1 shine 10 2
+RESIZE star1 3 3
+FRAME ripple3 80 CLEAR INBETWEEN
+CEL spell
+USE fish fish 5 4
+PIVOT fish 6 5
+ROTATE fish 11
+RECT 7 19 10 1 11
+RECT 3 21 18 1 10
+CEL glint
+USE star0 shine 4 16
+RESIZE star0 3 3
+USE star1 shine 16 4
+RESIZE star1 3 3
+FRAME ripple4 100 CLEAR KEY
+CEL spell
+USE fish fish 5 4
+PIVOT fish 6 5
+ROTATE fish 0
+RECT 6 19 12 1 11
+RECT 10 21 4 1 10
+CEL glint
+USE star0 shine 1 10
+RESIZE star0 3 3
+USE star1 shine 19 10
+FRAME ripple5 100 CLEAR INBETWEEN
+CEL spell
+USE fish fish 5 6
+PIVOT fish 6 5
+ROTATE fish -11
+RECT 5 19 14 1 11
+RECT 9 21 6 1 10
+CEL glint
+USE star0 shine 4 4
+RESIZE star0 3 3
+USE star1 shine 16 16
+RESIZE star1 3 3
+FRAME ripple6 90 CLEAR BREAKDOWN
+CEL spell
+USE fish fish 5 8
+PIVOT fish 6 5
+ROTATE fish -21
+RECT 4 19 16 1 11
+RECT 8 21 8 1 10
+CEL glint
+USE star0 shine 10 2
+USE star1 shine 10 18
+RESIZE star1 3 3
+FRAME ripple7 120 CLEAR INBETWEEN
+CEL spell
+USE fish fish 5 11
+PIVOT fish 6 5
+ROTATE fish -28
+RECT 3 19 18 1 11
+RECT 7 21 10 1 10
+CEL glint
+USE star0 shine 16 4
+RESIZE star0 3 3
+USE star1 shine 4 16
+RESIZE star1 3 3
+ANIM firefly "firefly" 10
+FRAME firefly0 130 CLEAR KEY
+CEL spell
+USE fly0 fly 17 10
+USE fly1 fly 7 6
+RESIZE fly1 3 4
+USE fly2 fly 6 14
+CEL glint
+USE star0 shine 19 10
+RESIZE star0 3 3
+USE star1 shine 1 10
+FRAME firefly1 90 CLEAR INBETWEEN
+CEL spell
+USE fly0 fly 15 15
+RESIZE fly0 3 4
+USE fly1 fly 3 7
+USE fly2 fly 12 8
+RESIZE fly2 3 4
+CEL glint
+USE star0 shine 16 16
+RESIZE star0 3 3
+USE star1 shine 4 4
+RESIZE star1 3 3
+FRAME firefly2 90 CLEAR BREAKDOWN
+CEL spell
+USE fly0 fly 10 10
+USE fly1 fly 4 14
+RESIZE fly1 3 4
+USE fly2 fly 16 6
+CEL glint
+USE star0 shine 10 18
+USE star1 shine 10 2
+RESIZE star1 3 3
+FRAME firefly3 80 CLEAR INBETWEEN
+CEL spell
+USE fly0 fly 5 5
+RESIZE fly0 3 4
+USE fly1 fly 8 13
+USE fly2 fly 17 12
+RESIZE fly2 3 4
+CEL glint
+USE star0 shine 4 16
+RESIZE star0 3 3
+USE star1 shine 16 4
+RESIZE star1 3 3
+FRAME firefly4 100 CLEAR KEY
+CEL spell
+USE fly0 fly 3 10
+USE fly1 fly 13 6
+RESIZE fly1 3 4
+USE fly2 fly 14 14
+CEL glint
+USE star0 shine 1 10
+RESIZE star0 3 3
+USE star1 shine 19 10
+FRAME firefly5 100 CLEAR INBETWEEN
+CEL spell
+USE fly0 fly 5 15
+RESIZE fly0 3 4
+USE fly1 fly 17 7
+USE fly2 fly 8 8
+RESIZE fly2 3 4
+CEL glint
+USE star0 shine 4 4
+RESIZE star0 3 3
+USE star1 shine 16 16
+RESIZE star1 3 3
+FRAME firefly6 90 CLEAR BREAKDOWN
+CEL spell
+USE fly0 fly 10 10
+USE fly1 fly 16 14
+RESIZE fly1 3 4
+USE fly2 fly 4 6
+CEL glint
+USE star0 shine 10 2
+USE star1 shine 10 18
+RESIZE star1 3 3
+FRAME firefly7 120 CLEAR INBETWEEN
+CEL spell
+USE fly0 fly 15 5
+RESIZE fly0 3 4
+USE fly1 fly 12 13
+USE fly2 fly 3 12
+RESIZE fly2 3 4
+CEL glint
+USE star0 shine 16 4
+RESIZE star0 3 3
+USE star1 shine 4 16
+RESIZE star1 3 3
+ANIM thorn "thorn" 10
+FRAME thorn0 130 CLEAR KEY
+CEL spell
+USE bud0 bud 18 9
+ROTATE bud0 90
+USE bud1 bud 16 14
+ROTATE bud1 135
+USE bud2 bud 10 16
+ROTATE bud2 180
+USE bud3 bud 4 14
+ROTATE bud3 225
+USE bud4 bud 2 9
+ROTATE bud4 270
+USE bud5 bud 4 4
+ROTATE bud5 315
+USE bud6 bud 10 2
+ROTATE bud6 0
+USE bud7 bud 16 4
+ROTATE bud7 45
+CEL glint
+USE star0 shine 19 10
+RESIZE star0 3 3
+USE star1 shine 1 10
+FRAME thorn1 90 CLEAR INBETWEEN
+CEL spell
+USE bud0 bud 18 10
+ROTATE bud0 101
+USE bud1 bud 14 15
+ROTATE bud1 146
+USE bud2 bud 8 16
+ROTATE bud2 191
+USE bud3 bud 3 13
+ROTATE bud3 236
+USE bud4 bud 2 8
+ROTATE bud4 281
+USE bud5 bud 6 3
+ROTATE bud5 326
+USE bud6 bud 12 2
+ROTATE bud6 11
+USE bud7 bud 17 5
+ROTATE bud7 56
+CEL glint
+USE star0 shine 16 16
+RESIZE star0 3 3
+USE star1 shine 4 4
+RESIZE star1 3 3
+FRAME thorn2 90 CLEAR BREAKDOWN
+CEL spell
+USE bud0 bud 17 12
+ROTATE bud0 113
+USE bud1 bud 13 15
+ROTATE bud1 158
+USE bud2 bud 7 15
+ROTATE bud2 203
+USE bud3 bud 3 12
+ROTATE bud3 248
+USE bud4 bud 3 6
+ROTATE bud4 293
+USE bud5 bud 7 3
+ROTATE bud5 338
+USE bud6 bud 13 3
+ROTATE bud6 23
+USE bud7 bud 17 6
+ROTATE bud7 67
+CEL glint
+USE star0 shine 10 18
+USE star1 shine 10 2
+RESIZE star1 3 3
+FRAME thorn3 80 CLEAR INBETWEEN
+CEL spell
+USE bud0 bud 17 13
+ROTATE bud0 124
+USE bud1 bud 12 16
+ROTATE bud1 169
+USE bud2 bud 6 15
+ROTATE bud2 214
+USE bud3 bud 2 10
+ROTATE bud3 259
+USE bud4 bud 3 5
+ROTATE bud4 304
+USE bud5 bud 8 2
+ROTATE bud5 349
+USE bud6 bud 14 3
+ROTATE bud6 34
+USE bud7 bud 18 8
+ROTATE bud7 79
+CEL glint
+USE star0 shine 4 16
+RESIZE star0 3 3
+USE star1 shine 16 4
+RESIZE star1 3 3
+FRAME thorn4 100 CLEAR KEY
+CEL spell
+USE bud0 bud 16 14
+ROTATE bud0 135
+USE bud1 bud 10 16
+ROTATE bud1 180
+USE bud2 bud 4 14
+ROTATE bud2 225
+USE bud3 bud 2 9
+ROTATE bud3 270
+USE bud4 bud 4 4
+ROTATE bud4 315
+USE bud5 bud 10 2
+ROTATE bud5 0
+USE bud6 bud 16 4
+ROTATE bud6 45
+USE bud7 bud 18 9
+ROTATE bud7 90
+CEL glint
+USE star0 shine 1 10
+RESIZE star0 3 3
+USE star1 shine 19 10
+FRAME thorn5 100 CLEAR INBETWEEN
+CEL spell
+USE bud0 bud 14 15
+ROTATE bud0 146
+USE bud1 bud 8 16
+ROTATE bud1 191
+USE bud2 bud 3 13
+ROTATE bud2 236
+USE bud3 bud 2 8
+ROTATE bud3 281
+USE bud4 bud 6 3
+ROTATE bud4 326
+USE bud5 bud 12 2
+ROTATE bud5 11
+USE bud6 bud 17 5
+ROTATE bud6 56
+USE bud7 bud 18 10
+ROTATE bud7 101
+CEL glint
+USE star0 shine 4 4
+RESIZE star0 3 3
+USE star1 shine 16 16
+RESIZE star1 3 3
+FRAME thorn6 90 CLEAR BREAKDOWN
+CEL spell
+USE bud0 bud 13 15
+ROTATE bud0 158
+USE bud1 bud 7 15
+ROTATE bud1 203
+USE bud2 bud 3 12
+ROTATE bud2 248
+USE bud3 bud 3 6
+ROTATE bud3 293
+USE bud4 bud 7 3
+ROTATE bud4 338
+USE bud5 bud 13 3
+ROTATE bud5 23
+USE bud6 bud 17 6
+ROTATE bud6 67
+USE bud7 bud 17 12
+ROTATE bud7 113
+CEL glint
+USE star0 shine 10 2
+USE star1 shine 10 18
+RESIZE star1 3 3
+FRAME thorn7 120 CLEAR INBETWEEN
+CEL spell
+USE bud0 bud 12 16
+ROTATE bud0 169
+USE bud1 bud 6 15
+ROTATE bud1 214
+USE bud2 bud 2 10
+ROTATE bud2 259
+USE bud3 bud 3 5
+ROTATE bud3 304
+USE bud4 bud 8 2
+ROTATE bud4 349
+USE bud5 bud 14 3
+ROTATE bud5 34
+USE bud6 bud 18 8
+ROTATE bud6 79
+USE bud7 bud 17 13
+ROTATE bud7 124
+CEL glint
+USE star0 shine 16 4
+RESIZE star0 3 3
+USE star1 shine 4 16
+RESIZE star1 3 3
+ANIM moon "moon" 10
+FRAME moon0 130 CLEAR KEY
+CEL spell
+USE moon moon 7 6
+CEL glint
+USE star0 shine 19 10
+RESIZE star0 3 3
+USE star1 shine 1 10
+FRAME moon1 90 CLEAR INBETWEEN
+CEL spell
+USE moon moon 7 7
+CEL glint
+USE star0 shine 16 16
+RESIZE star0 3 3
+USE star1 shine 4 4
+RESIZE star1 3 3
+FRAME moon2 90 CLEAR BREAKDOWN
+CEL spell
+USE moon moon 7 8
+CEL glint
+USE star0 shine 10 18
+USE star1 shine 10 2
+RESIZE star1 3 3
+FRAME moon3 80 CLEAR INBETWEEN
+CEL spell
+USE moon moon 7 7
+CEL glint
+USE star0 shine 4 16
+RESIZE star0 3 3
+USE star1 shine 16 4
+RESIZE star1 3 3
+FRAME moon4 100 CLEAR KEY
+CEL spell
+USE moon moon 7 6
+CEL glint
+USE star0 shine 1 10
+RESIZE star0 3 3
+USE star1 shine 19 10
+FRAME moon5 100 CLEAR INBETWEEN
+CEL spell
+USE moon moon 7 5
+CEL glint
+USE star0 shine 4 4
+RESIZE star0 3 3
+USE star1 shine 16 16
+RESIZE star1 3 3
+FRAME moon6 90 CLEAR BREAKDOWN
+CEL spell
+USE moon moon 7 4
+CEL glint
+USE star0 shine 10 2
+USE star1 shine 10 18
+RESIZE star1 3 3
+FRAME moon7 120 CLEAR INBETWEEN
+CEL spell
+USE moon moon 7 5
+CEL glint
+USE star0 shine 16 4
+RESIZE star0 3 3
+USE star1 shine 4 16
+RESIZE star1 3 3
+ANIM soot "soot" 10
+FRAME soot0 130 CLEAR KEY
+CEL spell
+USE bit0 bubble 4 16
+USE bit1 bubble 12 10
+USE bit2 bubble 18 4
+FRAME soot1 90 CLEAR INBETWEEN
+CEL spell
+USE bit0 bubble 5 14
+USE bit1 bubble 12 8
+USE bit2 bubble 17 2
+FRAME soot2 90 CLEAR BREAKDOWN
+CEL spell
+USE bit0 bubble 6 12
+USE bit1 bubble 11 6
+USE bit2 bubble 15 16
+FRAME soot3 80 CLEAR INBETWEEN
+CEL spell
+USE bit0 bubble 5 10
+USE bit1 bubble 10 4
+USE bit2 bubble 14 14
+FRAME soot4 100 CLEAR KEY
+CEL spell
+USE bit0 bubble 4 8
+USE bit1 bubble 8 2
+USE bit2 bubble 14 12
+FRAME soot5 100 CLEAR INBETWEEN
+CEL spell
+USE bit0 bubble 3 6
+USE bit1 bubble 8 16
+USE bit2 bubble 15 10
+FRAME soot6 90 CLEAR BREAKDOWN
+CEL spell
+USE bit0 bubble 2 4
+USE bit1 bubble 9 14
+USE bit2 bubble 17 8
+FRAME soot7 120 CLEAR INBETWEEN
+CEL spell
+USE bit0 bubble 3 2
+USE bit1 bubble 10 12
+USE bit2 bubble 18 6
+ANIM honey "honey" 10
+FRAME honey0 130 CLEAR KEY
+CEL spell
+USE bit0 gem 4 16
+USE bit1 gem 12 10
+USE bit2 gem 18 4
+CEL glint
+USE star0 shine 19 10
+RESIZE star0 3 3
+USE star1 shine 1 10
+FRAME honey1 90 CLEAR INBETWEEN
+CEL spell
+USE bit0 gem 5 14
+USE bit1 gem 12 8
+USE bit2 gem 17 2
+CEL glint
+USE star0 shine 16 16
+RESIZE star0 3 3
+USE star1 shine 4 4
+RESIZE star1 3 3
+FRAME honey2 90 CLEAR BREAKDOWN
+CEL spell
+USE bit0 gem 6 12
+USE bit1 gem 11 6
+USE bit2 gem 15 16
+CEL glint
+USE star0 shine 10 18
+USE star1 shine 10 2
+RESIZE star1 3 3
+FRAME honey3 80 CLEAR INBETWEEN
+CEL spell
+USE bit0 gem 5 10
+USE bit1 gem 10 4
+USE bit2 gem 14 14
+CEL glint
+USE star0 shine 4 16
+RESIZE star0 3 3
+USE star1 shine 16 4
+RESIZE star1 3 3
+FRAME honey4 100 CLEAR KEY
+CEL spell
+USE bit0 gem 4 8
+USE bit1 gem 8 2
+USE bit2 gem 14 12
+CEL glint
+USE star0 shine 1 10
+RESIZE star0 3 3
+USE star1 shine 19 10
+FRAME honey5 100 CLEAR INBETWEEN
+CEL spell
+USE bit0 gem 3 6
+USE bit1 gem 8 16
+USE bit2 gem 15 10
+CEL glint
+USE star0 shine 4 4
+RESIZE star0 3 3
+USE star1 shine 16 16
+RESIZE star1 3 3
+FRAME honey6 90 CLEAR BREAKDOWN
+CEL spell
+USE bit0 gem 2 4
+USE bit1 gem 9 14
+USE bit2 gem 17 8
+CEL glint
+USE star0 shine 10 2
+USE star1 shine 10 18
+RESIZE star1 3 3
+FRAME honey7 120 CLEAR INBETWEEN
+CEL spell
+USE bit0 gem 3 2
+USE bit1 gem 10 12
+USE bit2 gem 18 6
+CEL glint
+USE star0 shine 16 4
+RESIZE star0 3 3
+USE star1 shine 4 16
+RESIZE star1 3 3
+ANIM ember "ember" 10
+FRAME ember0 130 CLEAR KEY
+CEL spell
+USE bit0 flame 4 16
+USE bit1 flame 12 10
+USE bit2 flame 18 4
+CEL glint
+USE star0 shine 19 10
+RESIZE star0 3 3
+USE star1 shine 1 10
+FRAME ember1 90 CLEAR INBETWEEN
+CEL spell
+USE bit0 flame 5 14
+USE bit1 flame 12 8
+USE bit2 flame 17 2
+CEL glint
+USE star0 shine 16 16
+RESIZE star0 3 3
+USE star1 shine 4 4
+RESIZE star1 3 3
+FRAME ember2 90 CLEAR BREAKDOWN
+CEL spell
+USE bit0 flame 6 12
+USE bit1 flame 11 6
+USE bit2 flame 15 16
+CEL glint
+USE star0 shine 10 18
+USE star1 shine 10 2
+RESIZE star1 3 3
+FRAME ember3 80 CLEAR INBETWEEN
+CEL spell
+USE bit0 flame 5 10
+USE bit1 flame 10 4
+USE bit2 flame 14 14
+CEL glint
+USE star0 shine 4 16
+RESIZE star0 3 3
+USE star1 shine 16 4
+RESIZE star1 3 3
+FRAME ember4 100 CLEAR KEY
+CEL spell
+USE bit0 flame 4 8
+USE bit1 flame 8 2
+USE bit2 flame 14 12
+CEL glint
+USE star0 shine 1 10
+RESIZE star0 3 3
+USE star1 shine 19 10
+FRAME ember5 100 CLEAR INBETWEEN
+CEL spell
+USE bit0 flame 3 6
+USE bit1 flame 8 16
+USE bit2 flame 15 10
+CEL glint
+USE star0 shine 4 4
+RESIZE star0 3 3
+USE star1 shine 16 16
+RESIZE star1 3 3
+FRAME ember6 90 CLEAR BREAKDOWN
+CEL spell
+USE bit0 flame 2 4
+USE bit1 flame 9 14
+USE bit2 flame 17 8
+CEL glint
+USE star0 shine 10 2
+USE star1 shine 10 18
+RESIZE star1 3 3
+FRAME ember7 120 CLEAR INBETWEEN
+CEL spell
+USE bit0 flame 3 2
+USE bit1 flame 10 12
+USE bit2 flame 18 6
+CEL glint
+USE star0 shine 16 4
+RESIZE star0 3 3
+USE star1 shine 4 16
+RESIZE star1 3 3
+END

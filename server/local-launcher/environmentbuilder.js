@@ -58,9 +58,13 @@
             };
             field(row, 'Layer plane', layer, 'plane', {choices: [{id: 'background', name: 'Below terrain'}, {id: 'ground', name: 'On terrain'}, {id: 'entities', name: 'Among characters'}, {id: 'foreground', name: 'Above characters'}].filter(plane => !options.planes || options.planes.includes(plane.id)),change:refresh});
             if (options.allowPlaced !== false) check(block, 'Use sprite placements', layer, 'placed', () => {
-                if (!layer.placed) delete layer.shadowPart;
+                if (!layer.placed) {
+                    delete layer.shadowPart;
+                    delete layer.pixelSnap;
+                }
                 refresh();
             });
+            if (layer.placed) check(block, 'Snap to map pixels', layer, 'pixelSnap');
             if (layer.placed) field(row, 'Tree shadow part', layer, 'shadowPart', {
                 choices: [{id: '', name: 'Automatic'}, ...choices(E.shadowParts)], required: false,
                 hint: 'Automatic casts shadows for built-in forest trees only. Choose a part for custom tree artwork.',

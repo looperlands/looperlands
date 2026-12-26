@@ -12,10 +12,18 @@ function normalizeRows(rows) {
     return [...quantities].map(([item, amount]) => ({item, amount}));
 }
 
+// A missing shop reward must never silently turn a purchase into a debit.
+function normalizeTransaction({operation, costs, rewards}) {
+    if (operation === 'spend' && rewards === undefined) return {operation, costs: normalizeRows(costs)};
+    if (operation !== undefined) throw failure('invalid_exchange');
+    return {costs: normalizeRows(costs), rewards: normalizeRows(rewards)};
+}
+
 // The legacy inventory endpoint has no atomic exchange or idempotency contract.
 // Submit one batch only, then independently confirm every affected balance.
-async function exchange(platform, {nftId, costs, rewards}) {
-    costs = normalizeRows(costs); rewards = normalizeRows(rewards);
+async function exchange(platform, request) {
+    const {nftId} = request;
+    const {costs, rewards = []} = normalizeTransaction(request);
     const deltas = new Map();
     for (const [rows, sign] of [[costs, -1], [rewards, 1]]) {
         for (const row of rows) {
@@ -40,12 +48,16 @@ async function exchange(platform, {nftId, costs, rewards}) {
         // A lost response can follow a successful commit. Read it back without
         // sending the same non-idempotent batch again.
     }
+    // A transient read failure after a successful debit is recoverable. Only
+    // repeat the verification, never the write, and stop on a partial balance.
     let after;
-    try {after = await read();} catch (_) {throw Object.assign(failure('exchange_pending', true), {before, expected});}
+    try {after = await read();} catch (_) {
+        try {after = await read();} catch (_) {throw Object.assign(failure('exchange_pending', true), {before, expected});}
+    }
     if (Object.entries(expected).some(([item, amount]) => after[item] !== amount)) {
         throw Object.assign(failure('exchange_pending', true), {before, expected, actual: after});
     }
     return {quantities: after};
 }
 
-module.exports = {exchange, normalizeRows};
+module.exports = {exchange, normalizeRows, normalizeTransaction};

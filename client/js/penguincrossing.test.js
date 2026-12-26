@@ -64,6 +64,20 @@ test('a phone at the game’s half scale keeps full-size controls when rotated',
     expect(panel.dialog.classList.toggle).toHaveBeenLastCalledWith('compact', false);
 });
 
+test('portrait places controls below the centered rink and restores the side panel on rotation', () => {
+    const viewport = {width: 780, height: 1688, scale: .5, addEventListener: jest.fn()};
+    const {panel, hud, renderer, view} = openMaze(true, viewport);
+    expect(hud.style.setProperty).toHaveBeenCalledWith('--ice-height', '844px');
+    expect(panel.dialog.classList.toggle).toHaveBeenCalledWith('stacked', true);
+    const centered = (138 + (panel.puzzle.width - renderer.camera.gridW) / 2) * 16;
+    expect(renderer.camera.setPosition).toHaveBeenLastCalledWith(centered, expect.any(Number));
+    Object.assign(viewport, {width: 844, height: 390, scale: 1});
+    panel.fitViewport();
+    view(200);
+    expect(panel.dialog.classList.toggle).toHaveBeenCalledWith('stacked', false);
+    expect(renderer.camera.setPosition.mock.calls.at(-1)[0]).toBeGreaterThan(centered);
+});
+
 test('the player dissolves at the sign and appears on the rink without moving their actual entity', () => {
     const {panel, renderer, player, view} = openMaze();
     const original = {x: player.x, y: player.y};

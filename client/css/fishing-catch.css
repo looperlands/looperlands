@@ -43,6 +43,7 @@
 }
 .fc-art-status { background:#122034; padding:2px; position:absolute; inset:auto 5px 10px; font-size:10px; color:var(--fc-accent); }
 .fc-name { font:22px/1.08 AdvoCut,GraphicPixel,sans-serif; margin:10px 0 8px; overflow-wrap:anywhere; color:var(--fc-accent); }
+.fc-caption { margin-bottom:8px; text-wrap:balance; }
 .fc-rewards { display:flex; justify-content:space-between; align-items:center; gap:8px; border-block:1px solid #9a6c545c; padding:7px 0; font-size:11px; }
 .fc-xp { color:var(--fc-accent); font-variant-numeric:tabular-nums; }
 .fc-quantity { color:#e4d0b6; font-variant-numeric:tabular-nums; }

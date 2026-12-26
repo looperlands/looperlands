@@ -152,6 +152,8 @@ Formulas.xpPercentageOfLevel = function(level, percent) {
 
 Formulas.calculatePercentageToNextLevel = function (experience) {
     const currentLevel = Formulas.level(experience);
+    // A brand-new asset has no previous threshold in the experience map.
+    if (experience === 0) return {currentLevel, percentage: '0.00'};
     const currentLevelExperience = EXPERIENCE_MAP[currentLevel];
     const nextLevelExperience = EXPERIENCE_MAP[currentLevel + 1];
 

@@ -33,6 +33,7 @@ function setup() {
             if (name === './worldclock') return {syncPlayer: jest.fn()};
             if (name === './hotreload') return {};
             if (name === './quests/photographs') return {supported: () => false};
+            if (name === './photowall') return {enabled: () => false};
             if (name === './eventequipment') return {effectiveLevel: () => 999};
             if (name === './looperlandsplatformclient.js') return {LooperLandsPlatformClient: function () {}};
             return {};
@@ -98,7 +99,7 @@ test('spawn and welcome carry the current form for late joiners and reconnects w
     expect(player.broadcast).not.toHaveBeenCalled();
     expect(new Messages.Spawn(player).serialize()[13]).toEqual(player.avatarAppearance);
     player.send([Types.Messages.WELCOME, 42, 'Player', 10, 20, 100, '', 1000]);
-    expect(player.connection.send.mock.calls[0][0].slice(8)).toEqual([null, player.avatarAppearance]);
+    expect(player.connection.send.mock.calls[0][0].slice(8)).toEqual([{companionHealing: true, courierTrail: true}, player.avatarAppearance]);
 });
 
 test('queued appearance messages preserve the form at the time of each transition', () => {

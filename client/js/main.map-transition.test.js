@@ -35,6 +35,8 @@ async function setup() {
     const startUpdates = jest.fn();
     const FieldMenu = jest.fn();
     const MenuNavigation = jest.fn();
+    const ObjectiveGuide = jest.fn();
+    const NowPlaying = jest.fn();
     const KeyBoardHandler = jest.fn();
     const TouchListener = jest.fn();
     const GamePadListener = jest.fn();
@@ -45,7 +47,7 @@ async function setup() {
         require: (names, callback) => callback(function Game() {return game;}),
         define: (names, factory) => factory($, function App() {return app;}, function ClientUpdates() {
             return {loadSession: () => Promise.resolve(), start: startUpdates};
-        }, FieldMenu, MenuNavigation),
+        }, FieldMenu, MenuNavigation, ObjectiveGuide, {}, NowPlaying),
     });
     await Promise.resolve();
     return {started, clickWorld, game, app, window, resizeBindings, KeyBoardHandler, TouchListener, GamePadListener, startUpdates};
@@ -58,6 +60,8 @@ test('another map welcome updates the socket and icons without duplicating input
     const menu = app.fieldMenu;
     const navigation = app.menuNavigation;
     const keyboard = game.keyboardHandler;
+    const guide = game.objectiveGuide;
+    const player = game.nowPlaying;
     const touch = game.touchListener;
     const gamepad = game.gamepadListener;
     const nextSocket = {map: 'next'};
@@ -70,6 +74,10 @@ test('another map welcome updates the socket and icons without duplicating input
     expect(app.fieldMenu).toBe(menu);
     expect(app.menuNavigation).toBe(navigation);
     expect(game.keyboardHandler).toBe(keyboard);
+    expect(guide).toBeDefined();
+    expect(game.objectiveGuide).toBe(guide);
+    expect(player).toBeDefined();
+    expect(game.nowPlaying).toBe(player);
     expect(game.touchListener).toBe(touch);
     expect(game.gamepadListener).toBe(gamepad);
     expect(startUpdates).toHaveBeenCalledTimes(2);

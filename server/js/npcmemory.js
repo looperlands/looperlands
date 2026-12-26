@@ -30,14 +30,33 @@ class NpcMemory {
         ])).digest('hex');
     }
 
+    flagsFor(mapId, npcKey, player) {
+        return new Set(this.records[this.key(mapId, npcKey, player)]);
+    }
+
     has(mapId, npcKey, player, flag) {
         return (this.records[this.key(mapId, npcKey, player)] || []).includes(flag);
     }
 
-    remember(mapId, npcKey, player, flag) {
+    remember(mapId, npcKey, player, flag, {replace = false} = {}) {
         const key = this.key(mapId, npcKey, player);
         if (!key || this.has(mapId, npcKey, player, flag)) return;
-        const next = {...this.records, [key]: [...(this.records[key] || []), flag]};
+        const next = {...this.records, [key]: replace ? [flag] : [...(this.records[key] || []), flag]};
+        this.commit(next);
+    }
+
+    // Replace related records in one atomic file rename.
+    replaceTogether(mapId, npcKey, entries) {
+        const next = {...this.records};
+        for (const [player, flag] of entries) {
+            const key = this.key(mapId, npcKey, player);
+            if (!key) throw new Error('Missing avatar');
+            next[key] = [flag];
+        }
+        this.commit(next);
+    }
+
+    commit(next) {
         if (this.filename) {
             const temporary = this.filename + '.' + crypto.randomBytes(6).toString('hex') + '.tmp';
             try {

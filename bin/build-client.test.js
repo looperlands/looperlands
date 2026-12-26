@@ -35,6 +35,7 @@ test('the pruned client shares dialogue at startup and loads the playtest contro
         app: 'define(["jquery", "dialoguetext"], function ($, DialogueText) { return {DialogueText: DialogueText}; });',
         dialoguetext: 'define(function () { return function DialogueText() {}; });',
         'living-world': 'define(function () { return {showWebGLStatus: function () {}}; });',
+        'midnight-kitchen': 'define(function () { return function Kitchen() {}; });',
         timer: 'define(function () { return {}; });',
         bubble: 'define(["jquery", "timer", "dialoguetext"], function ($, Timer, DialogueText) { return {DialogueText: DialogueText}; });',
         game: 'define(["bubble"], function (Bubble) { return Bubble; });',
@@ -55,7 +56,7 @@ test('the pruned client shares dialogue at startup and loads the playtest contro
         config.modules.find(module => module.name === 'home').include = ['main'];
         requirejs.optimize(config, () => {
             const scripts = path.join(config.dir, 'js');
-            for (const name of ['main', 'app', 'dialoguetext', 'timer', 'bubble', 'living-world']) {
+            for (const name of ['main', 'app', 'dialoguetext', 'timer', 'bubble', 'living-world', 'midnight-kitchen']) {
                 fs.unlinkSync(path.join(scripts, name + '.js'));
             }
         }, error => { console.error(error); process.exitCode = 1; });
@@ -70,7 +71,8 @@ test('the pruned client shares dialogue at startup and loads the playtest contro
             if (typeof main.App.DialogueText !== 'function') throw new Error('Startup dialogue dependency is unavailable');
             main.loadGame(game => {
                 if (game.DialogueText !== main.App.DialogueText) throw new Error('Game did not reuse the startup dialogue dependency');
-                requirejs(['living-world'], controls => {
+                requirejs(['living-world', 'midnight-kitchen'], (controls, Kitchen) => {
+                    if (typeof Kitchen !== 'function') throw new Error('Midnight Kitchen is unavailable');
                     if (typeof controls.showWebGLStatus !== 'function') throw new Error('Playtest controls are unavailable');
                     console.log('Startup and deferred game load completed');
                 });

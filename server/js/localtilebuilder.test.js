@@ -36,6 +36,27 @@ test('rejects unreachable/broken stages, collisions, overlapping placements and 
 test('source paths reject unknown maps and symbolic links',()=>{expect(()=>B.document(root,'../one')).toThrow();fs.mkdirSync(path.join(root,'tools/tiles'),{recursive:true});fs.symlinkSync(path.join(root,'server/config.json'),path.join(root,'tools/tiles/one.json'));expect(()=>B.document(root,'one')).toThrow('symbolic');});
 test('all bundled farming definitions retain valid stage groups and registered yield items',()=>{const project=path.resolve(__dirname,'../..');expect(()=>B.validate({version:1,actions:B.base(project,'duckville'),placements:[]},B.readMap(project,'duckville'))).not.toThrow();});
 
+test('farm overrides preserve protected harvest access and reject unknown modes', () => {
+    const {farm} = require('./fixtures/farming')().duckville;
+    farm.crops = {M88NLETTUCE: farm.crops.M88NLETTUCE};
+    write('client/maps/world_client_one.json', {
+        ...B.readMap(root, 'one'), stagedTiles: {10: {groupName: 'lettuce', stages: 4}}
+    });
+    const {catalog, document, revision} = B.readTool(root, 'one');
+    expect(catalog.harvestAccessOptions.map(option => option.id)).toEqual(
+        expect.arrayContaining(['protected', 'owner', 'shared'])
+    );
+    document.actions.farm = farm;
+    expect(() => B.validate(document, B.readMap(root, 'one'))).not.toThrow();
+    farm.harvestAccess = 'protected';
+    const saved = B.save(root, {mapId: 'one', revision, document});
+    expect(saved.document.actions.farm.harvestAccess).toBe('protected');
+
+    farm.harvestAccess = 'unknown';
+    expect(() => B.save(root, {mapId: 'one', revision: saved.revision, document})).toThrow('harvest access');
+    expect(B.document(root, 'one').actions.farm.harvestAccess).toBe('protected');
+});
+
 test('new interactions are shared across maps while placements, artwork and legacy source stay separate',()=>{
     write('server/config.json',{maps:['one','two']});write('client/maps/world_client_two.json',B.readMap(root,'one'));
     const legacy=doc();write('tools/tiles/one.json',legacy);

@@ -109,6 +109,136 @@ ENDPART
 PART spark 1 1
 SPAN 0 0 7
 ENDPART
+PART satchel 7 8
+SPAN 5 0 22
+SPAN 4 1 25
+SPAN 3 2 25
+SPAN 2 3 25
+SPAN 1 4 25333
+SPAN 0 5 2545542
+SPAN 1 6 324432
+SPAN 1 7 232222
+ENDPART
+PART lensCase 7 6
+SPAN 1 0 00000
+SPAN 0 1 0MLLMM0
+SPAN 0 2 0LKKL00
+SPAN 0 3 0KKNK00
+SPAN 0 4 0LKKL00
+SPAN 1 5 00000
+ENDPART
+PART profile 17 14
+SPAN 5 0 000000
+SPAN 3 1 0055554400
+SPAN 2 2 055544444440
+SPAN 1 3 05544444444430
+SPAN 1 4 05444444444430
+SPAN 0 5 054444444444430
+SPAN 0 6 044444444555430
+SPAN 0 7 044444444555430
+SPAN 0 8 0344444455666660
+SPAN 0 9 03443445667777710
+SPAN 1 10 003344667777630
+SPAN 3 11 023366666300
+SPAN 4 12 002222200
+SPAN 6 13 00000
+ENDPART
+PART nape 17 14
+SPAN 5 0 0000000
+SPAN 3 1 00455555400
+SPAN 2 2 0555554444440
+SPAN 1 3 055554444444430
+SPAN 1 4 055444454444430
+SPAN 0 5 05444444454444430
+SPAN 0 6 04444454444444430
+SPAN 0 7 04444444444444330
+SPAN 0 8 03443444344443430
+SPAN 0 9 03344333433443330
+SPAN 1 10 033334333333320
+SPAN 2 11 0233333333220
+SPAN 3 12 00222222200
+SPAN 5 13 0000000
+ENDPART
+PART watch 2 3
+SPAN 0 0 70
+SPAN 0 1 00
+SPAN 0 2 00
+ENDPART
+PART blinkSide 3 1
+SPAN 0 0 000
+ENDPART
+PART coatBack 13 11
+SPAN 3 0 0000000
+SPAN 2 1 0DEEEEED0
+SPAN 1 2 0DEFEEEFED0
+SPAN 0 3 0DFFFEEEEEDD0
+SPAN 0 4 0DFEEEDEEEDD0
+SPAN 0 5 0DEEDEEEDDDC0
+SPAN 0 6 0DEDEEDEDDDC0
+SPAN 0 7 0CDDDDDDDDDC0
+SPAN 0 8 0CDECDDDCEDC0
+SPAN 0 9 0CCCCCCCCCCC0
+SPAN 1 10 00000000000
+ENDPART
+PART coatSide 11 11
+SPAN 3 0 000000
+SPAN 2 1 0DEEEED0
+SPAN 1 2 0DEFFFEED0
+SPAN 1 3 0DFEEEEDC0
+SPAN 0 4 0DEDEEDEEC0
+SPAN 0 5 0DEEEDDDDC0
+SPAN 0 6 0DEDDDCDEC0
+SPAN 0 7 0CDDDDEDDC0
+SPAN 0 8 0CDECCDDDC0
+SPAN 0 9 0CCCCCCCCC0
+SPAN 1 10 000000000
+ENDPART
+PART swing 6 9
+SPAN 2 0 00
+SPAN 1 1 0EE0
+SPAN 0 2 0FEED0
+SPAN 0 3 0EEDD0
+SPAN 0 4 0DDDC0
+SPAN 0 5 0C65C0
+SPAN 0 6 054210
+SPAN 1 7 0210
+SPAN 2 8 00
+ENDPART
+PART farToe 7 7
+SPAN 2 0 00
+SPAN 1 1 0220
+SPAN 1 2 0220
+SPAN 1 3 03230
+SPAN 0 4 0233320
+SPAN 0 5 0111110
+SPAN 1 6 00000
+ENDPART
+PART stride 6 7
+SPAN 2 0 00
+SPAN 1 1 0220
+SPAN 1 2 0330
+SPAN 0 3 035430
+SPAN 0 4 024320
+SPAN 0 5 011110
+SPAN 1 6 0000
+ENDPART
+PART strideToe 7 7
+SPAN 2 0 00
+SPAN 1 1 0220
+SPAN 1 2 0330
+SPAN 1 3 03430
+SPAN 0 4 0345430
+SPAN 0 5 0222210
+SPAN 1 6 00000
+ENDPART
+PART strideHeel 6 6
+SPAN 2 0 00
+SPAN 1 1 0220
+SPAN 0 2 023320
+SPAN 0 3 013210
+SPAN 0 4 011110
+SPAN 1 5 0000
+ENDPART
 ANIM idle_down "Frame the shot" 5
 FRAME look0 220 CLEAR KEY
 CEL fig
@@ -245,6 +375,287 @@ USE rhand paw 20 23 FX
 PIVOT rhand 2 2
 USE gleam spark 15 24
 PIVOT gleam 0 0
+ANIM idle_up "idle up" 4
+FRAME idle_up0 300 CLEAR KEY
+CEL fig
+USE stepFar stride 16 24
+USE stepNear stride 9 24
+USE coat coatBack 9 17
+USE strap satchel 12 19
+USE farArm swing 19 19 FX
+USE nearArm swing 7 19
+USE tail tail 6 19
+PIVOT tail 7 8
+ROTATE tail -8
+USE earL ear 4 5
+PIVOT earL 6 6
+USE earR ear 20 5 FX
+PIVOT earR 2 6
+USE head nape 7 8
+USE cap beret 7 2
+PIVOT cap 8 7
+FRAME idle_up1 300 FROM idle_up0 BREAKDOWN
+CEL fig
+FRAME idle_up2 300 FROM idle_up0 KEY
+CEL fig
+AT coat 9 18
+AT strap 12 20
+AT farArm 19 20
+AT nearArm 7 20
+AT earL 4 6
+AT earR 20 6
+AT head 7 9
+AT cap 7 3
+FRAME idle_up3 160 FROM idle_up0 BREAKDOWN
+CEL fig
+ANIM idle_right "idle right" 4
+FRAME idle_right0 300 CLEAR KEY
+CEL fig
+USE tail tail 2 19
+PIVOT tail 7 8
+ROTATE tail -8
+USE stepFar farToe 11 24
+USE stepNear strideToe 11 24
+USE farArm swing 17 19
+USE coat coatSide 10 17
+USE earL ear 7 5
+PIVOT earL 6 6
+ROTATE earL -7
+USE earR ear 13 6 FX
+PIVOT earR 2 6
+USE head profile 8 8
+USE profileEye watch 19 14
+USE cap beret 8 2
+PIVOT cap 8 7
+USE box lensCase 20 21
+USE nearArm swing 16 18
+ROTATE nearArm -38
+FRAME idle_right1 300 FROM idle_right0 BREAKDOWN
+CEL fig
+AT stepNear 13 24
+FRAME idle_right2 300 FROM idle_right0 KEY
+CEL fig
+AT farArm 17 20
+AT coat 10 18
+AT earL 7 6
+AT earR 13 7
+AT head 8 9
+AT profileEye 19 15
+AT cap 8 3
+AT box 20 22
+AT nearArm 16 19
+FRAME idle_right3 160 FROM idle_right0 BREAKDOWN
+CEL fig
+AT stepFar 13 24
+SWAP profileEye blinkSide
+AT profileEye 19 15
+ANIM walk_down "walk down" 10
+FRAME walk_down0 100 CLEAR KEY
+CEL fig
+USE tail tail 2 19
+PIVOT tail 7 8
+ROTATE tail -8
+USE stepFar stride 16 24
+USE stepNear stride 9 22
+USE coat coat 9 18
+PIVOT coat 7 8
+USE earL ear 4 5
+PIVOT earL 6 6
+USE earR ear 20 5 FX
+PIVOT earR 2 6
+USE head face 9 9
+PIVOT head 7 10
+USE left eye 12 14
+PIVOT left 1 1
+USE right eye 18 14 FX
+PIVOT right 1 1
+USE cap beret 7 2
+PIVOT cap 8 7
+USE tie scarf 11 19
+PIVOT tie 5 1
+USE box camera 10 21
+PIVOT box 6 5
+USE lhand paw 8 24
+PIVOT lhand 2 2
+ROTATE lhand 3
+USE rhand paw 20 24 FX
+PIVOT rhand 2 2
+ROTATE rhand 3
+USE gleam spark 15 25
+PIVOT gleam 0 0
+FRAME walk_down1 100 FROM walk_down0 BREAKDOWN
+CEL fig
+ROTATE tail -13
+AT stepNear 9 24
+AT coat 9 17
+AT earL 4 4
+ROTATE earL -3
+AT earR 20 4
+ROTATE earR -3
+AT head 9 8
+AT left 12 13
+AT right 18 13
+AT cap 7 1
+AT tie 11 18
+AT box 10 20
+AT lhand 8 23
+ROTATE lhand 0
+AT rhand 20 23
+ROTATE rhand 0
+AT gleam 15 24
+FRAME walk_down2 100 FROM walk_down0 KEY
+CEL fig
+AT stepFar 16 22
+AT stepNear 9 24
+ROTATE lhand -3
+ROTATE rhand -3
+FRAME walk_down3 100 FROM walk_down0 BREAKDOWN
+CEL fig
+AT tail 2 18
+ROTATE tail -3
+AT stepNear 9 24
+AT coat 9 17
+AT earL 4 4
+ROTATE earL 3
+AT earR 20 4
+ROTATE earR 3
+AT head 9 8
+AT left 12 13
+AT right 18 13
+AT cap 7 1
+AT tie 11 18
+AT box 10 20
+AT lhand 8 23
+ROTATE lhand 0
+AT rhand 20 23
+ROTATE rhand 0
+AT gleam 15 24
+ANIM walk_up "walk up" 10
+FRAME walk_up0 100 CLEAR KEY
+CEL fig
+USE stepFar stride 16 24
+USE stepNear stride 9 22
+USE coat coatBack 9 17
+USE strap satchel 12 19
+USE farArm swing 19 18 FX
+ROTATE farArm 4
+USE nearArm swing 7 20
+ROTATE nearArm 4
+USE tail tail 6 19
+PIVOT tail 7 8
+ROTATE tail -8
+USE earL ear 4 5
+PIVOT earL 6 6
+USE earR ear 20 5 FX
+PIVOT earR 2 6
+USE head nape 7 8
+USE cap beret 7 2
+PIVOT cap 8 7
+FRAME walk_up1 100 FROM walk_up0 BREAKDOWN
+CEL fig
+AT stepNear 9 24
+AT coat 9 16
+AT strap 12 18
+ROTATE farArm 0
+AT nearArm 7 18
+ROTATE nearArm 0
+ROTATE tail -13
+AT earL 4 4
+ROTATE earL -3
+AT earR 20 4
+ROTATE earR -3
+AT head 7 7
+AT cap 7 1
+FRAME walk_up2 100 FROM walk_up0 KEY
+CEL fig
+AT stepFar 16 22
+AT stepNear 9 24
+AT farArm 19 20
+ROTATE farArm -4
+AT nearArm 7 18
+ROTATE nearArm -4
+FRAME walk_up3 100 FROM walk_up0 BREAKDOWN
+CEL fig
+AT stepNear 9 24
+AT coat 9 16
+AT strap 12 18
+ROTATE farArm 0
+AT nearArm 7 18
+ROTATE nearArm 0
+AT tail 6 18
+ROTATE tail -3
+AT earL 4 4
+ROTATE earL 3
+AT earR 20 4
+ROTATE earR 3
+AT head 7 7
+AT cap 7 1
+ANIM walk_right "walk right" 10
+FRAME walk_right0 100 CLEAR KEY
+CEL fig
+USE tail tail 2 19
+PIVOT tail 7 8
+ROTATE tail -8
+USE stepFar farToe 14 24
+USE stepNear strideToe 8 24
+USE farArm swing 15 19
+ROTATE farArm 17
+USE coat coatSide 10 17
+USE earL ear 7 5
+PIVOT earL 6 6
+ROTATE earL -7
+USE earR ear 13 6 FX
+PIVOT earR 2 6
+USE head profile 8 8
+USE profileEye watch 19 14
+USE cap beret 8 2
+PIVOT cap 8 7
+USE box lensCase 20 21
+USE nearArm swing 16 19
+ROTATE nearArm -38
+FRAME walk_right1 100 FROM walk_right0 BREAKDOWN
+CEL fig
+ROTATE tail -13
+AT stepFar 11 24
+SWAP stepNear strideHeel
+AT stepNear 14 23
+AT farArm 17 18
+ROTATE farArm 0
+AT coat 10 16
+AT earL 7 4
+ROTATE earL -11
+AT earR 13 5
+ROTATE earR -3
+AT head 8 7
+AT profileEye 19 13
+AT cap 8 1
+AT box 20 20
+AT nearArm 16 17
+FRAME walk_right2 100 FROM walk_right0 KEY
+CEL fig
+AT stepFar 8 24
+AT stepNear 14 24
+AT farArm 19 19
+ROTATE farArm -17
+FRAME walk_right3 100 FROM walk_right0 BREAKDOWN
+CEL fig
+AT tail 2 18
+ROTATE tail -3
+SWAP stepFar strideHeel
+AT stepFar 14 23
+AT stepNear 11 24
+AT farArm 17 18
+ROTATE farArm 0
+AT coat 10 16
+AT earL 7 4
+ROTATE earL -3
+AT earR 13 5
+ROTATE earR 3
+AT head 8 7
+AT profileEye 19 13
+AT cap 8 1
+AT box 20 20
+AT nearArm 16 17
 BONE tail fig tail PARENT -
 BONE lboot fig lboot PARENT -
 BONE rboot fig rboot PARENT -
@@ -260,4 +671,10 @@ BONE box fig box PARENT -
 BONE lhand fig lhand PARENT -
 BONE rhand fig rhand PARENT -
 BONE gleam fig gleam PARENT -
+BONE stride-stepFar fig stepFar PARENT body
+BONE stride-stepNear fig stepNear PARENT body
+BONE stride-strap fig strap PARENT body
+BONE stride-farArm fig farArm PARENT body
+BONE stride-nearArm fig nearArm PARENT body
+BONE stride-profileEye fig profileEye PARENT body
 END

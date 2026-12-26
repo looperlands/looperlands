@@ -64,7 +64,9 @@
 .points-exchange .ps-meter-fill {display:block;height:100%;background:#b6ce8b;box-shadow:inset 0 1px #deedb6;}
 .points-exchange .ps-stamps {display:flex;justify-content:space-between;gap:10px;margin:26px 0 18px;}
 .points-exchange .ps-stamp {display:grid;place-items:center;border:1px solid var(--ev-line);width:44px;height:44px;font:23px AdvoCut,GraphicPixel,sans-serif;color:var(--ev-muted);}
-.points-exchange .ps-stamped {border-color:#b6ce8b;color:#d6e9b7;background:#34402d;}
+.points-exchange .ps-goal-complete::before {content:"";display:inline-block;width:14px;height:14px;margin-right:4px;vertical-align:middle;background:var(--check-14);}
+.points-exchange .ps-stamped {border-color:#b6ce8b;background:#34402d;}
+.points-exchange .ps-stamped::before {content:"";width:20px;height:20px;background:var(--check-20);}
 .points-exchange .ps-reward-row {display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--ev-line);}
 .points-exchange .ps-reward-row strong{font-size:13px;font-weight:normal;}.points-exchange .ps-reward-row .ps-footnote{margin-top:3px;}
 .points-exchange .ps-emote {font-size:28px;min-width:36px;text-align:center;}

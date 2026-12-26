@@ -1,10 +1,11 @@
 const fs = require('fs');
 const vm = require('vm');
+const fishing = require('./fishing-renderer-worker');
 
-function setup() {
+function setup(floatSprite) {
     const modules = {}, image = {width: 96};
     const canvas = {};
-    const context = Object.fromEntries(['save', 'restore', 'scale', 'drawImage', 'fillRect', 'ellipse',
+    const context = Object.fromEntries(['save', 'restore', 'translate', 'drawImage', 'fillRect', 'ellipse', 'fill',
         'beginPath', 'stroke', 'moveTo', 'quadraticCurveTo', 'rect', 'clip'].map(name => [name, jest.fn()]));
     const pixels = new Uint8ClampedArray(48 * 48 * 4);
     const sampler = {canvas, drawImage: jest.fn(), getImageData: jest.fn(() => ({data: pixels}))};
@@ -16,21 +17,26 @@ function setup() {
         };
         vm.runInContext(fs.readFileSync(require.resolve('./' + name), 'utf8'), sandbox);
     }
-    const float = new modules.float(5, 4, 1, 'rod');
+    const float = new modules.float(5, 4, 1, 'rod', floatSprite);
     const caster = {x: 48, y: 64, gridX: 3, gridY: 4, isVisible: () => true,
         currentAnimation: {name: 'idle_right', currentFrame: {index: 0}}};
-    const sprite = {getImage: jest.fn(() => image), width: 16, height: 16, offsetX: 0, offsetY: 0,
-        scale: 1, animationData: {idle: {length: 6, row: 0}}};
+    const sprite = {name: 'item-rod', image, width: 16, height: 16, offsetX: 0, offsetY: 0,
+        sourceScale: 1, animationData: {idle: {length: 6, row: 0}}};
     const renderer = Object.assign(Object.create(modules.renderer.prototype), {
-        camera: {isVisiblePosition: () => true}, context, tilesize: 16, scale: 2,
-        game: {getEntityById: () => caster, sprites: {'item-rod': sprite}, app: {settings: {getReducedMotion: () => false}}}
+        camera: {isVisiblePosition: () => true}, tilesize: 16, scale: 2,
+        extensionData: {}, worker: {postMessage: jest.fn()},
+        game: {forEachFloat: visit => visit(float), getEntityById: () => caster, sprites: {'item-rod': sprite}, app: {settings: {getReducedMotion: () => false}}}
     });
+    const getSprite = jest.fn(name => renderer.game.sprites[name]);
     const draw = time => {
         renderer.game.currentTime = time;
-        renderer.drawFishingFloat(float);
+        renderer.updateFishingCasts();
+        const data = structuredClone(renderer.extensionData.fishing);
+        if (data) fishing.draw(context, data, {cameraX: 0, cameraY: 0, sources: {getSprite},
+            reducedMotion: renderer.game.app.settings.getReducedMotion()});
         return context.quadraticCurveTo.mock.lastCall?.slice(2);
     };
-    return {renderer, caster, context, sprite, float, draw, pixels, sampler};
+    return {renderer, caster, context, sprite, float, draw, getSprite, pixels, sampler};
 }
 
 test('the rod pays out an airborne bobber, splashes on its selected tile and reels back to the tip', () => {
@@ -43,7 +49,6 @@ test('the rod pays out an airborne bobber, splashes on its selected tile and ree
     expect(context.ellipse).not.toHaveBeenCalled();
     expect(draw(float.landAt)).toEqual([88, 72]);
     expect(context.ellipse).toHaveBeenCalled();
-    expect(context.scale).toHaveBeenCalledWith(2, 2);
     expect(context.drawImage.mock.lastCall.slice(-4)).toEqual([80, 64, 16, 16]);
     float.biteAt = float.landAt + 6000;
     expect(draw(float.biteAt)[1]).toBeGreaterThan(72);
@@ -69,9 +74,9 @@ test('the attachment follows mirrored artwork and the avatar ground offset, samp
 });
 
 test('an unseen caster has no tether and lazy float artwork replaces the fallback as it loads', () => {
-    const {renderer, float, sprite, context, draw} = setup();
+    const {renderer, float, context, draw, getSprite} = setup();
     renderer.game.getEntityById = () => undefined;
-    sprite.getImage.mockReturnValueOnce(null);
+    getSprite.mockReturnValueOnce(undefined);
     draw(float.landAt + 1450);
     expect(context.fillRect).toHaveBeenCalled();
     expect(context.drawImage).not.toHaveBeenCalled();
@@ -80,7 +85,8 @@ test('an unseen caster has no tether and lazy float artwork replaces the fallbac
     expect(context.drawImage.mock.lastCall.slice(1)).toEqual([16, 0, 16, 16, 80, 63, 16, 16]);
     renderer.camera.isVisiblePosition = () => false;
     draw(float.landAt + 2000);
-    expect(sprite.getImage).toHaveBeenCalledTimes(2);
+    expect(getSprite).toHaveBeenCalledTimes(2);
+    expect(renderer.extensionData.fishing).toBeUndefined();
 });
 
 test('a remote lava float gives off rising embers after landing even without a visible caster', () => {
@@ -110,4 +116,39 @@ test.each([false, true])('reduced motion holds the bobber steady and preserves a
     expect(draw(float.biteAt + 410)).toEqual([88, 76]);
     expect(context.ellipse.mock.lastCall[2]).toBeGreaterThan(idleRadius);
     expect(context.fillRect).not.toHaveBeenCalled();
+});
+
+test('only visible casts reach the worker, with the dedicated bobber and no game timers', () => {
+    const {renderer, float, sprite, caster, draw, getSprite} = setup();
+    renderer.game.sprites['float-rod'] = {...sprite, name: 'float-rod'};
+    float.despawnTimeout = {callback() {}};
+    draw(float.landAt);
+    draw(float.landAt + 1);
+    expect(renderer.worker.postMessage.mock.calls).toEqual([[{type: 'registerExtension', module: 'fishing-renderer-worker.js'}]]);
+    expect(getSprite).toHaveBeenCalledWith('float-rod');
+    caster.isDead = true;
+    draw(float.landAt + 2);
+    expect(renderer.extensionData.fishing).toBeUndefined();
+});
+
+test('the Sunrise Float overrides rod artwork, glows on the water and stops pulsing for the bite', () => {
+    const sunrise = require('../sprites/float-burrwood_sunrise.json');
+    const {renderer, float, sprite, context, draw, getSprite} = setup(sunrise.id);
+    renderer.game.sprites['float-rod'] = {...sprite, name: 'float-rod'};
+    renderer.game.sprites[sunrise.id] = {...sprite, name: sunrise.id, animationData: sunrise.animations,
+        image: {width: sunrise.width * sunrise.animations.idle.length}};
+    draw(float.releaseAt);
+    expect(context.fill).not.toHaveBeenCalled();
+    draw(float.landAt + 240);
+    expect(getSprite).toHaveBeenLastCalledWith(sunrise.id);
+    expect(context.fill).toHaveBeenCalled();
+    expect(context.drawImage.mock.lastCall[1]).toBe(16);
+    renderer.game.app.settings.getReducedMotion = () => true;
+    draw(float.landAt + 480);
+    expect(context.drawImage.mock.lastCall[1]).toBe(0);
+    context.fill.mockClear();
+    float.biteAt = float.landAt + 6000;
+    draw(float.biteAt);
+    expect(context.fill).not.toHaveBeenCalled();
+    expect(context.clip).toHaveBeenCalled();
 });

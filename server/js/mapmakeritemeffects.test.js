@@ -1,3 +1,4 @@
+global.Types = {};
 const fs=require('fs'),path=require('path'),vm=require('vm');
 const effects=require('../../shared/js/itemeffects');
 const source=path.resolve(__dirname,'../..');
@@ -66,12 +67,34 @@ test('using a configured resource consumes one unit, applies effects and respect
     expect(player.consumeItem(String(entry.kind))).toBe(false);expect(player.regenHealthBy).toHaveBeenCalledTimes(1);expect(dao.saveConsumable).toHaveBeenCalledTimes(1);
 });
 
-function playerMethods(Types, Collectables) {
+function playerMethods(Types, Collectables, dependencies = {}) {
     const module={exports:{}};
     vm.runInNewContext(fs.readFileSync(path.join(source,'server/js/player.js'),'utf8'),{module,Date,setTimeout:(...args)=>setTimeout(...args),clearTimeout:timer=>clearTimeout(timer),process:{env:{}},Character:{extend:methods=>methods},
-        require:name=>name==='../../shared/js/gametypes'?Types:name==='./collectables.js'?Collectables:name==='./looperlandsplatformclient.js'?{LooperLandsPlatformClient:class {}}:{}});
+        require:name=>name==='../../shared/js/gametypes'?Types:name==='./collectables.js'?Collectables:name==='./looperlandsplatformclient.js'?{LooperLandsPlatformClient:class {}}:dependencies[name] || {}});
     return module.exports;
 }
+test('scripted bait and protection cannot replace a brew penalty or spend stock and cooldowns', () => {
+    const {Types, Properties, Collectables} = runtime([]);
+    const items = {[Types.Entities.M88NWORM]: 1, [Types.Entities.LOLLITREAT]: 1};
+    const dao = {saveConsumable: jest.fn()};
+    const methods = playerMethods(Types, Collectables, {
+        './properties': Properties, './dao.js': dao, './message': {Notify: jest.fn()}
+    });
+    const itemEffects = require('../world-definitions/burrwood-brew-effects')({});
+    const player = {...methods, mapId: 'burrwood', sessionId: 'local',
+        checkCooldown: () => false, applyCooldown: jest.fn(), getFishBuff: jest.fn(),
+        playerClassModifiers: {applyTemporaryModifierWithTimeout: jest.fn()},
+        server: {scenes: {itemEffects}, pushToPlayer: jest.fn(), server: {cache: new Map([['local', {gameData: {items}}]])}}};
+    itemEffects.apply(player, {seconds: 30, stats: {targetWidth: -15, meleeDamageTaken: 20}}, Date.now());
+    for (const id of Object.keys(items)) {
+        expect(player.consumeItem(id)).toBe(false);
+        expect(items[id]).toBe(1);
+    }
+    expect(player.server.pushToPlayer).toHaveBeenCalledTimes(2);
+    expect(player.playerClassModifiers.applyTemporaryModifierWithTimeout).toHaveBeenCalledTimes(1);
+    expect(dao.saveConsumable).not.toHaveBeenCalled();
+    expect(player.applyCooldown).not.toHaveBeenCalled();
+});
 function worldMethods(Types, Properties, random=()=>99) {
     const module={exports:{}};
     vm.runInNewContext(fs.readFileSync(path.join(source,'server/js/worldserver.js'),'utf8'),{module,Date,
@@ -160,8 +183,8 @@ test('configured spawns use the real player/world callbacks and normal entity li
             {type:'spawn',entityType:'npc',entity:'guard',amount:1,duration:20000}]}};
         const {Types,Properties,Collectables}=runtime([entry]),player={...playerMethods(Types,Collectables),x:5,y:6,broadcast:jest.fn()};
         let next=0;const world={nextMobId:()=>++next,addMob:jest.fn(),findPositionNextTo:()=>({x:6,y:6}),moveEntity:jest.fn(),
-            addNpc:jest.fn(()=>({despawn:()=>['npc-despawn']})),removeEntity:jest.fn(),createItem:jest.fn(kind=>({kind})),addItem:jest.fn(),handleItemDespawn:jest.fn()};
-        player.drop=item=>item;
+            addNpc:jest.fn(()=>({despawn:()=>['npc-despawn']})),removeEntity:jest.fn(),createItem:jest.fn((kind,x,y)=>({kind,spawn:()=>['spawn',kind,x,y]})),
+            addItem:jest.fn(item=>item),handleItemDespawn:jest.fn()};
         class Mob {constructor(id,kind,x,y){Object.assign(this,{id,kind,x,y});}}
         const text=fs.readFileSync(path.join(source,'server/js/worldserver.js'),'utf8'),start=text.indexOf('            player.onReleaseMob'),end=text.indexOf('            if (self.added_callback)',start);
         vm.runInNewContext(text.slice(start,end),{player,self:world,Mob,setTimeout:(...args)=>setTimeout(...args)});
@@ -169,6 +192,7 @@ test('configured spawns use the real player/world callbacks and normal entity li
         expect(world.addMob).toHaveBeenCalledTimes(2);expect(world.addMob.mock.calls[0][0]).toMatchObject({kind:Types.Entities.RAT,x:5,y:6});
         expect(world.addMob.mock.calls[0][0].handleRespawn()).toBeUndefined();
         expect(world.createItem).toHaveBeenCalledTimes(3);expect(world.createItem).toHaveBeenCalledWith(Types.Entities.WOOD,5,6);
+        expect(player.broadcast).toHaveBeenCalledWith(['spawn',Types.Entities.WOOD,5,6], false);
         expect(world.handleItemDespawn).toHaveBeenCalledTimes(3);expect(world.addNpc).toHaveBeenCalledWith(Types.Entities.GUARD,5,6,player);
         expect(world.removeEntity).not.toHaveBeenCalled();jest.advanceTimersByTime(20000);expect(world.removeEntity).toHaveBeenCalledTimes(1);
     } finally {jest.useRealTimers();}
@@ -176,4 +200,23 @@ test('configured spawns use the real player/world callbacks and normal entity li
 test('tooltips describe spawn quantities, NPC lifetime, drop chances and duration',()=>{
     expect(effects.describe([{type:'spawn',entityType:'npc',entity:'guard',amount:2,duration:20000},{type:'drops',mob:'rat',drops:{wood:25,ore:50},duration:60000}]))
         .toBe('Spawns 2 × guard for 20s; Loot from your rat kills: wood 25%, ore 50% for 60s');
+});
+
+test('only an empty ordinary roll can trigger a retry. Guaranteed, overridden and successful drops stay final', () => {
+    const {Types, Properties} = runtime([]);
+    Properties.rat.drops = {wood: 20};
+    const roll = jest.fn().mockReturnValueOnce(15).mockReturnValueOnce(84).mockReturnValueOnce(2);
+    const emptyDrop = jest.fn((attacker, mob, retry) => retry());
+    const world = {...worldMethods(Types, Properties, roll), scenes: {itemEffects: {emptyDrop}},
+        createItem: kind => kind, addItem: jest.fn(kind => kind), server: {cache: new Map()}};
+    const rat = {kind: Types.Entities.RAT};
+    expect(world.getDroppedItem(rat, {dropTableOverride: {mob: null, expiresAt: Date.now() + 5000, drops: {}}})).toBeNull();
+    world.questDrop = () => Types.Entities.WOOD;
+    world.getDroppedItem(rat, {});
+    world.questDrop = undefined;
+    world.getDroppedItem(rat, {});
+    expect(emptyDrop).not.toHaveBeenCalled();
+    expect(world.getDroppedItem(rat, {})).toBe(Types.Entities.WOOD);
+    expect(emptyDrop).toHaveBeenCalledTimes(1);
+    expect(world.addItem).toHaveBeenCalledTimes(3);
 });

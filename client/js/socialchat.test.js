@@ -65,6 +65,59 @@ function incomingMessage(id, channel = 'world', overrides = {}) {
     };
 }
 
+function joinAlerts({enabled = true, hidden = false} = {}) {
+    const notice = {replaceChildren: jest.fn(), classList: {add: jest.fn(), remove: jest.fn()}};
+    const {instance, timers} = chat({document: {hidden, createElement: () => ({})}});
+    instance.node = id => id === 'player-online' && notice;
+    instance.render = instance.renderRoster = instance.renderHeader = jest.fn();
+    instance.app.settings = {getPlayerJoinAlertsEnabled: () => enabled};
+    const playPlayerJoin = jest.fn();
+    instance.app.game.audioManager = {playPlayerJoin};
+    return {instance, notice, playPlayerJoin, timers};
+}
+
+test('initial sync, travel, duplicate updates and the local player stay quiet', () => {
+    const {instance, notice, playPlayerJoin} = joinAlerts();
+    const me = instance.me, bob = {id: 'bob', label: 'Bob'};
+    instance.receive(Types.Messages.CHAT_STATE, {me, players: [me, bob], world: [], map: [], direct: []});
+    instance.receive(Types.Messages.CHAT_PLAYERS, [me, bob], bob.id);
+    instance.receive(Types.Messages.CHAT_PLAYERS, [me]);
+    instance.receive(Types.Messages.CHAT_PLAYERS, [me, {...bob, mapId: 'burrwood'}]);
+    instance.receive(Types.Messages.CHAT_PLAYERS, [bob]);
+    instance.receive(Types.Messages.CHAT_PLAYERS, [me, bob], me.id);
+    expect(notice.classList.add).not.toHaveBeenCalled();
+    expect(playPlayerJoin).not.toHaveBeenCalled();
+});
+
+test('new arrivals share one brief chime and status without becoming chat messages', () => {
+    const {instance, notice, playPlayerJoin, timers} = joinAlerts();
+    const first = {id: 'a', label: '<b>A</b>'}, second = {id: 'b', label: 'B'};
+    instance.receive(Types.Messages.CHAT_PLAYERS, [instance.me, first], first.id);
+    expect(notice.replaceChildren).toHaveBeenCalledWith({textContent: first.label}, ' is online');
+    expect(notice.classList.add).toHaveBeenCalledWith('showing');
+    instance.receive(Types.Messages.CHAT_PLAYERS, [instance.me, first, second], second.id);
+    expect(notice.textContent).toBe('2 players came online');
+    expect(playPlayerJoin).toHaveBeenCalledTimes(1);
+    expect(timers).toHaveLength(1);
+    timers[0]();
+    expect(notice.classList.remove).toHaveBeenCalledWith('showing');
+    expect(notice.textContent).toBe('');
+    expect(instance.histories.size).toBe(0);
+    expect(instance.publicUnread.size).toBe(0);
+    instance.receive(Types.Messages.CHAT_PLAYERS, [instance.me]);
+    instance.receive(Types.Messages.CHAT_PLAYERS, [instance.me, first], first.id);
+    expect(playPlayerJoin).toHaveBeenCalledTimes(2);
+});
+
+test.each([{enabled: false}, {hidden: true}])('quiet roster updates still list new players (%j)', options => {
+    const {instance, notice, playPlayerJoin} = joinAlerts(options);
+    const player = {id: 'new', label: 'New'};
+    instance.receive(Types.Messages.CHAT_PLAYERS, [instance.me, player], player.id);
+    expect(instance.players).toContain(player);
+    expect(notice.classList.add).not.toHaveBeenCalled();
+    expect(playPlayerJoin).not.toHaveBeenCalled();
+});
+
 test('the compact player list keeps incoming chat unread until the conversation is visible again', () => {
     const {instance, button} = unreadChat({open: true});
     instance.compact = {matches: true};
@@ -324,6 +377,7 @@ test('an excluded attachment keeps the draft and tells the sender to choose anot
 function hudChat() {
     const makeNode = () => ({
         childNodes: [], hidden: false, scrollTop: 0, scrollHeight: 100, clientHeight: 100,
+        addEventListener: jest.fn(), focus: jest.fn(),
         classList: {toggle: jest.fn(), contains: jest.fn().mockReturnValue(false)},
         setAttribute: jest.fn(), append(...nodes) {this.childNodes.push(...nodes);}, replaceChildren() {this.childNodes = [];}
     });
@@ -334,10 +388,27 @@ function hudChat() {
     }};
     const localStorage = {setItem: jest.fn()};
     const {instance} = chat({document, localStorage});
-    const nodes = new Map(['chat-mini', 'chat-mini-messages'].map(id => [id, makeNode()]));
+    const nodes = new Map(['chat-mini', 'chat-mini-messages', 'chat-profile'].map(id => [id, makeNode()]));
     instance.node = id => nodes.get(id); instance.panel = makeNode(); instance.hudMode = 'compact';
     return {instance, nodes, localStorage};
 }
+
+test('chat profiles locate only other online players by chat ID', () => {
+    const {instance, nodes} = hudChat();
+    instance.avatar = jest.fn();
+    instance.app.game.objectiveGuide = {locate: jest.fn()};
+    const locateButton = player => {
+        instance.profile(player);
+        return nodes.get('chat-profile').childNodes[0].childNodes.find(node => node?.textContent === 'Locate…');
+    };
+    expect(locateButton(instance.me)).toBeUndefined();
+    expect(locateButton({id: 'offline'}).disabled).toBe(true);
+    const button = locateButton({id: 'bob', label: 'Bob'});
+    expect(button.disabled).toBe(false);
+    button.onclick();
+    expect(instance.app.hideChat).toHaveBeenCalled();
+    expect(instance.app.game.objectiveGuide.locate).toHaveBeenCalledWith('bob', 'Bob');
+});
 
 test('overlay shows incoming public messages without restoring chat history', () => {
     const {instance, nodes} = hudChat();

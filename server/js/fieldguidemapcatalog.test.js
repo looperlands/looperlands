@@ -95,3 +95,36 @@ test.each([
 ])('malformed overrides are rejected even if their target is not on the current map', overrides => {
     expect(() => entryFactory(Types, Lakes, Properties, overrides)).toThrow('Invalid Field Guide override');
 });
+
+test('Burrwood discoveries cover all regional catches and every pier has a specialty', () => {
+    const {fishingAreas} = require('../maps/world_server_burrwood.json');
+    const {maps} = loadCatalog(Types, Lakes);
+    const entries = maps.burrwood.entries.filter(entry => entry.category === 'fish');
+    const banks = [Lakes.burrwoodBrook, Lakes.burrwoodReeds, Lakes.burrwoodSpring];
+    const species = banks.flatMap(bank => Object.keys(bank.fish));
+    expect(species).toHaveLength(33);
+    const pool = Object.keys(Lakes.burrwoodMillpool.fish);
+    expect(pool).toHaveLength(13);
+    expect(new Set(Object.values(Lakes.burrwoodMillpool.fish))).toEqual(new Set(Object.keys(require('../../shared/js/fishingauthoring').rarities)));
+    expect(entries.map(entry => entry.target).sort()).toEqual([...species, ...pool].sort());
+    for (const [map, collection] of Object.entries(maps)) {
+        if (map !== 'burrwood') expect(collection.entries.filter(row => pool.includes(row.target))).toEqual([]);
+    }
+    for (const entry of entries) {
+        expect(entry.completion).toBe('catch');
+        expect(entry.name).not.toBe(entry.target);
+        expect(entry.sprite).toBe(entry.target);
+    }
+
+    const catches = fishingAreas.flatMap(area => area.fish.map(row => row.item));
+    expect(catches.filter(item => pool.includes(item))).toEqual([]);
+    expect(new Set(catches)).toEqual(new Set(species));
+    const oddities = new Set(['fishpetition', 'oddsock', 'ponddecoy', 'snapdentures', 'riverwater', 'tinyfiddle', 'royalplunger']);
+    expect(catches.filter(item => oddities.has(item)).sort()).toEqual([...oddities].sort());
+    for (const area of fishingAreas) {
+        expect(area.fish.filter(row => oddities.has(row.item))).toHaveLength(1);
+        expect(area.fish.some(row => !oddities.has(row.item) && catches.indexOf(row.item) === catches.lastIndexOf(row.item))).toBe(true);
+    }
+    const bridge = fishingAreas.find(area => area.name === 'Post bridge');
+    expect(bridge.fish.filter(row => row.rarity === 'common')).toEqual([{item: 'alderdace', rarity: 'common'}]);
+});

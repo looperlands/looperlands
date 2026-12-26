@@ -1,7 +1,15 @@
 const vm=require('vm'), fs=require('fs');
-let check, kioskAt;
+let isEntrance, check, kioskAt;
 vm.runInNewContext(fs.readFileSync(require.resolve('./relay-access'),'utf8'),{
-    define:factory=>{({check, kioskAt} = factory());}
+    define:factory=>{({isEntrance, check, kioskAt} = factory());}
+});
+
+test('the station only offers the collection at Gate A', () => {
+    const station = require('../maps/world_client_relaygate.json');
+    const entrances = station.doors.filter(door => isEntrance({mapId: 'relaygate'},
+        {map: door.tmap, collection: door.tcollection}));
+    expect(entrances.map(door => [door.x, door.y])).toEqual([[27, 21], [28, 21], [29, 21]]);
+    expect(isEntrance({mapId: 'main'}, {map: 'relayfactory', collection: 'Relay-07'})).toBe(false);
 });
 
 test('a holder proceeds without opening a popup',async()=>{

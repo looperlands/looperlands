@@ -108,6 +108,6 @@ test('the real quest engine gates acceptance, progress and completion using a re
     expect(progress()).toBe(1);
     jest.setSystemTime(new Date('2027-11-09T00:00:00Z')); expect(talk()).toBe('');
     expect(engine.completeQuest(cache, player.sessionId, quest().id)).toBe(false);
-    jest.setSystemTime(new Date('2028-10-15T00:00:00Z')); expect(talk()).toEqual({text: 'Thank you.'});
+    jest.setSystemTime(new Date('2028-10-15T00:00:00Z')); expect(talk()).toEqual({text: 'Thank you.', questCompleted: true});
     expect(data.gameData.items[Types.Entities.GOLD]).toBe(2); expect(dao.updateResourceBalance).toHaveBeenCalledTimes(1);
 });

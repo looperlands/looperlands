@@ -1,0 +1,702 @@
+PXA 2
+SIZE 32 32
+NAME "Burrwood · Nib"
+PAL #23182e #4b2432 #572f45 #775264 #a37a7d #d6a281 #ffd997 #fff6cd #fa8971 #161f31 #1e2b4d #3a4569 #6487a8 #c76a23 #ffb437 #ffc55c #4658a4 #84aeec #99e1fe #1a224b #293978 #fff2cb #ffe29e #93512d
+LAYER figure "Mouse ink maker" 1 0
+OUTLINE 0
+PART leg 3 3
+SPAN 0 0 121
+SPAN 0 1 232
+SPAN 0 2 131
+ENDPART
+PART boot 4 3
+SPAN 0 0 1331
+SPAN 0 1 2542
+SPAN 0 2 1111
+ENDPART
+PART coat 10 9
+SPAN 2 0 9AAAA9
+SPAN 1 1 9ABBBBA9
+SPAN 1 2 ABBBBAAA
+SPAN 1 3 BABE7ABA
+SPAN 1 4 ABAAABBA
+SPAN 1 5 ABBCEABA
+SPAN 0 6 AABBBBAABA
+SPAN 0 7 CBABAABABC
+SPAN 0 8 9A9AA99AA9
+ENDPART
+PART sleeve 4 4
+SPAN 1 0 BB
+SPAN 0 1 CBB9
+SPAN 0 2 ABA9
+SPAN 1 3 AA9
+ENDPART
+PART cuff 4 4
+SPAN 0 0 AE9
+SPAN 0 1 5431
+SPAN 0 2 4321
+SPAN 1 3 11
+ENDPART
+PART collar 10 3
+SPAN 0 0 9CCCCCCBB9
+SPAN 0 1 9AABBCCBA9
+SPAN 1 2 99AEAA99
+ENDPART
+PART ear 7 7
+SPAN 1 0 34443
+SPAN 0 1 4588832
+SPAN 0 2 4888882
+SPAN 0 3 4883382
+SPAN 0 4 4833382
+SPAN 0 5 2333321
+SPAN 1 6 22211
+ENDPART
+PART tail 9 8
+SPAN 2 0 88
+SPAN 1 1 8338
+SPAN 0 2 83
+SPAN 0 3 83
+SPAN 0 4 83
+SPAN 0 5 383.....3
+SPAN 1 6 38833383
+SPAN 2 7 333333
+ENDPART
+PART face 14 12
+SPAN 4 0 444444
+SPAN 2 1 5555444444
+SPAN 1 2 554444444443
+SPAN 1 3 544444444443
+SPAN 0 4 34455444455443
+SPAN 0 5 34470455407443
+SPAN 0 6 34400455400443
+SPAN 0 7 38800666600883
+SPAN 0 8 36877188177863
+SPAN 1 9 367770077763
+SPAN 2 10 3667777663
+SPAN 4 11 211112
+ENDPART
+PART nut-cap 13 7
+SPAN 5 0 331
+SPAN 3 1 22D3322
+SPAN 2 2 3EEDEDD32
+SPAN 1 3 3EDEEDDD322
+SPAN 1 4 DDEDDD3D332
+SPAN 0 5 2455554444432
+SPAN 0 6 1133323323311
+ENDPART
+PART blink 14 12
+SPAN 4 0 444444
+SPAN 2 1 5555444444
+SPAN 1 2 554444444443
+SPAN 1 3 544444444443
+SPAN 0 4 34455444455443
+SPAN 0 5 34444455444443
+SPAN 0 6 34400455400443
+SPAN 0 7 38866666666883
+SPAN 0 8 36877188177863
+SPAN 1 9 367770077763
+SPAN 2 10 3667777663
+SPAN 4 11 211112
+ENDPART
+PART ink 8 9
+SPAN 1 0 000000
+SPAN 0 1 0GHIIHG0
+SPAN 0 2 0GJJJKG0
+SPAN 1 3 0GHGK0
+SPAN 0 4 0GHGGKK0
+SPAN 0 5 0GIGGKK0
+SPAN 0 6 0GGGGKJ0
+SPAN 0 7 0JKKKKJ0
+SPAN 1 8 000000
+ENDPART
+PART quill 10 9
+SPAN 6 1 LMM
+SPAN 5 2 LLMN
+SPAN 3 3 LLMMN
+SPAN 2 4 LMMN
+SPAN 2 5 LLMN
+SPAN 1 6 LMN
+SPAN 1 7 MN
+SPAN 1 8 N
+ENDPART
+PART feather 4 5
+SPAN 2 0 67
+SPAN 1 1 677
+SPAN 0 2 767
+SPAN 0 3 67
+SPAN 0 4 D
+ENDPART
+PART satchel 7 8
+SPAN 5 0 22
+SPAN 4 1 25
+SPAN 3 2 25
+SPAN 2 3 25
+SPAN 1 4 25333
+SPAN 0 5 2545542
+SPAN 1 6 324432
+SPAN 1 7 232222
+ENDPART
+PART profile 15 12
+SPAN 4 0 555544
+SPAN 2 1 5554444444
+SPAN 1 2 554444444443
+SPAN 1 3 544444444443
+SPAN 0 4 5444444444443
+SPAN 0 5 4444444455543
+SPAN 0 6 4444444455543
+SPAN 0 7 34444445566666
+SPAN 0 8 344344566777771
+SPAN 2 9 334466777763
+SPAN 3 10 233666663
+SPAN 5 11 22222
+ENDPART
+PART nape 15 12
+SPAN 4 0 4555554
+SPAN 2 1 55555444444
+SPAN 1 2 5555444444443
+SPAN 1 3 5544445444443
+SPAN 0 4 544444445444443
+SPAN 0 5 444445444444443
+SPAN 0 6 444444444444433
+SPAN 0 7 344344434444343
+SPAN 0 8 334433343344333
+SPAN 1 9 3333433333332
+SPAN 2 10 23333333322
+SPAN 4 11 2222222
+ENDPART
+PART watch 2 3
+SPAN 0 0 70
+SPAN 0 1 00
+SPAN 0 2 00
+ENDPART
+PART blinkSide 3 1
+SPAN 0 0 000
+ENDPART
+PART coatBack 11 9
+SPAN 2 0 ABBBBBA
+SPAN 1 1 ABCBBBCBA
+SPAN 0 2 ACCCBBBBBAA
+SPAN 0 3 ACBBBABBBAA
+SPAN 0 4 ABBABBBAAA9
+SPAN 0 5 ABABBABAAA9
+SPAN 0 6 9AAAAAAAAA9
+SPAN 0 7 9AB9AAA9BA9
+SPAN 0 8 99999999999
+ENDPART
+PART coatSide 9 9
+SPAN 2 0 ABBBBA
+SPAN 1 1 ABCCCBBA
+SPAN 1 2 ACBBBBA9
+SPAN 0 3 ABABBABB9
+SPAN 0 4 ABBBAAAA9
+SPAN 0 5 ABAAA9AB9
+SPAN 0 6 9AAAABAA9
+SPAN 0 7 9AB99AAA9
+SPAN 0 8 999999999
+ENDPART
+PART swing 4 7
+SPAN 1 0 BB
+SPAN 0 1 CBBA
+SPAN 0 2 BBAA
+SPAN 0 3 AAA9
+SPAN 0 4 9659
+SPAN 0 5 5421
+SPAN 1 6 21
+ENDPART
+PART farToe 5 5
+SPAN 1 0 22
+SPAN 1 1 22
+SPAN 1 2 323
+SPAN 0 3 23332
+SPAN 0 4 11111
+ENDPART
+PART stride 4 5
+SPAN 1 0 22
+SPAN 1 1 33
+SPAN 0 2 3543
+SPAN 0 3 2432
+SPAN 0 4 1111
+ENDPART
+PART strideToe 5 5
+SPAN 1 0 22
+SPAN 1 1 33
+SPAN 1 2 343
+SPAN 0 3 34543
+SPAN 0 4 22221
+ENDPART
+PART strideHeel 4 4
+SPAN 1 0 22
+SPAN 0 1 2332
+SPAN 0 2 1321
+SPAN 0 3 1111
+ENDPART
+ANIM idle_down "Prime the quill" 4
+FRAME still0 365 CLEAR KEY
+CEL figure
+USE mouseTail tail 4 16
+PIVOT mouseTail 7 6
+USE leg-l leg 12 22
+PIVOT leg-l 1 0
+USE boot-l boot 11 24 FX
+PIVOT boot-l 1 0
+USE leg-r leg 18 22
+PIVOT leg-r 1 0
+USE boot-r boot 17 24
+PIVOT boot-r 1 0
+USE body coat 11 16
+PIVOT body 4 6
+USE arm-r sleeve 20 18 FX
+PIVOT arm-r 1 0
+USE hand-r cuff 20 20 FX
+USE arm-l sleeve 8 18
+PIVOT arm-l 1 0
+USE hand-l cuff 10 20
+USE collar collar 11 17
+PIVOT collar 4 1
+USE ear-r ear 18 5 FX
+PIVOT ear-r 1 6
+USE ear-l ear 7 5
+PIVOT ear-l 5 6
+USE head face 9 6
+PIVOT head 6 10
+USE cap nut-cap 10 3
+USE plume feather 17 2
+USE quill quill 20 10
+PIVOT quill 1 7
+USE jar ink 14 17
+FRAME still1 310 CLEAR KEY
+CEL figure
+USE mouseTail tail 4 17
+PIVOT mouseTail 7 6
+ROTATE mouseTail -6
+USE leg-l leg 12 22
+PIVOT leg-l 1 0
+USE boot-l boot 11 24 FX
+PIVOT boot-l 1 0
+USE leg-r leg 18 22
+PIVOT leg-r 1 0
+USE boot-r boot 17 24
+PIVOT boot-r 1 0
+USE body coat 11 15
+PIVOT body 4 6
+USE arm-r sleeve 20 17 FX
+PIVOT arm-r 1 0
+USE hand-r cuff 20 19 FX
+USE arm-l sleeve 8 17
+PIVOT arm-l 1 0
+USE hand-l cuff 10 19
+USE collar collar 11 16
+PIVOT collar 4 1
+USE ear-r ear 18 4 FX
+PIVOT ear-r 1 6
+USE ear-l ear 7 5
+PIVOT ear-l 5 6
+USE head face 9 5
+PIVOT head 6 10
+USE cap nut-cap 10 2
+USE plume feather 17 2
+USE quill quill 20 9
+PIVOT quill 1 7
+ROTATE quill -11
+USE jar ink 14 16
+FRAME still2 300 CLEAR KEY
+CEL figure
+USE mouseTail tail 4 16
+PIVOT mouseTail 7 6
+ROTATE mouseTail 4
+USE leg-l leg 12 22
+PIVOT leg-l 1 0
+USE boot-l boot 11 24 FX
+PIVOT boot-l 1 0
+USE leg-r leg 18 22
+PIVOT leg-r 1 0
+USE boot-r boot 17 24
+PIVOT boot-r 1 0
+USE body coat 11 15
+PIVOT body 4 6
+USE arm-r sleeve 20 17 FX
+PIVOT arm-r 1 0
+USE hand-r cuff 20 19 FX
+USE arm-l sleeve 8 17
+PIVOT arm-l 1 0
+USE hand-l cuff 10 19
+USE collar collar 11 16
+PIVOT collar 4 1
+USE ear-r ear 19 4 FX
+PIVOT ear-r 1 6
+USE ear-l ear 8 5
+PIVOT ear-l 5 6
+USE head face 10 5
+PIVOT head 6 10
+USE cap nut-cap 11 2
+USE plume feather 18 2
+USE quill quill 20 9
+PIVOT quill 1 7
+ROTATE quill -5
+USE jar ink 14 16
+FRAME still3 165 CLEAR KEY
+CEL figure
+USE mouseTail tail 4 16
+PIVOT mouseTail 7 6
+ROTATE mouseTail 1
+USE leg-l leg 12 22
+PIVOT leg-l 1 0
+USE boot-l boot 11 24 FX
+PIVOT boot-l 1 0
+USE leg-r leg 18 22
+PIVOT leg-r 1 0
+USE boot-r boot 17 24
+PIVOT boot-r 1 0
+USE body coat 11 16
+PIVOT body 4 6
+USE arm-r sleeve 20 18 FX
+PIVOT arm-r 1 0
+USE hand-r cuff 20 20 FX
+USE arm-l sleeve 8 18
+PIVOT arm-l 1 0
+USE hand-l cuff 10 20
+USE collar collar 11 17
+PIVOT collar 4 1
+USE ear-r ear 18 5 FX
+PIVOT ear-r 1 6
+USE ear-l ear 7 5
+PIVOT ear-l 5 6
+USE head blink 9 6
+PIVOT head 6 10
+USE cap nut-cap 10 3
+USE plume feather 17 2
+USE quill quill 20 10
+PIVOT quill 1 7
+ROTATE quill 2
+USE jar ink 14 17
+ANIM idle_up "idle up" 4
+FRAME idle_up0 300 CLEAR KEY
+CEL figure
+USE stepFar stride 17 22
+USE stepNear stride 11 22
+USE body coatBack 10 16
+USE strap satchel 12 17
+USE farArm swing 20 17 FX
+USE nearArm swing 8 17
+USE mouseTail tail 8 16
+PIVOT mouseTail 7 6
+USE ear-r ear 18 5 FX
+PIVOT ear-r 1 6
+USE ear-l ear 7 5
+PIVOT ear-l 5 6
+USE head nape 8 6
+USE cap nut-cap 10 3
+USE plume feather 17 2
+USE quill quill 20 10
+PIVOT quill 1 7
+FRAME idle_up1 300 FROM idle_up0 BREAKDOWN
+CEL figure
+AT mouseTail 8 15
+FRAME idle_up2 300 FROM idle_up0 KEY
+CEL figure
+AT body 10 17
+AT strap 12 18
+AT farArm 20 18
+AT nearArm 8 18
+AT mouseTail 8 17
+AT ear-r 18 6
+AT ear-l 7 6
+AT head 8 7
+AT cap 10 4
+AT plume 17 3
+AT quill 20 11
+FRAME idle_up3 160 FROM idle_up0 BREAKDOWN
+CEL figure
+ANIM idle_right "idle right" 4
+FRAME idle_right0 300 CLEAR KEY
+CEL figure
+USE mouseTail tail 4 16
+PIVOT mouseTail 7 6
+USE stepFar farToe 12 22
+USE stepNear strideToe 12 22
+USE farArm swing 17 17
+USE body coatSide 11 16
+USE ear-r ear 14 6 FX
+PIVOT ear-r 1 6
+USE ear-l ear 8 5
+PIVOT ear-l 5 6
+ROTATE ear-l -7
+USE head profile 9 6
+USE profileEye watch 19 11
+USE cap nut-cap 11 3
+USE plume feather 18 2
+USE quill quill 19 10
+PIVOT quill 1 7
+USE nearArm swing 13 16
+FRAME idle_right1 300 FROM idle_right0 BREAKDOWN
+CEL figure
+AT mouseTail 4 15
+AT stepNear 14 22
+FRAME idle_right2 300 FROM idle_right0 KEY
+CEL figure
+AT mouseTail 4 17
+AT farArm 17 18
+AT body 11 17
+AT ear-r 14 7
+AT ear-l 8 6
+AT head 9 7
+AT profileEye 19 12
+AT cap 11 4
+AT plume 18 3
+AT quill 19 11
+AT nearArm 13 17
+FRAME idle_right3 160 FROM idle_right0 BREAKDOWN
+CEL figure
+AT stepFar 14 22
+SWAP profileEye blinkSide
+AT profileEye 19 12
+ANIM walk_down "walk down" 10
+FRAME walk_down0 100 CLEAR KEY
+CEL figure
+USE mouseTail tail 4 16
+PIVOT mouseTail 7 6
+USE stepFar stride 17 22
+USE stepNear stride 11 20
+USE body coat 11 16
+PIVOT body 4 6
+USE arm-r sleeve 20 17 FX
+PIVOT arm-r 1 0
+ROTATE arm-r 3
+USE hand-r cuff 20 20 FX
+ROTATE hand-r 3
+USE arm-l sleeve 8 19
+PIVOT arm-l 1 0
+ROTATE arm-l 3
+USE hand-l cuff 10 21
+ROTATE hand-l 3
+USE collar collar 11 17
+PIVOT collar 4 1
+USE ear-r ear 18 5 FX
+PIVOT ear-r 1 6
+USE ear-l ear 7 5
+PIVOT ear-l 5 6
+USE head face 9 6
+PIVOT head 6 10
+USE cap nut-cap 10 3
+USE plume feather 17 2
+USE quill quill 20 10
+PIVOT quill 1 7
+USE jar ink 14 17
+FRAME walk_down1 100 FROM walk_down0 BREAKDOWN
+CEL figure
+ROTATE mouseTail -5
+AT stepNear 11 22
+AT body 11 15
+ROTATE arm-r 0
+AT hand-r 20 19
+ROTATE hand-r 0
+AT arm-l 8 17
+ROTATE arm-l 0
+AT hand-l 10 19
+ROTATE hand-l 0
+AT collar 11 16
+AT ear-r 18 4
+ROTATE ear-r -3
+AT ear-l 7 4
+ROTATE ear-l -3
+AT head 9 5
+AT cap 10 2
+AT plume 17 1
+AT quill 20 9
+AT jar 14 16
+FRAME walk_down2 100 FROM walk_down0 KEY
+CEL figure
+AT stepFar 17 20
+AT stepNear 11 22
+AT arm-r 20 19
+ROTATE arm-r -3
+ROTATE hand-r -3
+AT arm-l 8 17
+ROTATE arm-l -3
+AT hand-l 10 19
+ROTATE hand-l -3
+FRAME walk_down3 100 FROM walk_down0 BREAKDOWN
+CEL figure
+AT mouseTail 4 14
+ROTATE mouseTail 5
+AT stepNear 11 22
+AT body 11 15
+ROTATE arm-r 0
+AT hand-r 20 19
+ROTATE hand-r 0
+AT arm-l 8 17
+ROTATE arm-l 0
+AT hand-l 10 19
+ROTATE hand-l 0
+AT collar 11 16
+AT ear-r 18 4
+ROTATE ear-r 3
+AT ear-l 7 4
+ROTATE ear-l 3
+AT head 9 5
+AT cap 10 2
+AT plume 17 1
+AT quill 20 9
+AT jar 14 16
+ANIM walk_up "walk up" 10
+FRAME walk_up0 100 CLEAR KEY
+CEL figure
+USE stepFar stride 17 22
+USE stepNear stride 11 20
+USE body coatBack 10 16
+USE strap satchel 12 17
+USE farArm swing 20 16 FX
+ROTATE farArm 4
+USE nearArm swing 8 18
+ROTATE nearArm 4
+USE mouseTail tail 8 16
+PIVOT mouseTail 7 6
+USE ear-r ear 18 5 FX
+PIVOT ear-r 1 6
+USE ear-l ear 7 5
+PIVOT ear-l 5 6
+USE head nape 8 6
+USE cap nut-cap 10 3
+USE plume feather 17 2
+USE quill quill 20 10
+PIVOT quill 1 7
+FRAME walk_up1 100 FROM walk_up0 BREAKDOWN
+CEL figure
+AT stepNear 11 22
+AT body 10 15
+AT strap 12 16
+ROTATE farArm 0
+AT nearArm 8 16
+ROTATE nearArm 0
+ROTATE mouseTail -5
+AT ear-r 18 4
+ROTATE ear-r -3
+AT ear-l 7 4
+ROTATE ear-l -3
+AT head 8 5
+AT cap 10 2
+AT plume 17 1
+AT quill 20 9
+FRAME walk_up2 100 FROM walk_up0 KEY
+CEL figure
+AT stepFar 17 20
+AT stepNear 11 22
+AT farArm 20 18
+ROTATE farArm -4
+AT nearArm 8 16
+ROTATE nearArm -4
+FRAME walk_up3 100 FROM walk_up0 BREAKDOWN
+CEL figure
+AT stepNear 11 22
+AT body 10 15
+AT strap 12 16
+ROTATE farArm 0
+AT nearArm 8 16
+ROTATE nearArm 0
+AT mouseTail 8 14
+ROTATE mouseTail 5
+AT ear-r 18 4
+ROTATE ear-r 3
+AT ear-l 7 4
+ROTATE ear-l 3
+AT head 8 5
+AT cap 10 2
+AT plume 17 1
+AT quill 20 9
+ANIM walk_right "walk right" 10
+FRAME walk_right0 100 CLEAR KEY
+CEL figure
+USE mouseTail tail 4 16
+PIVOT mouseTail 7 6
+USE stepFar farToe 15 22
+USE stepNear strideToe 9 22
+USE farArm swing 15 17
+ROTATE farArm 17
+USE body coatSide 11 16
+USE ear-r ear 14 6 FX
+PIVOT ear-r 1 6
+USE ear-l ear 8 5
+PIVOT ear-l 5 6
+ROTATE ear-l -7
+USE head profile 9 6
+USE profileEye watch 19 11
+USE cap nut-cap 11 3
+USE plume feather 18 2
+USE quill quill 19 10
+PIVOT quill 1 7
+USE nearArm swing 15 17
+ROTATE nearArm -25
+FRAME walk_right1 100 FROM walk_right0 BREAKDOWN
+CEL figure
+ROTATE mouseTail -5
+AT stepFar 12 22
+SWAP stepNear strideHeel
+AT stepNear 15 21
+AT farArm 17 16
+ROTATE farArm 0
+AT body 11 15
+AT ear-r 14 5
+ROTATE ear-r -3
+AT ear-l 8 4
+ROTATE ear-l -11
+AT head 9 5
+AT profileEye 19 10
+AT cap 11 2
+AT plume 18 1
+AT quill 19 9
+AT nearArm 13 15
+ROTATE nearArm 0
+FRAME walk_right2 100 FROM walk_right0 KEY
+CEL figure
+AT stepFar 9 22
+AT stepNear 15 22
+AT farArm 19 17
+ROTATE farArm -17
+AT nearArm 11 17
+ROTATE nearArm 25
+FRAME walk_right3 100 FROM walk_right0 BREAKDOWN
+CEL figure
+AT mouseTail 4 14
+ROTATE mouseTail 5
+SWAP stepFar strideHeel
+AT stepFar 15 21
+AT stepNear 12 22
+AT farArm 17 16
+ROTATE farArm 0
+AT body 11 15
+AT ear-r 14 5
+ROTATE ear-r 3
+AT ear-l 8 4
+ROTATE ear-l -3
+AT head 9 5
+AT profileEye 19 10
+AT cap 11 2
+AT plume 18 1
+AT quill 19 9
+AT nearArm 13 15
+ROTATE nearArm 0
+BONE mouseTail figure mouseTail PARENT body
+BONE leg-l figure leg-l PARENT body
+BONE boot-l figure boot-l PARENT leg-l
+BONE leg-r figure leg-r PARENT body
+BONE boot-r figure boot-r PARENT leg-r
+BONE body figure body PARENT -
+BONE arm-r figure arm-r PARENT body
+BONE hand-r figure hand-r PARENT arm-r
+BONE arm-l figure arm-l PARENT body
+BONE hand-l figure hand-l PARENT arm-l
+BONE collar figure collar PARENT body
+BONE ear-r figure ear-r PARENT head
+BONE ear-l figure ear-l PARENT head
+BONE head figure head PARENT body
+BONE cap figure cap PARENT head
+BONE plume figure plume PARENT cap
+BONE quill figure quill PARENT jar
+BONE jar figure jar PARENT hand-r
+BONE stride-stepFar figure stepFar PARENT body
+BONE stride-stepNear figure stepNear PARENT body
+BONE stride-strap figure strap PARENT body
+BONE stride-farArm figure farArm PARENT body
+BONE stride-nearArm figure nearArm PARENT body
+BONE stride-profileEye figure profileEye PARENT body
+END

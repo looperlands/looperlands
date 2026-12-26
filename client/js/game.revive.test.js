@@ -85,7 +85,8 @@ test.each([0, 11000])('WELCOME after %i ms restores health and position without 
     game.audioManager.updateMusic = jest.fn();
     const start = source.indexOf('this.client.onWelcome(');
     const end = source.indexOf('                    if (!self.storage.hasAlreadyPlayed()) {', start);
-    vm.runInNewContext(source.slice(start, end).replace('this.client.onWelcome', 'self.client.onWelcome') + '});', {self: game, setTimeout: jest.fn(), clearTimeout, console});
+    vm.runInNewContext(source.slice(start, end).replace('this.client.onWelcome', 'self.client.onWelcome') + '});',
+        {self: game, WorldScenery: {}, setTimeout: jest.fn(), clearTimeout, console});
     game.restart();
     jest.advanceTimersByTime(delay);
     welcome(42, 'Looper', 12, 20, 200, 'Explorer', 1234);

@@ -32,7 +32,7 @@ function setup() {
         connection: {close: jest.fn()}, broadcast: jest.fn(), equip: kind => ({kind}),
         x: 4, y: 3, _super(x, y) {this.x = x; this.y = y;},
         server: {server: {}, id: 'world', announceDespawnFloat: jest.fn(), pushToPlayer: jest.fn()},
-        playerEventBroker: {lootEvent: jest.fn().mockResolvedValue()}, handleExperience: jest.fn()};
+        playerEventBroker: {catchEvent: jest.fn().mockResolvedValue()}, handleExperience: jest.fn()};
     return {player, Rod, load, construct, increment, sync};
 }
 test('logging in with a rod loads the special-item level and trait model', () => {
@@ -54,7 +54,7 @@ test.each([true, false])('a result keeps the rod equipped at the fishing spot (s
     const {player, increment, sync} = setup();
     const sword = startCast(player), rod = player.nftWeapon;
     let finish;
-    player.playerEventBroker.lootEvent.mockReturnValue(new Promise(resolve => {finish = resolve;}));
+    player.playerEventBroker.catchEvent.mockReturnValue(new Promise(resolve => {finish = resolve;}));
     const pending = player.handleMessage([Types.Messages.FISHINGRESULT, success, false]);
     expect(player.weapon).toBe(rodKind); expect(player.nftWeapon).toBe(rod);
     expect(player.fishingWeapon.nftWeapon).toBe(sword);
@@ -106,7 +106,7 @@ test('a repeated position update keeps the rod equipped between catches', async 
 test('walking away during an inventory award still gives XP to the casting rod', async () => {
     const {player, increment} = setup(); const sword = startCast(player);
     let finish;
-    player.playerEventBroker.lootEvent.mockReturnValue(new Promise(resolve => {finish = resolve;}));
+    player.playerEventBroker.catchEvent.mockReturnValue(new Promise(resolve => {finish = resolve;}));
     const pending = player.handleMessage([Types.Messages.FISHINGRESULT, true, false]);
     player.setPosition(5, 3);
     expect(player.nftWeapon).toBe(sword);

@@ -1,6 +1,7 @@
 {
   "farm": {
     "minLevel": 5,
+    "harvestAccess": "shared",
     "prepare": {
       "name": "Prepare soil",
       "tool": "M88NSHOVEL",
@@ -1014,6 +1015,7 @@
   },
   "potFarm": {
     "minLevel": 1,
+    "harvestAccess": "protected",
     "prepare": {
       "name": "Prepare soil",
       "tool": "M88NSHOVEL",
@@ -1279,6 +1281,7 @@
   },
   "waterFarm": {
     "minLevel": 8,
+    "harvestAccess": "protected",
     "prepare": {
       "name": "Prepare soil",
       "tool": "M88NSHOVEL",

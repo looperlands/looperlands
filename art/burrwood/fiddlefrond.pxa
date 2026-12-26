@@ -1,0 +1,972 @@
+PXA 2
+SIZE 48 48
+NAME "Fiddlefrond"
+PAL #1c1630 #32213b #6c3340 #c45c35 #f69640 #ffd660 #e5fa89 #fff5cc #143445 #1c6258 #36955a #89cb46 #c8ee55 #a63742 #f05b37 #ffab54
+LAYER creature "Pose" 1 0
+OUTLINE 0
+PART petal 4 4
+SPAN 2 0 B
+SPAN 1 1 CB
+SPAN 0 2 BA9
+SPAN 0 3 99
+ENDPART
+PART glint 5 5
+SPAN 2 0 6
+SPAN 2 1 7
+SPAN 0 2 67776
+SPAN 2 3 7
+SPAN 2 4 6
+ENDPART
+PART dew 3 3
+SPAN 1 0 6
+SPAN 0 1 676
+SPAN 1 2 5
+ENDPART
+PART seed 2 2
+SPAN 0 0 56
+SPAN 0 1 45
+ENDPART
+PART frond 14 18
+SPAN 5 0 BBBBB
+SPAN 3 1 BCCCCCBAA
+SPAN 2 2 BCBAAAAABBA
+SPAN 1 3 BCBA98899ABA
+SPAN 1 4 BBA89BBAA9BA9
+SPAN 0 5 ABA89BCBB99BA9
+SPAN 0 6 ABA89CB9B99AA9
+SPAN 0 7 ABA89ABA99AA9
+SPAN 0 8 9AA989AAAA99
+SPAN 1 9 9AA9889988
+SPAN 2 10 9AAB
+SPAN 3 11 9AAB
+SPAN 2 12 BB9AAB
+SPAN 1 13 BCAA9AA
+SPAN 2 14 9BA99A9
+SPAN 3 15 99A9A9
+SPAN 6 16 9A9
+SPAN 6 17 999
+ENDPART
+PART fan 14 13
+SPAN 10 0 CC
+SPAN 9 1 CBBA
+SPAN 8 2 BBAA
+SPAN 2 3 BB...BBA9
+SPAN 1 4 BCCA.BBA9..CB
+SPAN 2 5 BBAABA9.BCB
+SPAN 3 6 9ABA9.BBA9
+SPAN 4 7 BA9BBA99
+SPAN 3 8 BA9AA99
+SPAN 2 9 BA999
+SPAN 1 10 BA9
+SPAN 1 11 A9
+SPAN 0 12 99
+ENDPART
+PART foot 5 4
+SPAN 1 0 22
+SPAN 0 1 2344
+SPAN 0 2 24555
+SPAN 0 3 1222
+ENDPART
+PART body 15 10
+SPAN 4 0 AAAAAA
+SPAN 2 1 ABCBBBAAAA
+SPAN 1 2 ABBACBA99AAA
+SPAN 1 3 BBCBAAA9BAAA9
+SPAN 0 4 9BBBAA99AA99A99
+SPAN 0 5 9AA999BAA933299
+SPAN 0 6 89999BA93455429
+SPAN 1 7 89999934456542
+SPAN 2 8 888923445532
+SPAN 4 9 11223332
+ENDPART
+PART head 14 11
+SPAN 4 0 444444
+SPAN 2 1 4556555443
+SPAN 1 2 455666554433
+SPAN 0 3 45544455444333
+SPAN 0 4 34410044400143
+SPAN 0 5 23407033307032
+SPAN 0 6 35400022200043
+SPAN 0 7 25551277215552
+SPAN 1 8 277773377772
+SPAN 2 9 2555775552
+SPAN 4 10 222222
+ENDPART
+PART profile 13 10
+SPAN 3 0 44444
+SPAN 2 1 45565543
+SPAN 1 2 4455555443
+SPAN 1 3 3444444433
+SPAN 0 4 33334210043
+SPAN 0 5 23333307033
+SPAN 1 6 233330007752
+SPAN 1 7 234577773322
+SPAN 2 8 2577777752
+SPAN 4 9 233332
+ENDPART
+PART nape 13 9
+SPAN 3 0 AAAAAA
+SPAN 2 1 BACBBAAA9
+SPAN 1 2 ABCBBBAAAA9
+SPAN 0 3 ABBA9BA99AA99
+SPAN 0 4 9AAABA99AAB99
+SPAN 0 5 99AA99AAA9999
+SPAN 1 6 899AA999998
+SPAN 2 7 889999988
+SPAN 4 8 88888
+ENDPART
+PART ear 5 8
+SPAN 0 0 B
+SPAN 0 1 CB
+SPAN 0 2 BCB
+SPAN 0 3 ABBA
+SPAN 0 4 9ADBA
+SPAN 0 5 9AEBA
+SPAN 1 6 9AA9
+SPAN 2 7 99
+ENDPART
+PART nose 4 3
+SPAN 1 0 EE
+SPAN 0 1 EFFD
+SPAN 1 2 DD
+ENDPART
+ANIM death "death" 10
+FRAME death-0 105 CLEAR KEY
+CEL creature
+USE tail frond 12 4
+PIVOT tail 7 17
+ROTATE tail -23
+USE leg-l foot 17 28 FX
+PIVOT leg-l 2 0
+USE leg-r foot 26 28
+PIVOT leg-r 2 0
+USE body body 16 20
+PIVOT body 7 5
+USE ear-l ear 17 13
+PIVOT ear-l 3 6
+USE ear-r ear 25 13 FX
+PIVOT ear-r 1 6
+USE head head 17 19
+PIVOT head 6 8
+USE nose nose 22 25
+PIVOT nose 1 0
+FRAME death-1 105 CLEAR BREAKDOWN
+CEL creature
+USE tail frond 12 9
+PIVOT tail 7 17
+ROTATE tail -55
+USE leg-l foot 17 33 FX
+PIVOT leg-l 2 0
+USE leg-r foot 26 33
+PIVOT leg-r 2 0
+USE body body 16 25
+PIVOT body 7 5
+USE ear-l ear 17 18
+PIVOT ear-l 3 6
+ROTATE ear-l -5
+USE ear-r ear 25 18 FX
+PIVOT ear-r 1 6
+ROTATE ear-r 5
+USE head head 17 24
+PIVOT head 6 8
+USE nose nose 22 30
+PIVOT nose 1 0
+FRAME death-2 95 CLEAR KEY
+CEL creature
+USE p0 glint 30 21
+ROTATE p0 30
+USE p1 petal 29 27
+ROTATE p1 90
+USE p2 glint 21 30
+ROTATE p2 150
+USE p3 petal 14 27
+ROTATE p3 210
+USE p4 glint 15 21
+ROTATE p4 270
+USE p5 petal 23 18
+ROTATE p5 330
+USE core glint 22 23
+FRAME death-3 135 CLEAR INBETWEEN
+CEL creature
+USE p0 seed 36 22
+ROTATE p0 45
+USE p1 petal 35 32
+ROTATE p1 105
+USE p2 seed 21 36
+ROTATE p2 165
+USE p3 petal 8 30
+ROTATE p3 225
+USE p4 seed 9 20
+ROTATE p4 285
+USE p5 petal 23 16
+ROTATE p5 345
+ANIM atk_right "atk_right" 10
+FRAME atk_right-0 130 CLEAR KEY
+CEL creature
+USE tail frond 7 8
+PIVOT tail 7 17
+ROTATE tail -23
+USE leg-l foot 15 32
+PIVOT leg-l 2 0
+USE leg-r foot 24 32
+PIVOT leg-r 2 0
+USE body body 14 24
+PIVOT body 7 5
+USE ear-l ear 18 15
+PIVOT ear-l 3 6
+ROTATE ear-l -1
+USE ear-r ear 26 16 FX
+PIVOT ear-r 1 6
+ROTATE ear-r -37
+USE head profile 21 21
+PIVOT head 6 8
+USE nose nose 30 27
+PIVOT nose 1 0
+FRAME atk_right-1 65 CLEAR BREAKDOWN
+CEL creature
+USE tail fan 18 7
+PIVOT tail 0 14
+ROTATE tail -27
+RESIZE tail 14 15
+USE leg-l foot 20 28
+PIVOT leg-l 2 0
+USE leg-r foot 29 28
+PIVOT leg-r 2 0
+USE body body 19 20
+PIVOT body 7 5
+USE ear-l ear 23 11
+PIVOT ear-l 3 6
+ROTATE ear-l -32
+USE ear-r ear 31 12 FX
+PIVOT ear-r 1 6
+ROTATE ear-r -6
+USE head profile 26 17
+PIVOT head 6 8
+USE nose nose 35 23
+PIVOT nose 1 0
+USE spore0 dew 38 13
+USE spore1 glint 39 18
+USE spore2 dew 40 23
+FRAME atk_right-2 85 CLEAR KEY
+CEL creature
+USE tail fan 20 8
+PIVOT tail 0 14
+ROTATE tail 3
+RESIZE tail 14 15
+USE leg-l foot 22 29
+PIVOT leg-l 2 0
+USE leg-r foot 31 29
+PIVOT leg-r 2 0
+USE body body 21 21
+PIVOT body 7 5
+USE ear-l ear 25 12
+PIVOT ear-l 3 6
+ROTATE ear-l -43
+USE ear-r ear 33 13 FX
+PIVOT ear-r 1 6
+ROTATE ear-r 5
+USE head profile 28 18
+PIVOT head 6 8
+USE nose nose 37 24
+PIVOT nose 1 0
+USE spore0 dew 40 14
+USE spore1 glint 41 19
+USE spore2 dew 42 24
+FRAME atk_right-3 140 CLEAR INBETWEEN
+CEL creature
+USE tail frond 10 6
+PIVOT tail 7 17
+ROTATE tail 22
+USE leg-l foot 18 30
+PIVOT leg-l 2 0
+USE leg-r foot 27 30
+PIVOT leg-r 2 0
+USE body body 17 22
+PIVOT body 7 5
+USE ear-l ear 21 13
+PIVOT ear-l 3 6
+ROTATE ear-l -21
+USE ear-r ear 29 14 FX
+PIVOT ear-r 1 6
+ROTATE ear-r -17
+USE head profile 24 19
+PIVOT head 6 8
+USE nose nose 33 25
+PIVOT nose 1 0
+ANIM walk_right "walk_right" 9
+FRAME walk_right-0 105 CLEAR KEY
+CEL creature
+USE tail frond 9 6
+PIVOT tail 7 17
+ROTATE tail -15
+USE leg-l foot 19 30
+PIVOT leg-l 2 0
+ROTATE leg-l -10
+USE leg-r foot 24 30
+PIVOT leg-r 2 0
+ROTATE leg-r -10
+USE body body 16 22
+PIVOT body 7 5
+USE ear-l ear 20 13
+PIVOT ear-l 3 6
+ROTATE ear-l -19
+USE ear-r ear 28 14 FX
+PIVOT ear-r 1 6
+ROTATE ear-r -19
+USE head profile 23 19
+PIVOT head 6 8
+USE nose nose 32 25
+PIVOT nose 1 0
+FRAME walk_right-1 105 CLEAR BREAKDOWN
+CEL creature
+USE tail frond 9 4
+PIVOT tail 7 17
+ROTATE tail -5
+USE leg-l foot 17 30
+PIVOT leg-l 2 0
+USE leg-r foot 26 28
+PIVOT leg-r 2 0
+USE body body 16 20
+PIVOT body 7 5
+USE ear-l ear 20 11
+PIVOT ear-l 3 6
+ROTATE ear-l -24
+USE ear-r ear 28 12 FX
+PIVOT ear-r 1 6
+ROTATE ear-r -14
+USE head profile 23 17
+PIVOT head 6 8
+USE nose nose 32 23
+PIVOT nose 1 0
+FRAME walk_right-2 105 CLEAR KEY
+CEL creature
+USE tail frond 9 6
+PIVOT tail 7 17
+ROTATE tail 6
+USE leg-l foot 15 30
+PIVOT leg-l 2 0
+ROTATE leg-l 10
+USE leg-r foot 28 30
+PIVOT leg-r 2 0
+ROTATE leg-r 10
+USE body body 16 22
+PIVOT body 7 5
+USE ear-l ear 20 13
+PIVOT ear-l 3 6
+ROTATE ear-l -19
+USE ear-r ear 28 14 FX
+PIVOT ear-r 1 6
+ROTATE ear-r -19
+USE head profile 23 19
+PIVOT head 6 8
+USE nose nose 32 25
+PIVOT nose 1 0
+FRAME walk_right-3 105 CLEAR INBETWEEN
+CEL creature
+USE tail frond 9 5
+PIVOT tail 7 17
+ROTATE tail -9
+USE leg-l foot 17 28
+PIVOT leg-l 2 0
+USE leg-r foot 26 30
+PIVOT leg-r 2 0
+USE body body 16 21
+PIVOT body 7 5
+USE ear-l ear 20 12
+PIVOT ear-l 3 6
+ROTATE ear-l -12
+USE ear-r ear 28 13 FX
+PIVOT ear-r 1 6
+ROTATE ear-r -26
+USE head profile 23 18
+PIVOT head 6 8
+USE nose nose 32 24
+PIVOT nose 1 0
+ANIM idle_right "idle_right" 5
+FRAME idle_right-0 230 CLEAR KEY
+CEL creature
+USE tail frond 9 6
+PIVOT tail 7 17
+ROTATE tail -9
+USE leg-l foot 17 30
+PIVOT leg-l 2 0
+USE leg-r foot 26 30
+PIVOT leg-r 2 0
+USE body body 16 22
+PIVOT body 7 5
+USE ear-l ear 20 13
+PIVOT ear-l 3 6
+ROTATE ear-l -19
+USE ear-r ear 28 14 FX
+PIVOT ear-r 1 6
+ROTATE ear-r -19
+USE head profile 23 19
+PIVOT head 6 8
+USE nose nose 32 25
+PIVOT nose 1 0
+FRAME idle_right-1 195 CLEAR BREAKDOWN
+CEL creature
+USE tail frond 9 5
+PIVOT tail 7 17
+ROTATE tail -4
+USE leg-l foot 17 30
+PIVOT leg-l 2 0
+USE leg-r foot 26 30
+PIVOT leg-r 2 0
+USE body body 16 21
+PIVOT body 7 5
+USE ear-l ear 20 12
+PIVOT ear-l 3 6
+ROTATE ear-l -24
+USE ear-r ear 28 13 FX
+PIVOT ear-r 1 6
+ROTATE ear-r -14
+USE head profile 23 18
+PIVOT head 6 8
+USE nose nose 32 24
+PIVOT nose 1 0
+FRAME idle_right-2 205 CLEAR KEY
+CEL creature
+USE tail frond 9 5
+PIVOT tail 7 17
+ROTATE tail 2
+USE leg-l foot 17 30
+PIVOT leg-l 2 0
+USE leg-r foot 26 30
+PIVOT leg-r 2 0
+USE body body 16 21
+PIVOT body 7 5
+USE ear-l ear 20 12
+PIVOT ear-l 3 6
+ROTATE ear-l -19
+USE ear-r ear 28 13 FX
+PIVOT ear-r 1 6
+ROTATE ear-r -19
+USE head profile 23 18
+PIVOT head 6 8
+USE nose nose 32 24
+PIVOT nose 1 0
+FRAME idle_right-3 190 CLEAR INBETWEEN
+CEL creature
+USE tail frond 9 6
+PIVOT tail 7 17
+ROTATE tail -3
+USE leg-l foot 17 30
+PIVOT leg-l 2 0
+USE leg-r foot 26 30
+PIVOT leg-r 2 0
+USE body body 16 22
+PIVOT body 7 5
+USE ear-l ear 20 13
+PIVOT ear-l 3 6
+ROTATE ear-l -12
+USE ear-r ear 28 14 FX
+PIVOT ear-r 1 6
+ROTATE ear-r -26
+USE head profile 23 19
+PIVOT head 6 8
+USE nose nose 32 25
+PIVOT nose 1 0
+ANIM atk_up "atk_up" 10
+FRAME atk_up-0 130 CLEAR KEY
+CEL creature
+USE leg-l foot 17 33 FX
+PIVOT leg-l 2 0
+USE leg-r foot 26 33
+PIVOT leg-r 2 0
+USE body body 16 25
+PIVOT body 7 5
+USE ear-l ear 17 15
+PIVOT ear-l 3 6
+ROTATE ear-l 18
+USE ear-r ear 25 15 FX
+PIVOT ear-r 1 6
+ROTATE ear-r -18
+USE head nape 17 21
+PIVOT head 6 8
+USE tail frond 12 9
+PIVOT tail 7 17
+ROTATE tail -23
+FRAME atk_up-1 65 CLEAR BREAKDOWN
+CEL creature
+USE leg-l foot 17 26 FX
+PIVOT leg-l 2 0
+USE leg-r foot 26 26
+PIVOT leg-r 2 0
+USE body body 16 18
+PIVOT body 7 5
+USE ear-l ear 17 8
+PIVOT ear-l 3 6
+ROTATE ear-l -13
+USE ear-r ear 25 8 FX
+PIVOT ear-r 1 6
+ROTATE ear-r 13
+USE head nape 17 14
+PIVOT head 6 8
+USE tail fan 18 5
+PIVOT tail 0 14
+ROTATE tail -22
+RESIZE tail 14 15
+USE spore0 dew 16 7
+USE spore1 glint 22 9
+USE spore2 dew 28 7
+FRAME atk_up-2 85 CLEAR KEY
+CEL creature
+USE leg-l foot 17 26 FX
+PIVOT leg-l 2 0
+USE leg-r foot 26 26
+PIVOT leg-r 2 0
+USE body body 16 18
+PIVOT body 7 5
+USE ear-l ear 17 8
+PIVOT ear-l 3 6
+ROTATE ear-l -24
+USE ear-r ear 25 8 FX
+PIVOT ear-r 1 6
+ROTATE ear-r 24
+USE head nape 17 14
+PIVOT head 6 8
+USE tail fan 18 5
+PIVOT tail 0 14
+ROTATE tail 5
+RESIZE tail 14 15
+USE spore0 dew 16 7
+USE spore1 glint 22 9
+USE spore2 dew 28 7
+FRAME atk_up-3 140 CLEAR INBETWEEN
+CEL creature
+USE leg-l foot 17 29 FX
+PIVOT leg-l 2 0
+USE leg-r foot 26 29
+PIVOT leg-r 2 0
+USE body body 16 21
+PIVOT body 7 5
+USE ear-l ear 17 11
+PIVOT ear-l 3 6
+ROTATE ear-l -2
+USE ear-r ear 25 11 FX
+PIVOT ear-r 1 6
+ROTATE ear-r 2
+USE head nape 17 17
+PIVOT head 6 8
+USE tail frond 12 5
+PIVOT tail 7 17
+ROTATE tail 22
+ANIM walk_up "walk_up" 9
+FRAME walk_up-0 105 CLEAR KEY
+CEL creature
+USE leg-l foot 19 30 FX
+PIVOT leg-l 2 0
+ROTATE leg-l -10
+USE leg-r foot 24 30
+PIVOT leg-r 2 0
+ROTATE leg-r -10
+USE body body 16 22
+PIVOT body 7 5
+USE ear-l ear 17 12
+PIVOT ear-l 3 6
+USE ear-r ear 25 12 FX
+PIVOT ear-r 1 6
+USE head nape 17 18
+PIVOT head 6 8
+USE tail frond 12 6
+PIVOT tail 7 17
+ROTATE tail -15
+FRAME walk_up-1 105 CLEAR BREAKDOWN
+CEL creature
+USE leg-l foot 17 30 FX
+PIVOT leg-l 2 0
+USE leg-r foot 26 28
+PIVOT leg-r 2 0
+USE body body 16 20
+PIVOT body 7 5
+USE ear-l ear 17 10
+PIVOT ear-l 3 6
+ROTATE ear-l -5
+USE ear-r ear 25 10 FX
+PIVOT ear-r 1 6
+ROTATE ear-r 5
+USE head nape 17 16
+PIVOT head 6 8
+USE tail frond 12 4
+PIVOT tail 7 17
+ROTATE tail -5
+FRAME walk_up-2 105 CLEAR KEY
+CEL creature
+USE leg-l foot 15 30 FX
+PIVOT leg-l 2 0
+ROTATE leg-l 10
+USE leg-r foot 28 30
+PIVOT leg-r 2 0
+ROTATE leg-r 10
+USE body body 16 22
+PIVOT body 7 5
+USE ear-l ear 17 12
+PIVOT ear-l 3 6
+USE ear-r ear 25 12 FX
+PIVOT ear-r 1 6
+USE head nape 17 18
+PIVOT head 6 8
+USE tail frond 12 6
+PIVOT tail 7 17
+ROTATE tail 6
+FRAME walk_up-3 105 CLEAR INBETWEEN
+CEL creature
+USE leg-l foot 17 28 FX
+PIVOT leg-l 2 0
+USE leg-r foot 26 30
+PIVOT leg-r 2 0
+USE body body 16 21
+PIVOT body 7 5
+USE ear-l ear 17 11
+PIVOT ear-l 3 6
+ROTATE ear-l 7
+USE ear-r ear 25 11 FX
+PIVOT ear-r 1 6
+ROTATE ear-r -7
+USE head nape 17 17
+PIVOT head 6 8
+USE tail frond 12 5
+PIVOT tail 7 17
+ROTATE tail -9
+ANIM idle_up "idle_up" 5
+FRAME idle_up-0 230 CLEAR KEY
+CEL creature
+USE leg-l foot 17 30 FX
+PIVOT leg-l 2 0
+USE leg-r foot 26 30
+PIVOT leg-r 2 0
+USE body body 16 22
+PIVOT body 7 5
+USE ear-l ear 17 12
+PIVOT ear-l 3 6
+USE ear-r ear 25 12 FX
+PIVOT ear-r 1 6
+USE head nape 17 18
+PIVOT head 6 8
+USE tail frond 12 6
+PIVOT tail 7 17
+ROTATE tail -9
+FRAME idle_up-1 195 CLEAR BREAKDOWN
+CEL creature
+USE leg-l foot 17 30 FX
+PIVOT leg-l 2 0
+USE leg-r foot 26 30
+PIVOT leg-r 2 0
+USE body body 16 21
+PIVOT body 7 5
+USE ear-l ear 17 11
+PIVOT ear-l 3 6
+ROTATE ear-l -5
+USE ear-r ear 25 11 FX
+PIVOT ear-r 1 6
+ROTATE ear-r 5
+USE head nape 17 17
+PIVOT head 6 8
+USE tail frond 12 5
+PIVOT tail 7 17
+ROTATE tail -4
+FRAME idle_up-2 205 CLEAR KEY
+CEL creature
+USE leg-l foot 17 30 FX
+PIVOT leg-l 2 0
+USE leg-r foot 26 30
+PIVOT leg-r 2 0
+USE body body 16 21
+PIVOT body 7 5
+USE ear-l ear 17 11
+PIVOT ear-l 3 6
+USE ear-r ear 25 11 FX
+PIVOT ear-r 1 6
+USE head nape 17 17
+PIVOT head 6 8
+USE tail frond 12 5
+PIVOT tail 7 17
+ROTATE tail 2
+FRAME idle_up-3 190 CLEAR INBETWEEN
+CEL creature
+USE leg-l foot 17 30 FX
+PIVOT leg-l 2 0
+USE leg-r foot 26 30
+PIVOT leg-r 2 0
+USE body body 16 22
+PIVOT body 7 5
+USE ear-l ear 17 12
+PIVOT ear-l 3 6
+ROTATE ear-l 7
+USE ear-r ear 25 12 FX
+PIVOT ear-r 1 6
+ROTATE ear-r -7
+USE head nape 17 18
+PIVOT head 6 8
+USE tail frond 12 6
+PIVOT tail 7 17
+ROTATE tail -3
+ANIM atk_down "atk_down" 10
+FRAME atk_down-0 130 CLEAR KEY
+CEL creature
+USE tail frond 12 6
+PIVOT tail 7 17
+ROTATE tail -23
+USE leg-l foot 17 30 FX
+PIVOT leg-l 2 0
+USE leg-r foot 26 30
+PIVOT leg-r 2 0
+USE body body 16 22
+PIVOT body 7 5
+USE ear-l ear 17 15
+PIVOT ear-l 3 6
+ROTATE ear-l 18
+USE ear-r ear 25 15 FX
+PIVOT ear-r 1 6
+ROTATE ear-r -18
+USE head head 17 21
+PIVOT head 6 8
+USE nose nose 22 27
+PIVOT nose 1 0
+FRAME atk_down-1 65 CLEAR BREAKDOWN
+CEL creature
+USE tail fan 18 10
+PIVOT tail 0 14
+ROTATE tail -22
+RESIZE tail 14 15
+USE leg-l foot 17 31 FX
+PIVOT leg-l 2 0
+USE leg-r foot 26 31
+PIVOT leg-r 2 0
+USE body body 16 23
+PIVOT body 7 5
+USE ear-l ear 17 16
+PIVOT ear-l 3 6
+ROTATE ear-l -13
+USE ear-r ear 25 16 FX
+PIVOT ear-r 1 6
+ROTATE ear-r 13
+USE head head 17 22
+PIVOT head 6 8
+USE nose nose 22 28
+PIVOT nose 1 0
+USE spore0 dew 16 33
+USE spore1 glint 22 35
+USE spore2 dew 28 33
+FRAME atk_down-2 85 CLEAR KEY
+CEL creature
+USE tail fan 18 13
+PIVOT tail 0 14
+ROTATE tail 5
+RESIZE tail 14 15
+USE leg-l foot 17 34 FX
+PIVOT leg-l 2 0
+USE leg-r foot 26 34
+PIVOT leg-r 2 0
+USE body body 16 26
+PIVOT body 7 5
+USE ear-l ear 17 19
+PIVOT ear-l 3 6
+ROTATE ear-l -24
+USE ear-r ear 25 19 FX
+PIVOT ear-r 1 6
+ROTATE ear-r 24
+USE head head 17 25
+PIVOT head 6 8
+USE nose nose 22 31
+PIVOT nose 1 0
+USE spore0 dew 16 36
+USE spore1 glint 22 38
+USE spore2 dew 28 36
+FRAME atk_down-3 140 CLEAR INBETWEEN
+CEL creature
+USE tail frond 12 7
+PIVOT tail 7 17
+ROTATE tail 22
+USE leg-l foot 17 31 FX
+PIVOT leg-l 2 0
+USE leg-r foot 26 31
+PIVOT leg-r 2 0
+USE body body 16 23
+PIVOT body 7 5
+USE ear-l ear 17 16
+PIVOT ear-l 3 6
+ROTATE ear-l -2
+USE ear-r ear 25 16 FX
+PIVOT ear-r 1 6
+ROTATE ear-r 2
+USE head head 17 22
+PIVOT head 6 8
+USE nose nose 22 28
+PIVOT nose 1 0
+ANIM walk_down "walk_down" 9
+FRAME walk_down-0 105 CLEAR KEY
+CEL creature
+USE tail frond 12 6
+PIVOT tail 7 17
+ROTATE tail -15
+USE leg-l foot 19 30 FX
+PIVOT leg-l 2 0
+ROTATE leg-l -10
+USE leg-r foot 24 30
+PIVOT leg-r 2 0
+ROTATE leg-r -10
+USE body body 16 22
+PIVOT body 7 5
+USE ear-l ear 17 15
+PIVOT ear-l 3 6
+USE ear-r ear 25 15 FX
+PIVOT ear-r 1 6
+USE head head 17 21
+PIVOT head 6 8
+USE nose nose 22 27
+PIVOT nose 1 0
+FRAME walk_down-1 105 CLEAR BREAKDOWN
+CEL creature
+USE tail frond 12 4
+PIVOT tail 7 17
+ROTATE tail -5
+USE leg-l foot 17 30 FX
+PIVOT leg-l 2 0
+USE leg-r foot 26 28
+PIVOT leg-r 2 0
+USE body body 16 20
+PIVOT body 7 5
+USE ear-l ear 17 13
+PIVOT ear-l 3 6
+ROTATE ear-l -5
+USE ear-r ear 25 13 FX
+PIVOT ear-r 1 6
+ROTATE ear-r 5
+USE head head 17 19
+PIVOT head 6 8
+USE nose nose 22 25
+PIVOT nose 1 0
+FRAME walk_down-2 105 CLEAR KEY
+CEL creature
+USE tail frond 12 6
+PIVOT tail 7 17
+ROTATE tail 6
+USE leg-l foot 15 30 FX
+PIVOT leg-l 2 0
+ROTATE leg-l 10
+USE leg-r foot 28 30
+PIVOT leg-r 2 0
+ROTATE leg-r 10
+USE body body 16 22
+PIVOT body 7 5
+USE ear-l ear 17 15
+PIVOT ear-l 3 6
+USE ear-r ear 25 15 FX
+PIVOT ear-r 1 6
+USE head head 17 21
+PIVOT head 6 8
+USE nose nose 22 27
+PIVOT nose 1 0
+FRAME walk_down-3 105 CLEAR INBETWEEN
+CEL creature
+USE tail frond 12 5
+PIVOT tail 7 17
+ROTATE tail -9
+USE leg-l foot 17 28 FX
+PIVOT leg-l 2 0
+USE leg-r foot 26 30
+PIVOT leg-r 2 0
+USE body body 16 21
+PIVOT body 7 5
+USE ear-l ear 17 14
+PIVOT ear-l 3 6
+ROTATE ear-l 7
+USE ear-r ear 25 14 FX
+PIVOT ear-r 1 6
+ROTATE ear-r -7
+USE head head 17 20
+PIVOT head 6 8
+USE nose nose 22 26
+PIVOT nose 1 0
+ANIM idle_down "idle_down" 5
+FRAME idle_down-0 230 CLEAR KEY
+CEL creature
+USE tail frond 12 6
+PIVOT tail 7 17
+ROTATE tail -9
+USE leg-l foot 17 30 FX
+PIVOT leg-l 2 0
+USE leg-r foot 26 30
+PIVOT leg-r 2 0
+USE body body 16 22
+PIVOT body 7 5
+USE ear-l ear 17 15
+PIVOT ear-l 3 6
+USE ear-r ear 25 15 FX
+PIVOT ear-r 1 6
+USE head head 17 21
+PIVOT head 6 8
+USE nose nose 22 27
+PIVOT nose 1 0
+FRAME idle_down-1 195 CLEAR BREAKDOWN
+CEL creature
+USE tail frond 12 5
+PIVOT tail 7 17
+ROTATE tail -4
+USE leg-l foot 17 30 FX
+PIVOT leg-l 2 0
+USE leg-r foot 26 30
+PIVOT leg-r 2 0
+USE body body 16 21
+PIVOT body 7 5
+USE ear-l ear 17 14
+PIVOT ear-l 3 6
+ROTATE ear-l -5
+USE ear-r ear 25 14 FX
+PIVOT ear-r 1 6
+ROTATE ear-r 5
+USE head head 17 20
+PIVOT head 6 8
+USE nose nose 22 26
+PIVOT nose 1 0
+FRAME idle_down-2 205 CLEAR KEY
+CEL creature
+USE tail frond 12 5
+PIVOT tail 7 17
+ROTATE tail 2
+USE leg-l foot 17 30 FX
+PIVOT leg-l 2 0
+USE leg-r foot 26 30
+PIVOT leg-r 2 0
+USE body body 16 21
+PIVOT body 7 5
+USE ear-l ear 17 14
+PIVOT ear-l 3 6
+USE ear-r ear 25 14 FX
+PIVOT ear-r 1 6
+USE head head 17 20
+PIVOT head 6 8
+USE nose nose 22 26
+PIVOT nose 1 0
+FRAME idle_down-3 190 CLEAR INBETWEEN
+CEL creature
+USE tail frond 12 6
+PIVOT tail 7 17
+ROTATE tail -3
+USE leg-l foot 17 30 FX
+PIVOT leg-l 2 0
+USE leg-r foot 26 30
+PIVOT leg-r 2 0
+USE body body 16 22
+PIVOT body 7 5
+USE ear-l ear 17 15
+PIVOT ear-l 3 6
+ROTATE ear-l 7
+USE ear-r ear 25 15 FX
+PIVOT ear-r 1 6
+ROTATE ear-r -7
+USE head head 17 21
+PIVOT head 6 8
+USE nose nose 22 27
+PIVOT nose 1 0
+BONE tail creature tail PARENT body
+BONE leg-l creature leg-l PARENT body
+BONE leg-r creature leg-r PARENT body
+BONE body creature body PARENT -
+BONE ear-l creature ear-l PARENT head
+BONE ear-r creature ear-r PARENT head
+BONE head creature head PARENT body
+BONE nose creature nose PARENT head
+END

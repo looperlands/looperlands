@@ -5,10 +5,10 @@ const cues = require('../../shared/js/pinball-cues');
 
 function fixture() {
     let RoomAudio;
-    const audio = {attach: jest.fn(), play: jest.fn(), close: jest.fn()};
+    const audio = {updateVolume: jest.fn(), attach: jest.fn(), play: jest.fn(), close: jest.fn()};
     const PinballAudio = jest.fn(() => audio);
     vm.runInNewContext(fs.readFileSync(require.resolve('./pinball-room-audio'), 'utf8'), {
-        define: (_, factory) => { RoomAudio = factory(PinballAudio, tables, cues); }
+        define: (_, factory) => { RoomAudio = factory(PinballAudio, tables, cues, require('../../shared/js/cabinet-cues')); }
     });
     const trigger = {id: 1358, x: 142, y: 137, minigame: 'pinball.lunaria-orbit'};
     const scene = {contains: player => player.gridX >= 140};
@@ -19,7 +19,7 @@ function fixture() {
         audioManager: {enabled: true, volumes: {sound: .8}, soundscape: {context}},
         player: {gridX: 140, gridY: 137}
     };
-    return {room: new RoomAudio(game), PinballAudio, audio, context, game};
+    return {RoomAudio, room: new RoomAudio(game), PinballAudio, audio, context, game};
 }
 
 test('plays themed shared-context cues with cabinet pan and distance attenuation', () => {
@@ -74,4 +74,18 @@ test('plays launch, bumper, manual flipper and ball hit in one burst, but coales
     }
     expect(audio.play.mock.calls.map(([cue]) => cue.type))
         .toEqual(['launch', 'bumper', 'flipper', 'flip-hit']);
+});
+
+test('the opposite arcade section hears the table and leaving disconnects ringing notes', () => {
+    const {game, RoomAudio, PinballAudio, audio} = fixture();
+    const east = {id:1339}, west = {id:1184};
+    game.map.getCurrentScene = entity => entity.gridX >= 125 ? east : west;
+    const room = new RoomAudio(game);
+    game.player.gridX = 110;
+    room.receive(1358, 'launch', 0);
+    expect(audio.play).toHaveBeenCalledTimes(1);
+    audio.updateVolume.mockImplementation(() => PinballAudio.mock.calls[0][1]() > 0);
+    game.map.getCurrentScene = () => null;
+    room.updateVolume();
+    expect(audio.close).toHaveBeenCalledTimes(1);
 });

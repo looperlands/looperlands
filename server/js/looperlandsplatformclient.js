@@ -36,6 +36,14 @@ class LooperLandsPlatformClient {
         this.nftDataRequests = new Map();
     }
 
+    async photoWall(request, {wallGrant}) {
+        const response = await this.client.post('/api/game/woodland-photo-wall', {...request, grant: wallGrant}, {
+            timeout: 9000, maxRedirects: 0, maxContentLength: 500000,
+            validateStatus: status => [200, 403, 404, 409, 422, 503].includes(status)
+        });
+        return response.data;
+    }
+
     async createOrUpdateGameServer(hostname, port, name) {
         if (!this.platformDefined || process.env.NODE_ENV !== "production") {
             console.log("Not registering this gameserver");
@@ -134,6 +142,13 @@ class LooperLandsPlatformClient {
         } catch (error) {
             this.handleError(error);
         }
+    }
+
+    async holdsLooper(collection, wallet) {
+        if (!collection || !this.client) throw new Error('Missing collection or platform configuration');
+        const {inventoryPath, holdsLooper} = require('./looperholdings');
+        const {data} = await this.client.get(inventoryPath(wallet), {timeout: 8000});
+        return holdsLooper(data, collection, wallet);
     }
 
     async checkOwnershipOfCollection(collection, wallet) {
@@ -346,6 +361,10 @@ class LooperLandsPlatformClient {
         return require('./tilesequencepersistence').read(this, mapId, x, y, signature, owner);
     }
 
+    async getTileSequenceCooldowns(mapId, signature, owner) {
+        return require('./tilesequencepersistence').cooldowns(this, mapId, signature, owner);
+    }
+
     async resetTileSequence(transaction) {
         return require('./tilesequencepersistence').reset(this, transaction);
     }
@@ -464,10 +483,12 @@ class LooperLandsPlatformClient {
         }
     }
 
-    async getGameData(nftId) {
+    async getGameData(nftId, {includeKills = true} = {}) {
         try {
-            const url = `/api/game/asset/data/${nftId}`;
-            const response = await this.client.get(url);
+            const url = '/api/game/asset/data/' + encodeURIComponent(nftId) + (includeKills ? '' : '?includeKills=0');
+            // A pooled socket previously used by a timed request (e.g. music)
+            // can otherwise destroy this read at the agent's 5s idle timeout.
+            const response = await this.client.get(url, {timeout: 30000});
             return response.data;
         } catch (error) {
             this.handleError(error);
@@ -493,11 +514,11 @@ class LooperLandsPlatformClient {
 
     async registerChoice(nftId, choice) {
         try {
-            //console.log('registering choice', nftId, choice);
             const url = `/api/game/asset/choice`;
             const data = {nftId, choice};
             const response = await this.client.post(url, data);
-            return response.data;
+            // MakeChoice returns an empty 200 after saving. Match the local client's acknowledgement.
+            return response.data === '' ? {success: true} : response.data;
         } catch (error) {
             this.handleError(error);
         }
@@ -616,9 +637,8 @@ class LooperLandsPlatformClient {
             // that falls out of the range of 2xx
             throw new Error(`HTTP error! status: ${error.response.status}`);
         } else if (error.request) {
-            // The request was made but no response was received
-            console.error(error);
-            throw new Error('No response received');
+            // The raw Axios error also contains the Platform API key.
+            throw new Error('No response received' + (error.code ? ' (' + error.code + ')' : ''));
         } else {
             // Something happened in setting up the request that triggered an Error
             throw error;

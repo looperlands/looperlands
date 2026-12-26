@@ -257,11 +257,13 @@ test('WELCOME restores the saved preference only after the new spawn position is
     }
     const start = source.indexOf('this.client.onWelcome(');
     const end = source.indexOf('                    if (!self.storage.hasAlreadyPlayed()) {', start);
+    const trail = {publish: jest.fn()};
     vm.runInNewContext(source.slice(start, end).replace('this.client.onWelcome', 'self.client.onWelcome') + '});',
-        {self: game, setTimeout: jest.fn(), clearTimeout, console: sandbox.console});
+        {self: game, WorldScenery: {trail}, setTimeout: jest.fn(), clearTimeout, console: sandbox.console});
     game.setMovementSpeedLimit(75);
     expect(axios.put).not.toHaveBeenCalled();
     welcome(1, 'Local', 12, 20, 200, 'Explorer', 1234);
+    expect(trail.publish).toHaveBeenCalledWith(game);
     expect(player.gridX).toBe(12);
     expect(player.gridY).toBe(20);
     expect(axios.put).toHaveBeenCalledWith(expect.any(String),

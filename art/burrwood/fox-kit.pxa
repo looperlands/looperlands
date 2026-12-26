@@ -1,0 +1,1323 @@
+PXA 2
+SIZE 80 32
+NAME "Burrwood · Russet fox kit"
+PAL #351e35 #572536 #833337 #b3412b #e25b26 #ff8934 #ffc05b #fff0bb #fffadb #ca7756 #493042 #feac86
+LAYER animal "Russet fox kit" 1 0
+PART brush 13 8
+SPAN 0 0 7777
+SPAN 0 1 78777444
+SPAN 0 2 7776555544
+SPAN 0 3 67745555544
+SPAN 1 4 74444444444
+SPAN 2 5 43333334444
+SPAN 4 6 23333333
+SPAN 6 7 2222
+ENDPART
+PART wrap 12 6
+SPAN 7 0 7766
+SPAN 2 1 3334455777
+SPAN 1 2 34555545577
+SPAN 0 3 455555544477
+SPAN 0 4 34444444433
+SPAN 1 5 233333332
+ENDPART
+PART foot 3 5
+SPAN 0 0 33
+SPAN 0 1 43
+SPAN 0 2 22
+SPAN 0 3 A1
+SPAN 0 4 1AA
+ENDPART
+PART far 3 5
+SPAN 0 0 22
+SPAN 0 1 32
+SPAN 0 2 21
+SPAN 0 3 11
+SPAN 0 4 111
+ENDPART
+PART body 14 8
+SPAN 3 0 55555555
+SPAN 1 1 455655555554
+SPAN 0 2 44555555555444
+SPAN 0 3 34444444444777
+SPAN 0 4 34444334447777
+SPAN 0 5 2333333447777
+SPAN 1 6 23333239777
+SPAN 2 7 222..2999
+ENDPART
+PART ear 5 6
+SPAN 0 0 1
+SPAN 0 1 11
+SPAN 0 2 243
+SPAN 0 3 4B43
+SPAN 0 4 4BB43
+SPAN 0 5 44444
+ENDPART
+PART back 4 5
+SPAN 3 0 1
+SPAN 2 1 11
+SPAN 1 2 333
+SPAN 0 3 2333
+SPAN 0 4 3333
+ENDPART
+PART head 12 9
+SPAN 3 0 55555
+SPAN 2 1 55665554
+SPAN 1 2 4555555544
+SPAN 0 3 44544455544
+SPAN 0 4 444444554444
+SPAN 0 5 4777444447AA
+SPAN 0 6 77777777777
+SPAN 1 7 977777777
+SPAN 2 8 299777
+ENDPART
+PART eye 2 3
+SPAN 0 0 08
+SPAN 0 1 00
+SPAN 0 2 00
+ENDPART
+PART sleep 2 2
+SPAN 0 1 00
+ENDPART
+ANIM habitat "Sniff, bound and curl up" 12
+FRAME f000 83 CLEAR KEY
+CEL animal
+USE backFoot far 18 22
+PIVOT backFoot 1 0
+USE frontFoot far 29 22
+PIVOT frontFoot 1 0
+USE body body 16 17
+PIVOT body 6 5
+USE hind foot 17 22
+PIVOT hind 1 0
+USE fore foot 27 22
+PIVOT fore 1 0
+USE farEar back 31 11
+PIVOT farEar 1 4
+USE head head 25 14
+PIVOT head 4 6
+USE ear ear 26 10
+PIVOT ear 2 5
+ROTATE ear -4
+USE eye eye 32 16
+PIVOT eye 0 1
+USE brush brush 10 16
+PIVOT brush 10 5
+ROTATE brush 6
+FRAME f001 83 FROM f000 INBETWEEN
+CEL animal
+ROTATE brush 9
+FRAME f002 83 FROM f001 INBETWEEN
+CEL animal
+ROTATE ear -18
+ROTATE brush 12
+FRAME f003 83 FROM f002 INBETWEEN
+CEL animal
+ROTATE brush 15
+FRAME f004 83 FROM f003 INBETWEEN
+CEL animal
+ROTATE ear -4
+SWAP eye sleep
+ROTATE brush 17
+FRAME f005 83 FROM f004 INBETWEEN
+CEL animal
+SWAP eye eye
+ROTATE brush 19
+FRAME f006 83 FROM f005 INBETWEEN
+CEL animal
+AT farEar 32 15
+AT head 26 18
+AT ear 27 14
+AT eye 33 20
+FRAME f007 83 FROM f006 KEY
+FRAME f008 83 FROM f007 INBETWEEN
+CEL animal
+AT backFoot 18 23
+AT frontFoot 29 23
+AT body 16 18
+AT hind 17 23
+AT fore 27 23
+AT brush 10 17
+ROTATE brush 17
+FRAME f009 83 FROM f008 INBETWEEN
+CEL animal
+AT farEar 32 16
+AT head 26 19
+AT ear 27 15
+AT eye 33 21
+ROTATE brush 15
+FRAME f010 83 FROM f009 INBETWEEN
+CEL animal
+ROTATE brush 13
+FRAME f011 83 FROM f010 INBETWEEN
+CEL animal
+ROTATE brush 9
+FRAME f012 83 FROM f011 INBETWEEN
+CEL animal
+AT farEar 31 12
+AT head 25 15
+AT ear 26 11
+AT eye 32 17
+ROTATE brush 6
+FRAME f013 83 FROM f012 INBETWEEN
+CEL animal
+AT farEar 32 16
+AT head 26 19
+AT ear 27 15
+AT eye 33 21
+ROTATE brush 3
+FRAME f014 83 FROM f013 INBETWEEN
+CEL animal
+ROTATE brush -1
+FRAME f015 83 FROM f014 INBETWEEN
+CEL animal
+ROTATE brush -3
+FRAME f016 83 FROM f015 INBETWEEN
+CEL animal
+AT farEar 31 12
+AT head 25 15
+AT ear 26 11
+AT eye 32 17
+ROTATE brush -5
+FRAME f017 83 FROM f016 INBETWEEN
+CEL animal
+ROTATE brush -7
+FRAME f018 83 FROM f017 INBETWEEN
+CEL animal
+AT body 16 20
+AT farEar 31 13
+AT head 25 16
+AT ear 26 12
+AT eye 32 18
+AT brush 10 19
+FRAME f019 83 FROM f018 KEY
+FRAME f020 83 FROM f019 INBETWEEN
+CEL animal
+AT backFoot 20 22
+ROTATE backFoot 24
+AT frontFoot 27 22
+ROTATE frontFoot -24
+AT body 16 17
+AT hind 15 22
+ROTATE hind -24
+AT fore 29 22
+ROTATE fore 24
+AT farEar 31 11
+AT head 25 14
+AT ear 26 10
+AT eye 32 16
+AT brush 10 16
+ROTATE brush -23
+FRAME f021 83 FROM f020 INBETWEEN
+CEL animal
+AT backFoot 22 23
+AT frontFoot 29 23
+AT body 18 18
+AT hind 17 23
+AT fore 31 23
+AT farEar 33 12
+AT head 27 15
+AT ear 28 11
+AT eye 34 17
+AT brush 12 17
+ROTATE brush -21
+FRAME f022 83 FROM f021 INBETWEEN
+CEL animal
+ROTATE backFoot 0
+AT frontFoot 33 23
+ROTATE frontFoot 0
+AT body 20 17
+AT hind 21 23
+ROTATE hind 0
+ROTATE fore 0
+AT farEar 35 11
+AT head 29 14
+AT ear 30 10
+AT eye 36 16
+AT brush 14 16
+ROTATE brush -18
+FRAME f023 83 FROM f022 INBETWEEN
+CEL animal
+AT backFoot 22 22
+ROTATE backFoot -24
+AT frontFoot 37 22
+ROTATE frontFoot 24
+AT body 22 17
+AT hind 25 22
+ROTATE hind 24
+AT fore 31 22
+ROTATE fore -24
+AT farEar 37 11
+AT head 31 14
+AT ear 32 10
+AT eye 38 16
+AT brush 16 16
+ROTATE brush -15
+FRAME f024 83 FROM f023 INBETWEEN
+CEL animal
+AT backFoot 23 23
+AT frontFoot 38 23
+AT body 23 18
+AT hind 26 23
+AT fore 32 23
+AT farEar 38 12
+AT head 32 15
+AT ear 33 11
+AT eye 39 17
+AT brush 17 17
+ROTATE brush -12
+FRAME f025 83 FROM f024 INBETWEEN
+CEL animal
+AT backFoot 27 23
+ROTATE backFoot 0
+ROTATE frontFoot 0
+AT body 25 17
+ROTATE hind 0
+AT fore 36 23
+ROTATE fore 0
+AT farEar 40 11
+AT head 34 14
+AT ear 35 10
+AT eye 41 16
+AT brush 19 16
+ROTATE brush -9
+FRAME f026 83 FROM f025 INBETWEEN
+CEL animal
+AT backFoot 31 22
+ROTATE backFoot 24
+AT frontFoot 38 22
+ROTATE frontFoot -24
+AT body 27 17
+AT hind 26 22
+ROTATE hind -24
+AT fore 40 22
+ROTATE fore 24
+AT farEar 42 11
+AT head 36 14
+AT ear 37 10
+AT eye 43 16
+AT brush 21 16
+ROTATE brush -6
+FRAME f027 83 FROM f026 INBETWEEN
+CEL animal
+AT backFoot 33 23
+AT frontFoot 40 23
+AT body 29 18
+AT hind 28 23
+AT fore 42 23
+AT farEar 44 12
+AT head 38 15
+AT ear 39 11
+AT eye 45 17
+AT brush 23 17
+ROTATE brush -3
+FRAME f028 83 FROM f027 INBETWEEN
+CEL animal
+AT backFoot 33 24
+ROTATE backFoot 0
+AT frontFoot 44 24
+ROTATE frontFoot 0
+AT body 31 18
+AT hind 32 24
+ROTATE hind 0
+AT fore 42 24
+ROTATE fore 0
+AT farEar 46 12
+AT head 40 15
+AT ear 41 11
+AT eye 47 17
+AT brush 25 17
+ROTATE brush -1
+FRAME f029 83 FROM f028 INBETWEEN
+CEL animal
+AT backFoot 33 23
+ROTATE backFoot -24
+AT frontFoot 48 23
+ROTATE frontFoot 24
+AT body 33 18
+AT hind 36 23
+ROTATE hind 24
+AT fore 42 23
+ROTATE fore -24
+AT farEar 48 12
+AT head 42 15
+AT ear 43 11
+AT eye 49 17
+AT brush 27 17
+ROTATE brush 1
+FRAME f030 83 FROM f029 INBETWEEN
+CEL animal
+AT backFoot 34 24
+AT frontFoot 49 24
+AT body 34 19
+AT hind 37 24
+AT fore 43 24
+AT farEar 49 13
+AT head 43 16
+AT ear 44 12
+AT eye 50 18
+AT brush 28 18
+FRAME f031 83 FROM f030 INBETWEEN
+CEL animal
+AT backFoot 38 24
+ROTATE backFoot 0
+ROTATE frontFoot 0
+AT body 36 18
+ROTATE hind 0
+AT fore 47 24
+ROTATE fore 0
+AT farEar 51 12
+AT head 45 15
+AT ear 46 11
+AT eye 52 17
+AT brush 30 17
+FRAME f032 83 FROM f031 INBETWEEN
+CEL animal
+AT backFoot 42 23
+ROTATE backFoot 24
+AT frontFoot 49 23
+ROTATE frontFoot -24
+AT body 38 18
+AT hind 37 23
+ROTATE hind -24
+AT fore 51 23
+ROTATE fore 24
+AT farEar 53 12
+AT head 47 15
+AT ear 48 11
+AT eye 54 17
+AT brush 32 17
+ROTATE brush -1
+FRAME f033 83 FROM f032 INBETWEEN
+CEL animal
+AT backFoot 42 24
+ROTATE backFoot 0
+AT frontFoot 53 24
+ROTATE frontFoot 0
+AT body 40 19
+AT hind 41 24
+ROTATE hind 0
+AT fore 51 24
+ROTATE fore 0
+AT farEar 55 13
+AT head 49 16
+AT ear 50 12
+AT eye 56 18
+AT brush 34 18
+ROTATE brush 15
+FRAME f034 83 FROM f033 INBETWEEN
+CEL animal
+ROTATE brush 12
+FRAME f035 83 FROM f034 INBETWEEN
+CEL animal
+ROTATE brush 9
+FRAME f036 83 FROM f035 KEY
+CEL animal
+AT farEar 56 16
+AT head 50 19
+AT ear 51 15
+AT eye 57 21
+ROTATE brush 6
+FRAME f037 83 FROM f036 INBETWEEN
+CEL animal
+AT farEar 56 17
+AT head 50 20
+AT ear 51 16
+AT eye 57 22
+ROTATE brush 3
+FRAME f038 83 FROM f037 INBETWEEN
+CEL animal
+ROTATE brush 0
+FRAME f039 83 FROM f038 INBETWEEN
+CEL animal
+AT farEar 55 13
+AT head 49 16
+AT ear 50 12
+SWAP eye sleep
+AT eye 56 18
+ROTATE brush -3
+FRAME f040 83 FROM f039 INBETWEEN
+CEL animal
+SWAP eye eye
+ROTATE brush -5
+FRAME f041 83 FROM f040 INBETWEEN
+CEL animal
+ROTATE ear -18
+ROTATE brush -7
+FRAME f042 83 FROM f041 INBETWEEN
+CEL animal
+ROTATE ear -4
+FRAME f043 83 FROM f042 INBETWEEN
+FRAME f044 83 FROM f043 INBETWEEN
+CEL animal
+AT body 40 21
+AT farEar 55 14
+AT head 49 17
+AT ear 50 13
+AT eye 56 19
+AT brush 34 20
+ROTATE brush -5
+FRAME f045 83 FROM f044 KEY
+CEL animal
+AT backFoot 42 23
+AT frontFoot 53 23
+AT body 40 20
+AT hind 41 23
+AT fore 51 23
+AT farEar 55 13
+AT head 49 16
+AT ear 50 12
+AT eye 56 18
+AT brush 34 19
+ROTATE brush -3
+FRAME f046 83 FROM f045 INBETWEEN
+CEL animal
+AT body 40 17
+AT farEar 55 11
+AT head 49 14
+AT ear 50 10
+AT eye 56 16
+AT brush 34 16
+ROTATE brush -18
+FRAME f047 83 FROM f046 INBETWEEN
+CEL animal
+AT backFoot 42 22
+ROTATE backFoot -24
+AT frontFoot 57 22
+ROTATE frontFoot 24
+AT body 42 17
+AT hind 45 22
+ROTATE hind 24
+AT fore 51 22
+ROTATE fore -24
+AT farEar 57 11
+AT head 51 14
+AT ear 52 10
+AT eye 58 16
+AT brush 36 16
+ROTATE brush -15
+FRAME f048 83 FROM f047 INBETWEEN
+CEL animal
+AT backFoot 43 23
+AT frontFoot 58 23
+AT body 43 18
+AT hind 46 23
+AT fore 52 23
+AT farEar 58 12
+AT head 52 15
+AT ear 53 11
+AT eye 59 17
+AT brush 37 17
+ROTATE brush -12
+FRAME f049 83 FROM f048 INBETWEEN
+CEL animal
+AT backFoot 47 23
+ROTATE backFoot 0
+ROTATE frontFoot 0
+AT body 45 17
+ROTATE hind 0
+AT fore 56 23
+ROTATE fore 0
+AT farEar 60 11
+AT head 54 14
+AT ear 55 10
+AT eye 61 16
+AT brush 39 16
+ROTATE brush -9
+FRAME f050 83 FROM f049 INBETWEEN
+CEL animal
+AT backFoot 50 22
+ROTATE backFoot 24
+AT frontFoot 57 22
+ROTATE frontFoot -24
+AT body 46 17
+AT hind 45 22
+ROTATE hind -24
+AT fore 59 22
+ROTATE fore 24
+AT farEar 61 11
+AT head 55 14
+AT ear 56 10
+AT eye 62 16
+AT brush 40 16
+ROTATE brush -6
+FRAME f051 83 FROM f050 INBETWEEN
+CEL animal
+AT backFoot 52 23
+AT frontFoot 59 23
+AT body 48 18
+AT hind 47 23
+AT fore 61 23
+AT farEar 63 12
+AT head 57 15
+AT ear 58 11
+AT eye 64 17
+AT brush 42 17
+ROTATE brush -3
+FRAME f052 83 FROM f051 INBETWEEN
+CEL animal
+ROTATE backFoot 0
+AT frontFoot 63 23
+ROTATE frontFoot 0
+AT body 50 17
+AT hind 51 23
+ROTATE hind 0
+ROTATE fore 0
+AT farEar 65 11
+AT head 59 14
+AT ear 60 10
+AT eye 66 16
+AT brush 44 16
+ROTATE brush -1
+FRAME f053 83 FROM f052 INBETWEEN
+CEL animal
+AT backFoot 51 22
+ROTATE backFoot -24
+AT frontFoot 66 22
+ROTATE frontFoot 24
+AT body 51 17
+AT hind 54 22
+ROTATE hind 24
+AT fore 60 22
+ROTATE fore -24
+AT farEar 66 11
+AT head 60 14
+AT ear 61 10
+AT eye 67 16
+AT brush 45 16
+ROTATE brush 1
+FRAME f054 83 FROM f053 INBETWEEN
+CEL animal
+AT backFoot 53 23
+AT frontFoot 68 23
+AT body 53 18
+AT hind 56 23
+AT fore 62 23
+AT farEar 68 12
+AT head 62 15
+AT ear 63 11
+AT eye 69 17
+AT brush 47 17
+FRAME f055 83 FROM f054 INBETWEEN
+CEL animal
+AT backFoot 56 23
+ROTATE backFoot 0
+AT frontFoot 67 23
+ROTATE frontFoot 0
+AT body 54 17
+AT hind 55 23
+ROTATE hind 0
+AT fore 65 23
+ROTATE fore 0
+AT farEar 69 11
+AT head 63 14
+AT ear 64 10
+AT eye 70 16
+AT brush 48 16
+FRAME f056 83 FROM f055 INBETWEEN
+CEL animal
+AT backFoot 58 23
+AT frontFoot 69 23
+AT body 56 18
+AT hind 57 23
+AT fore 67 23
+AT farEar 71 12
+AT head 65 15
+AT ear 66 11
+AT eye 72 17
+AT brush 50 17
+ROTATE brush 17
+FRAME f057 83 FROM f056 INBETWEEN
+CEL animal
+ROTATE brush 15
+FRAME f058 83 FROM f057 INBETWEEN
+CEL animal
+ROTATE brush 13
+FRAME f059 83 FROM f058 INBETWEEN
+CEL animal
+ROTATE brush 9
+FRAME f060 83 FROM f059 INBETWEEN
+CEL animal
+ROTATE brush 6
+FRAME f061 83 FROM f060 KEY
+CEL animal
+AT farEar 72 16
+AT head 66 19
+AT ear 67 15
+AT eye 73 21
+ROTATE brush 3
+FRAME f062 83 FROM f061 INBETWEEN
+CEL animal
+ROTATE brush 0
+FRAME f063 83 FROM f062 INBETWEEN
+CEL animal
+ROTATE brush -3
+FRAME f064 83 FROM f063 INBETWEEN
+CEL animal
+AT farEar 72 15
+AT head 66 18
+AT ear 67 14
+AT eye 73 20
+ROTATE brush -5
+FRAME f065 83 FROM f064 INBETWEEN
+CEL animal
+AT backFoot 58 22
+AT frontFoot 69 22
+AT body 56 17
+AT hind 57 22
+AT fore 67 22
+AT farEar 71 11
+AT head 65 14
+AT ear 66 10
+AT eye 72 16
+AT brush 50 16
+ROTATE brush -7
+FRAME f066 83 FROM f065 INBETWEEN
+CEL animal
+SWAP eye sleep
+FRAME f067 83 FROM f066 INBETWEEN
+CEL animal
+SWAP eye eye
+FRAME f068 83 FROM f067 INBETWEEN
+CEL animal
+ROTATE ear -18
+ROTATE brush -5
+FRAME f069 83 FROM f068 INBETWEEN
+CEL animal
+TURN backFoot FX
+AT backFoot 67 22
+TURN frontFoot FX
+AT frontFoot 56 22
+TURN body FX
+AT body 58 17
+PIVOT body 7 5
+TURN hind FX
+AT hind 68 22
+TURN fore FX
+AT fore 58 22
+TURN farEar FX
+AT farEar 53 11
+PIVOT farEar 2 4
+TURN head FX
+AT head 51 14
+PIVOT head 7 6
+TURN ear FX
+AT ear 57 10
+ROTATE ear 4
+TURN eye FX
+AT eye 54 16
+PIVOT eye 1 1
+TURN brush FX
+AT brush 65 16
+PIVOT brush 2 5
+ROTATE brush 3
+FRAME f070 83 FROM f069 KEY
+CEL animal
+ROTATE brush 1
+FRAME f071 83 FROM f070 INBETWEEN
+CEL animal
+ROTATE brush -3
+FRAME f072 83 FROM f071 INBETWEEN
+CEL animal
+ROTATE brush -6
+FRAME f073 83 FROM f072 INBETWEEN
+CEL animal
+ROTATE brush -9
+FRAME f074 83 FROM f073 INBETWEEN
+CEL animal
+AT body 58 19
+AT farEar 53 12
+AT head 51 15
+AT ear 57 11
+AT eye 54 17
+AT brush 65 18
+ROTATE brush -12
+FRAME f075 83 FROM f074 KEY
+CEL animal
+ROTATE brush -15
+FRAME f076 83 FROM f075 INBETWEEN
+CEL animal
+AT body 58 16
+AT farEar 53 10
+AT head 51 13
+AT ear 57 9
+AT eye 54 15
+AT brush 65 15
+ROTATE brush 1
+FRAME f077 83 FROM f076 INBETWEEN
+CEL animal
+AT backFoot 66 21
+ROTATE backFoot 24
+AT frontFoot 51 21
+ROTATE frontFoot -24
+AT body 55 16
+AT hind 63 21
+ROTATE hind -24
+AT fore 57 21
+ROTATE fore 24
+AT farEar 50 10
+AT head 48 13
+AT ear 54 9
+AT eye 51 15
+AT brush 62 15
+ROTATE brush -1
+FRAME f078 83 FROM f077 INBETWEEN
+CEL animal
+AT backFoot 64 22
+AT frontFoot 49 22
+AT body 53 17
+AT hind 61 22
+AT fore 55 22
+AT farEar 48 11
+AT head 46 14
+AT ear 52 10
+AT eye 49 16
+AT brush 60 16
+FRAME f079 83 FROM f078 INBETWEEN
+CEL animal
+AT backFoot 59 22
+ROTATE backFoot 0
+AT frontFoot 48 22
+ROTATE frontFoot 0
+AT body 50 16
+AT hind 60 22
+ROTATE hind 0
+AT fore 50 22
+ROTATE fore 0
+AT farEar 45 10
+AT head 43 13
+AT ear 49 9
+AT eye 46 15
+AT brush 57 15
+FRAME f080 83 FROM f079 INBETWEEN
+CEL animal
+AT backFoot 55 20
+ROTATE backFoot -24
+AT frontFoot 48 20
+ROTATE frontFoot 24
+AT body 48 15
+AT hind 60 20
+ROTATE hind 24
+AT fore 46 20
+ROTATE fore -24
+AT farEar 43 9
+AT head 41 12
+AT ear 47 8
+AT eye 44 14
+AT brush 55 14
+ROTATE brush 1
+FRAME f081 83 FROM f080 INBETWEEN
+CEL animal
+AT backFoot 52 21
+AT frontFoot 45 21
+AT body 45 16
+AT hind 57 21
+AT fore 43 21
+AT farEar 40 10
+AT head 38 13
+AT ear 44 9
+AT eye 41 15
+AT brush 52 15
+ROTATE brush 3
+FRAME f082 83 FROM f081 INBETWEEN
+CEL animal
+AT backFoot 51 21
+ROTATE backFoot 0
+AT frontFoot 40 21
+ROTATE frontFoot 0
+AT body 42 15
+AT hind 52 21
+ROTATE hind 0
+AT fore 42 21
+ROTATE fore 0
+AT farEar 37 9
+AT head 35 12
+AT ear 41 8
+AT eye 38 14
+AT brush 49 14
+ROTATE brush 5
+FRAME f083 83 FROM f082 INBETWEEN
+CEL animal
+AT backFoot 51 20
+ROTATE backFoot 24
+AT frontFoot 36 20
+ROTATE frontFoot -24
+AT body 40 15
+AT hind 48 20
+ROTATE hind -24
+AT fore 42 20
+ROTATE fore 24
+AT farEar 35 9
+AT head 33 12
+AT ear 39 8
+AT eye 36 14
+AT brush 47 14
+ROTATE brush 9
+FRAME f084 83 FROM f083 INBETWEEN
+CEL animal
+AT backFoot 48 21
+AT frontFoot 33 21
+AT body 37 16
+AT hind 45 21
+AT fore 39 21
+AT farEar 32 10
+AT head 30 13
+AT ear 36 9
+AT eye 33 15
+AT brush 44 15
+ROTATE brush 12
+FRAME f085 83 FROM f084 INBETWEEN
+CEL animal
+AT backFoot 44 21
+ROTATE backFoot 0
+ROTATE frontFoot 0
+AT body 35 15
+ROTATE hind 0
+AT fore 35 21
+ROTATE fore 0
+AT farEar 30 9
+AT head 28 12
+AT ear 34 8
+AT eye 31 14
+AT brush 42 14
+ROTATE brush 15
+FRAME f086 83 FROM f085 INBETWEEN
+CEL animal
+AT backFoot 39 20
+ROTATE backFoot -24
+AT frontFoot 32 20
+ROTATE frontFoot 24
+AT body 32 15
+AT hind 44 20
+ROTATE hind 24
+AT fore 30 20
+ROTATE fore -24
+AT farEar 27 9
+AT head 25 12
+AT ear 31 8
+AT eye 28 14
+AT brush 39 14
+ROTATE brush 18
+FRAME f087 83 FROM f086 INBETWEEN
+CEL animal
+AT backFoot 36 21
+AT frontFoot 29 21
+AT body 29 16
+AT hind 41 21
+AT fore 27 21
+AT farEar 24 10
+AT head 22 13
+AT ear 28 9
+AT eye 25 15
+AT brush 36 15
+ROTATE brush 21
+FRAME f088 83 FROM f087 INBETWEEN
+CEL animal
+ROTATE backFoot 0
+AT frontFoot 25 21
+ROTATE frontFoot 0
+AT body 27 15
+AT hind 37 21
+ROTATE hind 0
+ROTATE fore 0
+AT farEar 22 9
+AT head 20 12
+AT ear 26 8
+AT eye 23 14
+AT brush 34 14
+ROTATE brush 23
+FRAME f089 83 FROM f088 INBETWEEN
+CEL animal
+AT backFoot 35 20
+ROTATE backFoot 24
+AT frontFoot 20 20
+ROTATE frontFoot -24
+AT body 24 15
+AT hind 32 20
+ROTATE hind -24
+AT fore 26 20
+ROTATE fore 24
+AT farEar 19 9
+AT head 17 12
+AT ear 23 8
+AT eye 20 14
+AT brush 31 14
+ROTATE brush 25
+FRAME f090 83 FROM f089 INBETWEEN
+CEL animal
+AT backFoot 32 21
+AT frontFoot 17 21
+AT body 21 16
+AT hind 29 21
+AT fore 23 21
+AT farEar 16 10
+AT head 14 13
+AT ear 20 9
+AT eye 17 15
+AT brush 28 15
+FRAME f091 83 FROM f090 INBETWEEN
+CEL animal
+AT backFoot 28 21
+ROTATE backFoot 0
+ROTATE frontFoot 0
+AT body 19 15
+ROTATE hind 0
+AT fore 19 21
+ROTATE fore 0
+AT farEar 14 9
+AT head 12 12
+AT ear 18 8
+AT eye 15 14
+AT brush 26 14
+FRAME f092 83 FROM f091 INBETWEEN
+CEL animal
+AT backFoot 23 20
+ROTATE backFoot -24
+AT frontFoot 16 20
+ROTATE frontFoot 24
+AT body 16 15
+AT hind 28 20
+ROTATE hind 24
+AT fore 14 20
+ROTATE fore -24
+AT farEar 11 9
+AT head 9 12
+AT ear 15 8
+AT eye 12 14
+AT brush 23 14
+ROTATE brush 23
+FRAME f093 83 FROM f092 INBETWEEN
+CEL animal
+AT backFoot 21 21
+AT frontFoot 14 21
+AT body 14 16
+AT hind 26 21
+AT fore 12 21
+AT farEar 9 10
+AT head 7 13
+AT ear 13 9
+AT eye 10 15
+AT brush 21 15
+ROTATE brush 21
+FRAME f094 83 FROM f093 INBETWEEN
+CEL animal
+AT backFoot 20 21
+ROTATE backFoot 0
+AT frontFoot 9 21
+ROTATE frontFoot 0
+AT body 11 18
+AT hind 21 21
+ROTATE hind 0
+AT fore 11 21
+ROTATE fore 0
+AT farEar 6 11
+AT head 4 14
+AT ear 10 10
+AT eye 7 16
+AT brush 18 17
+ROTATE brush 1
+FRAME f095 83 FROM f094 KEY
+CEL animal
+SWAP eye sleep
+ROTATE brush -3
+FRAME f096 83 FROM f095 INBETWEEN
+CEL animal
+SWAP eye eye
+ROTATE brush -6
+FRAME f097 83 FROM f096 INBETWEEN
+CEL animal
+ROTATE brush -9
+FRAME f098 83 FROM f097 KEY
+CEL animal
+TURN backFoot N
+AT backFoot 13 20
+TURN frontFoot N
+AT frontFoot 20 20
+TURN body N
+AT body 9 18
+PIVOT body 6 5
+TURN hind N
+AT hind 12 20
+TURN fore N
+AT fore 18 20
+TURN farEar N
+AT farEar 23 14
+PIVOT farEar 1 4
+TURN head N
+AT head 17 17
+PIVOT head 4 6
+TURN ear N
+AT ear 18 13
+ROTATE ear -22
+SWAP eye sleep
+TURN eye N
+AT eye 24 19
+PIVOT eye 0 1
+SWAP brush wrap
+TURN brush N
+AT brush 9 20
+PIVOT brush 10 5
+ROTATE brush 0
+FRAME f099 83 FROM f098 INBETWEEN
+FRAME f100 83 FROM f099 INBETWEEN
+CEL animal
+AT backFoot 13 19
+AT frontFoot 20 19
+AT body 9 17
+AT hind 12 19
+AT fore 18 19
+AT farEar 23 13
+AT head 17 16
+AT ear 18 12
+AT eye 24 18
+AT brush 9 19
+FRAME f101 83 FROM f100 INBETWEEN
+FRAME f102 83 FROM f101 INBETWEEN
+FRAME f103 83 FROM f102 INBETWEEN
+FRAME f104 83 FROM f103 INBETWEEN
+FRAME f105 83 FROM f104 INBETWEEN
+FRAME f106 83 FROM f105 INBETWEEN
+FRAME f107 83 FROM f106 INBETWEEN
+FRAME f108 83 FROM f107 INBETWEEN
+FRAME f109 83 FROM f108 INBETWEEN
+FRAME f110 83 FROM f109 INBETWEEN
+FRAME f111 83 FROM f110 INBETWEEN
+FRAME f112 83 FROM f111 INBETWEEN
+FRAME f113 83 FROM f112 INBETWEEN
+FRAME f114 83 FROM f113 INBETWEEN
+FRAME f115 83 FROM f114 INBETWEEN
+FRAME f116 83 FROM f115 INBETWEEN
+FRAME f117 83 FROM f116 INBETWEEN
+CEL animal
+AT backFoot 13 20
+AT frontFoot 20 20
+AT body 9 18
+AT hind 12 20
+AT fore 18 20
+AT farEar 23 14
+AT head 17 17
+AT ear 18 13
+AT eye 24 19
+AT brush 9 20
+FRAME f118 83 FROM f117 INBETWEEN
+FRAME f119 83 FROM f118 INBETWEEN
+FRAME f120 83 FROM f119 INBETWEEN
+FRAME f121 83 FROM f120 INBETWEEN
+FRAME f122 83 FROM f121 INBETWEEN
+FRAME f123 83 FROM f122 INBETWEEN
+FRAME f124 83 FROM f123 KEY
+CEL animal
+AT backFoot 11 21
+AT frontFoot 22 21
+AT hind 10 21
+AT fore 20 21
+AT farEar 24 11
+AT head 18 14
+AT ear 19 10
+ROTATE ear -18
+SWAP eye eye
+AT eye 25 16
+SWAP brush brush
+AT brush 3 17
+ROTATE brush 17
+FRAME f125 83 FROM f124 INBETWEEN
+CEL animal
+ROTATE ear -4
+ROTATE brush 19
+FRAME f126 83 FROM f125 INBETWEEN
+CEL animal
+AT body 9 16
+AT farEar 24 10
+AT head 18 13
+AT ear 19 9
+SWAP eye sleep
+AT eye 25 15
+AT brush 3 15
+FRAME f127 83 FROM f126 INBETWEEN
+CEL animal
+SWAP eye eye
+FRAME f128 83 FROM f127 INBETWEEN
+CEL animal
+AT farEar 25 13
+AT head 19 16
+AT ear 20 12
+AT eye 26 18
+ROTATE brush 17
+FRAME f129 83 FROM f128 INBETWEEN
+CEL animal
+AT farEar 25 14
+AT head 19 17
+AT ear 20 13
+AT eye 26 19
+ROTATE brush 15
+FRAME f130 83 FROM f129 INBETWEEN
+CEL animal
+AT farEar 24 10
+AT head 18 13
+AT ear 19 9
+AT eye 25 15
+ROTATE brush 13
+FRAME f131 83 FROM f130 INBETWEEN
+CEL animal
+AT body 9 18
+AT farEar 24 11
+AT head 18 14
+AT ear 19 10
+AT eye 25 16
+AT brush 3 17
+ROTATE brush 9
+FRAME f132 83 FROM f131 INBETWEEN
+CEL animal
+ROTATE brush 6
+FRAME f133 83 FROM f132 INBETWEEN
+CEL animal
+AT body 9 15
+AT farEar 24 9
+AT head 18 12
+AT ear 19 8
+AT eye 25 14
+AT brush 3 14
+ROTATE brush -15
+FRAME f134 83 FROM f133 INBETWEEN
+CEL animal
+AT backFoot 14 20
+ROTATE backFoot 24
+AT frontFoot 21 20
+ROTATE frontFoot -24
+AT body 10 15
+AT hind 9 20
+ROTATE hind -24
+AT fore 23 20
+ROTATE fore 24
+AT farEar 25 9
+AT head 19 12
+AT ear 20 8
+AT eye 26 14
+AT brush 4 14
+ROTATE brush -18
+FRAME f135 83 FROM f134 INBETWEEN
+CEL animal
+AT backFoot 15 21
+AT frontFoot 22 21
+AT body 11 16
+AT hind 10 21
+AT fore 24 21
+AT farEar 26 10
+AT head 20 13
+AT ear 21 9
+AT eye 27 15
+AT brush 5 15
+ROTATE brush -21
+FRAME f136 83 FROM f135 INBETWEEN
+CEL animal
+AT backFoot 14 21
+ROTATE backFoot 0
+AT frontFoot 25 21
+ROTATE frontFoot 0
+AT body 12 15
+AT hind 13 21
+ROTATE hind 0
+AT fore 23 21
+ROTATE fore 0
+AT farEar 27 9
+AT head 21 12
+AT ear 22 8
+AT eye 28 14
+AT brush 6 14
+ROTATE brush -23
+FRAME f137 83 FROM f136 INBETWEEN
+CEL animal
+AT backFoot 13 21
+ROTATE backFoot -24
+AT frontFoot 28 21
+ROTATE frontFoot 24
+AT body 13 16
+AT hind 16 21
+ROTATE hind 24
+AT fore 22 21
+ROTATE fore -24
+AT farEar 28 10
+AT head 22 13
+AT ear 23 9
+AT eye 29 15
+AT brush 7 15
+ROTATE brush -25
+FRAME f138 83 FROM f137 INBETWEEN
+CEL animal
+AT backFoot 13 22
+AT frontFoot 28 22
+AT body 13 17
+AT hind 16 22
+AT fore 22 22
+AT farEar 28 11
+AT head 22 14
+AT ear 23 10
+AT eye 29 16
+AT brush 7 16
+FRAME f139 83 FROM f138 INBETWEEN
+CEL animal
+AT backFoot 16 22
+ROTATE backFoot 0
+AT frontFoot 27 22
+ROTATE frontFoot 0
+AT body 14 16
+AT hind 15 22
+ROTATE hind 0
+AT fore 25 22
+ROTATE fore 0
+AT farEar 29 10
+AT head 23 13
+AT ear 24 9
+AT eye 30 15
+AT brush 8 15
+FRAME f140 83 FROM f139 INBETWEEN
+CEL animal
+AT backFoot 19 21
+ROTATE backFoot 24
+AT frontFoot 26 21
+ROTATE frontFoot -24
+AT body 15 16
+AT hind 14 21
+ROTATE hind -24
+AT fore 28 21
+ROTATE fore 24
+AT farEar 30 10
+AT head 24 13
+AT ear 25 9
+AT eye 31 15
+AT brush 9 15
+ROTATE brush -23
+FRAME f141 83 FROM f140 INBETWEEN
+CEL animal
+AT backFoot 18 22
+ROTATE backFoot 0
+AT frontFoot 29 22
+ROTATE frontFoot 0
+AT body 16 17
+AT hind 17 22
+ROTATE hind 0
+AT fore 27 22
+ROTATE fore 0
+AT farEar 31 11
+AT head 25 14
+AT ear 26 10
+AT eye 32 16
+AT brush 10 16
+ROTATE brush -3
+FRAME f142 83 FROM f141 INBETWEEN
+CEL animal
+ROTATE brush -1
+FRAME f143 83 FROM f142 INBETWEEN
+CEL animal
+ROTATE brush 3
+BONE body animal body PARENT -
+BONE brush animal brush PARENT body
+BONE hind animal hind PARENT body
+BONE fore animal fore PARENT body
+BONE backFoot animal backFoot PARENT body
+BONE frontFoot animal frontFoot PARENT body
+BONE head animal head PARENT body
+BONE ear animal ear PARENT head
+BONE farEar animal farEar PARENT head
+BONE eye animal eye PARENT head
+END

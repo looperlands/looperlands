@@ -18,6 +18,15 @@ For a seasonal quest, open **Quest builder** on the same map, create a custom qu
 
 Custom events and their unlinked actors can be removed. Remove a quest's event reference before deleting the event. Halloween keeps its registered identities because its existing mysteries and cauldron depend on them. Creating decorations, patrols, greetings, effects and seasonal custom quests needs no JavaScript; a new scripted game mechanic still needs runtime support.
 
+## Annual dates
+
+Annual windows use midnight UTC by default. You can enter an IANA **Time zone**
+such as `Europe/Amsterdam` to follow local midnight, including daylight saving
+changes. Choose **Every year** for fixed dates that can cross New Year.
+Choose **Around Easter each year** for day offsets from Gregorian Easter
+Sunday. For example, a start of −2 and end of 2 cover Good Friday through
+Easter Monday. See [Burrwood's four recurring events](../art/burrwood/feasts/README.md).
+
 ## Edit the event
 
 - **Schedule:** enable or disable the event and choose an annual window or a one-off UTC range. The start is included and the end is excluded. October 15 through November 8 is entered as October 15 to November 9. These dates control the actors, greetings, effects and linked custom quests together. Set **Default weather** to give outdoor scenes rain, snow or another weather type while the event runs. Halloween also applies them to its mysteries and cauldron.

@@ -10,6 +10,8 @@ Each board ranks one all-time personal best per Looper across worlds and cabinet
 | `turtlesurfer.gates` | Classic archive: most gates cleared across all laps of one ride. Historical results stay separate and are not converted. | Server-judged crossings |
 | `piano.song-<index>-v1` | Best completed performance per Nexus Grand arrangement | Server-scored lane timing, holds and streaks |
 | `darts.nexus-nine` | Points on a completed nine-dart card at the Nexus Arcade board, up to 501 | Server-scored from the horizontal and vertical lock times |
+| `highpost.long-table-v1` | Highest card value in one completed two-card human match, up to 446 (enabled by default) | Server settlement of remaining holdings |
+| `fairslice.full-game-v1` | Highest total across all 20 pies in one game, up to 28,000 points | Server-scored cuts and berry placement for each pie |
 | `bowling.tenpin-solo-v1` | Best completed solo ten-frame game, including tenth-frame bonus balls, up to 300. Head-to-head does not rank. | Server-simulated rolls and pinfall |
 | `skeeball.nexus` | Points from nine Skee-Ball rolls, including jackpot cups | Server replay |
 | `crossing.nexus` | Rush Crossing progress, collected tickets and time bonuses across three lives | Server replay |
@@ -58,6 +60,22 @@ Deploy the companion `looperlands-platform` migration `Version20261201120000` an
 - `GET /api/game/minigame-highscores/{boardId}?nftId=…` returns `{entries, personalBest}`. Each entry contains `rank`, `name`, `value` and `isMe`. The world server adds the display metadata.
 
 Mapmaker saves scores in its local platform state. The Space Owls world preview has a temporary score store for its fixture session.
+
+## A Fair Slice
+
+The first serving at Rye Bakery starts a game for the active Looper. The server
+returns a run ID and the score for each pie served so far. Later servings include
+that ID. The server checks the player’s location and recalculates each score from
+the cuts. Each pie earns up to 1,000 points for even areas, 300 for wishes and
+100 for using the fewest cuts. Pies may be served in any order. Serving the same
+pie again replaces its score in the current game.
+
+The twentieth distinct pie locks the total. The server records it once, using the
+same run ID for delivery retries. Closing the bakery abandons an unfinished game.
+Historical per-pie records stay separate because they may come from different
+games. The website lists only the full-game board once all world servers have
+updated and the platform’s five-minute catalog cache has refreshed. The bakery
+quest still checks each serving independently. No Daily Points are awarded.
 
 ## Ranked Midway rounds
 

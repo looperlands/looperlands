@@ -115,7 +115,7 @@ function walkingWest(mobile = true, route = [[4, 2], [3, 2]], config) {
     }
     const start = source.indexOf('self.player.onBeforeStep(');
     const end = source.indexOf('self.player.onRequestPath(', start);
-    vm.runInContext(source.slice(start, end), Object.assign(sandbox, {Chest: function () {}}));
+    vm.runInContext(source.slice(start, end), Object.assign(sandbox, {Chest: function () {}, WorldScenery: {}}));
     const updater = Object.assign(Object.create(modules.updater.prototype), {game});
     const frame = time => {
         game.currentTime = time;

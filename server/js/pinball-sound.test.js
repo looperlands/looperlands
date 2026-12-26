@@ -57,3 +57,13 @@ test('manual flipper, ball contact and bumper have independent bounded room stre
     expect(listener.send.mock.calls.map(([[, , type]]) => type))
         .toEqual(['launch', 'bumper', 'flipper', 'flip-hit', 'bumper']);
 });
+
+test('pinball crosses the arcade camera boundary only', () => {
+    const {world, playerAt, source} = fixture();
+    const west = {id:1184}, east = {id:1339}, street = {id:1};
+    world.map.getSceneAt = x => x >= 140 ? east : x >= 90 ? west : street;
+    const across = playerAt(110, 138), outside = playerAt(89, 138);
+    relayPinballCue(source, 1358, 'launch', 0);
+    expect(across.send).toHaveBeenCalledTimes(1);
+    expect(outside.send).not.toHaveBeenCalled();
+});

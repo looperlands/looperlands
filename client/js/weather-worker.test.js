@@ -62,16 +62,26 @@ test('the canopy opens and closes in daylight, freezes for reduced motion and is
         const ctx = context();
         const state = Weather.sample(config, 25000, daylight);
         Weather.draw(ctx, state, {cameraX: 19, cameraY: 35, scale: 2, reducedMotion}, time);
-        return ctx.rect.mock.calls.map(([, , width]) => width);
+        return ctx.fillRect.mock.calls.map(([, , width]) => width);
     }
     expect(canopy(4200, false)).not.toEqual(canopy(1700, false));
     expect(canopy(4200, true)).toEqual(canopy(1700, true));
     expect(canopy(4200, false, 0)).toHaveLength(0);
 });
-test('sunrays remain visible at distant map coordinates', () => {
-    const ctx = context();Weather.draw(ctx, {sunrays: .8, rain: 0, wind: .2}, {cameraX: 7000, cameraY: 9000, scale: 2}, 0);
-    const xs = ctx.rect.mock.calls.map(call => call[0]);expect(xs.some(x => x >= 0 && x < 1280)).toBe(true);
-    expect(ctx.rect.mock.calls.every(rect => rect.every(value => value % 2 === 0))).toBe(true);
+test('distant sunrays keep parallel pixel edges and fade to transparent', () => {
+    const ctx = context(), rows = [];
+    ctx.fillRect.mockImplementation((x, y, width, height) => {
+        rows.push({x, y, width, height, alpha: ctx.globalAlpha});
+    });
+    Weather.draw(ctx, {sunrays: .8, rain: 0, wind: .2}, {cameraX: 7000, cameraY: 9000, scale: 2}, 0);
+    const first = rows.find(row => row.y === 0 && row.x >= 0 && row.x < 1280 && row.width >= 24);
+    expect(first).toBeDefined();
+    const shaft = rows.filter(row => row.x + row.y / 2 === first.x);
+    expect(shaft.length).toBeGreaterThan(100);
+    expect(shaft.every((row, i) => row.y === i * 4 && row.height === 4 && row.width === first.width)).toBe(true);
+    expect(shaft.every((row, i) => !i || row.alpha < shaft[i - 1].alpha)).toBe(true);
+    expect(shaft.at(-1).alpha).toBeLessThan(.005);
+    expect(rows.every(row => row.x % 2 === 0 && row.width % 2 === 0 && row.height === 4)).toBe(true);
     expect(ctx.createLinearGradient).not.toHaveBeenCalled();
 });
 

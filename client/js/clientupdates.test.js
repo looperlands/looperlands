@@ -20,7 +20,8 @@ function fixture() {
         return value;
     }
     links.push(link('https://game.test/_client/' + OLD + '/css/main.css', 'screen'));
-    const elements = new Map(['client-recovery', 'client-recovery-message', 'client-recovery-reconnect'].map(id => [id, {hidden:true, textContent:''}]));
+    const elements = new Map(['client-recovery', 'client-recovery-title', 'client-recovery-message', 'client-recovery-retry',
+        'client-recovery-reconnect'].map(id => [id, {hidden:true, textContent:'', focus:jest.fn()}]));
     const document = {baseURI:'https://game.test/_client/' + OLD + '/', querySelector: selector => selector === 'base' ? base : meta,
         getElementById: id => elements.get(id), querySelectorAll: () => links.filter(link => !link.removed)};
     const app = {sessionId: 'old-session', storage: {loadData:jest.fn().mockResolvedValue()},
@@ -266,6 +267,38 @@ test('removed assets do not block a valid new release and a changed map is warme
     expect(f.assets.mock.calls.map(([url]) => url)).toContain('https://game.test/_client/' + NEW + '/maps/world_client_duckville.js');
 });
 
+test('a failed save read offers a manual retry on the same login without returning to character selection', async () => {
+    const {app, updater, elements, location} = fixture();
+    const unavailable = {response: {status: 503, data: {status: false, error: 'Game data unavailable. Please try again.', user: null}}};
+    app.storage.loadData.mockRejectedValueOnce(unavailable).mockRejectedValueOnce(unavailable).mockResolvedValueOnce('loaded');
+    const login = updater.loadSession();
+    const retry = elements.get('client-recovery-retry');
+    for (let attempt = 1; attempt <= 2; attempt++) {
+        await turn();
+        expect(app.storage.loadData).toHaveBeenCalledTimes(attempt);
+        expect(app.storage.loadData).toHaveBeenLastCalledWith({timeout: 35000});
+        expect(elements.get('client-recovery').hidden).toBe(false);
+        expect(elements.get('client-recovery-reconnect').hidden).toBe(false);
+        expect(retry.hidden).toBe(false);
+        expect(retry.focus).toHaveBeenCalledTimes(attempt);
+        retry.onclick();
+        expect(retry.onclick).toBeNull();
+        expect(retry.hidden).toBe(true);
+    }
+    await expect(login).resolves.toBe('loaded');
+    expect(elements.get('client-recovery').hidden).toBe(true);
+    expect(location.replace).not.toHaveBeenCalled();
+    expect(updater.recovering).toBe(false);
+});
+
+test.each([401, 403, 404, 409])('login status %i does not offer a retry on an invalid ticket', async status => {
+    const {app, updater, elements} = fixture();
+    const error = {response: {status, data: {status: false}}};
+    app.storage.loadData.mockRejectedValueOnce(error);
+    await expect(updater.loadSession()).rejects.toBe(error);
+    expect(elements.get('client-recovery').hidden).toBe(true);
+});
+
 test('a reloaded client waits for readiness and retries transient session failures under the recovery cover', async () => {
     const f=fixture(); f.updater.recovering=true;
     f.reply({revision:OLD,serverRevision:OLD,ready:false});
@@ -277,7 +310,7 @@ test('a reloaded client waits for readiness and retries transient session failur
     expect(f.app.storage.loadData).toHaveBeenCalledTimes(1);
     await jest.advanceTimersByTimeAsync(1000); await load;
     expect(f.app.storage.loadData).toHaveBeenCalledTimes(2);
-    expect(f.app.storage.loadData).toHaveBeenCalledWith({timeout:10000});
+    expect(f.app.storage.loadData).toHaveBeenCalledWith({timeout:35000});
     expect(f.elements.get('client-recovery').hidden).toBe(false);
     f.updater.completeRecovery();
     expect(f.elements.get('client-recovery').hidden).toBe(false);

@@ -4,6 +4,19 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
     // At full sliders, reproduce the reference mix without changing spatial attenuation.
     const BASE_MIX = Object.freeze({music: .13, sound: .09, ambient: .88});
 
+    function playerJoinChime(context) {
+        const rate = 22050, duration = .38;
+        const buffer = context.createBuffer(1, Math.ceil(rate * duration), rate);
+        const samples = buffer.getChannelData(0);
+        const note = (t, hz) => t <= 0 ? 0 :
+            Math.sin(2 * Math.PI * hz * t) * Math.min(1, t / .012) * Math.exp(-16 * t);
+        for (let i = 0; i < samples.length; i++) {
+            const t = i / rate;
+            samples[i] = (note(t, 523.25) + .75 * note(t - .09, 784)) * Math.min(1, (duration - t) / .02);
+        }
+        return buffer;
+    }
+
     var AudioManager = Class.extend({
         init: function (game) {
             var self = this;
@@ -40,7 +53,11 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
                 "ROBITSMAIN1", "MOONBASES", "cclobby", "CCSPOOKY", "CCHAUNTEDBOSS", "CCLIBRARY", "CCMANSION",
                 // RELAY-07 MUSIC
                 "relayfactory", "relaylabs",
+                // BURRWOOD
                 "burrwoodpost", "burrwoodgrove", "burrwoodmill", "burrwoodcanopy", "burrwoodunder", "burrwoodhearth", "burrwoodflight",
+                "burrwoodpostmark", "burrwoodbramble", "burrwoodcogs", "burrwoodwillow", "burrwoodsupper",
+                "burrwoodkites", "burrwoodthermal", "burrwoodmirror", "burrwoodshift", "burrwoodspores",
+                "burrwoodvelvet", "burrwoodprism", "burrwoodkiln", "burrwoodunsent",
             ];
 
             this.soundNames = [
@@ -102,7 +119,7 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
             });
 
             this.resetMusic({sound: this.musicPlayer.sound});
-            this.currentMusic = null;
+            this.setCurrentMusic(null);
         },
 
         destroy: function () {
@@ -118,15 +135,13 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
             });
         },
 
-        enable: function () {
+        enable: function ({showMusicPlayer = false} = {}) {
+            this.showMusicPlayer = showMusicPlayer;
             this.enabled = true;
             this.soundscape.setEnabled(true);
             if (this.impactGain) this.impactGain.gain.value = this.outputVolumes.sound;
             this.soundscape.unlock();
 
-            if (this.currentMusic) {
-                this.currentMusic = null;
-            }
             this.updateMusic();
         },
 
@@ -154,12 +169,18 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
             this.soundscape.update([...(map?.ambientSounds || []), ...sceneSounds], this.listenerPosition(),
                 !!(active && (!game.minigameLoaded || game.arcadeSession?.keepRoomAudio)), bowlingVoice);
             this.updateBowlingSpectator();
+            game.pinballRoomAudio?.updateVolume();
         },
 
         listenerPosition: function () {
             const player = this.game.player, size = this.game.map?.tilesize || 16;
             return {x: Number.isFinite(player?.x) ? player.x / size : player?.gridX || 0,
                 y: Number.isFinite(player?.y) ? player.y / size : player?.gridY || 0};
+        },
+
+        playPlayerJoin: function () {
+            if (!this.enabled || !this.volumes.sound) return;
+            this.soundscape.playCue(context => this.joinChime ??= playerJoinChime(context), {gain: .32, pan: 0});
         },
 
         playFootstep: function (surface) {
@@ -313,7 +334,7 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
             }
             if (this.streamMusic.active && this.streamMusic.source === url) return;
             this.resetMusic({sound: this.musicPlayer.sound});
-            this.currentMusic = null;
+            this.setCurrentMusic(null);
             this.streamMusic.play(url);
         },
 
@@ -422,26 +443,51 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
         },
 
         getSurroundingMusic: function (entity) {
-            var music = null,
-                area = _.detect(this.areas, function (area) {
-                    return area.contains(entity);
-                });
+            const area = _.detect(this.areas, candidate => candidate.contains(entity));
+            // Scripted world music takes precedence and stays outside the player's queue.
+            if (area && this.game.worldMusicAreas?.includes(area)) return this.getMusic(area.musicName);
 
-            const scene = this.game.map?.getCurrentScene?.(entity);
-            // Scripted world music retains priority; scene authoring replaces only map music.
-            if (!(this.game.worldMusicAreas || []).includes(area) && scene?.authoringMusic !== undefined && scene.authoringMusic !== null) {
-                return this.getMusic(scene.authoringMusic);
-            }
-            if (area) {
-                music = this.getMusic(area.musicName);
-            }
-            return music;
+            const map = this.game.map;
+            const theme = map?.getCurrentScene?.(entity)?.authoringMusic ?? area?.musicName;
+            if (!this.showMusicPlayer || !map || !theme) return this.getMusic(theme);
+
+            // Movement checks music every tile. Keep a skip until the map or its default theme changes.
+            const queue = this.currentMusic?.queue;
+            if (queue && queue.theme === theme && queue.mapId === map.mapId) return this.currentMusic;
+            const music = this.getMusic(theme);
+            if (!music) return null;
+            const names = new Set([theme, ...(map.musicAreas || []).map(row => row.id)]);
+            for (const scene of map.sceneOrder || []) names.add(scene.authoringMusic);
+            // Use the catalogue order for the album, ignoring duplicates and unknown map entries.
+            const tracks = [...new Set(this.musicNames.filter(name => names.has(name)))];
+            return {...music, queue: {mapId: map.mapId, theme, tracks}};
+        },
+
+        nextTrack: function () {
+            const music = this.currentMusic;
+            if (!music?.queue || music.queue.tracks.length < 2) return;
+            const tracks = music.queue.tracks;
+            this.selectTrack(tracks[(tracks.indexOf(music.name) + 1) % tracks.length]);
+        },
+
+        followAreaMusic: function () {
+            if (this.currentMusic?.queue) this.selectTrack(this.currentMusic.queue.theme);
+        },
+
+        selectTrack: function (name) {
+            const game = this.game;
+            const queue = this.currentMusic?.queue;
+            if (!queue || !queue.tracks.includes(name) || game.scriptedSequence?.music ||
+                !game.playerPositionReady || game.minigameLoaded || game.player.isDead ||
+                this.getSurroundingMusic(game.player) !== this.currentMusic) return;
+            this.playMusic({...this.getMusic(name), queue});
         },
 
         updateMusic: function () {
             if (this.game.scriptedSequence?.music) {this.playMusicByName(this.game.scriptedSequence.music);return;}
             if (this.enabled && !this.streamMusic.active) {
-                var music = this.getSurroundingMusic(this.game.player);
+                // Settings can enable audio before the server supplies the spawn tile.
+                const music = this.game.playerPositionReady ? this.getSurroundingMusic(this.game.player) : null;
 
                 if (music) {
                     if (!this.isCurrentMusic(music)) {
@@ -454,7 +500,7 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
         },
 
         isCurrentMusic: function (music) {
-            return this.currentMusic && (music.name === this.currentMusic.name);
+            return this.currentMusic && music.name === this.currentMusic.name && music.queue === this.currentMusic.queue;
         },
 
         playMusicByName: function (name) {
@@ -470,10 +516,15 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
                 this.clearFadeIn(music);
                 this.clearFadeOut(music);
                 if (!fadeIn) this.musicPlayer.setLevel(1);
-                this.currentMusic = music;
                 this.musicPlayer.play(music.src);
+                this.setCurrentMusic(music);
                 if (fadeIn) this.fadeInMusic(music);
             }
+        },
+
+        setCurrentMusic: function (music) {
+            this.currentMusic = music;
+            this.game.nowPlaying?.setTrack(music?.queue ? music : null);
         },
 
         resetMusic: function (music) {
@@ -541,7 +592,7 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
                 this.fadeOutMusic(this.currentMusic, function (music) {
                     self.resetMusic(music);
                 }, step);
-                this.currentMusic = null;
+                this.setCurrentMusic(null);
             }
         },
 

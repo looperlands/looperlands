@@ -12,7 +12,7 @@ vm.runInNewContext(fs.readFileSync(require.resolve('./lunarmotion'), 'utf8'), {
 function setup() {
     let WorldFx;
     vm.runInNewContext(fs.readFileSync(require.resolve('./worldfx'), 'utf8'), {
-        define: (_, factory) => { WorldFx = factory(Config, lunarMotion, LivingWorldEffects); }, console,
+        define: (_, factory) => { WorldFx = factory(Config, lunarMotion, LivingWorldEffects); }, console, Types,
     });
     const settings = {getReducedMotion: () => false};
     const player = {id: 1, x: 160, y: 320}, item = {id: 2};
@@ -233,8 +233,26 @@ test('equipped trails emit only while moving and disappear when removed', () => 
     game.player.x+=4;fx.render(renderer,2200);expect(fx.particles).toHaveLength(6);
     game.player.selectedTrail=null;fx.render(renderer,2250);expect(fx.particles).toHaveLength(0);
 });
+test('grass and ambience track only visible players, including walkers without a trail', () => {
+    const {fx, game, renderer} = setup();
+    const other = {id: 8, x: 10, y: 40, kind: Types.Entities.WARRIOR};
+    const crowd = [game.player, other, other, {...other, id: 2, isDead: true},
+        {...other, id: 3, isVisible: () => false}, {...other, id: 4, kind: Types.Entities.RAT}];
+    game.forEachVisibleEntityByDepth = visit => crowd.forEach(visit);
+    fx.render(renderer, 1000);
+    other.x += 8;
+    fx.render(renderer, 1100);
+    expect(fx.ambience(null).fx.players).toEqual([{x: 160, y: 320, speed: 0}, {x: 18, y: 40, speed: 80}]);
+    other.x += 100;
+    fx.render(renderer, 1200);
+    expect(fx.ambience(null).fx.players[1].speed).toBe(0);
+    crowd.length = 0;
+    fx.render(renderer, 1300);
+    expect(fx.ambience(null).fx.players).toHaveLength(1);
+});
+
 test('trails follow nearby equipped avatars without bridging teleports or maps', () => {
-    const {fx,game,renderer}=setup();const other={id:8,x:10,y:10,selectedTrail:'trail:golden-sparks'};
+    const {fx,game,renderer}=setup();const other={id:8,kind:Types.Entities.WARRIOR,x:10,y:10,selectedTrail:'trail:golden-sparks'};
     game.forEachVisibleEntityByDepth=fn=>fn(other);fx.render(renderer,1000);
     other.x+=100;fx.render(renderer,1100);expect(fx.particles).toHaveLength(0);
     other.x+=2;fx.render(renderer,1200);expect(fx.particles).toHaveLength(6);
@@ -242,7 +260,7 @@ test('trails follow nearby equipped avatars without bridging teleports or maps',
 });
 test('reduced motion suppresses equipped trails',()=>{
     const {fx,game,renderer,settings}=setup();game.player.selectedTrail='trail:golden-sparks';fx.render(renderer,1000);
-    settings.getReducedMotion=()=>true;game.player.x+=4;fx.render(renderer,1100);expect(fx.particles).toHaveLength(0);expect(fx.trailActors.size).toBe(0);
+    settings.getReducedMotion=()=>true;game.player.x+=4;fx.render(renderer,1100);expect(fx.particles).toHaveLength(0);expect(fx.ambience(null).fx.players).toEqual([]);
 });
 
 test.each(['blue','green','pink','purple'])('%s trails use their own palette on the existing ground pass',color=>{

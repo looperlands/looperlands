@@ -5,6 +5,8 @@ const npcKind = id => entities.find(entry => entry.type === 'npc' && entry.id ==
 // gaps between jobs and let a returning player read their own ending again.
 const finished = quest => ({if: 'quest_completed', quest});
 const sailed = {if: 'choice_made', choice: 'burr:boat'};
+const {quest: couriers} = require('../quests/burrwood-couriers');
+const offer = [finished(couriers.requiredQuest), {if_not: 'quest_open', quest: couriers.id}];
 
 const mallow = {
     npc: npcKind('burrwood_mallow'),
@@ -26,11 +28,29 @@ const mallow = {
         letter: {
             text: 'Mallow holds up a letter with a tiny bite out of one corner. “This one’s for you. Shall I read it again?”',
             options: [
+                {text: 'What about the lost mailbags?', goto: 'couriers', conditions: offer},
+                {text: 'How do I deliver a letter?', goto: 'directions', conditions: [
+                    {if: 'quest_open', quest: couriers.id}, {if_not: 'quest_completed', quest: couriers.id}
+                ]},
+                {text: 'The post office is open again.', goto: 'boots', conditions: [finished(couriers.id)]},
                 {text: 'What did Captain Minnow write?', goto: 'sail', conditions: [sailed]},
                 {text: 'How did the little ones get home?', goto: 'swim', conditions: [{if_not: 'choice_made', choice: 'burr:boat'}]},
                 {text: 'How’s Pike doing?', goto: 'mill'}
             ]
         },
+        couriers: {
+            text: couriers.startText,
+            options: [
+                {text: 'I’ll take the old route.', goto: 'accept', conditions: offer},
+                {text: 'Another time.', goto: 'letter'}
+            ]
+        },
+        accept: {
+            text: '“Here’s the route book. Open your Journal with X and pick any stop. I’d try below the mill wheel at Toothmark Dam first. Bring the letters to their owners and keep the stamps.”',
+            actions: [{type: 'handout_quest', quest: couriers.id, conditions: offer}]
+        },
+        directions: {text: '“Read the envelope in your Journal. Talk to whoever you think it’s for. If you guessed wrong, ask around. Someone will know where to look.”'},
+        boots: {text: '“You heard the little bell, then? For years I could only remember what it sounded like.”'},
         sail: {text: '“Dear friend, our mail boat is a hammock now. It fits twelve if we all breathe in. Your place at the pier is ready. Love, Captain Minnow and crew.”'},
         swim: {text: '“Dear friend, my little brother leads the shoal now. We still take the last bend slowly, so nobody swims alone. Come for a dip. Love, Minnow and family.”'},
         mill: {text: '“Sedge said sorry and tore up the order. The mill is turning, all twelve are safe and the council has given Pike a new job. Postbox inspector.”'}

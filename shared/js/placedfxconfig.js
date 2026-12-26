@@ -4,6 +4,7 @@
     else root.PlacedFxConfig = factory(root.PixelFxCatalog);
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (Catalog) {
     'use strict';
+    const maxPlacements = 200;
     const hitStyles = {'hit:sparks':'impacts/hit-spark', 'hit:frost':'ice/snowflake-burst', 'hit:shadow':'shadow/dark-explosion', 'hit:first-snow':'seasonal/first-snow'};
     const fail = message => {throw new Error(message);};
     function number(value, min, max, label) {
@@ -64,7 +65,7 @@
         return row.sprite ? {duration:row.sprite.frames/row.sprite.fps*1000,loop:false,size:[row.sprite.frameWidth,row.sprite.frameHeight]} : Catalog.effects[row.effect];
     }
     function validate(rows, map) {
-        if (!Array.isArray(rows) || rows.length > 100) fail('Place at most 100 effects per map.');
+        if (!Array.isArray(rows) || rows.length > maxPlacements) fail('Place at most ' + maxPlacements + ' effects per map.');
         const ids = new Set();
         for (const r of rows) {
             if (!r || Object.keys(r).some(k => !['id','name','effect','x','y','width','height','scale','hue','palette','background','hazard','attackingMob','options','sprite'].includes(k))) fail('Unsupported placed FX field.');
@@ -136,5 +137,5 @@
         return {kind, cycle, remaining:kind==='warning'?h.warningMs-at:kind==='active'?h.warningMs+h.activeMs-at:period-at,
             tick:Math.floor((at-h.warningMs)/h.tickMs), effectMs:effectMs<0 || effectMs>=playbackDuration(row) ? null : effectMs%duration};
     }
-    return {validate, validateSprite, validImage, metadata, validateOptions, optionFields, contains, phase, hitRegion, effectSeed, cycleDuration, hitStyles, catalog:Catalog.effects, palettes:Catalog.palettes};
+    return {maxPlacements, validate, validateSprite, validImage, metadata, validateOptions, optionFields, contains, phase, hitRegion, effectSeed, cycleDuration, hitStyles, catalog:Catalog.effects, palettes:Catalog.palettes};
 });

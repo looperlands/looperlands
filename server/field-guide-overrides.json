@@ -62,7 +62,7 @@
     "hint": "Look for a light beyond the breaking waves at either beach."
   },
   "tidecrown": {
-    "hint": "Cast from either dock to find the ruler of the southern sea."
+    "hint": "The long-eared agent in eastern Town took a curious report."
   },
   "emberguppy": {
     "hint": "Head north from the Desert and cast into the first lava flow in Lavaland."
@@ -77,7 +77,55 @@
     "hint": "Cast into the lava just west of the miner in northeast Lavaland."
   },
   "calderawyrm": {
-    "hint": "Cast into the lava that winds around the northern edge of Lavaland."
+    "hint": "A rainbow-tailed cat in the Forest found a note."
+  },
+  "willowveil": {
+    "hint": "Ask Rill, the footpost runner at the Heron Steps, for a local story."
+  },
+  "lotuscrown": {
+    "hint": "Ask Moss, the berry picker in Briarberry Covert, for a local story."
+  },
+  "fallwarden": {
+    "hint": "Ask Kip, the bread pilot in the Flying Yard, for a local story."
+  },
+  "flourfin": {
+    "hint": "Look for flour dust on the water behind Pike’s mill."
+  },
+  "splinterbarb": {
+    "hint": "Try the wooden dock behind the waterwheel at Toothmark Dam."
+  },
+  "stonesucker": {
+    "hint": "Fish the pool below Pike’s mill at Toothmark Dam."
+  },
+  "risingsack": {
+    "hint": "Pike lost a sack unloading grain on his dock."
+  },
+  "pikelunch": {
+    "hint": "Pike’s sandwich went overboard on the dock behind his mill."
+  },
+  "spindleloach": {
+    "hint": "Take the lift in Pike’s mill and fish off the landing."
+  },
+  "paddleperch": {
+    "hint": "Try the water beside the big wheel on Pike’s dock."
+  },
+  "pikepencil": {
+    "hint": "Pike last used it to mark a plank on the dock."
+  },
+  "rivetscale": {
+    "hint": "Check the pool behind the workshop at Toothmark Dam."
+  },
+  "clockduck": {
+    "hint": "Listen for a squeaky quack on Pike’s dock."
+  },
+  "glasswingkoi": {
+    "hint": "Cast from the dock reached through Pike’s mill."
+  },
+  "pocketmill": {
+    "hint": "Look for a tiny wheel in the pool behind the big one."
+  },
+  "bellringer": {
+    "hint": "Ask Fernwick, the lantern tender in Stump Square, for a local story."
   },
   "cobtrashbag": {
     "hint": "Try fishing in the bathtub."
@@ -96,5 +144,20 @@
     "name": "Koi",
     "visibility": "secret",
     "hint": "A surprising catch from the bathtub."
+  },
+  "burrwood_fiddlefrond": {
+    "id": "burrwood_bellback",
+    "name": "Fiddlefrond",
+    "hint": "Follow the curled green tails east of the Dry Sock Inn."
+  },
+  "burrwood_prismray": {
+    "id": "burrwood_chimebat",
+    "name": "Prismray",
+    "hint": "Watch for folded fins over the paths in Quartz Choir."
+  },
+  "burrwood_bogbloom": {
+    "id": "burrwood_clatterjaw",
+    "name": "Bogbloom",
+    "hint": "Look for a lily with pink gills southwest of Reed."
   }
 }

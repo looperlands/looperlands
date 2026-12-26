@@ -1,0 +1,21 @@
+PXA 2
+SIZE 9 9
+NAME "Inventory · Golden spark"
+PAL #943921 #dd781b #ffbc26 #ffeb60 #fffbd5
+LAYER ink "Ink" 1 0
+PART glint 9 9
+SPAN 4 0 1....
+SPAN 4 1 2....
+SPAN 3 2 131...
+SPAN 2 3 12321..
+SPAN 0 4 012343210
+SPAN 2 5 12321..
+SPAN 3 6 131...
+SPAN 4 7 2....
+SPAN 4 8 0....
+ENDPART
+ANIM atlas "Inventory" 1
+FRAME detail 1000 CLEAR
+CEL ink
+USE glint glint 0 0
+END

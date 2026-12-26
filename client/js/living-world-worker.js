@@ -60,8 +60,17 @@
         }
 
         function tuft(x, y, s) {
-            const dx = x - view.player.x - 8, dy = y - view.player.y - 15;
-            const bend = view.reducedMotion ? 0 : Math.max(0, 1 - Math.hypot(dx, dy) / 31);
+            // Only the closest pair of feet bends a tuft, even in a crowd.
+            let dx = 0, nearest = 31 * 31;
+            if (!view.reducedMotion) for (const player of view.players || []) {
+                const px = x - player.x - 8, py = y - player.y - 15;
+                const distance = px * px + py * py;
+                if (distance < nearest) {
+                    nearest = distance;
+                    dx = px;
+                }
+            }
+            const bend = 1 - Math.sqrt(nearest) / 31;
             const wind = sin(t * 2.4 + x * .07 + y * .025) * 1.5;
             const lean = wind + bend * (dx > 0 ? 9 : -9);
             ctx.fillStyle = '#0a492f77';

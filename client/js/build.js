@@ -19,8 +19,8 @@
         
         {
             name: "game",
-            // The local launcher requests these controls after game loads. Docker removes loose modules.
-            include: ["living-world"],
+            // These modules are requested after game loads. Docker removes loose modules.
+            include: ["living-world", "midnight-kitchen"],
             exclude: ["jquery"],
             excludeShallow: ["text!../img/common/height-proxies/catalog.json"]
         },

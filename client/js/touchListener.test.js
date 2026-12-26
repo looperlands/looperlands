@@ -18,20 +18,42 @@ function setup() {
     const blocked = jest.fn(() => false);
     const game = {
         keyboardHandler: {movementIsBlocked: blocked, handleMovement: jest.fn(), cancelMomentum: jest.fn()},
-        app: {center: jest.fn(), setMouseCoordinates: jest.fn()}, click: jest.fn(),
+        app: {enterFullscreenOnFirstTap: jest.fn(), setMouseCoordinates: jest.fn()}, click: jest.fn(),
     };
     const setInterval = jest.fn(() => 1), clearInterval = jest.fn();
+    const window = {addEventListener: (name, fn) => {windowHandlers[name] = fn;}, scrollTo: jest.fn()};
     const TouchListener = vm.runInNewContext(`${fs.readFileSync(require.resolve('./touchListener'), 'utf8')}\nTouchListener;`, {
-        document, window: {addEventListener: (name, fn) => {windowHandlers[name] = fn;}},
+        document, window,
         setInterval, clearInterval, Date,
     });
     const touch = new TouchListener(game);
     const fire = (name, overrides = {}) => handlers[name]({
         pointerId: 1, pointerType: 'touch', clientX: 100, clientY: 100,
-        target: {tagName: 'CANVAS'}, preventDefault: jest.fn(), ...overrides,
+        target: {tagName: 'CANVAS'}, preventDefault: jest.fn(), stopImmediatePropagation: jest.fn(), ...overrides,
     });
-    return {game, touch, fire, setInterval, clearInterval, blocked, windowHandlers, canvas};
+    return {game, touch, fire, setInterval, clearInterval, blocked, windowHandlers, canvas, window, document};
 }
+
+test('repeated portrait taps use the fitted map bounds without scrolling the page on release', () => {
+    const {game, fire, window, document, canvas} = setup();
+    vm.runInNewContext(fs.readFileSync(require.resolve('./app'), 'utf8'), {
+        document, window, Class: {extend: value => value},
+        define: (_, factory) => {game.app = Object.create(factory());},
+    });
+    game.app.game = game;
+    game.app.fullscreenAttempted = true;
+    game.mouse = {};
+    canvas.getBoundingClientRect = () => ({left: 0, top: 10, width: 390, height: 800});
+    game.renderer = {canvas, getWidth: () => 480, getHeight: () => 1000};
+
+    for (const clientY of [210, 610]) {
+        fire('pointerdown', {clientX: 195, clientY});
+        fire('pointerup', {clientX: 195, clientY});
+        expect(game.mouse).toEqual({x: 240, y: (clientY - 10) * 1.25});
+    }
+    expect(game.click).toHaveBeenCalledTimes(2);
+    expect(window.scrollTo).not.toHaveBeenCalled();
+});
 
 test('tap invokes world click on release, while a drag only drives movement', () => {
     const {game, touch, fire, setInterval, clearInterval} = setup();
@@ -50,6 +72,7 @@ test('tap invokes world click on release, while a drag only drives movement', ()
     expect(touch.direction).toEqual({dx: 0, dy: 0});
     fire('pointerup');
     expect(game.click).not.toHaveBeenCalled();
+    expect(game.app.enterFullscreenOnFirstTap).toHaveBeenCalledTimes(1);
     expect(clearInterval).toHaveBeenCalledWith(1);
     expect(game.keyboardHandler.cancelMomentum).not.toHaveBeenCalled();
 });
@@ -117,5 +140,298 @@ test.each(['touch', 'pen'])('%s can dismiss a HUD panel before the movement guar
     expect(click.stopImmediatePropagation).toHaveBeenCalled();
     fire('pointerdown', {pointerType});
     fire('pointerup', {pointerType});
+    expect(game.click).toHaveBeenCalledTimes(1);
+});
+
+test.each([
+    {pointerType: 'touch'},
+    {pointerType: 'pen'},
+    {pointerType: undefined, sourceCapabilities: {firesTouchEvents: true}},
+])('a standalone touch-compatible click reaches world movement: %j', event => {
+    const {game, touch, fire} = setup();
+    fire('click', event);
+    fire('click', event);
+    expect(game.app.setMouseCoordinates).toHaveBeenCalledTimes(2);
+    expect(game.click).toHaveBeenCalledTimes(2);
+    expect(touch.hasTouchInput).toBe(true);
+});
+
+test.each([
+    {pointerType: 'touch'},
+    {pointerType: undefined},
+])('a click can complete a pending tap without pointerup: %j', event => {
+    const {game, touch, fire} = setup();
+    fire('pointerdown');
+    fire('click', event);
+    expect(game.click).toHaveBeenCalledTimes(1);
+    expect(touch.pointerId).toBeNull();
+    fire('pointerup');
+    expect(game.click).toHaveBeenCalledTimes(1);
+});
+
+test('a pointer capture exception does not strand a tap', () => {
+    const {game, touch, fire, canvas} = setup();
+    canvas.setPointerCapture = () => { throw new Error('capture denied'); };
+    expect(() => fire('pointerdown')).not.toThrow();
+    fire('click');
+    expect(game.click).toHaveBeenCalledTimes(1);
+    expect(touch.pointerId).toBeNull();
+});
+
+test('a pointer release exception does not strand subsequent taps', () => {
+    const {game, touch, fire, canvas} = setup();
+    canvas.releasePointerCapture = () => { throw new Error('capture already released'); };
+    fire('pointerdown');
+    expect(() => fire('pointerup')).not.toThrow();
+    expect(touch.pointerId).toBeNull();
+    fire('pointerdown');
+    fire('pointerup');
+    expect(game.click).toHaveBeenCalledTimes(2);
+});
+
+test('the compatibility click dismisses a menu without walking through it', () => {
+    const {game, fire, blocked} = setup();
+    let open = true;
+    game.app.menuNavigation = {back: jest.fn(() => {
+        const dismissed = open;
+        open = false;
+        return dismissed;
+    })};
+    blocked.mockImplementation(() => open);
+    fire('click');
+    expect(open).toBe(false);
+    expect(game.click).not.toHaveBeenCalled();
+    fire('click');
+    expect(game.click).toHaveBeenCalledTimes(1);
+});
+
+test('a touch click while movement is blocked cannot walk', () => {
+    const {game, fire, blocked} = setup();
+    blocked.mockReturnValue(true);
+    fire('click');
+    fire('pointerdown');
+    blocked.mockReturnValue(false);
+    fire('click');
+    expect(game.click).not.toHaveBeenCalled();
+});
+
+test.each(['pointerup', 'pointercancel', 'lostpointercapture'])(
+    'the touch click after %s cannot replay a pointer gesture', type => {
+        const {game, fire} = setup();
+        fire('pointerdown');
+        fire(type);
+        fire('click');
+        expect(game.click).toHaveBeenCalledTimes(type === 'pointerup' ? 1 : 0);
+    }
+);
+
+test('a click from a different finger cannot end the movement pointer', () => {
+    const {game, touch, fire} = setup();
+    fire('pointerdown');
+    fire('pointerdown', {pointerId: 2});
+    fire('click', {pointerId: 2});
+    expect(touch.pointerId).toBe(1);
+    expect(game.click).not.toHaveBeenCalled();
+    fire('pointerup');
+    expect(game.click).toHaveBeenCalledTimes(1);
+});
+
+test('a mouse click with no touch is left to foreground navigation', () => {
+    const {game, fire} = setup();
+    const event = {pointerType: 'mouse', preventDefault: jest.fn(), stopImmediatePropagation: jest.fn()};
+    fire('click', event);
+    expect(event.preventDefault).not.toHaveBeenCalled();
+    expect(event.stopImmediatePropagation).not.toHaveBeenCalled();
+    expect(game.click).not.toHaveBeenCalled();
+});
+
+test('a pending drag cannot turn into a tap on a compatibility click', () => {
+    const {game, touch, fire} = setup();
+    fire('pointerdown');
+    fire('pointermove', {clientY: 130});
+    fire('click');
+    expect(game.click).not.toHaveBeenCalled();
+    expect(game.keyboardHandler.handleMovement).toHaveBeenCalledTimes(1);
+    expect(touch.pointerId).toBeNull();
+    expect(touch.updateInterval).toBeNull();
+});
+
+test('a gesture starting on an overlay cannot trigger a fallback world tap', () => {
+    const {game, fire} = setup();
+    fire('pointerdown', {target: {tagName: 'BUTTON'}});
+    fire('click');
+    expect(game.click).not.toHaveBeenCalled();
+});
+
+
+const contact = (identifier = 7, clientX = 100, clientY = 100) => ({identifier, clientX, clientY});
+const nativeTouch = (changed, touches = changed) => ({changedTouches: changed, touches});
+
+function startNative(fire, id = 7) {
+    fire('touchstart', nativeTouch([contact(id)]));
+}
+
+function endNative(fire, id = 7, x = 100, y = 100) {
+    fire('touchend', nativeTouch([contact(id, x, y)], []));
+}
+
+test('Android WebView can move using native touch events without pointer events or click', () => {
+    const {game, fire, touch} = setup();
+    startNative(fire);
+    endNative(fire, 7, 150, 200);
+    expect(game.app.setMouseCoordinates).toHaveBeenCalledWith(expect.objectContaining({clientX: 150, clientY: 200}));
+    expect(game.click).toHaveBeenCalledTimes(1);
+    expect(touch.pointerId).toBeNull();
+    fire('click');
+    expect(game.click).toHaveBeenCalledTimes(1);
+});
+
+test('native touchend completes a pointer that never receives pointerup', () => {
+    const {game, fire, touch} = setup();
+    fire('pointerdown');
+    startNative(fire);
+    endNative(fire);
+    expect(touch.pointerId).toBeNull();
+    expect(game.click).toHaveBeenCalledTimes(1);
+    fire('pointerup');
+    fire('click');
+    expect(game.click).toHaveBeenCalledTimes(1);
+});
+
+test('normal pointer and native touch events produce exactly one click', () => {
+    const {game, fire} = setup();
+    fire('pointerdown');
+    startNative(fire);
+    fire('pointerup');
+    endNative(fire);
+    fire('click');
+    expect(game.click).toHaveBeenCalledTimes(1);
+});
+
+test('the second native finger never completes the first gesture', () => {
+    const {game, fire, touch} = setup();
+    fire('pointerdown');
+    startNative(fire);
+    fire('touchstart', nativeTouch([contact(8)], [contact(7), contact(8)]));
+    fire('touchend', nativeTouch([contact(8)], [contact(7)]));
+    expect(game.click).not.toHaveBeenCalled();
+    expect(touch.pointerId).toBe(1);
+    endNative(fire);
+    expect(game.click).toHaveBeenCalledTimes(1);
+});
+
+test('legacy drag moves continuously without a tap and cancellation clears momentum', () => {
+    const {game, fire, touch} = setup();
+    startNative(fire);
+    fire('touchmove', nativeTouch([contact(7, 145, 100)]));
+    expect(touch.direction).toEqual({dx: 1, dy: 0});
+    expect(game.keyboardHandler.handleMovement).toHaveBeenCalledTimes(1);
+    fire('touchcancel', nativeTouch([contact(7)], []));
+    fire('click');
+    expect(game.keyboardHandler.cancelMomentum).toHaveBeenCalledTimes(1);
+    expect(game.click).not.toHaveBeenCalled();
+    expect(touch.pointerId).toBeNull();
+});
+
+test('pointercancel followed by native touchend cannot turn into a click', () => {
+    const {game, fire} = setup();
+    fire('pointerdown');
+    startNative(fire);
+    fire('pointercancel');
+    endNative(fire);
+    fire('click');
+    expect(game.click).not.toHaveBeenCalled();
+});
+
+test('a held menu dismissal cannot turn into a world tap at release', () => {
+    const now = jest.spyOn(Date, 'now').mockReturnValue(1000);
+    try {
+        const {game, fire, blocked} = setup();
+        let open = true;
+        game.app.menuNavigation = {back: jest.fn(() => {const old = open; open = false; return old;})};
+        blocked.mockImplementation(() => open);
+        fire('pointerdown');
+        startNative(fire);
+        now.mockReturnValue(1850);
+        fire('pointerup');
+        endNative(fire);
+        fire('click');
+        expect(game.click).not.toHaveBeenCalled();
+        fire('pointerdown'); fire('pointerup');
+        expect(game.click).toHaveBeenCalledTimes(1);
+    } finally { now.mockRestore(); }
+});
+
+test('a stale captured pointer cannot swallow the next independent primary gesture', () => {
+    const {game, fire, touch, canvas} = setup();
+    canvas.setPointerCapture = () => { throw new Error('capture rejected'); };
+    fire('pointerdown', {isPrimary: true});
+    fire('pointerdown', {pointerId: 2, isPrimary: true});
+    expect(touch.pointerId).toBe(2);
+    fire('pointerup', {pointerId: 2, isPrimary: true});
+    expect(game.click).toHaveBeenCalledTimes(1);
+});
+
+test('a native touch menu dismissal is consumed, even when held', () => {
+    const now = jest.spyOn(Date, 'now').mockReturnValue(1000);
+    try {
+        const {game, fire, blocked} = setup();
+        let open = true;
+        game.app.menuNavigation = {back: jest.fn(() => {const old = open; open = false; return old;})};
+        blocked.mockImplementation(() => open);
+        startNative(fire);
+        now.mockReturnValue(2000);
+        endNative(fire);
+        fire('click');
+        expect(game.click).not.toHaveBeenCalled();
+        startNative(fire, 8); endNative(fire, 8);
+        expect(game.click).toHaveBeenCalledTimes(1);
+    } finally { now.mockRestore(); }
+});
+
+test('a held pointer-only menu dismissal stays consumed without TouchEvents', () => {
+    const now = jest.spyOn(Date, 'now').mockReturnValue(1000);
+    try {
+        const {game, fire, blocked} = setup();
+        let open = true;
+        game.app.menuNavigation = {back: jest.fn(() => {const old = open; open = false; return old;})};
+        blocked.mockImplementation(() => open);
+        fire('pointerdown');
+        now.mockReturnValue(1850);
+        fire('pointerup'); fire('click');
+        expect(game.click).not.toHaveBeenCalled();
+        fire('pointerdown'); fire('pointerup');
+        expect(game.click).toHaveBeenCalledTimes(1);
+    } finally { now.mockRestore(); }
+});
+
+test('native touchend cannot replay a pointer blocked at the beginning', () => {
+    const {game, fire, blocked} = setup();
+    blocked.mockReturnValue(true);
+    fire('pointerdown'); startNative(fire);
+    blocked.mockReturnValue(false);
+    endNative(fire); fire('click');
+    expect(game.click).not.toHaveBeenCalled();
+});
+
+test('a mixed pointer and native touch drag drives one movement interval', () => {
+    const {game, fire, touch, setInterval} = setup();
+    fire('pointerdown'); startNative(fire);
+    fire('pointermove', {clientY: 145});
+    fire('touchmove', nativeTouch([contact(7, 100, 145)]));
+    expect(setInterval).toHaveBeenCalledTimes(1);
+    expect(game.keyboardHandler.handleMovement).toHaveBeenCalledTimes(1);
+    endNative(fire, 7, 100, 145);
+    expect(touch.updateInterval).toBeNull();
+    expect(game.click).not.toHaveBeenCalled();
+});
+
+test('an actual mouse click cannot complete an active touch pointer', () => {
+    const {game, fire, touch} = setup();
+    fire('pointerdown');
+    fire('click', {pointerType: 'mouse'});
+    expect(touch.pointerId).toBe(1);
+    expect(game.click).not.toHaveBeenCalled();
+    fire('pointerup');
     expect(game.click).toHaveBeenCalledTimes(1);
 });
