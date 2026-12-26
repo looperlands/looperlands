@@ -869,6 +869,9 @@ function prepareEnvironment(frame, packet) {
         view.storm = frameWeather?.storm || 0;
         view.clearSky = frameWeather?.clearSky ?? 1;
         view.emissiveGlow = lightOptions?.emissiveGlow !== false;
+        if (view.emissiveGlow && scene?.authoringAtmosphere?.bioluminescentFish) {
+            view.fishGlow = Math.max(0, 1 - 2 * atmosphere.daylight);
+        }
     }
     const cloudy = frameWeather && (frameWeather.cloudy || frameWeather.rain);
     if (cloudy && !self.SceneEnvironment) importScripts('sceneenvironment.js');

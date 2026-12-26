@@ -915,6 +915,30 @@ test('the retained ground mask skips blocked tiles, mapped water and absent terr
     expect(renderer.worker.postMessage).toHaveBeenCalledTimes(1);
 });
 
+test('water follows the active scene’s twilight and respects the glow setting', () => {
+    const worker = setup(), packet = frame(), samples = [];
+    worker.sandbox.self.WaterPainter = class {
+        prepare() {}
+        ground(ctx, view) {samples.push(view.fishGlow ?? 0);}
+    };
+    worker.send({type: 'setWaterSurfaces', wet: [{kind: 'ocean'}]});
+    const atmosphere = {cycle: true, dayNight: require('./sceneenvironment').defaults.dayNight,
+        dayDarkness: 0, nightDarkness: .8, bioluminescentFish: true};
+    packet.scene.authoringAtmosphere = atmosphere;
+    const render = hour => worker.send({...packet, worldTime: hour * 150000});
+    render(12);
+    render(atmosphere.dayNight.dusk + .75 * atmosphere.dayNight.duskDuration);
+    render(23);
+    packet.renderData.find(layer => layer.id === 'lights').options.emissiveGlow = false;
+    render(23);
+    packet.renderData.find(layer => layer.id === 'lights').options.emissiveGlow = true;
+    delete packet.scene.authoringAtmosphere;
+    render(23);
+    expect(samples).toEqual([0, expect.any(Number), 1, 0, 0]);
+    expect(samples[1]).toBeGreaterThan(0);
+    expect(samples[1]).toBeLessThan(1);
+});
+
 test('painted banks cover moving water and admit pixel snow without turning a channel into land', () => {
     const renderer = mainRenderer(), map = renderer.game.map;
     const {Field} = require('./watersurfaces');

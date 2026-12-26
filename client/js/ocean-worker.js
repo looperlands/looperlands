@@ -144,12 +144,33 @@
         return canvas;
     }
 
-    function school(ctx, x, y, t, disturbances, now, reduced, wet) {
+    // Soft underwater light stays inside the same wet mask as its fish.
+    // Bake once at native resolution so no gradients or lights are built per frame.
+    let fishHalo;
+    function bakeFishHalo() {
+        const canvas = new OffscreenCanvas(25, 17);
+        const ctx = canvas.getContext('2d');
+        const pixels = ctx.createImageData(canvas.width, canvas.height);
+        for (let y = 0; y < canvas.height; y++) {
+            for (let x = 0; x < canvas.width; x++) {
+                const distance = Math.hypot((x - 12) / 12, (y - 8) / 8);
+                const intensity = Math.max(0, 1 - distance) ** 2.2;
+                pixels.data.set([12, 255, 84, 255 * intensity], (y * canvas.width + x) * 4);
+            }
+        }
+        ctx.putImageData(pixels, 0, 0);
+        return canvas;
+    }
+
+    function school(ctx, x, y, t, disturbances, view, wet, drift) {
+        const {healthTime: now, reducedMotion: reduced, fishGlow: glow} = view;
         const phase = seed(x, y) % 100;
+        const alpha = glow && ctx.globalAlpha;
+        const blend = glow && ctx.globalCompositeOperation;
         for (let i = 0; i < 3 + phase % 4; i++) {
             const a = phase + t * .43 + i * .16;
             let fx = x + sin(a) * 43 + sin(i * 3.8) * 16;
-            let fy = y + sin(a * 2) * 11 + cos(i * 2.4) * 8;
+            let fy = y + drift + sin(a * 2) * 11 + cos(i * 2.4) * 8;
             let direction = cos(a);
             // A passing swimmer or an impact scatters the shoal. Return to formation as the wake fades.
             let pushX = 0, pushY = 0, strongest = 0;
@@ -171,7 +192,18 @@
             const tail = reduced ? 0 : round(sin(t * 12 + i));
             const frame = (sign < 0 ? 0 : 6) + (i % 3 ? 3 : 0) + tail + 1;
             fishSheet ||= bakeFish();
+            if (glow) ctx.globalAlpha = alpha * (1 - glow * .7);
             ctx.drawImage(fishSheet, frame * 10, 0, 10, 8, fx - 2, fy - 2, 10, 8);
+            if (glow) {
+                // Stagger the dives within the shoal. The water clock freezes with reduced motion.
+                const depth = .5 + .5 * sin(phase + t * 1.3 + i * .8);
+                ctx.globalAlpha = alpha * glow * (.8 - .5 * depth);
+                ctx.globalCompositeOperation = 'lighter';
+                fishHalo ||= bakeFishHalo();
+                ctx.drawImage(fishHalo, fx - 9, fy - 7);
+                ctx.globalCompositeOperation = blend;
+                ctx.globalAlpha = alpha;
+            }
         }
     }
 
@@ -270,13 +302,15 @@
             }
             if (options.fish !== false) {
                 const disturbances = marks.filter(m => m.type !== 'idle');
-                for (let j = floor((top - box.y - 78) / 84); j * 84 < bottom - box.y; j++) {
+                // Drift from the daytime lanes at dusk, keeping each school's seed and culling in sync.
+                const drift = view.reducedMotion ? 0 : (view.fishGlow || 0) * 2 * tile;
+                for (let j = floor((top - box.y - 78 - drift) / 84); j * 84 < bottom - box.y - drift; j++) {
                     if (j < 0) continue;
                     for (let i = floor((left - 152) / 186); i * 186 < right; i++) {
                         const s = seed(i, j);
                         if (low && s % 3) continue;
                         school(ctx, i * 186 + 63 + s % 51, box.y + j * 84 + 49 + s % 43,
-                            t, disturbances, view.healthTime, view.reducedMotion, surface.wetPixels);
+                            t, disturbances, view, surface.wetPixels, drift);
                     }
                 }
             }
