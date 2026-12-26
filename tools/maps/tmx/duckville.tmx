@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="172" height="500" tilewidth="16" tileheight="16" infinite="0" nextlayerid="123" nextobjectid="1418">
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="172" height="500" tilewidth="16" tileheight="16" infinite="0" nextlayerid="123" nextobjectid="1419">
  <tileset firstgid="1" name="tilesheet" tilewidth="16" tileheight="16" tilecount="21666" columns="138">
   <image source="../../../client/img/1/tilesheet_duckville.png" width="2208" height="2512"/>
   <tile id="0">
@@ -803730,9 +803730,9 @@
    <tile/>
    <tile/>
    <tile/>
+   <tile gid="21368"/>
    <tile/>
-   <tile/>
-   <tile/>
+   <tile gid="21368"/>
    <tile/>
    <tile/>
    <tile/>
@@ -1319579,15 +1319579,15 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile gid="18356"/>
-   <tile gid="18356"/>
    <tile/>
    <tile/>
    <tile/>
    <tile/>
    <tile/>
-   <tile gid="18361"/>
-   <tile gid="18361"/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
    <tile/>
    <tile/>
    <tile/>
@@ -2781647,6 +2781647,7 @@
    <tile/>
    <tile/>
    <tile/>
+   <tile gid="21807"/>
    <tile/>
    <tile/>
    <tile/>
@@ -2781654,8 +2781655,7 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
-   <tile/>
+   <tile gid="21807"/>
    <tile/>
    <tile/>
    <tile/>
@@ -2828897,19 +2828897,19 @@
     <property name="y" value="472"/>
    </properties>
   </object>
-  <object id="1414" name="Audubon Society" x="800" y="2848" width="16" height="16">
+  <object id="1414" name="Butterfly Garden" x="800" y="2848" width="16" height="16">
    <properties>
-    <property name="collection" value="Audubon Society"/>
-    <property name="collection_message" value="Chickens and birds only, sorry we're closed right now..."/>
+    <property name="collection" value="Butterfly Garden"/>
+    <property name="collection_message" value="Butterflies only, sorry we're closed right now..."/>
     <property name="o" value="d"/>
     <property name="x" value="44"/>
     <property name="y" value="238"/>
    </properties>
   </object>
-  <object id="1415" name="Audubon Society" x="704" y="3792" width="16" height="16">
+  <object id="1415" name="Butterfly Garden" x="704" y="3792" width="16" height="16">
    <properties>
-    <property name="collection" value="Audubon Society"/>
-    <property name="collection_message" value="Chickens and birds only, sorry we're closed right now..."/>
+    <property name="collection" value="Butterfly Garden"/>
+    <property name="collection_message" value="Butterflies only, sorry we're closed right now..."/>
     <property name="o" value="u"/>
     <property name="x" value="50"/>
     <property name="y" value="176"/>
@@ -2828930,6 +2828930,14 @@
     <property name="o" value="d"/>
     <property name="x" value="160"/>
     <property name="y" value="10"/>
+   </properties>
+  </object>
+  <object id="1418" name="Butterfly Garden NFT Mint" x="880" y="3808" width="16" height="16">
+   <properties>
+    <property name="http_redirect" value="https://butterfly-garden.mintopia.top/ODZiMkM2NUM3MDY4NGU1OWU4RjMxOEYyZjMxMTVBQzRiODJGN2U1Ng/"/>
+    <property name="o" value="u"/>
+    <property name="x" value="55"/>
+    <property name="y" value="238"/>
    </properties>
   </object>
  </objectgroup>
@@ -3042016,17 +3042024,17 @@
    <tile/>
    <tile gid="17736"/>
    <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
+   <tile gid="17736"/>
    <tile/>
    <tile/>
+   <tile gid="17736"/>
    <tile/>
    <tile/>
    <tile/>
+   <tile gid="17736"/>
    <tile/>
    <tile/>
+   <tile gid="17736"/>
    <tile/>
    <tile gid="17736"/>
    <tile/>
@@ -3042187,18 +3042195,18 @@
    <tile/>
    <tile/>
    <tile gid="17736"/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
    <tile/>
-   <tile/>
-   <tile/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
    <tile/>
    <tile/>
    <tile/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
    <tile/>
    <tile gid="17736"/>
    <tile/>
@@ -3042703,18 +3042711,18 @@
    <tile/>
    <tile/>
    <tile gid="17736"/>
-   <tile/>
    <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
+   <tile gid="17736"/>
    <tile/>
    <tile/>
+   <tile gid="17736"/>
    <tile/>
    <tile/>
    <tile/>
+   <tile gid="17736"/>
    <tile/>
    <tile/>
+   <tile gid="17736"/>
    <tile/>
    <tile gid="17736"/>
    <tile gid="17736"/>
@@ -3042875,18 +3042883,18 @@
    <tile/>
    <tile/>
    <tile gid="17736"/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
    <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
    <tile/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
    <tile/>
    <tile gid="17736"/>
    <tile/>
@@ -3043047,14 +3043055,14 @@
    <tile/>
    <tile/>
    <tile gid="17736"/>
-   <tile/>
-   <tile/>
    <tile/>
    <tile/>
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
    <tile/>
    <tile/>
    <tile/>
