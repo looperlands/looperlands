@@ -12,7 +12,7 @@ test.each(consumables)('giftable %s dispatches exactly one inventory effect', na
         regenHealthBy: effect, startInvincibility: effect, releaseMob: effect,
         releaseNpc: effect, releaseItem: effect, setDropOverride: effect,
         playerClassModifiers: {applyTemporaryModifierWithTimeout: effect},
-        getBot: () => ({playerClassModifiers: {applyTemporaryModifierWithTimeout: effect}})
+        getBot: () => ({playerClassModifiers: {applyItemModifier: effect}})
     };
     const kind = Types.Entities[name.toUpperCase()];
     expect(kind).toBeDefined();

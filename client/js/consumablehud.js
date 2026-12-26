@@ -57,7 +57,9 @@ define(function () {
                 if (duration <= 0) continue;
                 const previous = this.effects.get(effect.id);
                 const expires = now + duration;
-                next.set(effect.id, {label: effect.label, expires, entityId: effect.entityId, extension: effect.extension,
+                const icon = typeof effect.image === 'string' && /^item-[a-zA-Z0-9_-]+$/.test(effect.image)
+                    ? 'img/3/' + effect.image + '.png' : undefined;
+                next.set(effect.id, {label: effect.label, expires, icon, entityId: effect.entityId, extension: effect.extension,
                     minuteCells: Math.max(previous?.minuteCells || 1, String(Math.floor(Math.ceil(duration / 1000) / 60)).length)});
                 if (!previous || previous.label !== effect.label || expires > previous.expires + 1000) {
                     changed.push({...effect, duration});
@@ -93,7 +95,8 @@ define(function () {
             for (const [id, effect] of this.effects) {
                 if (!id.startsWith('companion:') || effect.expires <= now) continue;
                 if (effect.entityId != null && effect.entityId !== entityId) continue;
-                active.push({id, label: effect.label.replace(/^Companion /, ''), seconds: Math.ceil((effect.expires - now) / 1000)});
+                active.push({id, label: effect.label.replace(/^Companion /, ''), seconds: Math.ceil((effect.expires - now) / 1000),
+                    ...(effect.icon && {icon: effect.icon})});
             }
             return active;
         }

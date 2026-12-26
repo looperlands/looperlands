@@ -30,7 +30,8 @@ define(['cardartwork', 'companionstatus'], function (CardArtwork, CompanionStatu
         steps.setAttribute('aria-label', 'Evolution levels');
         for (const level of levels) {
             const unlocked = level <= evolution.level;
-            const step = node('li', unlocked ? 'lc-unlocked' : level === next ? 'lc-next' : '', level);
+            const step = node('li', unlocked ? 'lc-unlocked' : level === next ? 'lc-next' : '');
+            step.append(node('span', '', level));
             step.setAttribute('aria-label', 'Level ' + level + (unlocked ? ' unlocked' : level === next ? ' next' : ' locked'));
             steps.append(step);
         }
@@ -163,16 +164,24 @@ define(['cardartwork', 'companionstatus'], function (CardArtwork, CompanionStatu
             const artStatus = node('span', 'lc-art-status'); sprite.setAttribute('role', 'img');
             art.append(node('span', 'lc-pedestal'), sprite, artStatus);
             const line = node('div', 'lc-level-line'); const level = node('strong', 'lc-level');
-            const delta = node('span', 'lc-delta'); line.append(node('span', '', 'Level'), level, delta);
-            const progressText = node('div', 'lc-progress-text'); const percent = node('span'); progressText.append(node('span', '', 'Level progress'), percent);
+            const percent = node('span', 'lc-percent');
+            const companion = type === 'companion';
+            const delta = companion ? null : node('span', 'lc-delta');
+            line.append(node('span', '', 'Level'), level, companion ? percent : delta);
+            front.append(art, line);
+            const progressText = companion ? percent : node('div', 'lc-progress-text');
+            if (!companion) {
+                progressText.append(node('span', '', 'Level progress'), percent);
+                front.append(progressText);
+            }
             const track = node('div', 'lc-track'); track.setAttribute('role', 'progressbar'); track.setAttribute('aria-valuemin', '0'); track.setAttribute('aria-valuemax', '100');
             const fill = node('span', 'lc-fill'); track.append(fill);
             const timeline = node('div', 'lc-evolution'); timeline.hidden = true;
-            front.append(art, line, progressText, track, timeline);
+            front.append(track, timeline);
             el.append(top, name, subtitle, front); this.deck.append(el);
             const card = {el, name, subtitle, art, sprite, artStatus, level, delta, percent, progressText, track, fill, front, timeline};
             this.cards[type] = card;
-            if (type === 'companion') {
+            if (companion) {
                 subtitle.hidden = true;
                 card.status = new CompanionStatus(this.companionSlot, item => this.app.summonInventoryCompanion(item));
                 front.append(card.status.el);
@@ -226,17 +235,19 @@ define(['cardartwork', 'companionstatus'], function (CardArtwork, CompanionStatu
             const level = info?.currentLevel === 0 ? 0 : Number(info?.currentLevel) || 1;
             const percent = Math.max(0, Math.min(100, Number(info?.percentage) || 0));
             card.track.hidden = !Number.isFinite(Number(info?.percentage)); card.progressText.hidden = card.track.hidden;
-            card.level.textContent = level; card.percent.textContent = percent.toFixed(1) + '%';
+            const percentage = percent.toFixed(1);
+            const xp = (type === 'companion' ? Number(percentage) : percentage) + '% XP';
+            card.level.textContent = level;
+            card.percent.textContent = type === 'companion' ? xp : percentage + '%';
             card.track.setAttribute('aria-label', labels[type] + ' progress to level ' + (level + 1));
             card.track.setAttribute('aria-valuenow', String(percent)); card.fill.style.transform = 'scaleX(' + percent / 100 + ')';
             card.sprite.setAttribute('aria-label', card.name.textContent);
             CardArtwork.render(card.sprite, sources, card.artStatus);
-            return {level, progress: 'Lv ' + level + (card.track.hidden ? '' : ' · ' + card.percent.textContent + ' XP')};
+            return {level, progress: 'Lv ' + level + (card.track.hidden ? '' : ' · ' + xp)};
         }
         hideCompanion() {
             if (!this.companionSlot || this.companionSlot.hidden) return;
-            this.opened.delete('companion');
-            this.cards.companion.el.hidden = true;
+            this.close('companion');
             CardArtwork.cancel(this.companionSlot);
             this.companionSlot.hidden = true;
             this.app.consumableHud?.clearCompanionEffects();
@@ -299,6 +310,7 @@ define(['cardartwork', 'companionstatus'], function (CardArtwork, CompanionStatu
             if (temporary) {if (!wasOpen) this.temporary.add(type);}
             else {this.temporary.delete(type); card.exitAnimation?.cancel(); card.exitAnimation = null;}
             this.opened.add(type); card.el.hidden = false; this.position();
+            if (type === 'companion') this.companionSlot.setAttribute('aria-expanded', 'true');
             if (!wasOpen) card.el.scrollTop = 0;
             if (!wasOpen && reveal && !this.quiet()) {
                 this.animate(card.el, [{opacity: 0, transform: 'translate(24px,12px) scale(.97)'},
@@ -306,7 +318,12 @@ define(['cardartwork', 'companionstatus'], function (CardArtwork, CompanionStatu
             }
             if (innerWidth < 760) card.el.scrollIntoView({block: 'nearest', inline: 'center', behavior: this.quiet() ? 'instant' : 'smooth'});
         }
-        close(type) {this.opened.delete(type); if (this.cards[type]) this.cards[type].el.hidden = true; if (this.busy) this.cancel();}
+        close(type) {
+            this.opened.delete(type);
+            if (this.cards[type]) this.cards[type].el.hidden = true;
+            if (type === 'companion') this.companionSlot?.setAttribute('aria-expanded', 'false');
+            if (this.busy && type !== 'companion') this.cancel();
+        }
         closeAll() {this.close('avatar'); this.close('weapon'); this.close('companion');}
         toggle(type, event) {event?.preventDefault(); event?.stopImmediatePropagation(); this.opened.has(type) ? this.close(type) : this.open(type); if (type === 'avatar' && this.opened.has(type)) this.loadModifiers(); return false;}
         flip(type, manual = true) {

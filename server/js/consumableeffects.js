@@ -28,6 +28,7 @@ function getConsumableEffects(player, now = Date.now()) {
             effects.push({id: prefix + modifier.name,
                 label: (prefix ? 'Companion ' : '') + modifier.value + 'x ' + label,
                 ...(prefix && {entityId: target.id}),
+                ...(prefix && modifier.sourceItem != null && {image: Collectables.getCollectableImageName(modifier.sourceItem)}),
                 expiresAt: modifier.expiresAt,
                 ...(!prefix && modifier.extension && {extension: modifier.extension})});
         }

@@ -75,6 +75,18 @@ test('companion cards read server-adjusted durations only for the current summon
     expect([...hud.effectPanels.keys()]).toEqual(['xp']);
 });
 
+test('companion icons use the server item image even after consuming the last item, without guessing from labels', () => {
+    const {hud} = setup([]);
+    const xp = {id: 'companion:xp', entityId: 7, label: 'Companion 5x XP', expiresAt: 301000};
+    hud.syncEffects([{...xp, image: 'item-m88njoint'},
+        {id: 'companion:meleeDamageDealt', entityId: 7, label: 'Companion 2x melee damage', image: 'item-m88nluckyclover', expiresAt: 61000}]);
+    hud.sync({});
+    expect(hud.companionEffects(Date.now(), 7).map(effect => effect.icon)).toEqual([
+        'img/3/item-m88njoint.png', 'img/3/item-m88nluckyclover.png']);
+    hud.syncEffects([{...xp, image: 'item-../../elsewhere'}]);
+    expect(hud.companionEffects(Date.now(), 7)[0]).not.toHaveProperty('icon');
+});
+
 test('XP, damage, companion and fish buffs coexist; a fish cancellation only removes the fish', () => {
     const {hud} = setup([]);
     hud.syncEffects([{id: 'xp', label: '2x XP', expiresAt: 61000},
