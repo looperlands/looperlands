@@ -33,6 +33,19 @@ test('roster packets pass the optional new login ID through to chat', () => {
     expect(chat.mock.calls).toEqual([[M.CHAT_PLAYERS, roster, 'bob'], [M.CHAT_PLAYERS, roster, undefined]]);
 });
 
+test('the courier setting waits for a compatible server and can sync during a cutscene', () => {
+    const {client, receive, messages: M} = setup();
+    client.connection = {connected: true, emit: jest.fn()};
+    client.sequencePlayer = {locked: true};
+    const welcome = [M.WELCOME, 42, 'Player', 1, 2, 100, '', 1000];
+    receive(welcome);
+    client.sendCourierTrail(true);
+    expect(client.connection.emit).not.toHaveBeenCalled();
+    receive([...welcome, {courierTrail: true}]);
+    client.sendCourierTrail(false);
+    expect(client.connection.emit).toHaveBeenCalledWith('message', [M.COURIER_TRAIL, false]);
+});
+
 test('title updates reach existing players without spawning them again', () => {
     const {client, receive, messages: M} = setup();
     const renamed = jest.fn();

@@ -62,6 +62,16 @@ test('quest response identifies maps for completed and active quests without exp
     expect(entries[2].mapIds).toEqual(['farm']);
 });
 
+test('legacy completion records restore earned effects without duplicating an active quest', async () => {
+    const route = request();
+    route.data.quests.FINISHED = [{id: 'active'}];
+    route.data.quests.COMPLETED.push({id: 'foreign'});
+    await route.run();
+    expect(route.res.json.mock.calls[0][0].map(entry => [entry.id, entry.status])).toEqual([
+        ['finished', 'COMPLETED'], ['active', 'COMPLETED'], ['foreign', 'COMPLETED']
+    ]);
+});
+
 test('quest response still rejects missing sessions', async () => {
     const route = request(false);
     await route.run();

@@ -1,7 +1,15 @@
 const fs = require('fs');
 const vm = require('vm');
 global.Types = {};
+jest.mock('./lib/class', () => {
+    const exports = {};
+    require('vm').runInNewContext(require('fs').readFileSync(require.resolve('./lib/class'), 'utf8'), {exports});
+    return exports;
+});
+const Messages = require('./message');
 const Types = require('../../shared/js/gametypes');
+const format = {};
+vm.runInNewContext(fs.readFileSync(require.resolve('./format'), 'utf8'), {Class: require('./lib/class').Class, exports: format, require});
 const {PlayerClassModifiers} = require('./playerclassmodifiers');
 const couriers = require('../../client/js/couriers-worker');
 
@@ -16,7 +24,7 @@ function setup(classMoveSpeed = 1) {
         require: name => {
             if (name === '../../shared/js/gametypes') return Types;
             if (name === './eventequipment') return {effectiveLevel: (_player, _field, level) => level};
-            if (name === './format') return {check: () => true};
+            if (name === './format') return format;
             if (name === './formulas') return {level: xp => xp};
             if (name === './utils') return {randomOrientation: () => 1};
             if (name === './socialchat') return {gameplayNameFromSession: () => 'Player'};
@@ -24,7 +32,7 @@ function setup(classMoveSpeed = 1) {
             if (name === './looperlandsplatformclient.js') return {LooperLandsPlatformClient: function () {return platformClient;}};
             if (name === '../../client/js/couriers-worker') return couriers;
             if (name === './quests/queststate') return require('./quests/queststate');
-            if (name === './message') return {QuestComplete: jest.fn()};
+            if (name === './message') return Messages;
             if (name === './discord.js') return {sendMessage: jest.fn()};
             if (name === './gameloglore') return require('./gameloglore');
             if (name === './dao.js') return {saveAvatarMapAndCheckpoint: jest.fn()};
@@ -94,6 +102,39 @@ test('only completing The Forgotten Couriers grants the boots immediately, once 
     expect(player.getMoveSpeed()).toBe(114);
     expect(await player.playerClassModifiers.getAllModifiers()).toMatchObject({moveSpeed: 1.05});
     expect(player.playerClassModifiers.getActiveTemporaryModifiers()).toEqual([]);
+});
+
+test('a courier preference accepts only a boolean for the sending player', () => {
+    expect(format.check([Types.Messages.COURIER_TRAIL, true])).toBe(true);
+    expect(format.check([Types.Messages.COURIER_TRAIL, 'true'])).toBe(false);
+    expect(format.check([Types.Messages.COURIER_TRAIL, 42, true])).toBe(false);
+});
+
+test.each(['login', 'quest'])('only earned boots can share a trail after %s, independently of sparks and speed', async source => {
+    const {player, session} = setup();
+    const share = enabled => player.handleMessage([Types.Messages.COURIER_TRAIL, enabled]);
+    player.broadcast = jest.fn();
+    player._getBaseState = () => [player.id, player.kind, 1, 2];
+    if (source === 'login') session.gameData.quests = {FINISHED: [{id: couriers.id}]};
+    await player.handleMessage([Types.Messages.HELLO, 'Player', 1, 1, 'session']);
+    if (source === 'quest') {
+        await share(true);
+        expect(player.broadcast).not.toHaveBeenCalled();
+        expect(new Messages.Spawn(player).serialize()[15]).toBe(false);
+        player.handleCompletedQuests([{id: couriers.id, noExperience: true}]);
+    }
+    player.selectedTrail = 'trail:blue-sparks';
+    const speed = player.getMoveSpeed();
+    await share(true);
+    await share(true);
+    expect(new Messages.Spawn(player).serialize().slice(12)).toEqual(['trail:blue-sparks', null, false, true]);
+    await share(false);
+    expect(player.broadcast.mock.calls.map(([packet]) => packet.serialize())).toEqual([
+        [Types.Messages.PLAYER_TRAIL, 42, 'trail:blue-sparks', true],
+        [Types.Messages.PLAYER_TRAIL, 42, 'trail:blue-sparks', false]
+    ]);
+    expect(new Messages.Spawn(player).serialize()[15]).toBe(false);
+    expect(player.getMoveSpeed()).toBe(speed);
 });
 
 test.each([['COMPLETED', 'questKey', 'burrwood'], ['FINISHED', 'id', 'main']])(

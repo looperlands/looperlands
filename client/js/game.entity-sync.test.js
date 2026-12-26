@@ -219,11 +219,15 @@ test('appearance changes wait for assets and refresh the existing avatar without
     appearance.networkArmor = remote.networkArmor;
     appearance.networkWeapon = Types.Entities.SWORD2;
     appearance.weaponName = 'sword2';
+    appearance.selectedTrail = 'trail:golden-sparks';
+    appearance.courierTrail = true;
     callbacks.SpawnCharacter(appearance, 4, 4, Types.Orientations.DOWN);
     expect(game.entities[7]).toBe(remote);
     expect(game.player.target).toBe(remote);
     expect(remote.weaponName).toBe('sword2');
     expect(remote.networkWeapon).toBe(Types.Entities.SWORD2);
+    expect(remote.selectedTrail).toBe('trail:golden-sparks');
+    expect(remote.courierTrail).toBe(true);
     expect([remote.gridX, remote.gridY]).toEqual([4, 4]);
 });
 

@@ -1,5 +1,9 @@
 jest.mock('./discord',()=>({sendMessage:jest.fn()}));
-jest.mock('./message',()=>({HitPoints:class {constructor(value){this.value=value;}serialize(){return [23,this.value];}},Health:class {constructor(value){this.value=value;}serialize(){return [10,this.value];}}}));
+jest.mock('./lib/class', () => {
+    const exports = {};
+    require('vm').runInNewContext(require('fs').readFileSync(require.resolve('./lib/class'), 'utf8'), {exports});
+    return exports;
+});
 global.Types = {};
 const Controller = require('./pointsstorecontroller');
 const crypto = require('crypto');
@@ -70,8 +74,10 @@ test('only owned trail selections broadcast and clearing removes the live trail'
     const f=setup();f.profile.rewards.push({id:'trail:golden-sparks',type:'trail'});f.profile.selectedTrail='trail:golden-sparks';
     f.controller.applyProfile('0xabc',f.profile);expect(f.player.selectedTrail).toBeUndefined();
     f.profile.unlocks.push('trail:golden-sparks');f.controller.applyProfile('0xabc',f.profile);expect(f.player.selectedTrail).toBe('trail:golden-sparks');
-    expect(f.world.pushBroadcast.mock.calls.at(-1)[0].serialize()).toEqual([Types.Messages.PLAYER_TRAIL,f.player.id,'trail:golden-sparks']);
+    expect(f.world.pushBroadcast.mock.calls.at(-1)[0].serialize()).toEqual([Types.Messages.PLAYER_TRAIL,f.player.id,'trail:golden-sparks',false]);
+    f.player.courierTrail = true;
     f.profile.selectedTrail=null;f.controller.applyProfile('0xabc',f.profile);expect(f.player.selectedTrail).toBeNull();
+    expect(f.world.pushBroadcast.mock.calls.at(-1)[0].serialize()).toEqual([Types.Messages.PLAYER_TRAIL,f.player.id,null,true]);
 });
 
 test('hit style selection uses the authenticated wallet and only owned hit rewards reach combat',async()=>{

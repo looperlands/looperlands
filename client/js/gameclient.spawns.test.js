@@ -166,6 +166,18 @@ test('returning to an area cannot publish the asset callback from a previous vis
         6, 2, s.Types.Orientations.DOWN, 8);
 });
 
+test('a late join gets both trails and replays the latest toggle after avatar loading', () => {
+    const s = setup(), update = jest.fn();
+    s.client.onPlayerTrail(update);
+    s.receive([...s.player(), 'trail:golden-sparks', null, false, true]);
+    s.receive([s.M.PLAYER_TRAIL, 42, null, true]);
+    s.receive([s.M.PLAYER_TRAIL, 42, null, false]);
+    expect(update).not.toHaveBeenCalled();
+    s.loads[0].done({nftId: '0xavatar'});
+    expect(s.spawned.mock.calls[0][0]).toMatchObject({selectedTrail: 'trail:golden-sparks', courierTrail: true});
+    expect(update.mock.calls).toEqual([[42, null, false]]);
+});
+
 test('a changed appearance replaces the loading generation', () => {
     const s = setup();
     s.receive(s.player());

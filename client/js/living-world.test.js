@@ -480,7 +480,7 @@ function grassRenderer() {
             fillRect(...rect) {pixels.push(rect);}};
         registry.draw('ground', ctx, {[state.grassTileIds ? 'living-grass' : 'living-ground']: state}, {
             mapId: state.mapId, sceneId: '4', cameraX: 0, cameraY: 0, scale: 1, parallaxTime: 500,
-            player: {x: 400, y: 400}, sources: {tiles}, ...options
+            players: [{x: 400, y: 400}], sources: {tiles}, ...options
         });
         return pixels;
     };
@@ -501,8 +501,10 @@ test('Burrwood grass bends on open outdoor ground and respects motion and ambien
     const still = draw(state, tiles);
     expect(still.length).toBeGreaterThan(0);
     const player = {x: still[0][0] - 4, y: still[0][1] - 15};
-    expect(draw(state, tiles, {player})).not.toEqual(still);
-    expect(draw(state, tiles, {player, reducedMotion: true})).toEqual(draw(state, tiles, {parallaxTime: 4000, reducedMotion: true}));
+    const players = [{x: 400, y: 400}, player];
+    expect(draw(state, tiles, {players})).not.toEqual(still);
+    expect(draw(state, tiles, {players})).toEqual(draw(state, tiles, {players: [player]}));
+    expect(draw(state, tiles, {players, reducedMotion: true})).toEqual(draw(state, tiles, {parallaxTime: 4000, reducedMotion: true}));
     expect(draw(state, tiles, {mapId: 'main'})).toEqual([]);
     expect(draw(state, tiles, {sceneId: '13'})).toEqual([]);
     expect(draw(state, tiles, {ambienceEnabled: false})).toEqual([]);

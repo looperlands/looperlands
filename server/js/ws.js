@@ -753,10 +753,11 @@ WS.socketIOServer = Server.extend({
             const preview = activePlayer(sessionId)?.holidayPreview;
             const isPreview = quest => preview && quest.availabilityEvent === preview.pack;
             const gameData = quest => isPreview(quest) ? preview.session.gameData : sessionData.gameData;
+            const {completed, hasChoices} = require('./quests/queststate');
 
             if (quests && (preview || sessionData.gameData?.quests)) {
                 _.each(quests?.questsByID, function (quest) {
-                    if (_.findIndex(gameData(quest).quests?.COMPLETED, {questKey: quest.id}) !== -1) {
+                    if (completed(gameData(quest), quest.id)) {
 
                         availableQuests.push({
                             id: quest.id,
@@ -775,7 +776,7 @@ WS.socketIOServer = Server.extend({
                 _.each(quests?.questsByID, function (quest) {
                     const date = isPreview(quest) ? preview.date : undefined;
                     if (!require('./contentavailability').isAvailable(quest.availability, date)) return;
-                    if (_.findIndex(gameData(quest).quests?.COMPLETED, {questKey: quest.id}) !== -1) {
+                    if (completed(gameData(quest), quest.id)) {
                         return;
                     }
                     // A private album can still show the photos in a book set aside at Iris.
@@ -832,7 +833,7 @@ WS.socketIOServer = Server.extend({
                 if (entry.status === 'COMPLETED') {
                     entry.desc = definition.endText || definition.startText;
                 } else if (entry.status === 'IN_PROGRESS' && definition.returnHint && objectives.ready(data, definition) &&
-                    require('./quests/queststate').hasChoices(data, definition.requiredChoices)) {
+                    hasChoices(data, definition.requiredChoices)) {
                     entry.readyToReport = true;
                     entry.desc = definition.returnHint;
                 } else {
