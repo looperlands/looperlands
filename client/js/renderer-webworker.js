@@ -429,6 +429,8 @@ let frameCutouts = [], frameCutoutKey = '';
 let frameReadsTerrain = false;
 let frameTileAppearance = new Map(), frameTileAppearanceKey = '';
 let framePending = false, nextFrameTime;
+let refreshState = 'idle';
+let pageVisible = false, useFrameTimer = false, frameTimer;
 let frameMeter;
 const drawWaiters = [];
 let photoRequest;
@@ -437,34 +439,74 @@ let reportedPreviewWeather;
 const FRAME_INTERVAL = 1000 / 60;
 // Tolerate small timestamp jitter without moving the next 60 Hz deadline.
 const FRAME_SLACK = 1.5;
+const REFRESH_TIMEOUT = 250;
+
 function scheduleNextFrame() {
     if (framePending) return;
     framePending = true;
-    function ready(time) {
-        // RAF supplies a monotonic timestamp; a deadline prevents a second 50 FPS gate.
-        if (Number.isFinite(time) && nextFrameTime !== undefined && time < nextFrameTime - FRAME_SLACK) {
-            requestAnimationFrame(ready);
-            return;
-        }
-        framePending = false;
-        if (Number.isFinite(time)) {
-            if (nextFrameTime === undefined || time - nextFrameTime > 250) nextFrameTime = time;
-            // Slack admits an early callback. Using it to discard a future deadline
-            // as well makes rounded timestamps repeatedly skip the next refresh.
-            do { nextFrameTime += FRAME_INTERVAL; } while (nextFrameTime <= time);
-        }
-        const message = {type: 'rendered'};
-        if (frameMeter && time - frameMeter.start >= 1000) {
-            message.fps = Math.round(frameMeter.draws * 1000 / (time - frameMeter.start));
-            frameMeter = {start: time, draws: 0};
-        }
-        if (pendingPanelShadow) {
-            message.panelShadow = pendingPanelShadow;
-            pendingPanelShadow = null;
-        }
-        postMessage(message);
+    requestRefresh();
+    armFrameTimer();
+}
+
+// Keep at most one native request outstanding, even if a WebView accepts it
+// but stops delivering refreshes. The next timely refresh takes over again.
+function requestRefresh() {
+    if (refreshState !== 'idle') return;
+    try {
+        requestAnimationFrame(onRefresh);
+        refreshState = 'pending';
+    } catch {
+        // Avoid retrying a rejected worker API on every frame.
+        refreshState = 'unavailable';
+        useFrameTimer = true;
     }
-    requestAnimationFrame(ready);
+}
+
+function onRefresh(time) {
+    refreshState = 'idle';
+    if (!framePending) return;
+    if (Number.isFinite(time) && nextFrameTime !== undefined && time < nextFrameTime - FRAME_SLACK) {
+        // Repeated early or stale timestamps must not restart the timeout.
+        requestRefresh();
+        return;
+    }
+    useFrameTimer = false;
+    acknowledgeFrame(time);
+}
+
+function armFrameTimer() {
+    if (!pageVisible || !framePending || frameTimer !== undefined) return;
+    const delay = useFrameTimer ? Math.max(0, Math.ceil((nextFrameTime ?? 0) - performance.now())) : REFRESH_TIMEOUT;
+    frameTimer = setTimeout(() => {
+        useFrameTimer = true;
+        acknowledgeFrame(performance.now());
+    }, delay);
+}
+
+function cancelFrameTimer() {
+    if (frameTimer !== undefined) clearTimeout(frameTimer);
+    frameTimer = undefined;
+}
+
+function acknowledgeFrame(time) {
+    cancelFrameTimer();
+    framePending = false;
+    if (Number.isFinite(time)) {
+        if (nextFrameTime === undefined || time - nextFrameTime > 250) nextFrameTime = time;
+        // Slack admits an early callback. Using it to discard a future deadline
+        // as well makes rounded timestamps repeatedly skip the next refresh.
+        do { nextFrameTime += FRAME_INTERVAL; } while (nextFrameTime <= time);
+    }
+    const message = {type: 'rendered'};
+    if (frameMeter && time - frameMeter.start >= 1000) {
+        message.fps = Math.round(frameMeter.draws * 1000 / (time - frameMeter.start));
+        frameMeter = {start: time, draws: 0};
+    }
+    if (pendingPanelShadow) {
+        message.panelShadow = pendingPanelShadow;
+        pendingPanelShadow = null;
+    }
+    postMessage(message);
 }
 
 function finishDraw() {
@@ -1160,6 +1202,15 @@ function attachLayer(id, canvas) {
 }
 
 onmessage = (e) => {
+    if (e.data.type === 'visibility') {
+        pageVisible = e.data.visible;
+        if (!pageVisible) cancelFrameTimer();
+        else {
+            if (refreshState === 'unavailable') refreshState = 'idle';
+            armFrameTimer();
+        }
+        return;
+    }
     if (e.data.type === 'requireWebGL2') {
         requireWebGL2 = true;
         return;
@@ -1240,6 +1291,7 @@ onmessage = (e) => {
     } else if (e.data.type === "setCanvasSize") {
         pendingCanvasSize = e.data;
     } else if (e.data.type === 'initRenderer') {
+        pageVisible = e.data.visible;
         attachLayer('combined', e.data.canvas);
         for (const id of [...worldLayers, 'text']) attachLayer(id, new OffscreenCanvas(1, 1));
     } else if (e.data.type === 'setCanvas') {
