@@ -1086,6 +1086,33 @@ test('Burrwood has matching game exports and one walkable round trip from Main',
     }
 });
 
+test('the Burrwood trail stays above the Portal Room floor and below the player', () => {
+    const room = require('../../client/maps/world_client_duckville.json');
+    const roomServer = require('../../server/maps/world_server_duckville.json');
+    const gate = {x: 137, y: 481, p: 0, tmap: 'burrwood', tx: entry.tx, ty: entry.ty, to: entry.to};
+    for (const map of [room, roomServer]) {
+        expect(map.doors.filter(d => d.x === gate.x && d.y === gate.y)).toMatchObject([gate]);
+        for (let y = gate.y; y <= gate.y + 2; y++) {
+            expect(map.collisions).not.toContain(y * map.width + gate.x);
+        }
+    }
+
+    // Duckville draws its one-frame floor tiles in the animation pass, after static terrain.
+    const trail = [
+        [5613, 5614, 5617, 5616, 5623],
+        [5751, 5752, 5755, 5754, 5761]
+    ];
+    for (const [row, tiles] of trail.entries()) {
+        const start = (gate.y + 1 + row) * room.width + gate.x - 2;
+        for (const [column, gid] of tiles.entries()) {
+            expect(room.data[start + column].at(-1)).toBe(gid);
+            expect(room.animated[gid]).toBeDefined();
+            expect(room.high).not.toContain(gid);
+        }
+    }
+    expect(room.animated[5755]).toEqual(room.animated[5617]);
+});
+
 test('the town portals leave the villagers’ routes and scheduled stops walkable', () => {
     const blocked = new Set(main.collisions);
     const gates = main.doors.filter(d => d.tmap === 'burrwood' || d.tmap === 'oa');

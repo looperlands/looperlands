@@ -752,7 +752,19 @@ Export the whole project as rows at 1× with transparent padding cells and zero 
 
 ### Main entrances
 
-The [town postern](../art/burrwood/town-postern.pxa) uses six 48 × 64 frames, packed left to right at pixel (0, 2592) in Main’s native atlas. Its first 3 × 4 stamp starts at GID 3241. The five animated tiles advance 48 pixels every 160 ms. Keep both rows of leaves above the player and the centre step walkable.
+The [town postern](../art/burrwood/town-postern.pxa) has six 80 × 96 frames. The path crosses the sill at **38, 213** and fades into Town’s grass. Keep the two canopy rows above the player and the meadow below the player. Leave the entrance and return tile walkable.
+
+Pack these rectangles into Main’s native atlas. Coordinates are in pixels within each frame. Both animated strips advance every 160 ms so the falling leaf crosses the tile boundary.
+
+| Artwork | Source (x, y) | Size | First GID | Frames |
+|---|---|---|---|---|
+| Arch | 16, 0 | 48 × 64 | 3241 | All six, side by side |
+| Outer ferns | 0, 48 and 64, 48 | 16 × 16 each | 3319 and 3320 | First |
+| Meadow edges | 0, 64 and 48, 64 | 32 × 16 each | 3321 and 3329 | First |
+| Path and fireflies | 32, 64 | 16 × 16 | 3323 | All six, side by side |
+| Scattered leaves | 16, 80 | 48 × 16 | 3342 | First |
+
+Duckville’s Portal Room uses the same postern at **137, 481**. Use only the top 80 pixels so the trail stops before the wall. In Duckville’s native atlas, place the middle 48 × 80 of the first frame at (1488, 592). Pack the six 16 × 80 centre strips from (32, 0) side by side at (1536, 592), advancing 16 pixels every 160 ms. Place the outer 16 × 32 verges from (0, 48) and (64, 48) at (1472, 640) and (1632, 640). Keep `length=1` on the still tiles so they draw above the animated floor.
 
 The [Looporia arch](../art/looporia/town-arch.pxa) at **33, 198** uses its existing ten-frame layout. Each 16-pixel column of the 48 × 48 frame has its own strip at y = 1568, 1616 or 1664. The orange gate at **30, 198** has a different destination. When exporting from Pixel Studio, omit the one-pixel preview gaps. Update all three scales and rebake Main’s height profile if the posts change.
 
