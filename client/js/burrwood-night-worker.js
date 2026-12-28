@@ -12,8 +12,7 @@
     const orchardY = 912;
     const woodbineBells = [[-11, -69], [10, -52], [-10, -31], [13, -19]];
     const firefly = [255, 227, 88];
-    let placements, botanicals, ground, gorge, boil, lava, crystals;
-    const facets = [[180, 118, 255], [64, 250, 193], [85, 177, 255], [255, 166, 58], [255, 103, 163]];
+    let placements, botanicals, ground, gorge, boil, lava;
     async function bitmap(name) {
         const response = await fetch(folder + name + '.png');
         if (!response.ok) throw new Error('Missing ' + name);
@@ -34,7 +33,6 @@
         botanicals = placements.filter(([key]) => frames[key][7] > 1);
         gorge = await bitmap('gorge');
         boil = await bitmap('boil');
-        crystals = await bitmap('../choir-rare');
     }
     load().catch((error) => console.warn('Burrwood night art unavailable', error));
 
@@ -640,22 +638,24 @@
                 : self.WorldTime.atmosphereLight(outdoorCycle, view.worldTime).daylight;
         return 1 - daylight;
     }
-    function drawCrystals(ctx, sites, view, animate) {
-        if (!crystals || !sites) return;
-        for (const [col, row, note] of sites) {
-            const x = col * 16 - view.cameraX, y = row * 16 - view.cameraY;
-            if (x < -40 || y < -40 || x > ctx.canvas.width + 24 || y > ctx.canvas.height + 24) continue;
-            const phase = animate ? (Math.floor(view.parallaxTime / 110) + col + row) % 29 : 0;
-            if (view.emissiveGlow !== false) {
-                pool(ctx, x + 8, y + 10, 23, facets[note], .28 + .07 * Math.cos(phase * .217));
-            }
-            ctx.drawImage(crystals, note * 16, 0, 16, 16, x, y, 16, 16);
-            // A glint above the tip distinguishes playable stones from the larger outcrops.
-            const dx = x + (phase < 15 ? 11 : 4), dy = y - 2;
-            ctx.fillStyle = '#fffce4';
-            const arm = phase % 15 < 3 ? 2 : 1;
-            ctx.fillRect(dx - arm, dy, 2 * arm + 1, 1);
-            ctx.fillRect(dx, dy - arm, 1, 2 * arm + 1);
+    function glint(ctx, x, y, arm) {
+        ctx.fillStyle = '#ffcb58';
+        ctx.fillRect(x - arm, y, 2 * arm + 1, 1);
+        ctx.fillRect(x, y - arm, 1, 2 * arm + 1);
+        ctx.fillStyle = '#fffbe3';
+        ctx.fillRect(x, y, 1, 1);
+    }
+
+    function drawCrystalGlints(ctx, sites, view, animate) {
+        if (!sites) return;
+        const tick = Math.floor((view.parallaxTime || 0) / 120);
+        for (const [col, row] of sites) {
+            // The action sits two tiles south of the outcrop centre. Its crown is one tile higher.
+            const x = col * 16 - view.cameraX, y = (row - 3) * 16 - view.cameraY;
+            if (x < -32 || y < -16 || x > ctx.canvas.width || y > ctx.canvas.height + 2) continue;
+            const phase = animate ? (tick + col + row) % 24 : 0;
+            glint(ctx, x + 10, y, phase < 4 ? 2 : 1);
+            glint(ctx, x + 24, y + 9, phase >= 12 && phase < 16 ? 2 : 1);
         }
     }
 
@@ -700,7 +700,7 @@
                 if (animate) effects(ctx, patch, opacity, view.parallaxTime / 1000);
                 ctx.restore();
             }
-            drawCrystals(ctx, data.crystals, view, animate);
+            drawCrystalGlints(ctx, data.crystals, view, animate);
         },
         draw(ctx, data, view) {
             if (!ground) return;

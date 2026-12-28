@@ -10,18 +10,6 @@
         {colour: 'Amber', pitch: 'C5', hz: 523.251},
         {colour: 'Rose', pitch: 'E5', hz: 659.255}
     ];
-    const actions = voices.map(voice => 'sing' + voice.colour);
-
-    function rareSites(authoringActions = {}) {
-        const stones = [];
-        for (const [position, {action}] of Object.entries(authoringActions)) {
-            const note = actions.indexOf(action);
-            if (note === -1) continue;
-            const [x, y] = position.split('.').map(Number);
-            stones.push({x, y, note});
-        }
-        return stones;
-    }
 
     // The map test checks these anchors against the original tile centres
     // and light garden props. A shard on an existing outcrop shares its voice.
@@ -67,5 +55,5 @@
         {x: 70, y: 708, note: 3, nightOnly: true}
     ];
 
-    return {voices, actions, sites, rareSites};
+    return {voices, sites};
 });

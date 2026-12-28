@@ -689,22 +689,53 @@ test('crystal voices match the permanent outcrops and the shards that appear onl
     expect(new Map(sites.map(({x, y, ...sound}) => [tile(x, y), sound]))).toEqual(anchors);
 });
 
-test('the five rare crystal voices are reachable without combat or quest gates, with a second full set in Quartz Choir', () => {
-    const {actions, rareSites} = require('../../shared/js/burrwood-crystals');
-    const {applyMap} = require('../../server/js/localtilebuilder');
-    const {authoringActions} = applyMap({}, require('../tiles/burrwood.json'));
-    const stones = rareSites(authoringActions);
-    const open = explore(chapters, new Set([...walls, ...client.collisions, ...client.blocking]));
-    const blocked = avoidPatrols(server.roamingAreas, 2);
-    const safe = explore([], blocked);
-    const choir = server.scenes.find(scene => scene.id === 406);
-    const notes = group => new Set(group.map(stone => stone.note));
-    const all = new Set(actions.keys());
-    expect(notes(stones.filter(({x, y}) => y < 160 && safe.has(tile(x, y))))).toEqual(all);
-    expect(notes(stones.filter(({x, y}) => inBounds(choir, x, y)))).toEqual(all);
-    for (const {x, y} of stones) {
+test('only the three complete cave outcrops in The Missing Chord have prompts and glints', () => {
+    const {crystals, quests: [quest]} = require('../../server/world-definitions/burrwood-choir');
+    const builder = require('../../server/js/localtilebuilder');
+    const {authoringActions} = builder.applyMap({}, builder.validate(require('../tiles/burrwood.json'), client));
+    const stations = [
+        {action: 'singCopper', cave: 'Copperroot', x: 72, y: 635, colour: 'violet'},
+        {action: 'singBasin', cave: 'Glowcap Basin', x: 147, y: 661, colour: 'teal'},
+        {action: 'singQuartz', cave: 'Quartz Choir', x: 160, y: 720, colour: 'violet'}
+    ];
+    const prompts = Object.values(authoringActions).filter(entry => entry.inspection?.view === 'quartz-choir');
+    expect(prompts).toHaveLength(stations.length);
+    const calls = quest.objectives.filter(step => step.eventType === 'TILE_ACTION');
+    expect(calls.map(step => step.target)).toEqual(stations.map(station => station.action));
+    expect(crystals).toEqual(stations.map(({x, y}) => [x, y]));
+    for (const {action, cave, x, y, colour} of stations) {
+        expect(inBounds(server.scenes.find(scene => scene.name.startsWith(cave)), x, y)).toBe(true);
+        expect(authoringActions[x + '.' + y]).toMatchObject({
+            action, inspection: {view: 'quartz-choir', name: 'Play the ' + colour + ' crystal'}
+        });
+        // A plant on the approach can take the E prompt and cover the landing with its leaves.
+        for (const [col, row] of [[x - 1, y], [x + 1, y], [x, y + 1]]) {
+            expect(authoringActions[col + '.' + row]).toBeUndefined();
+        }
+        const topLeft = colour === 'violet' ? 2037 : 2040;
+        for (let dy = 0; dy < 3; dy++) for (let dx = 0; dx < 3; dx++) {
+            const col = x - 1 + dx, row = y - 3 + dy;
+            expect([].concat(client.data[tile(col, row)])).toContain(topLeft + dy * client.tilesetColumns + dx);
+            expect(authoringActions[col + '.' + row]).toBeUndefined();
+        }
+    }
+});
+
+test('Zip and the crystal landings are public without story unlocks or raid clears', () => {
+    const {crystals} = require('../../server/world-definitions/burrwood-choir');
+    const zip = require('../npcs/burrwood.json').npcs.find(npc => npc.kind === 'burrwood_zip');
+    // The approach can cross ordinary patrols. Keep each puzzle itself clear of every pack.
+    const guards = server.roamingAreas.filter(pack => server.chestAreas.some(area => inBounds(area, pack.x, pack.y)));
+    const closed = new Set([...avoidPatrols(guards, 3), ...client.collisions, ...client.blocking]);
+    for (const [index, door] of doors) if (door.tcollection) closed.add(index);
+    const open = explore([], closed);
+    expect(open.has(tile(zip.origin.x, zip.origin.y))).toBe(true);
+    const unsafe = avoidPatrols(server.roamingAreas, 2);
+    for (const [x, y] of crystals) {
         const index = tile(x, y);
-        expect(open.has(index) && !blocked.has(index) && !doors.has(index)).toBe(true);
+        expect(open.has(index)).toBe(true);
+        expect(unsafe.has(index)).toBe(false);
+        expect(server.doors.some(d => Math.abs(d.x - x) <= 1 && Math.abs(d.y - y) <= 1)).toBe(false);
         expect(underOak(x, y) || [].concat(client.data[index]).some(id => client.high.includes(id))).toBe(false);
     }
 });

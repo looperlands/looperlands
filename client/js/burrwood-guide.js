@@ -19,6 +19,7 @@ define(['guide-route'], function (guideRoute) {
         '106,115': 'Board the striped balloon east of the bakery for the Flying Yard.',
         '24,546': 'Take the west balloon back to Stump Square.',
         '158,144': 'Take the copper lift southeast of the inn to Copperroot.',
+        '10,649': 'Ride the lift back to Kingfisher Reach. Follow the road west past the mill.',
         '77,715': 'Take the lift in the southeast corner of the Last Kiln to Lavaland.',
         '10,941': 'Ride the western lift back to the Last Kiln.'
     };

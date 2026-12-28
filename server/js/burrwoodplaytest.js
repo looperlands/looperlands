@@ -4,7 +4,7 @@ const {books, questFor, villagePortraits} = require('./quests/burrwood-bestiary'
 const {quest: morning} = require('./quests/burrwood-morning');
 const {quest: sky} = require('./quests/sky-in-pieces');
 const {quest: couriers, bags, tree} = require('./quests/burrwood-couriers');
-const {placements} = require('../../tools/tiles/burrwood.json');
+const {placements, actions} = require('../../tools/tiles/burrwood.json');
 const map = require('../maps/world_server_burrwood.json');
 const {quests} = require('../../tools/quests/burrwood.json');
 const wildlife = quests.find(q => q.id === 'BURR_PHOTOS');
@@ -85,8 +85,13 @@ add(side, 'lava-fishing', 'Cinder Orchard · Lava fishing', 44, 951,
 add(side, 'pie', 'Pie With a Side of Spines', 42, 44, 'Follow the route to Rye Bakery, then hunt Crust Thieves.', {quest: 'BURR_PIE'});
 add(side, 'boots', 'A Pair of Left Feet', 132, 116, 'Ask Sorrel about the boot, then find Quill in the archive.', {quest: 'BURR_BOOT', finished: ['BURR_MAIL']});
 add(side, 'flight', 'Six Seats for Seven', 40, 546, 'Talk to Dimple, test the wind and visit Thimble.', {quest: 'BURR_FLIGHT'});
-add(side, 'thistle', 'The Missing Chord · Thistle', 33, 143, 'Ask Thistle why he stopped drumming. Try the violet crystal just northwest.', {time: '21:30'});
-add(side, 'harmony', 'The Missing Chord · Oak Hall', 92, 118, 'Press E or tap the blue crystal. Listen to the echo and match the notes together.', {quest: 'BURR_CHOIR', steps: 2, time: '21:30'});
+add(side, 'thistle', 'The Missing Chord · Thistle', 33, 143, 'Ask Thistle who usually taps back. Follow the pawprints east to Zip.', {time: '11:00'});
+add(side, 'choir-zip', 'The Missing Chord · Tracks', 134, 117, 'Ask Zip about the three rabbits outside the Dry Sock Inn.', {quest: 'BURR_CHOIR'});
+for (const [i, step] of byId.BURR_CHOIR.objectives.slice(1).entries()) {
+    const {x, y} = placements.find(p => p.action === step.target);
+    add(side, ['harmony', 'choir-basin', 'choir-quartz'][i], 'The Missing Chord · ' + actions[step.target].name, x, y,
+        'Press E or tap the large crystal. Copy the lights to call the kit home.', {quest: 'BURR_CHOIR', steps: i + 1, time: '21:30'});
+}
 add(side, 'choir-return', 'The Missing Chord · Home', 33, 143, 'Tap the root with Thistle and look in your inventory.', {quest: 'BURR_CHOIR', report: true});
 add(side, 'stitch', 'Stitch in Time · Thread rack', 50, 546, 'Press E and stitch the ten squares. Return to Mothkin by the balloon to hear the ending.', {quest: 'BURR_STITCH', time: '11:45'});
 add(side, 'stitch-clubhouse', 'Stitch in Time · Clubhouse wool', 33, 768, 'Click the wool by the west sofa or press E. All ten patterns are open for practice. Ask Mothkin about the shawl to begin the story.', {time: '16:20'});

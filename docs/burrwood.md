@@ -139,11 +139,13 @@ Local Toolbox testers can start at **A Tooth Short · Pike**, **Gears** or **Mil
 
 ### Toothmark Dam · The Missing Chord
 
-Ask **Thistle**, the rabbit west of the ferry pond near **34, 143**, why he stopped drumming. Look for a glint above the violet crystal just northwest at **32, 139**. The others are along the road east from Toothmark Dam, by Oak Hall, next to Rye Bakery and outside the Dry Sock Inn. **H** points to the next colour. Any order works, and crystals of the same colour in the forests, caverns and Lavaland count too.
+Three little bowls of clover sit untouched by the ferry pond. Ask **Thistle** near **34, 143** who usually taps back. Walk east and ask **Zip**, the bird outside the Dry Sock Inn, about the rabbits. Take the copper lift southeast of the inn at **158, 144**. The public route passes level 12–40 patrols. You can follow **H** without a story key or a raid clear.
 
-Press **E** or tap a sparkling stone nearby. **Hear echo** plays the target. Tap stones or use **1–5** to add and remove voices. **My chord** plays your notes together. **Show pitches** lets you compare the two patterns visually and opens automatically when sound effects are muted. **Match** saves a correct chord during the quest. Return to Thistle after all five for the hare quartz keepsake. You can practise before accepting the quest or play again afterwards.
+Look for two gold glints above a large crystal. Start at the violet outcrop in northeast Copperroot, follow the trail to the teal one in southeast Glowcap Basin, then descend to the violet one in southeast Quartz Choir. Stand at the base and press **E** or tap the crystal. Watch the flash, then tap the same colours in any order. Keys **1–5** work too. **Replay** repeats the lights and sound. **Call back** keeps correct picks if you miss. A reply from each kit tells you where to go next.
 
-Ambient volume controls nearby tinkles, including the shards that appear at night. Sound effects volume controls the puzzle. The three local playtest starts are **Thistle**, **Oak Hall** and **Home** under **The Missing Chord**.
+Ride the lift back to Kingfisher Reach and return to Thistle to call the three kits home and receive the hare quartz keepsake. You can replay the calls after the reunion. **Ambient** controls nearby tinkles. **Sound** controls the calls, and all three are playable while muted.
+
+The local playtest has six starts under **The Missing Chord** including the first conversation, Zip’s clue, each cave and the reunion.
 
 ### Toothmark Dam · Two Tugs for Up
 

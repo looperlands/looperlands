@@ -194,7 +194,7 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
             this.soundscape.update([...(map?.ambientSounds || []), ...sceneSounds], listener,
                 !!(active && (!game.minigameLoaded || game.arcadeSession?.keepRoomAudio)), bowlingVoice);
             if (active && this.crystals && !game.minigameLoaded && !this.crystalPuzzleOpen && this.volumes.ambient) {
-                this.crystals.nearby(listener, game.player.getScene?.(), map.authoringActions, game.getWorldTime?.());
+                this.crystals.nearby(listener, game.player.getScene?.(), game.getWorldTime?.());
             }
             this.updateBowlingSpectator();
             game.pinballRoomAudio?.updateVolume();

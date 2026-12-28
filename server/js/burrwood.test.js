@@ -607,7 +607,7 @@ test('the bakery lift needs Rye’s testimony and three Crust Thieves, independe
 
 function choir() {
     const {broker, data, talk} = adventure();
-    const player = Object.assign(broker.player, {x: 92, y: 118, hasEnteredGame: true});
+    const player = Object.assign(broker.player, {x: 72, y: 635, hasEnteredGame: true});
     const feature = require('../world-definitions/burrwood-choir');
     const scene = feature.createScene(player.server);
     const handlers = {};
@@ -621,57 +621,69 @@ function choir() {
     return {player, data, talk, read, play, bag: () => scene.inventoryItems(player)};
 }
 
-test('Thistle remembers each colour once, in any order, including alternate sites and the final hand-in', async () => {
+test('the tracks lead to Zip before any kit can answer, and a lost response cannot count twice', async () => {
     const {player, data, talk, read, play, bag} = choir();
-    expect(read('singBlue')).toMatchObject({active: false, notes: [0, 2, 4]});
-    expect(await play('singBlue', [0, 2, 4])).toBe(409);
+    expect(read('singCopper')).toMatchObject({active: false, notes: [], hint: expect.stringContaining('Thistle')});
+    expect(await play('singCopper', [0, 2])).toBe(409);
+    expect((await talk('zip')).options.map(o => o.goto)).not.toContain('kits');
     await talk('thistle', 'root', 'listen');
     expect((await talk('thistle')).options.map(o => o.goto)).toEqual(['visit', 'directions', 'leave']);
-    const pending = play('singBlue', [4, 0, 2]);
-    expect(await play('singBlue', [4, 0, 2])).toBe(409);
-    const blue = await pending;
-    expect(blue.matched).toEqual([false, false, true, false, false]);
-    Object.assign(player, {x: 96, y: 710});
-    expect(read('singBlue')).toEqual(blue);
-    expect(await play('singBlue', [2, 4, 0])).toEqual(blue);
-    expect(data.gameData.choices).toHaveLength(1);
-    const voices = new Set([blue.notes.join()]);
-    for (const [action, x, y] of [['singAmber', 35, 41], ['singViolet', 13, 943], ['singRose', 138, 116], ['singTeal', 48, 113]]) {
+    await talk('zip', 'fishery');
+    expect(read('singCopper')).toMatchObject({notes: [], hint: expect.stringContaining('Zip')});
+    expect(await play('singCopper', [])).toBe(409);
+    expect((await talk('zip', 'kits')).text).toContain('copper lift');
+    expect(read('singCopper')).toMatchObject({active: true, found: 0, notes: [0, 2]});
+    Object.assign(player, {x: 160, y: 720});
+    expect(read('singQuartz').notes).toEqual([]);
+    expect(await play('singQuartz', [0, 1, 3, 4])).toBe(409);
+    Object.assign(player, {x: 72, y: 635});
+    const pending = play('singCopper', [2, 0]);
+    expect(await play('singCopper', [0, 2])).toBe(409);
+    const first = await pending;
+    expect(first).toMatchObject({found: 1, rescued: true, answer: expect.stringContaining('Crumb'), hint: expect.stringContaining('Glowcap Basin')});
+    const flags = data.gameData.choices.slice();
+    expect(await play('singCopper', [0, 2])).toEqual(first);
+    expect(data.gameData.choices).toEqual(flags);
+    expect((await talk('thistle')).options.map(o => o.goto)).not.toContain('family');
+    for (const [action, x, y, kit, count] of [['singBasin', 147, 661, 'Fern', 2], ['singQuartz', 160, 720, 'Pipkin', 3]]) {
         Object.assign(player, {x, y});
         const {notes} = read(action);
-        voices.add(notes.join());
+        expect(notes.length).toBe(count + 1);
         const result = await play(action, notes.slice().reverse());
-        expect(result.matched.filter(Boolean)).toHaveLength(voices.size);
+        expect(result).toMatchObject({found: count, answer: expect.stringContaining(kit)});
     }
-    expect(voices.size).toBe(5);
+    expect(read('singQuartz').hint).toContain('Thistle');
     expect(bag()).toEqual({});
+    expect((await talk('thistle')).options.map(o => o.goto)).toEqual(['family', 'leave']);
     expect((await talk('thistle', 'family')).text).toMatch(/hare quartz/);
     expect(quests.hasCompletedQuest('BURR_CHOIR', data)).toBe(true);
     expect((await talk('thistle', 'kits')).text).toMatch(/whiskers/);
-    expect(read('singTeal')).toMatchObject({active: false, matched: [true, true, true, true, true]});
-    expect(await play('singTeal', [1, 2, 3])).toBe(409);
+    expect(read('singQuartz')).toMatchObject({active: false, notes: [0, 1, 3, 4], found: 3});
+    expect(await play('singQuartz', [0, 1, 3, 4])).toBe(409);
     expect(bag().burrwood_hare_quartz).toMatchObject({qty: 1, consumable: false});
     expect(choir().bag()).toEqual({});
 });
 
-test('the choir rejects remote, stale, malformed and wrong chords and can retry an unsaved match', async () => {
+test('the choir rejects remote, stale, malformed and wrong calls and can retry an unsaved match', async () => {
     const {player, data, talk, read, play} = choir();
     await talk('thistle', 'root', 'listen');
-    expect(read('singRose')).toBe(409);
-    expect(await play('singRose', [2, 3, 4])).toBe(409);
-    for (const notes of [null, 1, [0, 0, 4], ['0', 2, 4], [0, 2, 3], [0, 2, 4, 1], [0, 2]]) {
-        expect(await play('singBlue', notes)).toBe(400);
+    await talk('zip', 'kits');
+    const flags = data.gameData.choices.slice();
+    expect(read('singBasin')).toBe(409);
+    expect(await play('singBasin', [1, 2, 3])).toBe(409);
+    for (const notes of [null, 1, [0, 0], ['0', 2], [0, 3], [0, 2, 4], [0]]) {
+        expect(await play('singCopper', notes)).toBe(400);
     }
-    for (const patch of [{isDead: true}, {disconnected: true}, {x: 99}, {sessionId: 'other'}, {isBot: () => true}]) {
+    for (const patch of [{isDead: true}, {disconnected: true}, {x: 92, y: 117}, {sessionId: 'other'}, {isBot: () => true}]) {
         const original = {...player};
         Object.assign(player, patch);
-        expect(await play('singBlue', [0, 2, 4])).toBe(409);
+        expect(await play('singCopper', [0, 2])).toBe(409);
         for (const key of Object.keys(patch)) player[key] = original[key];
     }
     jest.spyOn(player.playerEventBroker, 'tileAction').mockResolvedValueOnce(false);
-    expect(await play('singBlue', [0, 2, 4])).toBe(503);
-    expect(data.gameData.choices).toEqual([]);
-    expect((await play('singBlue', [0, 2, 4])).matched[2]).toBe(true);
+    expect(await play('singCopper', [0, 2])).toBe(503);
+    expect(data.gameData.choices).toEqual(flags);
+    expect((await play('singCopper', [0, 2])).found).toBe(1);
 });
 
 function shawl() {

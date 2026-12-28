@@ -3,7 +3,7 @@ dialog.quartz-choir {
     position: fixed;
     inset: 0;
     margin: auto;
-    font: clamp(14px, min(3.6vw, 2.45svh), 19px)/1.2 GraphicPixel, sans-serif;
+    font: clamp(14px, min(3.8vw, 2.45svh), 19px)/1.25 GraphicPixel, sans-serif;
     color: #fff3d4;
     text-shadow: 0 2px var(--ink);
     box-sizing: border-box;
@@ -20,12 +20,19 @@ dialog.quartz-choir {
     image-rendering: pixelated;
     overscroll-behavior: contain;
 }
-.quartz-choir[open] { display: grid; gap: .6em; }
+.quartz-choir[open] { display: grid; gap: .65em; }
 .quartz-choir::backdrop { background: #100e2480; }
 .quartz-choir * { box-sizing: border-box; margin: 0; padding: 0; font: inherit; color: inherit; text-shadow: inherit; }
-.quartz-choir :is(header, .controls) { display: flex; align-items: center; gap: .35em; }
-.quartz-choir h2 { font: 1.5em/1.1 AdvoCut, GraphicPixel, sans-serif; color: #ffda85; margin-bottom: .12em; }
-.quartz-choir header img { margin-left: auto; width: 35%; }
+.quartz-choir [hidden] { display: none; }
+.quartz-choir :is(header, .controls, .kits) { display: flex; align-items: center; gap: .45em; }
+.quartz-choir h2 { font: 1.55em/1.1 AdvoCut, GraphicPixel, sans-serif; color: #ffda85; margin-bottom: .12em; }
+.quartz-choir strong { color: #c9e8f4; }
+.quartz-choir .kits { margin-left: auto; gap: .16em; }
+.quartz-choir .kits i {
+    width: 2em; aspect-ratio: 21 / 25;
+    background: url('../img/quest-photos/BURR_PHOTOS/thistle.png') center / contain no-repeat;
+}
+.quartz-choir .kits i:not(.home) { filter: grayscale(1) brightness(.65); }
 .quartz-choir button {
     background: #594264;
     box-shadow: inset 0 .13em #8e6e91, inset 0 -.16em #35243e;
@@ -33,62 +40,79 @@ dialog.quartz-choir {
     touch-action: manipulation;
     border: .14em solid var(--ink);
     min-height: 2.45em;
-    padding: 0 .6em .1em;
+    padding: 0 .7em .1em;
     white-space: nowrap;
 }
 .quartz-choir button:enabled:hover { filter: brightness(1.2); }
 .quartz-choir button:focus-visible { outline: 2px solid #fff9b8; outline-offset: -2px; }
-.quartz-choir button:disabled { opacity: .58; cursor: default; }
+.quartz-choir button:disabled { opacity: .63; cursor: default; }
 .quartz-choir button:enabled:active { transform: translateY(2px); }
-.quartz-choir .leave { min-height: 2em; width: 2em; }
-.quartz-choir .compare, .quartz-choir .stones { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; gap: .28em; }
-.quartz-choir .compare button { background: #213552; box-shadow: inset 0 .12em #456082, inset 0 -.15em #192542; padding: .5em; }
-.quartz-choir .compare button:before {
-    content: ''; display: inline-block; margin-right: .55em;
-    border: .36em solid transparent; border-right: 0; border-left: .52em solid #ffda85;
+.quartz-choir .leave { min-height: 2em; min-width: 2em; padding-inline: .35em; }
+.quartz-choir .cavern {
+    background: #16142c url('../img/parallax/burrwood-abyss.png') 50% 40% / cover;
+    border: .14em solid var(--ink);
+    text-align: center;
+    padding: .8em .35em .5em;
 }
-.quartz-choir .compare i:not([hidden]) {
-    display: block; position: relative; margin: .7em 5% .45em; height: 2.4em;
-    background: repeating-linear-gradient(to top, #7790ac 0 1px, transparent 1px 25%);
-    border-top: 1px solid #7790ac;
+.quartz-choir .instruction { color: #fff1bd; text-wrap: balance; }
+.quartz-choir .stones {
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+    margin-top: .8em;
 }
-.quartz-choir .compare b {
-    position: absolute; width: .62em; height: .42em; background: #ffe8ac;
-    transform: translate(-50%, 50%); box-shadow: 0 2px #14172e, 0 -2px #ffe8ac;
-}
-.quartz-choir .mine b { background: #68ffd9; box-shadow: 0 2px #14172e, 0 -2px #68ffd9; }
 .quartz-choir .stones button {
-    position: relative; display: grid; place-items: center; gap: .13em; padding: .35em 0 .45em;
-    background: #1c1834; box-shadow: inset 0 .12em #514567, inset 0 -.16em var(--ink);
+    --facet: #fff;
+    position: relative; display: grid; justify-items: center; gap: .46em;
+    background: none; border: 0; padding: .24em 0; box-shadow: none;
 }
 .quartz-choir .stones i {
-    width: min(3.36em, 13vw); aspect-ratio: 1;
+    width: min(3.9em, 14vw); aspect-ratio: 1;
     background: url('../img/burrwood/choir-stones.png') no-repeat var(--offset) 0 / 500% 100%;
+    filter: brightness(.68);
 }
-.quartz-choir .stones small { color: var(--facet); font-size: .88em; }
-.quartz-choir .stones [aria-pressed=true] {
-    border-color: var(--facet); background: #422e59; box-shadow: inset 0 -.24em var(--facet);
+.quartz-choir .stones span {
+    display: block; width: 90%; padding: .2em 0 .3em;
+    background: #151328; color: var(--facet); font-size: .94em;
+    border-bottom: .18em solid #4d4362;
 }
-.quartz-choir .matched:after {
-    content: ''; position: absolute; top: .22em; right: .23em;
-    width: .37em; height: .37em; transform: rotate(45deg); background: var(--facet);
+.quartz-choir kbd { color: #d3cae2; margin-right: .38em; font-size: .8em; }
+.quartz-choir .stones :is(.lit, [aria-pressed=true]) i {
+    filter: brightness(1.15) drop-shadow(0 0 .48em var(--facet));
+    transform: translateY(-.28em);
 }
-.quartz-choir output { padding: .45em .6em; min-height: 3.35em; background: #211830; border-left: .18em solid #dfa86e; }
-.quartz-choir .visual { margin-right: auto; }
-.quartz-choir .check { min-width: 5em; color: #fff4bc; background: #216452; box-shadow: inset 0 .13em #52b698, inset 0 -.15em #103430; }
-@keyframes quartz-pulse { from { background-color: #427976; } }
+.quartz-choir .stones [aria-pressed=true] span {
+    background: var(--facet); color: var(--ink); text-shadow: none; border-color: #fff8cc;
+}
+.quartz-choir .stones [aria-pressed=true] kbd { color: inherit; }
+.quartz-choir .lit:after {
+    content: ''; position: absolute; top: -.5em; right: 12%;
+    background: url('../img/inventory/glint.png') center / contain no-repeat;
+    width: 1em; height: 1em;
+}
+.quartz-choir output { display: block; color: #eddff3; text-align: center; text-wrap: balance; }
+.quartz-choir .answer {
+    padding: .75em; background: #191830; line-height: 1.4;
+    border: .13em solid var(--ink);
+}
+.quartz-choir .count { color: #ffdd93; flex: 1; text-align: center; }
+.quartz-choir .echo:before {
+    content: ''; display: inline-block; margin-right: .5em;
+    border: .35em solid transparent; border-right: 0; border-left: .5em solid #ffda85;
+}
+.quartz-choir .check { margin-left: auto; min-width: 6.5em; background: #216452; box-shadow: inset 0 .13em #52b698, inset 0 -.15em #103430; }
 @media (prefers-reduced-motion: no-preference) {
-    .quartz-choir .playing { animation: quartz-pulse 1.35s ease-out; }
+    .quartz-choir .stones i { transition: transform 120ms ease-out, filter 120ms ease-out; }
 }
-@media (max-width: 460px) {
-    .quartz-choir header img { width: 28%; }
-    .quartz-choir h2 { font-size: 1.27em; }
-    .quartz-choir button { padding-inline: .35em; }
+@media (max-width: 490px) {
+    .quartz-choir { padding: .95em; }
+    .quartz-choir .kits i { width: 1.38em; }
+    .quartz-choir .stones kbd { display: none; }
+    .quartz-choir h2 { font-size: 1.34em; }
+    .quartz-choir strong { font-size: .9em; }
+    .quartz-choir .cavern { padding-inline: .1em; }
 }
 @media (max-height: 440px) {
-    .quartz-choir[open] { gap: .25em; padding: .85em; }
-    .quartz-choir .stones i { width: 2.4em; }
-    .quartz-choir header img { width: 26%; }
-    .quartz-choir .compare i:not([hidden]) { height: 1.8em; margin-block: .4em; }
-    .quartz-choir output { padding: .22em .5em; min-height: 2.85em; }
+    .quartz-choir[open] { gap: .38em; padding: .88em; }
+    .quartz-choir .cavern { padding-block: .4em .15em; }
+    .quartz-choir .stones i { width: 2.85em; }
+    .quartz-choir .stones { margin-top: .5em; }
 }

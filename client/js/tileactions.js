@@ -32,10 +32,10 @@ define(['../../shared/js/gametypes', 'photowall', 'rye-bakery', 'mill-bench', 'w
                 this.game.sessionId === context.sessionId && this.game.player === context.player;
         },
 
-        inspectAt: function (x, y) {
-            y = this.interactionLandingRow(x, y);
-            const {game} = this;
+        inspectAt: function (clickedX, clickedY) {
             if (this.isDisposed) return false;
+            const {game} = this;
+            const {x, y} = this.interactionLanding(clickedX, clickedY);
             const placed = game.map.authoringActions;
             const entry = placed?.[x + '.' + y];
             if (entry?.resource) return this.inspectNearby(x, y);
@@ -90,15 +90,19 @@ define(['../../shared/js/gametypes', 'photowall', 'rye-bakery', 'mill-bench', 'w
                 });
         },
 
-        // Resolve upper foliage and tall cookware to the same reachable tile as E.
-        interactionLandingRow: function (x, y) {
+        // Resolve oversized artwork to the same reachable tile as E.
+        interactionLanding: function (x, y) {
             const placed = this.game.map?.authoringActions;
-            if (this.game.mapId !== 'burrwood' || !placed || placed[x + '.' + y]) return y;
+            if (this.game.mapId !== 'burrwood' || !placed || placed[x + '.' + y]) return {x, y};
             for (let row = y + 1; row <= y + 3; row++) {
                 const entry = placed[x + '.' + row];
-                if (entry?.action === 'lookMorelPot' || (row === y + 1 && entry?.resource)) return row;
+                if (entry?.action === 'lookMorelPot' || (row === y + 1 && entry?.resource)) return {x, y: row};
+                // A singing outcrop spans three columns and three rows above its landing.
+                for (let col = x - 1; col <= x + 1; col++) {
+                    if (placed[col + '.' + row]?.inspection?.view === 'quartz-choir') return {x: col, y: row};
+                }
             }
-            return y;
+            return {x, y};
         },
 
         getImmediateStage: function (tileAction) {

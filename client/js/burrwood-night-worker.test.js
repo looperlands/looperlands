@@ -65,14 +65,14 @@ async function worker(gorge) {
     return {read, paint, view, registry, context: canvas.getContext(), requests: sandbox.fetch.mock.calls};
 }
 
-test('night scenery and crystal art load from the same client release as the renderer', async () => {
+test('night scenery loads from the renderer release without a separate crystal sprite', async () => {
     const {requests} = await worker();
     for (const root of ['/', '/_client/revision/']) {
         const base = 'https://game.test' + root + 'js/renderer-webworker.js';
         const paths = requests.map(([path]) => new URL(path, base).pathname);
         expect(paths).toContain(root + 'img/burrwood/light-nights/art.json');
         expect(paths).toContain(root + 'img/burrwood/light-nights/gorge.png');
-        expect(paths).toContain(root + 'img/burrwood/choir-rare.png');
+        expect(paths).not.toContain(root + 'img/burrwood/choir-rare.png');
     }
 });
 
@@ -93,18 +93,38 @@ test('dusk fades the retained terrain, dawn restores it, and changing the map re
     expect(registry.terrainVariant({}, view)).toBeUndefined();
 });
 
-test('playable crystals use the matching coloured sprite on their interaction tile day and night', async () => {
+test('a pair of glints marks the permanent crystal crown day and night, leaving the approach clear', async () => {
     const {view, registry, context} = await worker();
-    const {crystals} = require('../../server/world-definitions/burrwood-choir');
-    const [x, y, note] = crystals.find(([, , n]) => n === 2);
-    const packet = {'burrwood-night': {crystals}};
-    const frame = {...view, sceneId: view.scene.id, cameraX: x * 16 - 32, cameraY: y * 16 - 16, reducedMotion: true};
+    const packet = {'burrwood-night': {crystals: [[31, 37], [90, 90]]}};
+    const frame = {...view, sceneId: view.scene.id, cameraX: view.x, cameraY: view.y, reducedMotion: true};
     for (const daylight of [1, 0]) {
+        context.fillRect.mockClear();
         context.drawImage.mockClear();
         registry.terrainVariant(packet, {...view, daylight});
         registry.draw('ground', context, packet, frame);
-        expect(context.drawImage).toHaveBeenCalledWith(expect.stringMatching(/choir-rare.png$/), note * 16, 0, 16, 16, 32, 16, 16, 16);
+        const glints = context.fillRect.mock.calls;
+        const centres = glints.filter(([, , w, h]) => w === 1 && h === 1);
+        expect(centres).toEqual([[42, 16, 1, 1], [56, 25, 1, 1]]);
+        expect(glints.every(([, y, , h]) => y + h <= 32)).toBe(true);
+        expect(context.drawImage.mock.calls.filter(([source]) => typeof source === 'string')).toEqual([]);
     }
+});
+
+test('crystal glints alternate unless motion or ambience is disabled', async () => {
+    const {view, registry, context} = await worker();
+    const packet = {'burrwood-night': {crystals: [[31, 41]]}};
+    const draw = (parallaxTime, options) => {
+        context.fillRect.mockClear();
+        registry.draw('ground', context, packet, {...view, sceneId: view.scene.id,
+            cameraX: view.x, cameraY: view.y, parallaxTime, ...options});
+        return context.fillRect.mock.calls;
+    };
+    // The crown is still in view when the action tile is off screen.
+    const first = draw(0);
+    expect(first.length).toBeGreaterThan(0);
+    expect(draw(1440)).not.toEqual(first);
+    expect(draw(1440, {reducedMotion: true})).toEqual(first);
+    expect(draw(1440, {ambienceEnabled: false})).toEqual(first);
 });
 
 test('more settled snow retains more moonlight and thawing restores normal night exposure', async () => {

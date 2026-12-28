@@ -1,41 +1,56 @@
-const {actions, voices} = require('../../shared/js/burrwood-crystals');
 const {placements} = require('../../tools/tiles/burrwood.json');
 const {completed} = require('../js/quests/queststate');
 
-// Voices run from D4 to E5. Each chord includes the voice of its own crystal.
-const chords = [
-    {notes: [0, 1, 2], place: 'on the road just northwest of Thistle'},
-    {notes: [1, 2, 3], place: 'along the north edge of the road east from Toothmark Dam'},
-    {notes: [0, 2, 4], place: 'just east of the Oak Hall doors in Stump Square'},
-    {notes: [0, 1, 2, 3], place: 'by the east wall of Rye Bakery'},
-    {notes: [2, 3, 4], place: 'east of the Dry Sock Inn doors'}
+const calls = [
+    {
+        id: 'crumb', action: 'singCopper', notes: [0, 2],
+        clue: 'Take the copper lift southeast of the Dry Sock Inn. Find the violet crystal in northeast Copperroot.',
+        answer: 'Crumb climbs out of the basket. “My sisters followed the green mushrooms east!” He scampers back to the lift.'
+    },
+    {
+        id: 'fern', action: 'singBasin', notes: [1, 2, 3],
+        clue: 'Go east into Glowcap Basin. Follow the south wall to the teal crystal near the way down.',
+        answer: 'A mushroom cap tips up. Fern whispers, “Pipkin heard me twice. She went south to find the other me.”'
+    },
+    {
+        id: 'pipkin', action: 'singQuartz', notes: [0, 1, 3, 4],
+        clue: 'Go south into Quartz Choir. Look for a violet crystal in the southeast corner.',
+        answer: '“There you are!” Pipkin says to her reflection. She leaves it half a sandwich and hurries after Fern.'
+    }
 ];
 const thistle = 1800000079;
 const quest = {
     id: 'BURR_CHOIR', name: 'The Missing Chord', mapId: 'burrwood',
-    npc: thistle, returnToNpc: thistle, level: 2, requiredLevel: 1,
-    dialogueOnly: true, noExperience: true, ordered: false,
-    startText: 'Thistle’s drumming partner has fallen silent. Match one chord at each of five colours of singing crystal.',
-    longText: 'Listen for a tinkle. Press E beside a sparkling crystal or tap it. Compare the echo with your chord, or show the pitches. Any stone of the same colour counts.',
-    returnHint: 'Tap the root with Thistle, the rabbit west of the ferry pond at Toothmark Dam.',
-    endText: 'Five tiny paws drummed back from under the root. Thistle left you a piece of hare quartz.',
-    objectives: actions.map((target, i) => {
-        const id = voices[i].colour.toLowerCase();
-        return {id, eventType: 'TILE_ACTION', target, stage: 'in-tune',
-            label: 'Match the ' + id + ' chord. Try the crystal ' + chords[i].place + '.'};
-    })
+    npc: thistle, returnToNpc: thistle, level: 35, requiredLevel: 1,
+    dialogueOnly: true, noExperience: true,
+    startText: 'Thistle’s three kits have gone missing. Ask Zip outside the Dry Sock Inn about the little tracks.',
+    longText: 'The copper lift leads into caves with level 12–40 patrols. Look for a gold glint above a large crystal. Press E at its base and copy the lights to call a kit home.',
+    returnHint: 'Ride the Copperroot lift back up. Tap twice with Thistle west of the ferry pond at Toothmark Dam.',
+    endText: 'Three kits are home for supper. Thistle left you a piece of hare quartz.',
+    objectives: [
+        {id: 'tracks', eventType: 'NPC_TALKED', target: 1800000019, requiredChoices: ['burr:basket'],
+            label: 'Ask Zip outside the Dry Sock Inn about three little rabbits.'},
+        ...calls.map(call => ({id: call.id, eventType: 'TILE_ACTION', target: call.action, stage: 'in-tune', label: call.clue}))
+    ]
 };
-const stations = placements.filter(p => actions.includes(p.action));
+const stations = calls.map(call => placements.find(p => p.action === call.action));
 
 function status(data, index) {
     const finished = completed(data, quest.id);
     const active = !finished && !!data.quests?.IN_PROGRESS?.some(q => (q.questKey || q.id) === quest.id);
     const steps = active ? require('../js/quests/objectives').progress(data, quest) : [];
-    const matched = quest.objectives.map((_, i) => finished || !!steps[i]?.done);
     const next = steps.find(step => !step.done);
-    return {notes: chords[index].notes, active, matched,
-        hint: finished ? '' : !active ? 'Find Thistle west of the ferry pond at Toothmark Dam to start the quest.' :
-            next?.label || quest.returnHint};
+    const found = finished ? calls.length : steps.slice(1).filter(step => step.done).length;
+    const call = calls[index];
+    const rescued = finished || !!steps[index + 1]?.done;
+    const playable = finished || next?.target === call.action;
+    return {
+        found, total: calls.length, rescued, active,
+        notes: playable ? call.notes : [],
+        answer: rescued ? call.answer : '',
+        hint: finished ? '' : active ? next?.label || quest.returnHint :
+            'Three small pawprints lead away from the lift. Find Thistle west of the ferry pond at Toothmark Dam.'
+    };
 }
 
 function installHttp(app, {cache, worlds}) {
@@ -47,8 +62,8 @@ function installHttp(app, {cache, worlds}) {
         const player = worlds().burrwood?.getPlayerById(session.entityId);
         if (!player?.hasEnteredGame || player.isDead || player.disconnected || player.isBot?.() ||
             player.sessionId !== sessionId || player.nftId !== session.nftId) return;
-        if (!stations.some(s => s.action === action && Math.abs(player.x - s.x) <= 1 && Math.abs(player.y - s.y) <= 1)) return;
-        const index = actions.indexOf(action);
+        const index = stations.findIndex(s => s.action === action && Math.abs(player.x - s.x) <= 1 && Math.abs(player.y - s.y) <= 1);
+        if (index < 0) return;
         return {player, index, state: status(session.gameData, index)};
     }
 
@@ -62,18 +77,19 @@ function installHttp(app, {cache, worlds}) {
         const here = visit(req.params);
         if (!here || !here.state.active || busy.has(here.player)) return res.sendStatus(409);
         const {player, index, state} = here;
+        if (state.rescued) return res.json(state);
+        if (!state.notes.length) return res.sendStatus(409);
         const notes = req.body?.notes;
         if (!Array.isArray(notes) || notes.length !== state.notes.length ||
             !state.notes.every(note => notes.includes(note))) return res.sendStatus(400);
-        if (state.matched[index]) return res.json(state);
 
         busy.add(player);
         try {
-            const {target, stage} = quest.objectives[index];
+            const {target, stage} = quest.objectives[index + 1];
             await player.playerEventBroker.tileAction({action: target, stage});
             const latest = visit(req.params);
             if (latest?.player !== player) return res.sendStatus(409);
-            if (!latest.state.matched[index]) return res.sendStatus(503);
+            if (!latest.state.rescued) return res.sendStatus(503);
             return res.json(latest.state);
         } catch (error) {
             console.error('Unable to save the crystal chord', error.message);
@@ -97,5 +113,5 @@ function createScene(world) {
     }};
 }
 
-const crystals = stations.map(p => [p.x, p.y, actions.indexOf(p.action)]);
+const crystals = stations.map(p => [p.x, p.y]);
 module.exports = {id: 'burrwood-choir', quests: [quest], installHttp, createScene, crystals};

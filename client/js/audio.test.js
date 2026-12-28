@@ -248,24 +248,24 @@ test('thunder varies by strike, runs once on the ambience bus and stops with the
 });
 
 function crystalCave() {
-    const rareSites = jest.fn(crystalSites.rareSites);
-    const sites = [{x: 12, y: 8, note: 2}, {x: 35, y: 8, note: 0, nightOnly: true}];
-    const {manager, sandbox, dispatch} = setup({crystals: {...crystalSites, sites, rareSites}});
+    const sites = [{x: 12, y: 8, note: 0}, {x: 35, y: 8, note: 0, nightOnly: true}];
+    const {manager, sandbox, dispatch} = setup({crystals: {...crystalSites, sites}});
     const context = installWebAudio(sandbox), game = manager.game;
     game.started = true;
-    game.map = {mapId: 'burrwood', isLoaded: true, authoringActions: {'19.8': {action: 'singRose'}}};
+    game.map = {mapId: 'burrwood', isLoaded: true, authoringActions: {'12.10': {action: 'singCopper'}}};
     game.player = {gridX: 2, gridY: 8};
     dispatch('pointerdown');
-    const move = (time, x) => {
+    const move = (time, x, y = 8) => {
         context.currentTime = time;
         game.player.gridX = x;
+        game.player.gridY = y;
         manager.updateAmbience();
     };
-    return {manager, game, context, move, rareSites, audio: manager.soundscape};
+    return {manager, game, context, move, audio: manager.soundscape};
 }
 
 test('only the nearest in-room crystal tinkles, follows the listener and rests between strikes', () => {
-    const {manager, game, context, move, rareSites, audio} = crystalCave();
+    const {manager, game, context, move, audio} = crystalCave();
     move(0, 2);
     manager.setVolumes({ambient: 0});
     move(.2, 10);
@@ -290,18 +290,22 @@ test('only the nearest in-room crystal tinkles, follows the listener and rests b
     move(10.2, 25);
     expect(again.source.stop).toHaveBeenCalled();
     again.source.onended();
-    move(11, 19);
-    const [rare] = audio.cues;
-    expect(rare.source.buffer).not.toBe(near.source.buffer);
-    expect(rareSites).toHaveBeenCalledTimes(1);
-    game.map.authoringActions = {};
-    move(11.2, 19);
-    expect(rare.source.stop).toHaveBeenCalled();
-    rare.source.onended();
-    move(21, 19);
-    expect(audio.cues.size).toBe(0);
     game.map = {mapId: 'duckville', isLoaded: true};
     move(22, 12);
+    expect(audio.cues.size).toBe(0);
+});
+
+test('a playable outcrop and its approach tile share a single ambient source and cooldown', () => {
+    const {move, audio} = crystalCave();
+    move(0, 12, 14); // Within range of the action tile, but too far from the crystal.
+    expect(audio.cues.size).toBe(0);
+    move(.2, 12, 10);
+    const [tinkle] = audio.cues;
+    expect(tinkle.gain.gain.value).toBeGreaterThan(0);
+    move(.4, 12, 8);
+    expect(tinkle.gain.gain.setTargetAtTime.mock.lastCall[0]).toBeGreaterThan(tinkle.gain.gain.value);
+    tinkle.source.onended();
+    move(2, 12, 8);
     expect(audio.cues.size).toBe(0);
 });
 
@@ -329,11 +333,11 @@ test('the puzzle replaces tinkles with simultaneous pitched effects, restoring t
     near.source.onended();
     expect(manager.musicPlayer.volume).toBeLessThan(music);
     manager.setVolumes({sound: 0});
-    manager.playCrystalChord([2]);
+    manager.playCrystalChord([0]);
     move(15, 12);
     expect(audio.cues.size).toBe(0);
     manager.setVolumes({ambient: 0, sound: 1});
-    manager.playCrystalChord([2]);
+    manager.playCrystalChord([0]);
     const [key] = audio.cues;
     expect(key.pan.connect).toHaveBeenCalledWith(audio.effectsBus);
     expect(key.source.buffer).toBe(near.source.buffer);

@@ -299,6 +299,24 @@
           "text": "Zip points up at the oak by the inn. “A trout came through here last night. Yes, a trout. I know a fish when I see one. I’ve studied several from the inside.”",
           "options": [
             {
+              "text": "Did three little rabbits come this way?",
+              "goto": "kits",
+              "conditions": [
+                {
+                  "if": "quest_open",
+                  "quest": "BURR_CHOIR"
+                },
+                {
+                  "if_not": "quest_ready",
+                  "quest": "BURR_CHOIR"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "BURR_CHOIR"
+                }
+              ]
+            },
+            {
               "text": "Did you tell anyone?",
               "goto": "intro",
               "conditions": [
@@ -355,6 +373,15 @@
         },
         "intro": {
           "text": "“Mallow’s asking why the river dried up. You’ll find the postmaster west of here, by the teal doors in Stump Square.”"
+        },
+        "kits": {
+          "text": "“Three? I counted six ears sticking out of a lunch basket on the copper lift! Cross the bridge south of the inn and head southeast. Down in Copperroot, look for a violet crystal in the northeast.”",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "burr:basket"
+            }
+          ]
         }
       }
     },
@@ -2792,14 +2819,20 @@
       "start": "hello",
       "nodes": {
         "hello": {
-          "text": "Thistle drums two soft beats on a root and waits.",
+          "text": "Thistle drums twice on a hollow root. He holds one ear against it. Nothing. Three little bowls of clover sit untouched.",
           "options": [
             {
               "text": "Tap twice.",
-              "goto": "visit"
+              "goto": "visit",
+              "conditions": [
+                {
+                  "if_not": "quest_ready",
+                  "quest": "BURR_CHOIR"
+                }
+              ]
             },
             {
-              "text": "Why did you stop drumming?",
+              "text": "Who usually taps back?",
               "goto": "root",
               "conditions": [
                 {
@@ -2813,7 +2846,7 @@
               ]
             },
             {
-              "text": "Which stones answer you?",
+              "text": "Where should I look for the kits?",
               "goto": "directions",
               "conditions": [
                 {
@@ -2831,7 +2864,7 @@
               ]
             },
             {
-              "text": "I found all five chords. Tap with me?",
+              "text": "All three answered. Tap twice with Thistle.",
               "goto": "family",
               "conditions": [
                 {
@@ -2857,16 +2890,16 @@
           ]
         },
         "visit": {
-          "text": "Two beats echo from across the pond. Thistle flops beside your boot, quite satisfied."
+          "text": "Thistle answers with two soft taps of his own. He nudges the smallest bowl closer to the hole."
         },
         "leave": {
           "text": "One ear swivels after you."
         },
         "root": {
-          "text": "Thistle taps a violet pebble. A chord drifts up from under the root, then breaks off. Five little hollows in the bark have been worn smooth. In each one, a different colour of crystal dust.",
+          "text": "Thistle scratches three pairs of long ears in the mud. The tracks of his three kits lead east towards the Dry Sock Inn. A copper lift ticket lies in the last pawprint.",
           "options": [
             {
-              "text": "I’ll get all five colours singing again.",
+              "text": "I’ll ask Zip at the inn about the tracks.",
               "goto": "listen",
               "conditions": [
                 {
@@ -2886,7 +2919,7 @@
           ]
         },
         "listen": {
-          "text": "One ear points to the violet crystal just northwest of here. Follow the tinkling east to the inn. At each sparkling stone, match the notes you hear together. Thistle pats the spot beside him for your return.",
+          "text": "Thistle taps twice. A sliver of quartz flashes twice in reply. He tucks the ticket into your hand. The caves beyond the inn have patrols up to level 40.",
           "actions": [
             {
               "type": "handout_quest",
@@ -2895,10 +2928,10 @@
           ]
         },
         "directions": {
-          "text": "Thistle traces a path in the dirt from the violet stone just northwest of here, past the dam road, Oak Hall and the bakery to the Dry Sock Inn. He taps his ear. Any crystal of the same colour will do."
+          "text": "Thistle points east towards Zip outside the Dry Sock Inn, then taps the quartz. Look for a gold glint on a large crystal. Watch which colours light up and tap the same ones."
         },
         "family": {
-          "text": "Two taps. A pause. Five tiny noses poke out from under the root. The smallest kit leans on a crystal with both paws and the whole chord holds. Thistle pushes a long-eared piece of hare quartz into your hand.",
+          "text": "Tap, tap. Three muddy noses poke out of the root. Crumb has brought the basket home. Fern has brought a mushroom. Pipkin has eaten all three lunches. Thistle slips a piece of hare quartz into your paw.",
           "actions": [
             {
               "type": "complete_quest",
@@ -2907,7 +2940,7 @@
           ]
         },
         "kits": {
-          "text": "Four kits are asleep in a row. The fifth has discovered that if she sits on the low note, her brothers’ whiskers twitch."
+          "text": "Crumb and Fern are trying to nap. Pipkin has found the exact note that makes their whiskers twitch."
         }
       }
     },

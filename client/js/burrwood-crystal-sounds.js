@@ -1,7 +1,9 @@
 define(['ambientconfig', '../../shared/js/burrwood-crystals', 'worldtime-worker', 'sceneenvironment'],
-    function (AmbientConfig, {sites, rareSites, voices}, WorldTime, SceneEnvironment) {
+    function (AmbientConfig, {sites, voices}, WorldTime, SceneEnvironment) {
     const rate = 22050;
     const outdoorCycle = {...SceneEnvironment.defaults, cycle: true};
+    // The walkable interaction tile shares its outcrop's voice.
+    const stones = sites.map(site => ({...site, radius: 7, volume: .125}));
 
     function visible(stone, scene, time) {
         if (scene && !scene.contains({gridX: stone.x, gridY: stone.y})) return false;
@@ -60,15 +62,10 @@ define(['ambientconfig', '../../shared/js/burrwood-crystals', 'worldtime-worker'
             this.voice = this.audio.playCue(context => this.chord(context, notes), {gain: 1.3 * Math.sqrt(notes.length), pan: 0});
         }
 
-        nearby(listener, scene, actions, time) {
+        nearby(listener, scene, time) {
             const now = this.audio.context?.currentTime;
             if (now == null || now < this.checkAt) return;
             this.checkAt = now + .09;
-            if (!this.stones || this.actions !== actions) {
-                this.stop();
-                this.stones = [...rareSites(actions), ...sites].map(site => ({...site, radius: 7, volume: .125}));
-                this.actions = actions;
-            }
             if (this.audio.cues.has(this.voice)) {
                 const {gain, pan} = AmbientConfig.spatial(this.site, listener);
                 if (!gain || !visible(this.site, scene, time)) return this.stop();
@@ -78,7 +75,7 @@ define(['ambientconfig', '../../shared/js/burrwood-crystals', 'worldtime-worker'
             }
             // Trigger only on approach. The longer falloff lets the sound trail behind a moving player.
             let nearest, best = 5 * 5;
-            for (const stone of this.stones) {
+            for (const stone of stones) {
                 const distance = (listener.x - stone.x) ** 2 + (listener.y - stone.y) ** 2;
                 if (distance < best && visible(stone, scene, time)) {nearest = stone; best = distance;}
             }
