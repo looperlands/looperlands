@@ -449,7 +449,9 @@ function scheduleNextFrame() {
         framePending = false;
         if (Number.isFinite(time)) {
             if (nextFrameTime === undefined || time - nextFrameTime > 250) nextFrameTime = time;
-            do { nextFrameTime += FRAME_INTERVAL; } while (nextFrameTime <= time + FRAME_SLACK);
+            // Slack admits an early callback. Using it to discard a future deadline
+            // as well makes rounded timestamps repeatedly skip the next refresh.
+            do { nextFrameTime += FRAME_INTERVAL; } while (nextFrameTime <= time);
         }
         const message = {type: 'rendered'};
         if (frameMeter && time - frameMeter.start >= 1000) {
