@@ -36,7 +36,7 @@ test('each Burrwood scene has lights on its own map cells and every source crop 
     for (const [, x, y] of lifts) expect(map.doors).toContainEqual(expect.objectContaining({x, y: y + 1}));
 });
 
-async function worker(gorge) {
+async function worker(gorge, placementData = gardens) {
     const registry = createRegistry();
     const paint = jest.fn();
     const read = jest.fn((x, y, w, h) => {
@@ -46,14 +46,14 @@ async function worker(gorge) {
     class Surface {
         constructor(width, height) {Object.assign(this, {width, height});}
         getContext() {
-            return {canvas: this, drawImage: jest.fn(), save() {}, restore() {}, translate() {}, scale() {},
-                getImageData: read, putImageData: paint, fillRect: jest.fn(), beginPath() {}, ellipse() {}, fill() {},
+            return this.context ??= {canvas: this, drawImage: jest.fn(), save() {}, restore() {}, translate() {}, scale() {},
+                getImageData: read, putImageData: paint, fillRect: jest.fn(), beginPath() {}, ellipse: jest.fn(), fill: jest.fn(),
                 createImageData: (width, height) => ({width, height, data: new Uint8ClampedArray(width * height * 4)}),
-                createRadialGradient: () => ({addColorStop() {}})};
+                createRadialGradient: jest.fn(() => ({addColorStop() {}}))};
         }
     }
     const sandbox = vm.createContext({self: {RendererExtensions: registry}, OffscreenCanvas: Surface,
-        fetch: jest.fn(async path => ({ok: true, json: () => ({sheets, gardens}), blob: () => path})),
+        fetch: jest.fn(async path => ({ok: true, json: () => ({sheets, gardens: placementData}), blob: () => path})),
         createImageBitmap: async path => gorge && path.endsWith('gorge.png') ? gorge : path});
     sandbox.importScripts = name => vm.runInContext(fs.readFileSync(require.resolve('./' + name), 'utf8'), sandbox);
     sandbox.importScripts('burrwood-night-worker.js');
@@ -93,6 +93,39 @@ test('dusk fades the retained terrain, dawn restores it, and changing the map re
     expect(context.drawImage).not.toHaveBeenCalled();
     expect(registry.terrainVariant(data, {...view, mapId: 'main'})).toBeUndefined();
     expect(registry.terrainVariant({}, view)).toBeUndefined();
+});
+
+test('a cluster casts its spill behind the caps and keeps contact shadows on the ground', async () => {
+    const {view, registry, context, read} = await worker(undefined, [{props: [['blue', 31, 36], ['mooncap', 32, 35]]}]);
+    const frame = {...view, daylight: 0, sceneId: view.scene.id, cameraX: view.x, cameraY: view.y, reducedMotion: true};
+    function ground(emissiveGlow) {
+        registry.terrainVariant(data, {...frame, emissiveGlow});
+        registry.draw('ground', context, data, frame);
+        return context.drawImage.mock.lastCall[0].getContext('2d');
+    }
+    const lit = ground(true);
+    // Both sprites retain their authored baselines, with the nearer cap in front.
+    const bases = lit.drawImage.mock.calls.map(([, , , , , x, y, w, h]) => [x + w / 2, y + h]);
+    expect(bases).toEqual([[56, 48], [40, 64]]);
+    const lastGlow = lit.createRadialGradient.mock.invocationCallOrder.at(-1);
+    expect(lastGlow).toBeLessThan(lit.drawImage.mock.invocationCallOrder[0]);
+    expect(ground(true)).toBe(lit);
+    expect(read).toHaveBeenCalledTimes(1);
+    const unlit = ground(false);
+    expect(unlit.createRadialGradient).not.toHaveBeenCalled();
+    for (const [i, [x, y]] of bases.entries()) {
+        for (const overlay of [lit, unlit]) {
+            const contact = overlay.ellipse.mock.calls.findIndex(([cx, cy, rx, ry]) =>
+                Math.abs(cx - x) < rx && Math.abs(cy - y) < ry && ry <= 3);
+            const order = overlay.fill.mock.invocationCallOrder[contact];
+            if (overlay === lit) expect(order).toBeGreaterThan(lastGlow);
+            expect(order).toBeLessThan(overlay.drawImage.mock.invocationCallOrder[i]);
+        }
+    }
+    const high = registry.terrainVariant(data, {...frame, layer: 'high', canvas: {...view.canvas}, emissiveGlow: false});
+    const canopy = high.image.getContext('2d').drawImage.mock.lastCall[0].getContext('2d');
+    expect(canopy.fill).not.toHaveBeenCalled();
+    expect(canopy.drawImage.mock.calls).toEqual(unlit.drawImage.mock.calls);
 });
 
 test('scrolling preserves the exact night palette when tiles, lights, surfaces or rooms change', () => {

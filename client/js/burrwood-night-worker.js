@@ -281,7 +281,6 @@
                 if (key === 'swags')
                     for (let d = -54; d <= 54; d += 27) lamp(x + d, y - 11, 28, [255, 146, 69], 0.53, 14);
                 if (key === 'opal') lamp(x, y - 2, 29, [241, 255, 86], 0.86, 9);
-                if (key === 'mooncap') lamp(x - 4, y - 6, 36, [34, 238, 241], 1.03);
                 if (canopy) lamp(x, y - 12, 54, [58, 78, 180], 0.54);
                 if (canopy) {
                     const strands =
@@ -325,7 +324,25 @@
             }
         }
     }
-    function paintGarden(night, { props, pearls, lights, emissiveGlow }) {
+    // Native-pixel half widths at the stems and roots.
+    const footprints = {
+        blue: 12, violet: 12, mooncap: 17, shelves: 4, vine: 5, glint: 13, sugar: 13,
+        bellflower: 19, woodbine: 15, blooms: 16, bud: 6, tallgrass: 9, ladybug: 18,
+        pod: 9, bulbs: 8, opal: 7, hare: 7, sakura: 31,
+    };
+    function paintContact(ctx, key, x, y) {
+        const radius = footprints[key];
+        if (!radius) return;
+        if (key === 'vine') { x -= 8; y -= 2; }
+        if (key === 'shelves') { x -= 11; y -= 4; }
+        if (key === 'sakura') y -= 3;
+        ctx.fillStyle = key === 'shelves' ? '#07091c33' : '#07091c75';
+        ctx.beginPath();
+        ctx.ellipse(x, y - 1.5, radius, Math.min(3, radius / 3), 0, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    function paintGarden(night, { props, pearls, lights, emissiveGlow, layer }) {
         night.globalCompositeOperation = 'screen';
         for (let { x, y, c, power, bloom } of lights) {
             if (emissiveGlow && bloom) pool(night, x, y, bloom, c, Math.min(0.68, power * 0.85));
@@ -335,46 +352,27 @@
             night.fillStyle = 'rgb(' + c.join(',') + ')';
             night.fillRect(x, y, 1, 1);
         }
-        night.globalCompositeOperation = 'source-over';
         props.sort((a, b) => a.y - b.y);
-        for (let { key, x, y, cy, r, color } of props) {
-            if (key === 'moth' || key === 'bee' || frames[key][7] > 1) continue;
-            if (
-                [
-                    'blue',
-                    'violet',
-                    'hare',
-                    'blooms',
-                    'bud',
-                    'pod',
-                    'bulbs',
-                    'ladybug',
-                    'mooncap',
-                    'opal',
-                    'sakura',
-                    'bellflower',
-                    'tallgrass',
-                    'woodbine',
-                ].includes(key)
-            ) {
-                night.fillStyle = '#0c082965';
-                night.beginPath();
-                night.ellipse(x, y - 3, frames[key][2] * 0.42, 3, 0, 0, Math.PI * 2);
-                night.fill();
-            }
+        const scenery = props.filter(({ key }) => key !== 'moth' && key !== 'bee' && (frames[key][7] ?? 1) === 1);
+        // Spill belongs behind the entire cluster. A neighbouring halo must not
+        // wash out its shadows, dark gills or the colours of the stems.
+        if (emissiveGlow) paintSpill(night, scenery, layer);
+        night.globalCompositeOperation = 'source-over';
+        if (layer === 'background') {
+            for (const { key, x, y } of scenery) paintContact(night, key, x, y);
+        }
+        for (const { key, x, y } of scenery) stamp(night, key, x, y);
+    }
 
-            if (emissiveGlow && ['blue', 'violet', 'mooncap', 'ladybug', 'bellflower', 'lanternfruit', 'sunburst', 'spinel'].includes(key)) {
-                // Light the surface under the stem, keeping the cap's dark gills.
+    function paintSpill(night, scenery, layer) {
+        for (const { key, x, y, cy, r, color } of scenery) {
+            if (layer === 'background' && ['blue', 'violet', 'mooncap', 'ladybug', 'bellflower', 'lanternfruit', 'sunburst', 'spinel'].includes(key)) {
                 night.save();
-                night.globalCompositeOperation = 'screen';
                 night.translate(x, y - 2);
                 night.scale(1, 0.42);
-                pool(night, 0, 0, r * 0.74, color, 0.42);
+                pool(night, 0, 0, r * 0.74, color, footprints[key] ? 0.2 : 0.42);
                 night.restore();
             }
-            stamp(night, key, x, y);
-            if (!emissiveGlow) continue;
-            night.globalCompositeOperation = 'screen';
             pool(night, x, y - cy, r * 0.61, color, key === 'bower' || key === 'sakura' ? 0.06 : 0.14);
             if (key === 'rose')
                 for (let dx of [-31, -17, 13, 29]) pool(night, x + dx, y - 43, 16, [255, 120, 150], 0.37);
@@ -400,7 +398,6 @@
             }
             if (key === 'bells' || key === 'garland')
                 for (let dx = -24; dx <= 24; dx += 12) pool(night, x + dx, y - cy + 3, 12, color, 0.34);
-            night.globalCompositeOperation = 'source-over';
         }
     }
     function projectReflections({ hot, inside, lights, props, reflections, W, H, ox, oy, mask, stride }) {
