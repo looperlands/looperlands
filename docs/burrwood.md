@@ -147,6 +147,13 @@ Ride the lift back to Kingfisher Reach and return to Thistle to call the three k
 
 The local playtest has six starts under **The Missing Chord** including the first conversation, Zip’s clue, each cave and the reunion.
 
+<details>
+<summary>See the first crystal’s visual cue in Copperroot</summary>
+
+![Copperroot shows the two colours to match and three empty kit portraits](images/burrwood-missing-chord.png)
+
+</details>
+
 ### Toothmark Dam · Two Tugs for Up
 
 After **A Tooth Short**, ask Pike about the dock behind the waterwheel. Test the red rope in the vise on the workshop’s left side at **19, 480**. Take the right hatch down to the millrace and ring the brass bell left of the north well at **48, 473**. Use **E** or tap the prompt. The checks work in either order. The lift stays bolted until you report back to Pike outside.
@@ -511,6 +518,12 @@ Use a local playtest with `previewClock=1` in the session URL. At **27, 116** be
 - Enter Pike’s workshop at **33, 113**. The room should stay dry and free of sunbeams. **Default weather** should show **Sheltered** inside.
 - Back outside, select **Default weather** and hold noon. Each phase lasts 5 minutes 36 seconds to 12 minutes, including a 20-second fade. The full 56-minute cycle runs through clear, sunrays, clouds, rain, clouds and snow. You can join at any point in the cycle. **Resume clock** releases the time slider. Select default weather separately to clear a preset.
 - Watch the green FPS counter while walking the bridge from **86, 121** toward the return arch. Stop short of **86, 134**. Where available, switch between **WebGL2** and **Canvas** and repeat at the same time and weather.
+
+For a night performance check, walk north and south past the mushrooms at **34, 36** in Briarberry Covert. Repeat at **151, 75** and cross the bridge into Kingfisher Reach. Use clear weather at noon, dusk and 22:00. Check for pauses during continuous movement and again a second after entering the next scene. The grass above the river should match the forest floor right up to the water, with ripples still visible between the reeds.
+
+| Briarberry Covert | The Heron Steps |
+| --- | --- |
+| ![Glowing mushrooms beside the path](images/burrwood-mooncaps.png) | ![Riverbank at the north end of the bridge](images/burrwood-bridge-night.png) |
 
 ## Editing the world
 
