@@ -17,6 +17,7 @@
     });
     const reflectedTint = 'rgba(30,93,119,.34)';
     const reflectionClarity = roughness => 1 - .42 * roughness;
+    const reflectionPadding = 32, maxReflectionLayers = 3, maxLayerPixels = 1536 * 1024;
 
     // The same pair of crossing waves bends every reflected silhouette. Sample
     // in world rows so adjacent props agree, keeping their waterlines attached.
@@ -234,6 +235,7 @@
             });
             this.sources = sources.map(s => ({...s, box: {x: s.area.x * tile, y: (s.area.y + s.area.height) * tile,
                 w: s.area.width * tile, h: s.area.height * tile / 2}}));
+            this.reflectionLayers = new Map();
             this.byId = new Map(this.surfaces.map(s => [s.area.id, s]));
             this.waists = new WeakMap();
             this.actors = new Map();
@@ -344,6 +346,7 @@
             const screen = {x: terrainOrigin(view.cameraX), y: terrainOrigin(view.cameraY), w: ctx.canvas.width, h: ctx.canvas.height};
             const visible = this.surfaces.filter(surface => overlaps(screen, surface.box));
             if (!visible.length) {
+                this.releaseUnusedReflections(screen);
                 this.quality = null;
                 this.actors.clear();
                 this.marks.length = 0;
@@ -409,6 +412,7 @@
                 ctx.restore();
                 if (ocean && clock) oceanCost = (oceanCost ?? 0) + (clock.now() - start);
             }
+            this.releaseUnusedReflections(screen);
             if (oceanCost === null) this.quality = null;
             else this.sampleOcean(view.parallaxTime, oceanCost);
             for (const stone of flyingStones) {
@@ -454,13 +458,59 @@
                 ctx.drawImage(ring, cx - 40, cy - 24);
             }
         }
+        releaseUnusedReflections(screen) {
+            for (const [box, layer] of this.reflectionLayers) {
+                if (layer.screen === screen) continue;
+                layer.canvas.width = layer.canvas.height = 0;
+                this.reflectionLayers.delete(box);
+            }
+        }
         drawScenery(ctx, box, screen, sheet, tick, roughness = 0, wet) {
             if (this.sheet !== sheet) {
                 for (const s of this.sources) s.image = null;
                 this.sheet = sheet;
             }
-            for (const source of this.sources) {
-                if (!overlaps(screen, source.box) || !overlaps(box, source.box)) continue;
+            // Only pad the raster. Keep offscreen sources from rippling into
+            // view before their banks appear.
+            const sources = this.sources.filter(s => overlaps(screen, s.box) && overlaps(box, s.box));
+            ctx.globalAlpha = 1;
+            if (!sources.length) return;
+            const width = screen.w + 2 * reflectionPadding, height = screen.h + 2 * reflectionPadding;
+            let layer = this.reflectionLayers.get(box);
+            // Small reflections cost fewer draws than a viewport-sized layer.
+            // Wakes and splashes change individual rows between ripple ticks.
+            if (sources.reduce((bands, s) => bands + s.box.h / 2, 0) < 16 || this.marks.some(m => m.type !== 'idle') ||
+                width * height > maxLayerPixels || (!layer && this.reflectionLayers.size >= maxReflectionLayers)) {
+                return this.paintScenery(ctx, sources, tick, roughness, wet);
+            }
+            if (!layer) {
+                const canvas = new OffscreenCanvas(width, height);
+                layer = {canvas, ink: canvas.getContext('2d', {willReadFrequently: true})};
+                this.reflectionLayers.set(box, layer);
+            }
+            const {canvas, ink} = layer;
+            if (layer.tick !== tick || layer.sheet !== sheet || layer.roughness !== roughness ||
+                canvas.width !== width || canvas.height !== height ||
+                screen.x < layer.x || screen.x + screen.w > layer.x + width ||
+                screen.y < layer.y || screen.y + screen.h > layer.y + height ||
+                layer.sources.length !== sources.length || sources.some((s, i) => layer.sources[i] !== s)) {
+                if (canvas.width !== width) canvas.width = width;
+                if (canvas.height !== height) canvas.height = height;
+                const x = screen.x - reflectionPadding, y = screen.y - reflectionPadding;
+                ink.clearRect(0, 0, width, height);
+                ink.imageSmoothingEnabled = false;
+                ink.save();
+                ink.translate(-x, -y);
+                const painted = this.paintScenery(ink, sources, tick, roughness, wet);
+                ink.restore();
+                Object.assign(layer, {x, y, tick, sheet, roughness, sources, painted});
+            }
+            layer.screen = screen;
+            if (layer.painted) ctx.drawImage(canvas, layer.x, layer.y);
+        }
+        paintScenery(ctx, sources, tick, roughness, wet) {
+            let painted = false;
+            for (const source of sources) {
                 const {x, y, w, h} = source.box;
                 for (let row = 0; row < h; row += 2) {
                     const disturbed = this.marks.some(m => m.type !== 'idle' && Math.abs(m.y - y - row) < 6 && m.x >= x - 5 && m.x < x + w + 5);
@@ -470,12 +520,14 @@
                     // A current can cover the underlying water. Test the displaced
                     // strip so even one pixel rippling past a bank still appears.
                     if (wet && !wet(x + offset, y + row, w, band)) continue;
-                    const image = source.image ||= reflectionBitmap(source, sheet, this.columns);
+                    const image = source.image ||= reflectionBitmap(source, this.sheet, this.columns);
                     ctx.globalAlpha = (.84 - .50 * row / h) * reflectionClarity(chop);
                     ctx.drawImage(image, 0, row, w, band, x + offset, y + row, w, band);
+                    painted = true;
                 }
             }
             ctx.globalAlpha = 1;
+            return painted;
         }
         drawMirror(ctx, actor, scale, tick, drawPart, reflect = true, roughness = 0, {x, y} = mirrorBounds(actor)) {
             const depth = actor.immersion ?? 0;

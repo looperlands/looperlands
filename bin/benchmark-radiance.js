@@ -12,6 +12,59 @@ async function measure({width, height, frames, base, cascades}) {
     const layers = {combined:target, entities:canvas(), highEntities:canvas(), lighting:canvas()};
     const timer = compositorTimer(target);
 
+    // Compare the actual display-resolution sprite passes with the former
+    // full-canvas uploads. Keep the readbacks out of the measured context.
+    if (!base && self.WebGLDevice?.spritePass) {
+        const w = 48, h = 28, device = WorldCompositor.create(w,h);
+        if (!device?.begin(w,h)) throw Error('Sprite compositor unavailable');
+        const output = canvas(w,h).getContext('2d',{willReadFrequently:true});
+        output.globalCompositeOperation = 'copy';
+        const text = canvas(w,h).getContext('2d'), roof = canvas(w/2,h/2).getContext('2d');
+        const planes = {combined:output.canvas, entities:canvas(w/2,h/2), highEntities:roof.canvas,
+            lighting:canvas(w/2,h/2), text:text.canvas};
+        roof.fillStyle = '#00ff00';
+        roof.fillRect(4,3,2,1);
+        const ink = canvas(8,4).getContext('2d');
+        ink.fillStyle = '#ff0000';
+        ink.fillRect(0,0,4,4);
+        ink.fillStyle = '#0000ff';
+        ink.fillRect(4,0,4,4);
+        let version = 0;
+        function compose(x, direct) {
+            const image = ink.canvas;
+            const first = {image, x, y:6, width:8, height:4, opacity:1};
+            const sprites = [first, {...first, x:x+2, y:8, opacity:.5, flipX:true, smooth:true}];
+            if (!direct) {
+                text.clearRect(0,0,w,h);
+                text.drawImage(image,x,6);
+                text.save();
+                text.translate(x+10,8);
+                text.scale(-1,1);
+                text.globalAlpha = .5;
+                text.drawImage(image,0,0);
+                text.restore();
+            }
+            if (!device.draw(output,planes,++version,0,0,direct ? {labelSprites:sprites} : {})) throw Error('Label pass failed');
+            const labels = output.getImageData(0,0,w,h).data;
+            const placed = direct ? device.shadeForegroundSprites(sprites) : device.shadeForeground(text.canvas);
+            if (!placed) throw Error('Placed sprite pass failed');
+            output.drawImage(placed,0,0);
+            return {labels, foreground:output.getImageData(0,0,w,h).data};
+        }
+        // Move the same cached raster before a reference upload can clear it.
+        const positions = [4,26], actual = positions.map(x => compose(x,true));
+        const pixel = (x,y) => 4 * (y*w+x);
+        if (actual[0].labels[pixel(5,7)] !== 255 || actual[0].labels[pixel(9,7)+1] === 0) throw Error('Label/roof order changed');
+        for (const [index,x] of positions.entries()) {
+            const reference = compose(x,false);
+            for (const layer of ['labels','foreground']) {
+                // Allow small differences in premultiplied alpha rounding.
+                const mismatch = actual[index][layer].findIndex((v,i) => Math.abs(v-reference[layer][i]) > 3);
+                if (mismatch >= 0) throw Error(layer + ' differs from Canvas at x=' + x + ', byte ' + mismatch);
+            }
+        }
+    }
+
     // Padded, persistent terrain. Paint the same walls, openings and lamp cores
     // into the visible artwork and the ground field consumed by the real pass.
     function scene(count) {

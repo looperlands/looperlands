@@ -30,11 +30,12 @@ function scene(wet = [ocean], dry = [], sources = []) {
     }
     const painter = new self.WaterPainter({wet, dry, sources});
     const ctx = {canvas:{width:400,height:120}, save() {}, restore() {}, translate() {}, clip() {}, fillRect() {}};
-    function draw(ms, options = {}, work = 2) {
+    const sheet = {width:64};
+    function draw(ms, options = {}, work = 2, atlas = sheet) {
         const images = [];
         ctx.drawImage = (...args) => images.push(args);
         cost = work;
-        painter.ground(ctx, {cameraX:0, cameraY:128, healthTime:ms, parallaxTime:ms, entityData:[], ...options}, {});
+        painter.ground(ctx, {cameraX:0, cameraY:128, healthTime:ms, parallaxTime:ms, entityData:[], ...options}, atlas);
         return images;
     }
     return {painter, ctx, draw};
@@ -119,6 +120,85 @@ test('only the current draws a covered reflection and a ripple can cross a dry b
     const edge = bands([bank]);
     expect(edge.length).toBeGreaterThan(0);
     expect(edge.every(([, , , , , x]) => x + 16 > 32)).toBe(true);
+});
+
+const mill = {area:{x:1, y:4, width:4, height:4}, cells:[{x:0, y:0, layers:[1]}]};
+
+test('a reflected building stays anchored while scrolling and refreshes with the wave, rain and tilesheet', () => {
+    const {draw, ctx, painter} = scene([pond], [], [mill]);
+    const [[layer, x, y]] = draw(500);
+    const image = painter.sources[0].image;
+    expect(layer.paints).toBe(1);
+    expect(draw(520, {cameraX:22, cameraY:133})).toEqual([[layer,x,y]]);
+    expect(layer.paints).toBe(1);
+    const shifted = draw(530, {cameraX:40});
+    expect(shifted).toEqual([[layer,x+40,y]]);
+    expect(layer.paints).toBe(2);
+    draw(535, {cameraX:40, rain:.4});
+    expect(layer.paints).toBe(3);
+    draw(625, {cameraX:40, rain:.4});
+    expect(layer.paints).toBe(4);
+    ctx.canvas.width += 10;
+    draw(635, {cameraX:40, rain:.4});
+    expect(layer.paints).toBe(5);
+    expect(painter.sources[0].image).toBe(image);
+    draw(645, {cameraX:40, rain:.4}, 2, {width:128});
+    expect(layer.paints).toBe(6);
+    expect(painter.sources[0].image).not.toBe(image);
+    expect(draw(650, {waterEffects:{reflections:false}})).toEqual([]);
+    expect(layer.width).toBe(0);
+});
+
+test('padding never admits an offscreen reflection early or retains it as the bank leaves', () => {
+    const edge = {...mill, area:{...mill.area, x:25}};
+    const {draw, painter} = scene([pond], [], [mill, edge]);
+    const [[layer]] = draw(500);
+    expect(painter.sources[1].image).toBeNull();
+    layer.drawImage = jest.fn();
+    draw(510, {cameraX:1});
+    const entering = painter.sources[1].image;
+    expect(entering).toBeTruthy();
+    expect(layer.drawImage.mock.calls.some(([image]) => image === entering)).toBe(true);
+    layer.drawImage.mockClear();
+    draw(520);
+    expect(layer.drawImage.mock.calls.length).toBeGreaterThan(0);
+    expect(layer.drawImage.mock.calls.some(([image]) => image === entering)).toBe(false);
+});
+
+test('a wake changes the reflected rows immediately within the same ripple tick', () => {
+    const {draw, painter} = scene([pond], [], [mill]);
+    const [[layer]] = draw(375);
+    layer.drawImage = jest.fn();
+    draw(500);
+    const calm = layer.drawImage.mock.calls;
+    painter.mark('idle', 40, 140, 510);
+    expect(draw(510)[0][0]).toBe(layer);
+    expect(layer.paints).toBe(2);
+    painter.mark('wake', 40, 140, 520);
+    const moving = draw(520).filter(([image]) => image === painter.sources[0].image);
+    const at = (bands, y) => bands.find(band => band[6] === y)[5];
+    expect(at(moving, 140)).not.toBe(at(calm, 140));
+    expect(at(moving, 148)).toBe(at(calm, 148));
+});
+
+test('a current covering every reflected band leaves no duplicate cached image beneath it', () => {
+    const brook = {...ocean, id:'brook', flow:'east', y:8, height:2, rows:[[0,6],[0,6]]};
+    const {draw} = scene([ocean, brook], [], [mill]);
+    const still = {waterEffects:{fish:false, refraction:false}};
+    const first = draw(500, still);
+    expect(first).toHaveLength(1);
+    expect(draw(520, still)).toEqual(first);
+});
+
+test('a fourth reflective surface draws directly and moving to dry land releases the cached layers', () => {
+    const pools = Array.from({length:4}, (_, i) => ({...pond, id:String(i), x:i+1, width:1}));
+    const {draw, painter} = scene(pools, [], [mill]);
+    const calls = draw(500);
+    const layers = calls.filter(args => args.length === 3).map(([image]) => image);
+    expect(new Set(layers).size).toBe(3);
+    expect(calls.some(([image]) => image === painter.sources[0].image)).toBe(true);
+    expect(draw(510, {cameraY:900})).toEqual([]);
+    expect(layers.every(layer => layer.width === 0)).toBe(true);
 });
 
 test('overlapping currents cut only the paint mask, including runs starting outside the lower area', () => {

@@ -313,19 +313,25 @@
         }
     }
 
-    function drawSprite(ctx, sprite, clip, scale, rasterScale = scale, brightness = 1, snowLevel = 0) {
+    function spriteQuad(sprite, scale, {brightness, snowLevel, opacity = 1} = {}, rasterScale = scale) {
+        return {
+            image: rasterFor(sprite.image, sprite.width, sprite.height, rasterScale, brightness, snowLevel),
+            x: sprite.x * scale, y: sprite.y * scale,
+            width: Math.round(sprite.width) * scale, height: Math.round(sprite.height) * scale,
+            opacity: sprite.opacity * opacity, flipX: sprite.flipX, smooth: !sprite.pixelSnap
+        };
+    }
+
+    function drawQuad(ctx, {image, x, y, width, height, opacity, flipX, smooth}, clip, scale) {
         ctx.save();
         if (clip) applyClip(ctx, clip, scale);
-        ctx.globalAlpha *= sprite.opacity;
-        ctx.imageSmoothingEnabled = !sprite.pixelSnap;
+        ctx.globalAlpha *= opacity;
+        ctx.imageSmoothingEnabled = smooth;
         ctx.imageSmoothingQuality = 'low';
-        const x = sprite.x * scale, y = sprite.y * scale;
-        const width = Math.round(sprite.width) * scale, height = Math.round(sprite.height) * scale;
-        const raster = rasterFor(sprite.image, sprite.width, sprite.height, rasterScale, brightness, snowLevel);
-        if (sprite.flipX) {
+        if (flipX) {
             ctx.translate(x + width, y); ctx.scale(-1, 1);
-            ctx.drawImage(raster, 0, 0, width, height);
-        } else ctx.drawImage(raster, x, y, width, height);
+            ctx.drawImage(image, 0, 0, width, height);
+        } else ctx.drawImage(image, x, y, width, height);
         ctx.restore();
     }
 
@@ -338,7 +344,7 @@
             for (const layer of (Array.isArray(scene.layers) ? scene.layers : []).slice(0, 8)) {
                 if (!layer?.placed || layer.plane !== 'entities' || !visibleLayer(layer, scene, view)) continue;
                 for (const sprite of placedSprites(layer, scene, view, clip)) {
-                    result.push({y: sprite.worldY, draw: ctx => drawSprite(ctx, sprite, clip, view.scale, 1)});
+                    result.push({y: sprite.worldY, draw: ctx => drawQuad(ctx, spriteQuad(sprite, view.scale, {}, 1), clip, view.scale)});
                 }
             }
         }
@@ -429,9 +435,31 @@
         return group;
     }
 
-    function compositeForegroundGroup(ctx, group, shade) {
-        // Canvas shades in place. Enhanced lighting can return its own surface.
-        ctx.drawImage(shade(group) ?? foregroundGroup, 0, 0);
+    function compositeForegroundGroup(ctx, layers, view) {
+        const quads = [];
+        if (view.shadeForegroundSprites) {
+            for (const layer of layers) {
+                for (const sprite of layer.sprites) quads.push(spriteQuad(sprite, view.scale, layer));
+            }
+            // A large group can evict an earlier raster before submission.
+            // Fall back to painting in order, rebuilding only expired rasters.
+            if (quads.every(quad => quad.image.width && quad.image.height)) {
+                const shaded = view.shadeForegroundSprites(quads);
+                if (shaded) {
+                    ctx.drawImage(shaded, 0, 0);
+                    return;
+                }
+            }
+        }
+        const target = view.shadePlacedForeground ? startForegroundGroup(ctx.canvas) : ctx;
+        let index = 0;
+        for (const layer of layers) {
+            for (const sprite of layer.sprites) {
+                const quad = quads[index++];
+                drawQuad(target, quad?.image.width ? quad : spriteQuad(sprite, view.scale, layer));
+            }
+        }
+        if (view.shadePlacedForeground) ctx.drawImage(view.shadePlacedForeground(target) ?? foregroundGroup, 0, 0);
     }
 
     // Emission is a second sampling of the SAME moving background; the worker
@@ -474,7 +502,7 @@
         const time = view.parallaxTime ?? now();
         const viewportWidth = ctx.canvas.width / view.scale, viewportHeight = ctx.canvas.height / view.scale;
         view = {...view, viewportWidth, viewportHeight};
-        const shade = plane === 'foreground' && view.shadePlacedForeground;
+        const shade = plane === 'foreground' && (view.shadeForegroundSprites || view.shadePlacedForeground);
         const emission = plane === 'backgroundEmission';
         const sourcePlane = emission ? 'background' : plane;
         for (const scene of (Array.isArray(state.scenes) ? state.scenes : []).slice(0, 100)) {
@@ -497,37 +525,40 @@
                 // Only combine adjacent placed art. A passing mist or bird keeps its position
                 // in the layer order. Display resolution preserves fractional crown sway.
                 if (group && !sprites) {
-                    compositeForegroundGroup(ctx, group, shade);
+                    compositeForegroundGroup(ctx, group, view);
                     group = null;
                 }
-                if (shade && sprites && !group) group = startForegroundGroup(ctx.canvas);
-                const target = group || ctx;
-                target.save();
                 // Overhead art is composed after world lighting. Dim it continuously
                 // with ambient light, while luminous effects can opt into brighter nights.
-                let layerBrightness = 1;
+                let layerBrightness = 1, layerOpacity = 1;
                 if (emission) {
                     // Night-only screen contribution: hot lava stays bright while
                     // dark crust contributes little. No extra image decoding/readbacks.
-                    target.globalAlpha *= finite(layer.emissionIntensity, 0, 0, 1) *
+                    layerOpacity = finite(layer.emissionIntensity, 0, 0, 1) *
                         (1 - finite(view.lightIntensity, 1, 0, 1));
                 }
                 if (plane === 'foreground' && Number.isFinite(view.lightIntensity)) {
                     const light = finite(view.lightIntensity, 1, 0, 1);
                     const opacity = finite(layer.nightOpacity, layer.placed ? 1 : .45, 0, 1);
                     const brightness = finite(layer.nightBrightness, layer.placed ? .35 : .55, 0, 1);
-                    target.globalAlpha *= opacity + (1 - opacity) * light;
+                    layerOpacity = opacity + (1 - opacity) * light;
                     layerBrightness = brightness + (1 - brightness) * light;
                 }
                 if (sprites) {
                     // The enclosing scene clip is applied to the direct draw or the finished group.
                     const snowyCrown = plane === 'foreground' && (layer.shadowPart ?? defaultShadowParts.get(layer.image)) === 'crown';
                     const snowLevel = snowyCrown ? Math.round(finite(view.snowDepth, 0, 0, 1) * 16) : 0;
-                    for (const sprite of sprites) drawSprite(target, sprite, null, view.scale, view.scale, layerBrightness, snowLevel);
-                } else drawLayer(target, layer, scene, view, clip, time, layerBrightness);
-                target.restore();
+                    const batch = {sprites, brightness: layerBrightness, opacity: layerOpacity, snowLevel};
+                    if (shade) (group ??= []).push(batch);
+                    else for (const sprite of sprites) drawQuad(ctx, spriteQuad(sprite, view.scale, batch));
+                } else {
+                    ctx.save();
+                    ctx.globalAlpha *= layerOpacity;
+                    drawLayer(ctx, layer, scene, view, clip, time, layerBrightness);
+                    ctx.restore();
+                }
             }
-            if (group) compositeForegroundGroup(ctx, group, shade);
+            if (group) compositeForegroundGroup(ctx, group, view);
             ctx.restore();
         }
     }

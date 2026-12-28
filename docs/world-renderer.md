@@ -22,7 +22,11 @@ Use physical iOS and Android devices to measure sustained frame rate and memory 
 4. `world-compositor-worker.js` combines the native world, display-resolution labels, overhead art and multiply lightmap. The GL pass samples exact texels with premultiplied alpha. It applies the same sky direction, ambient colour and tone curve to the world and overhead planes. The Canvas path keeps the original palette.
 5. The common output path adds reflected light, masked emission, health bars, foreground effects and weather. Combat text and the cursor stay above them. Camera photos request a separate composition without labels, health bars, hit effects or cursor.
 
+On Safari the page supplies the display refresh timestamps. After WebGL2 starts, the page can prepare one game update while the worker finishes the current draw. The worker supplies the earliest eligible refresh for its 60 Hz cap. Photos and draw waiters still depend on a completed frame.
+
 ## Enhanced lighting
+
+The worker uploads each cached label and placed foreground raster once per GL context, then draws its current position and opacity into a display-resolution texture. A new appearance needs a new raster. Transformed text, evicted rasters and foreground groups with cloud shading can still use their composed Canvas layers. The final frame keeps its 2D surface for effects, UI and context-loss recovery.
 
 The sky clock supplies the light direction even when a map has no height atlas. Water uses the same daylight and weather on both backends. Calm surfaces hold sharper reflections. Rain and currents reduce contrast and increase displacement. The existing water quality fallback skips the extra highlights.
 
