@@ -506,10 +506,26 @@ test('a lava cast can cross the blocked rim without interfering with walking alo
     expect(game.canFish(44, 54, false)).toBe(false);
 });
 
-test('lava effects follow the terrain for nearby players even with a custom catch table', () => {
+test('a Lavaland bridge offers a lava cast and keeps its deck walkable', () => {
+    const {game} = mapFishingFixture('burrwood', 44, 951);
+    expect(game.canFish(45, 951, true)).toBe(false);
+    expect(game.canFish(45, 951, false)).toBe(false);
+    expect(game.fishingInteractionSpot()).toEqual({gridX: 46, gridY: 951, baseLake: 'burrwoodLava'});
+    game.getInteractionPrompt = jest.fn(label => label);
+    game.createBubble = jest.fn();
+    game.assignBubbleTo = jest.fn();
+    game.showFishingPrompt();
+    expect(game.getInteractionPrompt).toHaveBeenCalledWith('Fish in lava');
+    game.interact();
+    game.click({x: 42, y: 951});
+    expect(game.startFishing.mock.calls).toEqual([[46, 951], [42, 951]]);
+    expect(game.makePlayerGoTo).not.toHaveBeenCalled();
+});
+
+test.each(['mainLava', 'burrwoodLava'])('%s effects follow the terrain for nearby players even with a custom catch table', lake => {
     const {game, Float} = setup();
     game.map.getLakeName = () => 'custom';
-    game.map.getBaseLakeName = () => 'mainLava';
+    game.map.getBaseLakeName = () => lake;
     game.getEntityById = () => undefined;
     const remote = new Float(42, 54, 7, 'rod');
     game.castFloat(remote);
@@ -784,8 +800,9 @@ test('a vending machine cast still needs an aligned target one or two tiles away
 test('Burrwood catches resolve to a sprite at every client scale', () => {
     const {game} = setup();
     const {fishingAreas} = require('../maps/world_client_burrwood.json');
+    const lakes = require('../../server/js/lakes');
     const species = new Set([...fishingAreas.flatMap(area => area.fish.map(row => row.item)),
-        ...Object.keys(require('../../server/js/lakes').burrwoodMillpool.fish)]);
+        ...Object.keys(lakes.burrwoodMillpool.fish), ...Object.keys(lakes.burrwoodLava.fish)]);
     game.sprites = {};
     for (const id of species) game.sprites[id] = require('../sprites/' + id + '.json');
     game.initFish();

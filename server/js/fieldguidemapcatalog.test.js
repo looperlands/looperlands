@@ -106,9 +106,11 @@ test('Burrwood discoveries cover all regional catches and every pier has a speci
     const pool = Object.keys(Lakes.burrwoodMillpool.fish);
     expect(pool).toHaveLength(13);
     expect(new Set(Object.values(Lakes.burrwoodMillpool.fish))).toEqual(new Set(Object.keys(require('../../shared/js/fishingauthoring').rarities)));
-    expect(entries.map(entry => entry.target).sort()).toEqual([...species, ...pool].sort());
+    const lava = Object.keys(Lakes.burrwoodLava.fish);
+    expect(lava).toHaveLength(4);
+    expect(entries.map(entry => entry.target).sort()).toEqual([...species, ...pool, ...lava].sort());
     for (const [map, collection] of Object.entries(maps)) {
-        if (map !== 'burrwood') expect(collection.entries.filter(row => pool.includes(row.target))).toEqual([]);
+        if (map !== 'burrwood') expect(collection.entries.filter(row => pool.includes(row.target) || lava.includes(row.target))).toEqual([]);
     }
     for (const entry of entries) {
         expect(entry.completion).toBe('catch');

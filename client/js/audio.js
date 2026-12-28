@@ -1,5 +1,7 @@
 
-define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', 'bowling-clatter', '../../shared/js/cabinet-cues', 'thunder-sound'], function (Area, MusicPlayer, AmbientConfig, Soundscape, FishingSounds, bowlingClatter, CabinetCues, thunderSound) {
+define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', 'bowling-clatter', '../../shared/js/cabinet-cues',
+    'thunder-sound', 'burrwood-crystal-sounds'], function (Area, MusicPlayer, AmbientConfig, Soundscape, FishingSounds,
+    bowlingClatter, CabinetCues, thunderSound, CrystalSounds) {
 
     // At full sliders, reproduce the reference mix without changing spatial attenuation.
     const BASE_MIX = Object.freeze({music: .13, sound: .09, ambient: .88});
@@ -13,6 +15,24 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
         for (let i = 0; i < samples.length; i++) {
             const t = i / rate;
             samples[i] = (note(t, 523.25) + .75 * note(t - .09, 784)) * Math.min(1, (duration - t) / .02);
+        }
+        return buffer;
+    }
+
+    // Pressure release followed by a longer, softer spray of steam.
+    function geyserBurst(context) {
+        const rate = 22050;
+        const buffer = context.createBuffer(1, rate, rate);
+        const samples = buffer.getChannelData(0);
+        let low = 0, mid = 0;
+        for (let i = 0; i < samples.length; i++) {
+            const t = i / rate, noise = Math.random() * 2 - 1;
+            low += .075 * (noise - low);
+            mid += .44 * (noise - mid);
+            const pop = Math.sin(2 * Math.PI * (72 * t + 360 * t * t)) * Math.exp(-19 * t);
+            const steam = (mid - low) * Math.min(1, t * 9) * Math.exp(-3.3 * t);
+            const envelope = Math.min(1, t * 120, (1 - t) * 9);
+            samples[i] = envelope * Math.tanh(.76 * pop + 3 * low * Math.exp(-6 * t) + 1.15 * steam);
         }
         return buffer;
     }
@@ -99,8 +119,9 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
 
         setMusicDucking: function (level) {
             this.musicDucking = level;
-            this.musicPlayer.setVolume(this.outputVolumes.music * level);
-            this.streamMusic.setVolume(this.outputVolumes.music * level);
+            const mix = this.outputVolumes.music * level * (this.crystalPuzzleOpen && this.volumes.sound ? .16 : 1);
+            this.musicPlayer.setVolume(mix);
+            this.streamMusic.setVolume(mix);
         },
 
         disable: function () {
@@ -159,13 +180,22 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
 
         updateAmbience: function () {
             const game = this.game, map = game.map;
-            if (this.ambientMap !== map) {this.soundscape.clear(); this.ambientMap = map;}
+            if (this.ambientMap !== map) {
+                if (this.crystalPuzzleOpen) this.setCrystalPuzzleOpen(false);
+                this.soundscape.clear();
+                this.ambientMap = map;
+                this.crystals = map?.mapId === 'burrwood' ? new CrystalSounds(this.soundscape) : null;
+            }
             const sceneSounds = game.worldAmbience?.config?.ambientSounds || [];
             const active = this.ambienceActive();
+            const listener = this.listenerPosition();
             // Keep the lane's own shot while world ambience is suppressed in the arcade.
             const bowlingVoice = active && game.minigameLoaded ? this.bowlingVoice : undefined;
-            this.soundscape.update([...(map?.ambientSounds || []), ...sceneSounds], this.listenerPosition(),
+            this.soundscape.update([...(map?.ambientSounds || []), ...sceneSounds], listener,
                 !!(active && (!game.minigameLoaded || game.arcadeSession?.keepRoomAudio)), bowlingVoice);
+            if (active && this.crystals && !game.minigameLoaded && !this.crystalPuzzleOpen && this.volumes.ambient) {
+                this.crystals.nearby(listener, game.player.getScene?.(), map.authoringActions, game.getWorldTime?.());
+            }
             this.updateBowlingSpectator();
             game.pinballRoomAudio?.updateVolume();
         },
@@ -185,12 +215,30 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
             if (this.enabled) this.soundscape.cue(surface, {gain: 1, pan: 0}, true);
         },
 
+        setCrystalPuzzleOpen: function (open) {
+            if (!this.crystals || this.crystalPuzzleOpen === open) return;
+            this.crystals.stop();
+            this.crystalPuzzleOpen = open;
+            this.setMusicDucking(this.musicDucking);
+        },
+
+        playCrystalChord: function (notes) {
+            if (this.crystalPuzzleOpen && this.ambienceActive() && this.volumes.sound) this.crystals.play(notes);
+        },
+
         playThunder: function ({intensity, seed}) {
             if (!this.ambienceActive() || this.game.minigameLoaded || !this.volumes.ambient ||
                 !Number.isFinite(intensity) || intensity <= 0 || !Number.isInteger(seed) ||
                 this.soundscape.cues.has(this.thunderVoice)) return;
             const position = {gain: .23 * Math.min(intensity, 1), pan: Math.sin(seed * 1.7) * .28};
             this.thunderVoice = this.soundscape.playCue(thunderSound(seed), position, {channel: 'ambient'});
+        },
+
+        playGeyser: function ({x, y, width, height}) {
+            if (!this.ambienceActive() || this.game.minigameLoaded || !this.volumes.sound) return;
+            this.soundscape.playCue(context => this.geyser ??= geyserBurst(context), AmbientConfig.spatial({
+                x: x + (width - 1) / 2, y: y + (height - 1) / 2, radius: 11, volume: .9
+            }, this.listenerPosition()));
         },
 
         playFishingSound: function (name, source) {

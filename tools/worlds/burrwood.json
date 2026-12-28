@@ -1074,8 +1074,92 @@
               ]
             },
             {
+              "text": "Why the warning about lights in Lavaland?",
+              "goto": "lights",
+              "conditions": [
+                {
+                  "if_not": "quest_open",
+                  "quest": "BURR_LIGHTS"
+                }
+              ]
+            },
+            {
+              "text": "Here are both pictures for the sign.",
+              "goto": "hang",
+              "conditions": [
+                {
+                  "if": "quest_ready",
+                  "quest": "BURR_LIGHTS"
+                }
+              ]
+            },
+            {
+              "text": "What happened to your lunchbox?",
+              "goto": "lunchbox",
+              "conditions": [
+                {
+                  "if": "quest_open",
+                  "quest": "BURR_LIGHTS"
+                },
+                {
+                  "if_not": "quest_open",
+                  "quest": "BURR_BELL"
+                }
+              ]
+            },
+            {
+              "text": "I got your lunchbox back. Mind the hole.",
+              "goto": "pin",
+              "conditions": [
+                {
+                  "if": "quest_ready",
+                  "quest": "BURR_BELL"
+                }
+              ]
+            },
+            {
+              "text": "How do I get to Cinder Orchard?",
+              "goto": "route",
+              "conditions": [
+                {
+                  "if": "quest_open",
+                  "quest": "BURR_LIGHTS"
+                }
+              ]
+            },
+            {
               "text": "What’s on the menu?",
-              "goto": "food"
+              "goto": "food",
+              "conditions": [
+                {
+                  "if_not": "choice_made",
+                  "choice": "burr:tin:mint"
+                },
+                {
+                  "if_not": "choice_made",
+                  "choice": "burr:tin:noodle"
+                }
+              ]
+            },
+            {
+              "text": "What’s on the menu?",
+              "goto": "tea",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tin:mint"
+                }
+              ]
+            },
+            {
+              "text": "What’s on the menu?",
+              "goto": "soup",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tin:noodle"
+                }
+              ]
             },
             {
               "text": "A toast to the captain.",
@@ -1119,6 +1203,152 @@
         },
         "intro": {
           "text": "“Some of our guests arrive barefoot. Poor Brisk up on the Heron Steps lost both boots. Follow the road north from here.”"
+        },
+        "lights": {
+          "text": "“A guest followed two lights to the lava. Thought they marked the trail. Then one sneezed.” Sorrel taps a blank sign. “I need photos of an Amberburrow and a Flarecoat. No fighting, but the caves start at level 41.”",
+          "options": [
+            {
+              "text": "I’ll take the photos.",
+              "goto": "camera",
+              "conditions": [
+                {
+                  "if_not": "quest_open",
+                  "quest": "BURR_LIGHTS"
+                }
+              ]
+            },
+            {
+              "text": "I’ll stay upstairs for now.",
+              "goto": "later"
+            }
+          ]
+        },
+        "camera": {
+          "text": "“Keep your distance. Look east of the Lavaland landing for an Amberburrow, then north along the bank for a Flarecoat. Oh, and if you see my lunchbox running about…”",
+          "actions": [
+            {
+              "type": "handout_quest",
+              "quest": "BURR_LIGHTS"
+            }
+          ],
+          "options": [
+            {
+              "text": "Your lunchbox runs?",
+              "goto": "lunchbox",
+              "conditions": [
+                {
+                  "if": "quest_open",
+                  "quest": "BURR_LIGHTS"
+                },
+                {
+                  "if_not": "quest_open",
+                  "quest": "BURR_BELL"
+                }
+              ]
+            },
+            {
+              "text": "Just the photos. Which way?",
+              "goto": "route"
+            }
+          ]
+        },
+        "lunchbox": {
+          "text": "“A Rifthorn charged the bridge crew’s picnic. Straight through the bottom of my copper tin. Last they saw, it was halfway up the bank wearing six sandwiches on its horn.”",
+          "options": [
+            {
+              "text": "I’ll get the tin back. (Level 48 fight)",
+              "goto": "hunt",
+              "conditions": [
+                {
+                  "if": "quest_open",
+                  "quest": "BURR_LIGHTS"
+                },
+                {
+                  "if_not": "quest_open",
+                  "quest": "BURR_BELL"
+                }
+              ]
+            },
+            {
+              "text": "I’ll leave that to someone else.",
+              "goto": "later"
+            }
+          ]
+        },
+        "hunt": {
+          "text": "“Cross the first copper bridge east of the Lavaland landing. Defeat a Rifthorn and bring me the tin. Take a friend. And leave your lunch here.”",
+          "actions": [
+            {
+              "type": "handout_quest",
+              "quest": "BURR_BELL"
+            }
+          ],
+          "options": [
+            {
+              "text": "Where’s the lift?",
+              "goto": "route"
+            }
+          ]
+        },
+        "route": {
+          "text": "“Cross the bridge south of the inn. Follow the road southeast to the copper lift. Walk east, south, then west through the caves. At the Last Kiln tally, go west around the wall, then south to the Lavaland lift.”"
+        },
+        "hang": {
+          "text": "Sorrel letters the sign below your photos. “I’d have drawn little arrows to the bridge, but knowing my luck they’d follow the arrows backwards.”",
+          "actions": [
+            {
+              "type": "complete_quest",
+              "quest": "BURR_LIGHTS"
+            }
+          ]
+        },
+        "pin": {
+          "text": "Sorrel peers at you through the bottom of the tin. “There’s enough copper in the lid for a pin. What am I going to do with the rest of it?”",
+          "options": [
+            {
+              "text": "Plant Woodmint. You’ve got drainage.",
+              "goto": "mint"
+            },
+            {
+              "text": "Press dough through the hole.",
+              "goto": "noodle"
+            }
+          ]
+        },
+        "mint": {
+          "text": "Sorrel sets the tin on the sill and snips a cutting from a sprig of Woodmint. “First pot of tea’s yours.” She pins a tiny copper Rifthorn to your collar.",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "burr:tin:mint"
+            },
+            {
+              "type": "complete_quest",
+              "quest": "BURR_BELL"
+            }
+          ]
+        },
+        "noodle": {
+          "text": "Sorrel leans on a lump of dough. A single noodle curls into the stockpot. “Fetch me a longer fork.” She hands you a little Rifthorn cut from the lid.",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "burr:tin:noodle"
+            },
+            {
+              "type": "complete_quest",
+              "quest": "BURR_BELL"
+            }
+          ]
+        },
+        "tea": {
+          "text": "“Woodmint tea. Help yourself.” A root pokes through the hole in the lunchbox and dips into the sugar bowl."
+        },
+        "soup": {
+          "text": "“Noodle soup. Mind how hard you slurp. The other end’s at table four.”"
+        },
+        "later": {
+          "text": "“You can always ask me later. Have some soup while it’s hot.”"
         }
       }
     },
@@ -2569,6 +2799,58 @@
               "goto": "visit"
             },
             {
+              "text": "Why did you stop drumming?",
+              "goto": "root",
+              "conditions": [
+                {
+                  "if_not": "quest_open",
+                  "quest": "BURR_CHOIR"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "BURR_CHOIR"
+                }
+              ]
+            },
+            {
+              "text": "Which stones answer you?",
+              "goto": "directions",
+              "conditions": [
+                {
+                  "if": "quest_open",
+                  "quest": "BURR_CHOIR"
+                },
+                {
+                  "if_not": "quest_ready",
+                  "quest": "BURR_CHOIR"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "BURR_CHOIR"
+                }
+              ]
+            },
+            {
+              "text": "I found all five chords. Tap with me?",
+              "goto": "family",
+              "conditions": [
+                {
+                  "if": "quest_ready",
+                  "quest": "BURR_CHOIR"
+                }
+              ]
+            },
+            {
+              "text": "How’s the little choir?",
+              "goto": "kits",
+              "conditions": [
+                {
+                  "if": "quest_completed",
+                  "quest": "BURR_CHOIR"
+                }
+              ]
+            },
+            {
               "text": "Leave quietly.",
               "goto": "leave"
             }
@@ -2579,6 +2861,53 @@
         },
         "leave": {
           "text": "One ear swivels after you."
+        },
+        "root": {
+          "text": "Thistle taps a violet pebble. A chord drifts up from under the root, then breaks off. Five little hollows in the bark have been worn smooth. In each one, a different colour of crystal dust.",
+          "options": [
+            {
+              "text": "I’ll get all five colours singing again.",
+              "goto": "listen",
+              "conditions": [
+                {
+                  "if_not": "quest_open",
+                  "quest": "BURR_CHOIR"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "BURR_CHOIR"
+                }
+              ]
+            },
+            {
+              "text": "Maybe later.",
+              "goto": "leave"
+            }
+          ]
+        },
+        "listen": {
+          "text": "One ear points to the violet crystal just northwest of here. Follow the tinkling east to the inn. At each sparkling stone, match the notes you hear together. Thistle pats the spot beside him for your return.",
+          "actions": [
+            {
+              "type": "handout_quest",
+              "quest": "BURR_CHOIR"
+            }
+          ]
+        },
+        "directions": {
+          "text": "Thistle traces a path in the dirt from the violet stone just northwest of here, past the dam road, Oak Hall and the bakery to the Dry Sock Inn. He taps his ear. Any crystal of the same colour will do."
+        },
+        "family": {
+          "text": "Two taps. A pause. Five tiny noses poke out from under the root. The smallest kit leans on a crystal with both paws and the whole chord holds. Thistle pushes a long-eared piece of hare quartz into your hand.",
+          "actions": [
+            {
+              "type": "complete_quest",
+              "quest": "BURR_CHOIR"
+            }
+          ]
+        },
+        "kits": {
+          "text": "Four kits are asleep in a row. The fifth has discovered that if she sits on the low note, her brothers’ whiskers twitch."
         }
       }
     },
@@ -3678,6 +4007,38 @@
             "swayY": 0.85,
             "swayPeriod": 7,
             "shadowPart": "crown"
+          },
+          {
+            "image": "/img/parallax/burrwood-blossom-drift-far.png",
+            "plane": "ground",
+            "pixelSnap": true,
+            "width": 264,
+            "height": 154,
+            "opacity": 0.35,
+            "factorX": 0.88,
+            "factorY": 0.92,
+            "offsetX": 107,
+            "driftX": 2,
+            "driftY": 3,
+            "swayX": 3,
+            "swayPeriod": 9
+          },
+          {
+            "image": "/img/parallax/burrwood-blossom-drift.png",
+            "plane": "foreground",
+            "pixelSnap": true,
+            "width": 384,
+            "height": 224,
+            "opacity": 0.7,
+            "factorX": 1.16,
+            "factorY": 1.12,
+            "driftX": 5,
+            "driftY": 8,
+            "swayX": 7,
+            "swayY": 2,
+            "swayPeriod": 6,
+            "nightOpacity": 1,
+            "nightBrightness": 0.92
           }
         ],
         "placements": [
@@ -3842,6 +4203,38 @@
             "swayY": 0.85,
             "swayPeriod": 7,
             "shadowPart": "crown"
+          },
+          {
+            "image": "/img/parallax/burrwood-blossom-drift-far.png",
+            "plane": "ground",
+            "pixelSnap": true,
+            "width": 264,
+            "height": 154,
+            "opacity": 0.35,
+            "factorX": 0.88,
+            "factorY": 0.92,
+            "offsetX": 107,
+            "driftX": 2,
+            "driftY": 3,
+            "swayX": 3,
+            "swayPeriod": 9
+          },
+          {
+            "image": "/img/parallax/burrwood-blossom-drift.png",
+            "plane": "foreground",
+            "pixelSnap": true,
+            "width": 384,
+            "height": 224,
+            "opacity": 0.7,
+            "factorX": 1.16,
+            "factorY": 1.12,
+            "driftX": 5,
+            "driftY": 8,
+            "swayX": 7,
+            "swayY": 2,
+            "swayPeriod": 6,
+            "nightOpacity": 1,
+            "nightBrightness": 0.92
           }
         ],
         "placements": [
@@ -4000,6 +4393,38 @@
             "swayY": 0.85,
             "swayPeriod": 7,
             "shadowPart": "crown"
+          },
+          {
+            "image": "/img/parallax/burrwood-blossom-drift-far.png",
+            "plane": "ground",
+            "pixelSnap": true,
+            "width": 264,
+            "height": 154,
+            "opacity": 0.35,
+            "factorX": 0.88,
+            "factorY": 0.92,
+            "offsetX": 107,
+            "driftX": 2,
+            "driftY": 3,
+            "swayX": 3,
+            "swayPeriod": 9
+          },
+          {
+            "image": "/img/parallax/burrwood-blossom-drift.png",
+            "plane": "foreground",
+            "pixelSnap": true,
+            "width": 384,
+            "height": 224,
+            "opacity": 0.7,
+            "factorX": 1.16,
+            "factorY": 1.12,
+            "driftX": 5,
+            "driftY": 8,
+            "swayX": 7,
+            "swayY": 2,
+            "swayPeriod": 6,
+            "nightOpacity": 1,
+            "nightBrightness": 0.92
           }
         ],
         "placements": [
@@ -4146,6 +4571,38 @@
             "swayY": 0.85,
             "swayPeriod": 7,
             "shadowPart": "crown"
+          },
+          {
+            "image": "/img/parallax/burrwood-blossom-drift-far.png",
+            "plane": "ground",
+            "pixelSnap": true,
+            "width": 264,
+            "height": 154,
+            "opacity": 0.35,
+            "factorX": 0.88,
+            "factorY": 0.92,
+            "offsetX": 107,
+            "driftX": 2,
+            "driftY": 3,
+            "swayX": 3,
+            "swayPeriod": 9
+          },
+          {
+            "image": "/img/parallax/burrwood-blossom-drift.png",
+            "plane": "foreground",
+            "pixelSnap": true,
+            "width": 384,
+            "height": 224,
+            "opacity": 0.7,
+            "factorX": 1.16,
+            "factorY": 1.12,
+            "driftX": 5,
+            "driftY": 8,
+            "swayX": 7,
+            "swayY": 2,
+            "swayPeriod": 6,
+            "nightOpacity": 1,
+            "nightBrightness": 0.92
           }
         ],
         "placements": [
@@ -4292,6 +4749,38 @@
             "swayY": 0.85,
             "swayPeriod": 7,
             "shadowPart": "crown"
+          },
+          {
+            "image": "/img/parallax/burrwood-blossom-drift-far.png",
+            "plane": "ground",
+            "pixelSnap": true,
+            "width": 264,
+            "height": 154,
+            "opacity": 0.35,
+            "factorX": 0.88,
+            "factorY": 0.92,
+            "offsetX": 107,
+            "driftX": 2,
+            "driftY": 3,
+            "swayX": 3,
+            "swayPeriod": 9
+          },
+          {
+            "image": "/img/parallax/burrwood-blossom-drift.png",
+            "plane": "foreground",
+            "pixelSnap": true,
+            "width": 384,
+            "height": 224,
+            "opacity": 0.7,
+            "factorX": 1.16,
+            "factorY": 1.12,
+            "driftX": 5,
+            "driftY": 8,
+            "swayX": 7,
+            "swayY": 2,
+            "swayPeriod": 6,
+            "nightOpacity": 1,
+            "nightBrightness": 0.92
           }
         ],
         "placements": [
@@ -4464,6 +4953,23 @@
             "swayY": 0.85,
             "swayPeriod": 7,
             "shadowPart": "crown"
+          },
+          {
+            "image": "/img/parallax/burrwood-blossom-drift.png",
+            "plane": "foreground",
+            "pixelSnap": true,
+            "width": 384,
+            "height": 224,
+            "opacity": 0.7,
+            "factorX": 1.16,
+            "factorY": 1.12,
+            "driftX": 5,
+            "driftY": 8,
+            "swayX": 7,
+            "swayY": 2,
+            "swayPeriod": 6,
+            "nightOpacity": 1,
+            "nightBrightness": 0.92
           }
         ],
         "placements": [
@@ -4614,6 +5120,23 @@
             "swayY": 0.85,
             "swayPeriod": 7,
             "shadowPart": "crown"
+          },
+          {
+            "image": "/img/parallax/burrwood-blossom-drift.png",
+            "plane": "foreground",
+            "pixelSnap": true,
+            "width": 384,
+            "height": 224,
+            "opacity": 0.7,
+            "factorX": 1.16,
+            "factorY": 1.12,
+            "driftX": 5,
+            "driftY": 8,
+            "swayX": 7,
+            "swayY": 2,
+            "swayPeriod": 6,
+            "nightOpacity": 1,
+            "nightBrightness": 0.92
           }
         ],
         "placements": [
@@ -4756,6 +5279,23 @@
             "swayY": 0.85,
             "swayPeriod": 7,
             "shadowPart": "crown"
+          },
+          {
+            "image": "/img/parallax/burrwood-blossom-drift.png",
+            "plane": "foreground",
+            "pixelSnap": true,
+            "width": 384,
+            "height": 224,
+            "opacity": 0.7,
+            "factorX": 1.16,
+            "factorY": 1.12,
+            "driftX": 5,
+            "driftY": 8,
+            "swayX": 7,
+            "swayY": 2,
+            "swayPeriod": 6,
+            "nightOpacity": 1,
+            "nightBrightness": 0.92
           }
         ],
         "placements": [
@@ -5096,6 +5636,38 @@
             "swayY": 0.85,
             "swayPeriod": 7,
             "shadowPart": "crown"
+          },
+          {
+            "image": "/img/parallax/burrwood-blossom-drift-far.png",
+            "plane": "ground",
+            "pixelSnap": true,
+            "width": 264,
+            "height": 154,
+            "opacity": 0.35,
+            "factorX": 0.88,
+            "factorY": 0.92,
+            "offsetX": 107,
+            "driftX": 2,
+            "driftY": 3,
+            "swayX": 3,
+            "swayPeriod": 9
+          },
+          {
+            "image": "/img/parallax/burrwood-blossom-drift.png",
+            "plane": "foreground",
+            "pixelSnap": true,
+            "width": 384,
+            "height": 224,
+            "opacity": 0.7,
+            "factorX": 1.16,
+            "factorY": 1.12,
+            "driftX": 5,
+            "driftY": 8,
+            "swayX": 7,
+            "swayY": 2,
+            "swayPeriod": 6,
+            "nightOpacity": 1,
+            "nightBrightness": 0.92
           }
         ],
         "placements": [
@@ -5348,6 +5920,38 @@
             "swayY": 0.85,
             "swayPeriod": 7,
             "shadowPart": "crown"
+          },
+          {
+            "image": "/img/parallax/burrwood-blossom-drift-far.png",
+            "plane": "ground",
+            "pixelSnap": true,
+            "width": 264,
+            "height": 154,
+            "opacity": 0.35,
+            "factorX": 0.88,
+            "factorY": 0.92,
+            "offsetX": 107,
+            "driftX": 2,
+            "driftY": 3,
+            "swayX": 3,
+            "swayPeriod": 9
+          },
+          {
+            "image": "/img/parallax/burrwood-blossom-drift.png",
+            "plane": "foreground",
+            "pixelSnap": true,
+            "width": 384,
+            "height": 224,
+            "opacity": 0.7,
+            "factorX": 1.16,
+            "factorY": 1.12,
+            "driftX": 5,
+            "driftY": 8,
+            "swayX": 7,
+            "swayY": 2,
+            "swayPeriod": 6,
+            "nightOpacity": 1,
+            "nightBrightness": 0.92
           }
         ],
         "placements": [
@@ -5494,6 +6098,23 @@
             "factorY": 1.02,
             "driftX": 7,
             "driftY": -2
+          },
+          {
+            "image": "/img/parallax/burrwood-blossom-drift.png",
+            "plane": "foreground",
+            "pixelSnap": true,
+            "width": 384,
+            "height": 224,
+            "opacity": 0.7,
+            "factorX": 1.16,
+            "factorY": 1.12,
+            "driftX": 5,
+            "driftY": 8,
+            "swayX": 7,
+            "swayY": 2,
+            "swayPeriod": 6,
+            "nightOpacity": 1,
+            "nightBrightness": 0.92
           }
         ],
         "placements": [
@@ -5575,6 +6196,38 @@
             "factorY": 1.02,
             "driftX": 7,
             "driftY": -2
+          },
+          {
+            "image": "/img/parallax/burrwood-blossom-drift-far.png",
+            "plane": "ground",
+            "pixelSnap": true,
+            "width": 264,
+            "height": 154,
+            "opacity": 0.35,
+            "factorX": 0.88,
+            "factorY": 0.92,
+            "offsetX": 107,
+            "driftX": 2,
+            "driftY": 3,
+            "swayX": 3,
+            "swayPeriod": 9
+          },
+          {
+            "image": "/img/parallax/burrwood-blossom-drift.png",
+            "plane": "foreground",
+            "pixelSnap": true,
+            "width": 384,
+            "height": 224,
+            "opacity": 0.7,
+            "factorX": 1.16,
+            "factorY": 1.12,
+            "driftX": 5,
+            "driftY": 8,
+            "swayX": 7,
+            "swayY": 2,
+            "swayPeriod": 6,
+            "nightOpacity": 1,
+            "nightBrightness": 0.92
           }
         ]
       },
@@ -5704,6 +6357,23 @@
             "driftY": -5,
             "swayX": 10,
             "swayPeriod": 6
+          },
+          {
+            "image": "/img/parallax/burrwood-blossom-drift.png",
+            "plane": "foreground",
+            "pixelSnap": true,
+            "width": 384,
+            "height": 224,
+            "opacity": 0.7,
+            "factorX": 1.16,
+            "factorY": 1.12,
+            "driftX": 5,
+            "driftY": 8,
+            "swayX": 7,
+            "swayY": 2,
+            "swayPeriod": 6,
+            "nightOpacity": 1,
+            "nightBrightness": 0.92
           }
         ],
         "placements": [
@@ -6052,6 +6722,106 @@
             "driftY": -4,
             "swayX": 7,
             "swayPeriod": 6
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "975",
+      "cycle": false,
+      "dayDarkness": 0.32,
+      "nightDarkness": 0.32,
+      "color": "#431327",
+      "music": "burrwoodkiln",
+      "particles": [
+        {
+          "type": "dust",
+          "count": 6
+        },
+        {
+          "type": "mist",
+          "count": 3
+        }
+      ],
+      "parallax": {
+        "cutoutColors": [
+          [
+            23,
+            22,
+            45
+          ],
+          [
+            24,
+            23,
+            46
+          ],
+          [
+            20,
+            19,
+            40
+          ],
+          [
+            36,
+            32,
+            58
+          ],
+          [
+            45,
+            43,
+            69
+          ]
+        ],
+        "backgroundColor": "#15152b",
+        "layers": [
+          {
+            "image": "/img/parallax/burrwood-limestone.png",
+            "plane": "background",
+            "width": 494,
+            "height": 384,
+            "opacity": 0.42,
+            "factorX": 0.55,
+            "factorY": 0.55
+          },
+          {
+            "image": "/img/parallax/mist.png",
+            "plane": "ground",
+            "width": 512,
+            "height": 384,
+            "opacity": 0.21,
+            "factorX": 0.92,
+            "factorY": 0.92,
+            "driftX": 3
+          },
+          {
+            "image": "/img/parallax/burrwood-cinders-far.png",
+            "plane": "ground",
+            "pixelSnap": true,
+            "width": 264,
+            "height": 154,
+            "opacity": 0.43,
+            "factorX": 0.81,
+            "factorY": 0.86,
+            "offsetX": 91,
+            "driftX": 1,
+            "driftY": -4,
+            "swayX": 4,
+            "swayPeriod": 8
+          },
+          {
+            "image": "/img/parallax/burrwood-cinders.png",
+            "plane": "foreground",
+            "pixelSnap": true,
+            "width": 384,
+            "height": 224,
+            "opacity": 0.82,
+            "factorX": 1.2,
+            "factorY": 1.16,
+            "driftX": 4,
+            "driftY": -11,
+            "swayX": 6,
+            "swayPeriod": 6,
+            "nightOpacity": 1,
+            "nightBrightness": 1
           }
         ]
       }
@@ -7117,6 +7887,132 @@
       "x": 43,
       "y": 752,
       "radius": 14,
+      "volume": 0.47
+    },
+    {
+      "id": "cinder-ash-run",
+      "name": "Molten current · Ash run",
+      "preset": "upload:burrwood-molten-current--4229dd1b672e666c4ed8468621250c36714bd2784571c9e8f45573aaa6e7b3b1.wav",
+      "x": 24,
+      "y": 917,
+      "radius": 5,
+      "volume": 0.44
+    },
+    {
+      "id": "cinder-copper-falls",
+      "name": "Molten current · Copper falls",
+      "preset": "upload:burrwood-molten-current--4229dd1b672e666c4ed8468621250c36714bd2784571c9e8f45573aaa6e7b3b1.wav",
+      "x": 48,
+      "y": 922,
+      "radius": 10,
+      "volume": 0.56
+    },
+    {
+      "id": "cinder-split-channel",
+      "name": "Molten current · Split channel",
+      "preset": "upload:burrwood-molten-current--4229dd1b672e666c4ed8468621250c36714bd2784571c9e8f45573aaa6e7b3b1.wav",
+      "x": 43,
+      "y": 926,
+      "radius": 11,
+      "volume": 0.48
+    },
+    {
+      "id": "cinder-north-fork",
+      "name": "Molten current · North fork",
+      "preset": "upload:burrwood-molten-current--4229dd1b672e666c4ed8468621250c36714bd2784571c9e8f45573aaa6e7b3b1.wav",
+      "x": 72,
+      "y": 926,
+      "radius": 11,
+      "volume": 0.52
+    },
+    {
+      "id": "cinder-west-spring",
+      "name": "Molten current · West spring",
+      "preset": "upload:burrwood-molten-current--4229dd1b672e666c4ed8468621250c36714bd2784571c9e8f45573aaa6e7b3b1.wav",
+      "x": 14,
+      "y": 930,
+      "radius": 12,
+      "volume": 0.49
+    },
+    {
+      "id": "cinder-red-bend",
+      "name": "Molten current · Red bend",
+      "preset": "upload:burrwood-molten-current--4229dd1b672e666c4ed8468621250c36714bd2784571c9e8f45573aaa6e7b3b1.wav",
+      "x": 26,
+      "y": 935,
+      "radius": 13,
+      "volume": 0.58
+    },
+    {
+      "id": "cinder-furnace",
+      "name": "Molten current · Furnace",
+      "preset": "upload:burrwood-molten-current--4229dd1b672e666c4ed8468621250c36714bd2784571c9e8f45573aaa6e7b3b1.wav",
+      "x": 57,
+      "y": 932,
+      "radius": 12,
+      "volume": 0.48
+    },
+    {
+      "id": "cinder-east-crossing",
+      "name": "Molten current · East crossing",
+      "preset": "upload:burrwood-molten-current--4229dd1b672e666c4ed8468621250c36714bd2784571c9e8f45573aaa6e7b3b1.wav",
+      "x": 60,
+      "y": 944,
+      "radius": 12,
+      "volume": 0.6
+    },
+    {
+      "id": "cinder-basin",
+      "name": "Molten current · Basin",
+      "preset": "upload:burrwood-molten-current--4229dd1b672e666c4ed8468621250c36714bd2784571c9e8f45573aaa6e7b3b1.wav",
+      "x": 48,
+      "y": 951,
+      "radius": 12,
+      "volume": 0.57
+    },
+    {
+      "id": "cinder-west-crossing",
+      "name": "Molten current · West crossing",
+      "preset": "upload:burrwood-molten-current--4229dd1b672e666c4ed8468621250c36714bd2784571c9e8f45573aaa6e7b3b1.wav",
+      "x": 39,
+      "y": 950,
+      "radius": 11,
+      "volume": 0.51
+    },
+    {
+      "id": "cinder-lower-chute",
+      "name": "Molten current · Lower chute",
+      "preset": "upload:burrwood-molten-current--4229dd1b672e666c4ed8468621250c36714bd2784571c9e8f45573aaa6e7b3b1.wav",
+      "x": 48,
+      "y": 960,
+      "radius": 10,
+      "volume": 0.52
+    },
+    {
+      "id": "cinder-south-pool",
+      "name": "Molten current · South pool",
+      "preset": "upload:burrwood-molten-current--4229dd1b672e666c4ed8468621250c36714bd2784571c9e8f45573aaa6e7b3b1.wav",
+      "x": 69,
+      "y": 956,
+      "radius": 13,
+      "volume": 0.55
+    },
+    {
+      "id": "cinder-outflow",
+      "name": "Molten current · Outflow",
+      "preset": "upload:burrwood-molten-current--4229dd1b672e666c4ed8468621250c36714bd2784571c9e8f45573aaa6e7b3b1.wav",
+      "x": 25,
+      "y": 960,
+      "radius": 11,
+      "volume": 0.44
+    },
+    {
+      "id": "cinder-lift-spring",
+      "name": "Molten current · Lift spring",
+      "preset": "upload:burrwood-molten-current--4229dd1b672e666c4ed8468621250c36714bd2784571c9e8f45573aaa6e7b3b1.wav",
+      "x": 10,
+      "y": 951,
+      "radius": 10,
       "volume": 0.47
     }
   ],
@@ -9578,6 +10474,146 @@
       "scale": 0.54,
       "background": "transparent",
       "hazard": null
+    },
+    {
+      "id": "orchard-vent-east",
+      "name": "Lava vent",
+      "effect": "water/geyser",
+      "palette": "lava",
+      "x": 54,
+      "y": 943,
+      "width": 2,
+      "height": 2,
+      "scale": 0.43,
+      "background": "transparent",
+      "hazard": {
+        "warningMs": 2000,
+        "activeMs": 1740,
+        "impactMs": 1300,
+        "damage": 24,
+        "tickMs": 2000,
+        "cooldownMs": 1800
+      }
+    },
+    {
+      "id": "orchard-vent-south-bank",
+      "name": "Lava vent",
+      "effect": "water/geyser",
+      "palette": "lava",
+      "x": 42,
+      "y": 946,
+      "width": 2,
+      "height": 2,
+      "scale": 0.43,
+      "background": "transparent",
+      "hazard": {
+        "warningMs": 2000,
+        "activeMs": 1740,
+        "impactMs": 1300,
+        "damage": 24,
+        "tickMs": 2000,
+        "cooldownMs": 2160
+      }
+    },
+    {
+      "id": "orchard-vent-north",
+      "name": "Lava vent",
+      "effect": "water/geyser",
+      "palette": "lava",
+      "x": 25,
+      "y": 921,
+      "width": 2,
+      "height": 2,
+      "scale": 0.43,
+      "background": "transparent",
+      "hazard": {
+        "warningMs": 2000,
+        "activeMs": 1740,
+        "impactMs": 1300,
+        "damage": 24,
+        "tickMs": 2000,
+        "cooldownMs": 3240
+      }
+    },
+    {
+      "id": "orchard-vent-west",
+      "name": "Lava vent",
+      "effect": "water/geyser",
+      "palette": "lava",
+      "x": 16,
+      "y": 930,
+      "width": 2,
+      "height": 2,
+      "scale": 0.43,
+      "background": "transparent",
+      "hazard": {
+        "warningMs": 2000,
+        "activeMs": 1740,
+        "impactMs": 1300,
+        "damage": 24,
+        "tickMs": 2000,
+        "cooldownMs": 3670
+      }
+    },
+    {
+      "id": "orchard-vent-south",
+      "name": "Lava vent",
+      "effect": "water/geyser",
+      "palette": "lava",
+      "x": 34,
+      "y": 955,
+      "width": 2,
+      "height": 2,
+      "scale": 0.43,
+      "background": "transparent",
+      "hazard": {
+        "warningMs": 2000,
+        "activeMs": 1740,
+        "impactMs": 1300,
+        "damage": 24,
+        "tickMs": 2000,
+        "cooldownMs": 2700
+      }
+    },
+    {
+      "id": "orchard-vent-fork",
+      "name": "Lava vent",
+      "effect": "water/geyser",
+      "palette": "lava",
+      "x": 63,
+      "y": 923,
+      "width": 2,
+      "height": 2,
+      "scale": 0.43,
+      "background": "transparent",
+      "hazard": {
+        "warningMs": 2000,
+        "activeMs": 1740,
+        "impactMs": 1300,
+        "damage": 24,
+        "tickMs": 2000,
+        "cooldownMs": 3090
+      }
+    },
+    {
+      "id": "orchard-vent-basin",
+      "name": "Lava vent",
+      "effect": "water/geyser",
+      "palette": "lava",
+      "x": 64,
+      "y": 953,
+      "width": 2,
+      "height": 2,
+      "scale": 0.43,
+      "background": "transparent",
+      "hazard": {
+        "warningMs": 2000,
+        "activeMs": 1740,
+        "impactMs": 1300,
+        "damage": 24,
+        "tickMs": 2000,
+        "cooldownMs": 2450
+      }
     }
   ],
   "sequences": [

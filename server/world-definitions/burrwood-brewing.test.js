@@ -410,6 +410,42 @@ test('named quest keepsakes are reusable labels only, and the whole local item c
     expect(dao.exchangeInventory.mock.calls[0][0].costs.map(cost => cost.item)).not.toContain(kind('starletter'));
 });
 
+test('a Kiln key labels a Cindercoat without being spent and only protects against orchard vents', async () => {
+    const {submit, read, dao, player, scene} = setup();
+    const items = ['coalfin', 'velvetcap', 'woodmint'];
+    expect(await submit({action: 'bottle', items, charm: 'kilnkey'})).toBeUndefined();
+    expect(dao.exchangeInventory.mock.calls[0][0].costs.map(row => row.item).sort()).toEqual(items.map(kind).sort());
+    const {hazardDamage} = scene.itemEffects;
+    const vent = () => hazardDamage(player, 'orchard-vent-east', 24);
+    expect(vent()).toBe(24);
+    expect(await submit({action: 'drink', bottle: read().bottles[0].id})).toBeUndefined();
+    expect(vent()).toBe(0);
+    expect(hazardDamage(player, 'unsent-inkfall', 38)).toBe(38);
+    player.turtleRide = {};
+    expect(vent()).toBe(24);
+    player.turtleRide = null;
+    jest.advanceTimersByTime(90000);
+    expect(vent()).toBe(24);
+});
+
+test('Glasswater halves the burn and widens the target without stacking a rod trait', () => {
+    const {player, scene: {itemEffects}} = setup();
+    itemEffects.apply(player, brew('reedheart', 'glassjaw', 'cinderfig'), Date.now());
+    expect(itemEffects.hazardDamage(player, 'orchard-vent-west', 24)).toBe(12);
+    expect(itemEffects.fishing(player, 42, 951, 'lucky')).toEqual({width: 1.12, reroll: false});
+    expect(itemEffects.fishing(player, 42, 951, 'upper_hand').width).toBe(1);
+});
+
+test.each(['amberburrow', 'flarecoat', 'rifthorn'])('Forgeheart returns melee damage to a nearby %s', id => {
+    const {player, scene: {itemEffects}, world} = setup();
+    world.handleHurtEntity = jest.fn();
+    world.handleMobHate = jest.fn();
+    itemEffects.apply(player, brew('sunforge', 'emberbloom', 'copperbulb'), Date.now());
+    const attacker = {...mob(id), target: player.id, hitPoints: 100, receiveDamage: jest.fn()};
+    itemEffects.meleeHit(player, attacker, 50);
+    expect(attacker.receiveDamage).toHaveBeenCalledWith(11, player.id);
+});
+
 test('every curated clue has a working brew and each unique effect counts once', () => {
     const {discoveries} = require('../../shared/js/burrwood-brewing');
     const pairs = [
@@ -417,6 +453,7 @@ test('every curated clue has a working brew and each unique effect counts once',
         ['briarberry', 'bark'], ['shell', 'honeycap'], ['woodmint', 'pepper'], ['moonlace', 'mistbell'], ['reedheart', 'glowmorel']
     ];
     const triples = [
+        ['velvetcap', 'coalfin', 'woodmint'], ['glassjaw', 'reedheart', 'cinderfig'], ['sunforge', 'emberbloom', 'copperbulb'],
         ['rainbell', 'rudderleaf', 'batberry'], ['willowveil', 'dust', 'moonlace'], ['emberbloom', 'kilntea', 'gin'],
         ['fallwarden', 'echoeel', 'mistbell'], ['lotuscrown', 'glowmorel', 'honey'], ['velvetcap', 'bellringer', 'cinderfig']
     ];

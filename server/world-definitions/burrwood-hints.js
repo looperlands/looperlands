@@ -21,6 +21,7 @@ const starts = {
     BURR_RUN: 'Find Rudder at the west wheel in the Siphon.',
     BURR_MILL: 'Ask Pike at Toothmark Dam why the waterwheel keeps catching.',
     BURR_DOCK: 'Ask Pike outside his workshop about the dock behind the waterwheel.',
+    BURR_CHOIR: 'Ask Thistle, the rabbit west of the ferry pond at Toothmark Dam, why he stopped drumming.',
     BURR_STITCH: 'Ask Mothkin about the unfinished shawl.',
     BURR_SLICES: 'Visit Rye in the yellow-roofed bakery east of Oak Hall. Ask about the extra plates.',
     BURR_PIE: 'Meet Burr beside the pie lift in Briarberry Covert.',
@@ -32,6 +33,8 @@ const starts = {
     BURR_HUNT: 'Ask Loam in the Moleworks about the flood.',
     BURR_FISH: 'Meet Bobbin at the pier south of Oak Hall.',
     BURR_MORNING: 'Ask Bobbin about the postcard on the pier south of Oak Hall.',
+    BURR_LIGHTS: 'Ask Sorrel inside the Dry Sock Inn, east of Stump Square, about the lights in Lavaland.',
+    BURR_BELL: 'Ask Sorrel inside the Dry Sock Inn about her missing lunchbox. Optional level 48 fight.',
     BURR_PHOTOS: 'Ask Iris on the north bank of Stump Pond for the wildlife book.',
     BURR_FIELD_GUIDE: 'Ask Iris by Stump Pond for the traveller’s guide.',
     [sky.id]: 'Ask Iris on the north bank of Stump Pond for The Sky in Pieces.',
@@ -69,7 +72,8 @@ function hints(data, quests, world, player) {
     }
 
     function habitat(type, clue) {
-        const area = world.map.mobAreas.find(a => a.type === type && a.nb > 0 && a.y < 732);
+        const house = world.scenes?.get('collection-doors');
+        const area = world.map.mobAreas.find(a => a.type === type && a.nb > 0 && !house?.room(a.x, a.y));
         if (!area) return {clue};
         const x = area.x + Math.floor(area.width / 2), y = area.y + Math.floor(area.height / 2);
         return {x, y, radius: 4, clue};
@@ -140,6 +144,7 @@ function hints(data, quests, world, player) {
         }
         if (!step) return npcGoal(quest.returnToNpc, quest.returnHint || delivery?.label || 'Return to the quest giver.', quest.id);
         switch (step.eventType) {
+            case 'PHOTO_TAKEN': return photo(step);
             case 'NPC_TALKED': return npcGoal(step.target, step.label);
             case 'DELIVER_ITEM': return npcGoal(step.recipient.npc, step.label);
             case 'KILL_MOB': return habitat(Types.getKindAsString(step.target), step.label);
@@ -173,6 +178,7 @@ function hints(data, quests, world, player) {
     }
 
     const choices = Object.keys(starts).map(id => quests[id]).filter(q => q && !completed.includes(q.id) &&
+        (q.id !== 'BURR_BELL' || active.includes(q.id) || active.includes('BURR_LIGHTS') || completed.includes('BURR_LIGHTS')) &&
         (!q.requiredQuest || completed.includes(q.requiredQuest)) &&
         (!books.has(q.id) || !activeBook(data) || active.includes(q.id)));
     // Activated passages have no public door for the route finder to follow.

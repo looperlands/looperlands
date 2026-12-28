@@ -81,10 +81,10 @@ async function record(player, shot, ids) {
     const composition = scene?.photo(player, framed);
     if (composition?.target) seen.set(composition.target, composition.photoName);
     const matches = o => o.eventType === 'PHOTO_TAKEN' && seen.has(o.target);
-    const quest = active.find(q => q.objectives.some(matches)) || active[0];
+    const framedQuest = active.find(q => q.objectives.some(matches));
     const before = new Map(active.map(q => [q.id, progress(session.gameData, q)]));
     try {
-        if (active.some(q => q.objectives.some(matches))) await broker.photoTaken(new Set(seen.keys()));
+        if (framedQuest) await broker.photoTaken(new Set(seen.keys()));
     } catch (error) {
         console.error('Unable to record photo', error.message);
         reply({failed: true});
@@ -92,8 +92,17 @@ async function record(player, shot, ids) {
     }
     const latest = broker.cache.get(sessionId);
     if (!latest) return;
-    const steps = progress(latest.gameData, quest);
-    const added = active.flatMap(q => progress(latest.gameData, q).filter((o, i) => matches(o) && o.count > before.get(q.id)[i].count));
+    // One shutter release can advance both a survey and a larger field guide.
+    // Prefer a new hand-in over an older book's partial or duplicate count.
+    const updates = active.map(quest => {
+        const steps = progress(latest.gameData, quest);
+        const added = steps.filter((o, i) => matches(o) && o.count > before.get(quest.id)[i].count);
+        return {quest, steps, added};
+    });
+    const advancing = updates.filter(row => row.added.length);
+    const {quest, steps} = advancing.find(row => row.steps.every(o => o.done)) ||
+        advancing[0] || updates.find(row => row.quest === framedQuest) || updates[0];
+    const added = advancing.flatMap(row => row.added);
     const done = steps.filter(o => o.done).length;
     reply({added: [...new Set(added.map(o => o.photoName || seen.get(o.target)))], duplicate: [...before.values()].some(list => list.some(o => o.done && matches(o))),
         done, total: steps.length, returnHint: done === steps.length ? quest.returnHint : undefined,

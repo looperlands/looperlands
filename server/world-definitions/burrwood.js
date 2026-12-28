@@ -27,6 +27,7 @@ function register(target) {
     const additionalBooks = [questFor(map), villagePortraits(map, wildlife), sky.quest];
     target.register('burrwood', {id: sky.quest.photoScene, createScene: sky.createScene});
     target.register('burrwood', {id: 'iris-photo-books', quests: additionalBooks, dialogues: [irisDialogue([wildlife, ...additionalBooks])]});
+    target.register('burrwood', require('./burrwood-orchard'));
     const morning = require('../js/quests/burrwood-morning');
     target.register('burrwood', {id: 'pier-fishing', quests: [morning.quest], dialogues: [morning.dialogue],
         fishingToolLevel: morning.willowLevel,
@@ -60,6 +61,14 @@ function register(target) {
             return {packet: () => ({rendererExtensions: [{id: 'wren-boot', script: 'wren-boot-worker.js', data: {}}]})};
         }
     });
+    target.register('burrwood', {
+        id: 'burrwood-night',
+        createScene() {
+            const {crystals} = require('./burrwood-choir');
+            const night = {id: 'burrwood-night', script: 'burrwood-night-worker.js', data: {crystals}};
+            return {packet: () => ({rendererExtensions: [night]})};
+        }
+    });
     target.register('burrwood', require('./burrwood-sluice'));
     target.register('burrwood', require('./burrwood-supper'));
     target.register('burrwood', require('./burrwood-forage'));
@@ -68,6 +77,7 @@ function register(target) {
     target.register('burrwood', require('./burrwood-mill'));
     target.register('burrwood', require('./burrwood-bakery'));
     target.register('burrwood', require('./burrwood-stitch'));
+    target.register('burrwood', require('./burrwood-choir'));
     target.register('burrwood', require('./burrwood-couriers'));
     target.register('burrwood', require('./burrwood-hints'));
     target.register('burrwood', require('./burrwood-secrets'));

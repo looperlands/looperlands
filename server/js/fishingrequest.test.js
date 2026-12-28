@@ -124,6 +124,26 @@ test('the Willow Rod reaches the millpool from Pike’s dock and cannot select i
     expect(world.announceSpawnFloat).toHaveBeenCalledTimes(1);
 });
 
+test('Lavaland needs the first Willow upgrade and rejects casts on the deck or with a forged pool', async () => {
+    const {width, height, fishingTiles} = require('../maps/world_server_burrwood.json');
+    world.map = {width, height, getLakeName: (x, y) => fishingTiles[y * width + x]};
+    holdSword();
+    Object.assign(player, {x: 44, y: 951});
+    session.mapId = 'burrwood';
+    session.gameData = {items: {[willow]: 1}, choices: []};
+    const target = {x: 46, y: 951, lakeName: 'burrwoodLava'};
+    const attempt = params => requestFish(session, {burrwood: world}, params, 1000, equipment);
+    expect((await attempt(target)).body).toMatchObject({allowed: false, reqLevel: 2});
+    session.gameData.choices.push('burr:willow:knot');
+    expect((await attempt({...target, x: 45})).body.allowed).toBe(false);
+    expect((await attempt({...target, lakeName: 'mainLava'})).body.allowed).toBe(false);
+    expect(player.pendingFish).toBeUndefined();
+    const {body} = await attempt(target);
+    expect(body).toMatchObject({allowed: true, rod: 'burrwood_willowrod'});
+    expect(Lakes.burrwoodLava.fish[body.fish]).toBeDefined();
+    expect(player.pendingFish).toMatchObject({lakeName: target.lakeName, name: body.fish, spot: {x: 46, y: 951}});
+});
+
 test('a new angler in Burrwood gets directions to the free rod without changing other maps', async () => {
     holdSword();
     const result = await castBurrwood('cobFarmLake');

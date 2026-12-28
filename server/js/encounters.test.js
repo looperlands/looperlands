@@ -65,6 +65,33 @@ test('fixed levels scale the same species per area, including after respawn', ()
     expect(roll).toHaveBeenCalledTimes(1);
 });
 
+test('Lavaland patrols scale with level, keep distinct combat roles and drop usable loot', () => {
+    const {xp} = require('./formulas');
+    const properties = require('./properties');
+    const spawn = (species, level) => new MobEntity(1, GameTypes.getKindFromString(species), 3, 5, level);
+    const digger = spawn('burrwood_amberburrow', 46);
+    const cat = spawn('burrwood_flarecoat', 46);
+    const rhino = spawn('burrwood_rifthorn', 46);
+    const king = spawn('burrwood_kilnking', 50);
+    expect(cat.weaponLevel).toBeGreaterThan(digger.weaponLevel);
+    expect(cat.armorLevel).toBeLessThan(digger.armorLevel);
+    expect(rhino.maxHitPoints).toBeGreaterThan(digger.maxHitPoints);
+    for (const mob of [digger, cat, rhino]) {
+        const species = GameTypes.getKindAsString(mob.kind);
+        const stronger = spawn(species, 50);
+        expect(xp(mob)).toBeGreaterThan(0);
+        expect(xp(stronger)).toBeGreaterThan(xp(mob));
+        expect(xp(stronger)).toBeLessThan(xp(king));
+        const drops = Object.entries(properties[species].drops);
+        expect(drops.length).toBeGreaterThan(0);
+        for (const [item, chance] of drops) {
+            expect(GameTypes.isItem(GameTypes.getKindFromString(item))).toBe(true);
+            expect(chance).toBeGreaterThan(0);
+        }
+        expect(drops.reduce((sum, [, chance]) => sum + chance, 0)).toBeLessThan(100);
+    }
+});
+
 test('Burrwood rewards require every pack and rearm after a full respawn', () => {
     const map = require('../maps/world_server_burrwood.json');
     const world = {

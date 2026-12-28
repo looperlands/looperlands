@@ -11,6 +11,24 @@ test('map transitions clear placements, pause retains the synchronized cycle',()
 test('disabling combat effects suppresses cosmetic hits while preserving map warnings',()=>{const{fx,game,renderer}=setup(false);game.app.settings.getCombatEffectsEnabled=()=>false;fx.receive({type:'map',mapId:'world_main',rows:[row],epoch:0,now:500});fx.receive({type:'hit',mapId:'world_main',id:1,effect:'impacts/crit-hit',x:2,y:3});fx.render(renderer);expect(renderer.setExtensionData).toHaveBeenCalledWith('pixel-fx',[]);expect(renderer.setExtensionData.mock.calls.findLast(c=>c[0]==='pixel-fx-tiles')[1]).toHaveLength(1);});
 test('saved palettes reach the game worker without changing hazard geometry or timing',()=>{const{fx,renderer}=setup(false);fx.receive({type:'map',mapId:'world_main',rows:[{...row,palette:'leaf'}],epoch:0,now:1600});fx.render(renderer);expect(renderer.setExtensionData.mock.calls.findLast(c=>c[0]==='pixel-fx')[1][0]).toMatchObject({palette:'leaf',time:100,x:48,y:64});expect(renderer.setExtensionData.mock.calls.findLast(c=>c[0]==='pixel-fx-tiles')[1][0]).toMatchObject({x:2,y:3,width:2,height:2,phase:{kind:'active'}});});
 
+test('a geyser sounds once per active phase, including reduced motion and map resync', () => {
+    const {fx, game, renderer} = setup(true);
+    game.audioManager = {playGeyser: jest.fn()};
+    const vent = {...row, effect: 'water/geyser'};
+    const packet = {type: 'map', mapId: 'world_main', rows: [vent], epoch: 0, now: 1499};
+    fx.receive(packet);
+    fx.render(renderer);
+    expect(game.audioManager.playGeyser).not.toHaveBeenCalled();
+    localNow++;
+    fx.render(renderer);
+    fx.receive({...packet, now: 1500});
+    fx.render(renderer);
+    expect(game.audioManager.playGeyser).toHaveBeenCalledTimes(1);
+    localNow += Config.cycleDuration(vent);
+    fx.render(renderer);
+    expect(game.audioManager.playGeyser).toHaveBeenCalledTimes(2);
+});
+
 const rendered=(observer,key)=>observer.renderer.setExtensionData.mock.calls.findLast(call=>call[0]===key)[1];
 
 test('only swimming in reach disturbs a flock, walking disturbs land animals, reduced motion keeps both still', () => {

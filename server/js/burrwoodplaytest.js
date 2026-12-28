@@ -9,7 +9,8 @@ const map = require('../maps/world_server_burrwood.json');
 const {quests} = require('../../tools/quests/burrwood.json');
 const wildlife = quests.find(q => q.id === 'BURR_PHOTOS');
 const jobs = [...quests, ...require('../world-definitions/burrwood-mill').quests, ...require('../world-definitions/burrwood-bakery').quests,
-    ...require('../world-definitions/burrwood-stitch').quests, morning, questFor(map), villagePortraits(map, wildlife), sky, couriers];
+    ...require('../world-definitions/burrwood-stitch').quests, ...require('../world-definitions/burrwood-orchard').quests,
+    ...require('../world-definitions/burrwood-choir').quests, morning, questFor(map), villagePortraits(map, wildlife), sky, couriers];
 const byId = Object.fromEntries(jobs.map(q => [q.id, q]));
 const stages = [];
 function add(group, id, label, x, y, check, setup = {}) {
@@ -59,6 +60,17 @@ for (const boat of [false, true]) {
 }
 
 const side = 'Side stories';
+add(side, 'orchard-inn', 'Cinder Orchard · Sorrel', 142, 480,
+    'Talk to Sorrel about the lights. Take the camera job and ask about her missing lunchbox.');
+add(side, 'orchard-photos', 'Lights with Feet · Landing', 10, 942,
+    'Use the camera [P] east of the lift, then north along the west bank. Open the Journal [X] to check both portraits.',
+    {quest: 'BURR_LIGHTS', second: 'BURR_BELL'});
+add(side, 'orchard-lunchbox', 'The Dented Lunchbox · Rifthorn', 25, 936,
+    'Defeat the Rifthorn across the copper bridge to recover the lunchbox. Follow the return trail to Sorrel with H.',
+    {quest: 'BURR_BELL', finished: ['BURR_LIGHTS']});
+add(side, 'orchard-return', 'Cinder Orchard · Keepsake', 142, 480,
+    'Give Sorrel the photos and the lunchbox. Pick a use for the tin, then ask what’s on the menu.',
+    {quest: 'BURR_LIGHTS', second: 'BURR_BELL', report: true});
 add(side, 'acorns', 'Tumble’s Acorns', 10, 155, 'Speak to Tumble. Tap or drag on the field to lock your aim. Drag the power slider to change how far the acorn rolls after a bounce. Press ROLL. Keyboard players can aim with up/down, set power with left/right and roll with Space. Escape or X to leave.');
 add(side, 'mill-start', 'A Tooth Short · Pike', 32, 116, 'Ask Pike about the wheel. Enter the workshop just north of him.', {finished: ['BURR_RUN']});
 add(side, 'mill-bench', 'A Tooth Short · Gears', 32, 472, 'Inspect the gears. Test the drive, then return to Pike to release the brake.', {quest: 'BURR_MILL'});
@@ -67,9 +79,15 @@ add(side, 'dock-start', 'Two Tugs for Up · Pike', 32, 116, 'Ask Pike about the 
 add(side, 'dock-bell', 'Two Tugs for Up · Bell', 49, 474, 'Try the bolted lift north of you. Ring the bell on its left and report to Pike.', {quest: 'BURR_DOCK', steps: 1});
 add(side, 'dock-lift', 'Two Tugs for Up · Lift', 50, 475, 'Walk north to the well. Return through the dock hatch by the waterwheel.', {finished: ['BURR_DOCK']});
 add(side, 'dock-fishing', 'Toothmark Dam · Dock fishing', 15, 119, 'Cast one or two tiles south with the Willow Rod. The hatch beside the wheel leads back to the mill.', {finished: ['BURR_DOCK', 'BURR_FISH']});
+add(side, 'lava-fishing', 'Cinder Orchard · Lava fishing', 44, 951,
+    'Press E or tap the lava on either side of the bridge. Listen for the sizzle and check your catch in the Field Guide.',
+    {finished: ['BURR_FISH'], time: '22:00'});
 add(side, 'pie', 'Pie With a Side of Spines', 42, 44, 'Follow the route to Rye Bakery, then hunt Crust Thieves.', {quest: 'BURR_PIE'});
 add(side, 'boots', 'A Pair of Left Feet', 132, 116, 'Ask Sorrel about the boot, then find Quill in the archive.', {quest: 'BURR_BOOT', finished: ['BURR_MAIL']});
 add(side, 'flight', 'Six Seats for Seven', 40, 546, 'Talk to Dimple, test the wind and visit Thimble.', {quest: 'BURR_FLIGHT'});
+add(side, 'thistle', 'The Missing Chord · Thistle', 33, 143, 'Ask Thistle why he stopped drumming. Try the violet crystal just northwest.', {time: '21:30'});
+add(side, 'harmony', 'The Missing Chord · Oak Hall', 92, 118, 'Press E or tap the blue crystal. Listen to the echo and match the notes together.', {quest: 'BURR_CHOIR', steps: 2, time: '21:30'});
+add(side, 'choir-return', 'The Missing Chord · Home', 33, 143, 'Tap the root with Thistle and look in your inventory.', {quest: 'BURR_CHOIR', report: true});
 add(side, 'stitch', 'Stitch in Time · Thread rack', 50, 546, 'Press E and stitch the ten squares. Return to Mothkin by the balloon to hear the ending.', {quest: 'BURR_STITCH', time: '11:45'});
 add(side, 'stitch-clubhouse', 'Stitch in Time · Clubhouse wool', 33, 768, 'Click the wool by the west sofa or press E. All ten patterns are open for practice. Ask Mothkin about the shawl to begin the story.', {time: '16:20'});
 add(side, 'stitch-final', 'Stitch in Time · Last square', 33, 768, 'Press E by the knitting basket. Finish the shawl and talk to Mothkin here after four.', {quest: 'BURR_STITCH', steps: 9, time: '16:20'});
@@ -206,6 +224,7 @@ function progressFor(stage) {
     prepare(stage.quest, false);
     prepare(stage.second, false);
     if (stage.boat) choices.add('burr:boat');
+    if (stage.id === 'lava-fishing') choices.add('burr:willow:knot');
     if (stage.id === 'brewing') {
         for (const food of require('../world-definitions/burrwood-ingredients').values()) {
             if (food.kind && (food.group !== 'Oddities' || food.kind === food.id)) items[food.kind] = 4;

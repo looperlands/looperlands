@@ -71,7 +71,8 @@ class PlacedFxController {
                 const token = epoch+':'+phase.cycle+':'+phase.tick;
                 if (state.ticks.get(row.id)===token) continue;
                 state.ticks.set(row.id, token);
-                player.handleHurt({type:'hazard', kind:'map-fx', name:row.name, id:row.id}, h.damage);
+                const damage = this.world.scenes?.itemEffects?.hazardDamage?.(player, row.id, h.damage) ?? h.damage;
+                if (damage > 0) player.handleHurt({type:'hazard', kind:'map-fx', name:row.name, id:row.id}, damage);
                 if (player.hitPoints<=0) break;
             }
         }

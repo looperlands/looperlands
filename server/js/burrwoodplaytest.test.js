@@ -4,6 +4,7 @@ const fs = require('fs');
 const vm = require('vm');
 const {stages, progressFor} = require('./burrwoodplaytest');
 const {hints} = require('../world-definitions/burrwood-hints');
+const BurrwoodHouse = require('../world-definitions/burrwood-house');
 const {progress, ready} = require('./quests/objectives');
 const fishingAreas = require('./fishingareas');
 const {questFor, villagePortraits} = require('./quests/burrwood-bestiary');
@@ -16,15 +17,18 @@ const map = require('../maps/world_server_burrwood.json');
 const client = require('../../client/maps/world_client_burrwood.json');
 const wildlife = quests.find(q => q.id === 'BURR_PHOTOS');
 const jobs = [...quests, ...require('../world-definitions/burrwood-mill').quests, ...require('../world-definitions/burrwood-bakery').quests,
-    ...require('../world-definitions/burrwood-stitch').quests, morning, questFor(map), villagePortraits(map, wildlife), sky.quest, couriers];
+    ...require('../world-definitions/burrwood-stitch').quests, ...require('../world-definitions/burrwood-orchard').quests,
+    ...require('../world-definitions/burrwood-choir').quests, morning, questFor(map), villagePortraits(map, wildlife), sky.quest, couriers];
 const definitions = Object.fromEntries(jobs.map(q => [q.id, q]));
 const scenes = Object.fromEntries(client.scenes.map(s => [s.id, {...s, isOutOfBounds(x, y) {
     return x < s.x || y < s.y || x >= s.x + s.w || y >= s.y + s.h;
 }}]));
 const npcs = Object.entries(map.staticEntities).map(([cell, name]) =>
     ({x: cell % map.width, y: Math.floor(cell / map.width), kind: Types.getKindFromString(name)}));
-const world = {npcs, map: {scenes: map.scenes, mobAreas: map.roamingAreas,
+const world = {npcs, map: {scenes: map.scenes, doors: map.doors, mobAreas: map.roamingAreas,
     getSceneAt: (x, y) => Object.values(scenes).find(scene => !scene.isOutOfBounds(x, y))}};
+const clubhouse = new BurrwoodHouse(world);
+world.scenes = new Map([['collection-doors', clubhouse]]);
 const doors = new Map(client.doors.map(d => [d.y * client.width + d.x,
     {x: d.tx, y: d.ty, quest: d.tquest, collection: d.tcollection, map: d.tmap}]));
 const walls = new Set([...client.collisions, ...client.blocking]);
@@ -96,6 +100,19 @@ test('Bobbin’s previews start after the tutorial, supply rod parts, leave one 
     expect(completed(rewarded, morning.id)).toBe(true);
 });
 
+test('the nighttime Lavaland jump supplies a rod that can fish from both sides of the bridge', () => {
+    const stage = stages.find(s => s.id === 'lava-fishing');
+    const data = setup(stage);
+    const rod = Types.getKindFromString('burrwood_willowrod');
+    expect(data.items[rod]).toBe(1);
+    const level = require('./quests/burrwood-morning').willowLevel(rod, data);
+    for (const dx of [-2, 2]) {
+        const lake = map.fishingTiles[stage.y * map.width + stage.x + dx];
+        expect(lake).toBe('burrwoodLava');
+        expect(level).toBeGreaterThanOrEqual(require('./lakes').getLakeLevel(lake));
+    }
+});
+
 test('courier jumps restore bag discoveries, deliveries, post office repairs and earned boots', () => {
     const jump = id => stages.find(stage => stage.id === 'couriers-' + id);
     const seed = id => {
@@ -156,7 +173,10 @@ test.each(jobs.map(q => [q.id, q]))('%s has a public target for every step and h
             expect(goal.y).toBeUndefined();
             expect(goal.kind).toBeUndefined();
         } else if (goal.area) expect(scenes[goal.area]?.name).toBe(step.target);
-        else expect(world.map.getSceneAt(goal.x, goal.y)?.y).toBeLessThan(732);
+        else {
+            expect(world.map.getSceneAt(goal.x, goal.y)).toBeDefined();
+            expect(clubhouse.room(goal.x, goal.y)).toBeUndefined();
+        }
         if (id === couriers.id && step.eventType === 'TILE_ACTION') {
             const site = bags.find(bag => step.id === 'bag-' + bag.id) || tree;
             expect(goal).toMatchObject({x: site.x, y: site.y});
@@ -237,6 +257,32 @@ test('the shawl guide recognises Mothkin at the Long Table without sending visit
     const outside = goalAt(finished, {x: 86, y: 121});
     expect(outside.kind).toBeUndefined();
     expect(outside.clue).toContain('after supper');
+});
+
+test.each(['amberburrow', 'flarecoat', 'rifthorn'])('the guide sends visitors to a public %s patrol via the Last Kiln lift', species => {
+    const type = 'burrwood_' + species;
+    const book = definitions.BURR_FIELD_GUIDE;
+    const data = setup({quest: book.id, steps: book.objectives.length});
+    data.choices = data.choices.filter(key => !key.startsWith('quest-progress:' + book.id + ':' + type + ':'));
+    const privatePatrol = {...map.roamingAreas.find(a => clubhouse.room(a.x, a.y)), type};
+    expect(privatePatrol.nb).toBeGreaterThan(0);
+    const testWorld = {...world, map: {...world.map, mobAreas: [privatePatrol, ...map.roamingAreas]}};
+    const {goals, completed} = hints(data, definitions, testWorld);
+    const subject = goals.find(goal => goal.id === book.id);
+    expect(world.map.getSceneAt(subject.x, subject.y)?.name).toContain('Lavaland');
+    const fromKiln = guide.route({...game, player: {gridX: 70, gridY: 704}}, subject, completed);
+    expect(fromKiln.clue).toContain('lift');
+    expect(fromKiln.clue).toContain('Lavaland');
+});
+
+test('the guide sends visitors back to Iris via the western lift when they finish in Lavaland', () => {
+    const book = definitions.BURR_FIELD_GUIDE;
+    const data = setup({quest: book.id, steps: book.objectives.length});
+    const {goals, completed} = hints(data, definitions, world);
+    const iris = goals.find(goal => goal.id === book.id);
+    const route = guide.route({...game, player: {gridX: 31, gridY: 938}}, iris, completed);
+    expect(route.clue).toContain('lift');
+    expect(route.clue).toContain('Last Kiln');
 });
 
 test('the first field guide stays on open routes and both endings lead back outdoors', () => {
