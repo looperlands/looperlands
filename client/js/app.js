@@ -110,19 +110,12 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
         },
 
         startGame: function (username, mapId, starting_callback) {
-            var self = this;
-
-            if (starting_callback) {
-                starting_callback();
-            }
-            this.hideIntro(function () {
-                if (!self.isDesktop) {
-                    // On mobile and tablet we load the map after the player has clicked
-                    // on the PLAY button instead of loading it in a web worker.
-                    self.game.loadMap(mapId);
-                }
-                self.start(username);
-            });
+            if (starting_callback) starting_callback();
+            clearInterval(this.watchNameInputInterval);
+            // Lay out the real viewport behind the splash before the worker draws.
+            $('body').removeClass('intro').addClass('game');
+            if (!this.isDesktop) this.game.loadMap(mapId);
+            this.start(username);
         },
 
         start: function (username) {
@@ -146,9 +139,8 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
                 protocol = protocol.replace(":", "");
                 this.game.setServerOptions(host, port, username, protocol);
 
-                this.game.run(function () {
-                    $('body').addClass('started');
-                    self.clientUpdates?.completeRecovery?.();
+                this.game.run(async function () {
+                    if (!await self.revealGame()) return;
                     if (firstTimePlaying || self.storage.f2p) {
                         self.toggleInstructions();
                     }
@@ -159,6 +151,29 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
                     }
                 });
             }
+        },
+
+        revealGame: async function () {
+            // WELCOME starts the loop, but worker ticks can skip drawing while assets decode.
+            const renderer = this.game.renderer;
+            try {
+                await Promise.all([renderer.whenTilesetReady(), renderer.whenNextFrameDrawn()]);
+            } catch (error) {
+                console.error('[map] Initial render failed', error);
+                if (this.clientUpdates.recovering) this.clientUpdates.failRecovery();
+                else this.showDeath('This map could not be displayed. Please reconnect.');
+                return false;
+            }
+            if (this.clientUpdates.recoveryFailed) return false;
+
+            $('body').addClass('started');
+            const splash = document.getElementById('welcome');
+            // Release the sprite sheets even if the exit is cancelled or motion is disabled.
+            Promise.allSettled(splash.getAnimations().map(animation => animation.finished)).then(() => splash.remove());
+            this.clientUpdates.completeRecovery();
+            if ($('body').hasClass('death')) return false;
+            document.getElementById('container').inert = false;
+            return true;
         },
 
         setMouseCoordinates: function (event) {
@@ -223,15 +238,6 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
                 $play.addClass('disabled');
                 $('#character').addClass('disabled');
             }
-        },
-
-        hideIntro: function (hidden_callback) {
-            clearInterval(this.watchNameInputInterval);
-            $('body').removeClass('intro');
-            setTimeout(function () {
-                $('body').addClass('game');
-                hidden_callback();
-            }, 1000);
         },
 
         isMapTransitionVisible: function () {

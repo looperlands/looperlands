@@ -361,14 +361,12 @@ h1 {font-weight:normal;}
 /* Common rules */
 
 body.upscaled.game {background:#000;}
-.game #logo {display:none;-moz-animation:none;-webkit-animation:none;-o-animation:none;-ms-animation:none;animation:none;}
 
-#logo, #logosparks, .left-ornament, .right-ornament, #character, #character div, .button, .button div, #respawn, #scroll, .icon, .parchment-left, .parchment-middle, .parchment-right, .avatar, .facebook, .twitter, .close, #note, .ribbon .top, .ribbon .bottom, .ext-link {background:url('../img/1/spritesheet.png');image-rendering:-moz-crisp-edges; image-rendering:-webkit-optimize-contrast;}
+.left-ornament, .right-ornament, #character, #character div, .button, .button div, #respawn, #scroll, .icon, .parchment-left, .parchment-middle, .parchment-right, .avatar, .facebook, .twitter, .close, #note, .ribbon .top, .ribbon .bottom, .ext-link {background:url('../img/1/spritesheet.png');image-rendering:-moz-crisp-edges; image-rendering:-webkit-optimize-contrast;}
 
 #moztab {height:49px;width:118px;position:fixed;top:0;right:15%;background:url('../img/1/spritesheet.png') no-repeat -229px -204px;display:block;}
 
 #vignetting {height:100%;width:100%;position:absolute;top:0;left:0;pointer-events:none;}
-#logosparks {display:block;position:absolute;top:0;left:0;}
 #parchment, #parchment input {font-family:'GraphicPixel';}
 #parchment input {width:20%;background:rgba(0,0,0,0.05);text-align:center;-moz-animation:glow 0.5s linear infinite alternate;-webkit-animation:glow 0.5s linear infinite alternate;-o-animation:glow 0.5s linear infinite alternate;-ms-animation:glow 0.5s linear infinite alternate;color:#eee;animation:glow 0.5s linear infinite alternate;color:#eee;}
 #parchment input:focus {-moz-animation:none;-webkit-animation:none;-o-animation:none;-ms-animation:none;animation:none;color:#fff;background:rgba(0,0,0,0.1);border-color:rgba(0,0,0,0.3);}
@@ -1068,8 +1066,8 @@ footer div  {display:inline-block;}
 /* States & Transitions */
 
 #intro {-moz-transition:0.4s opacity linear;-webkit-transition:0.4s opacity linear;-o-transition:0.4s opacity linear;-ms-transition:0.4s opacity linear;transition:0.4s opacity linear;}
-#mask, #logo, #parchment {opacity:0;}
-.intro #logo, .intro #parchment {opacity:1;}
+#mask, #parchment {opacity:0;}
+.intro #parchment {opacity:1;}
 
 .game #confirmation, .game #loadcharacter, .game #createcharacter, .game #error {display:none;}
 
@@ -1083,11 +1081,11 @@ footer div  {display:inline-block;}
 .game.credits .parchment-left, .game.death .parchment-left {left:0%;}
 .game.credits .parchment-right, .game.death .parchment-right {right:0%;}
 
-#container {z-index:100;background:rgba(0,0,0,0.2);-moz-transition:1s opacity linear 0.5s;-webkit-transition:1s opacity linear 0.5s;-o-transition:1s opacity linear 0.5s;-ms-transition:1s opacity linear 0.5s;transition:1s opacity linear 0.5s;}
+#container {z-index:100;background:rgba(0,0,0,0.2);}
 .intro #container {opacity:0;pointer-events:none;}
 .game #container {opacity:1;}
 
-#logo, #parchment {-moz-transition:0.5s opacity linear;-webkit-transition:0.5s opacity linear;-o-transition:0.5s opacity linear;-ms-transition:0.5s opacity linear;transition:0.5s opacity linear;}
+#parchment {-moz-transition:0.5s opacity linear;-webkit-transition:0.5s opacity linear;-o-transition:0.5s opacity linear;-ms-transition:0.5s opacity linear;transition:0.5s opacity linear;}
 
 /* Animations for minigame play button */
 @keyframes minigameglow { 0% { top: -210%; transform: scale(0); } 100% { top: -60%; transform: scale(1); } }
@@ -1105,24 +1103,6 @@ footer div  {display:inline-block;}
 @-webkit-keyframes glow { from {color:#fcda5c;} to {color:#fff;} }
 @-o-keyframes glow { from {color:#fcda5c;} to {color:#fff;} }
 @-ms-keyframes glow { from {color:#fcda5c;} to {color:#fff;} }
-
-@keyframes logo1 { from { background-position: 0 -42px; } to { background-position: 0 -294px; }}
-@-moz-keyframes logo1 { from { background-position: 0 -42px; } to { background-position: 0 -294px; }}
-@-webkit-keyframes logo1 { from { background-position: 0 -42px; } to { background-position: 0 -294px; }}
-@-o-keyframes logo1 { from { background-position: 0 -42px; } to { background-position: 0 -294px; }}
-@-ms-keyframes logo1 { from { background-position: 0 -42px; } to { background-position: 0 -294px; }}
-
-@keyframes logo2 { from { background-position: 0 -84px; } to { background-position: 0 -588px; }}
-@-moz-keyframes logo2 { from { background-position: 0 -84px; } to { background-position: 0 -588px; }}
-@-webkit-keyframes logo2 { from { background-position: 0 -84px; } to { background-position: 0 -588px; }}
-@-o-keyframes logo2 { from { background-position: 0 -84px; } to { background-position: 0 -588px; }}
-@-ms-keyframes logo2 { from { background-position: 0 -84px; } to { background-position: 0 -588px; }}
-
-@keyframes logo3 { from { background-position: 0 -126px; } to { background-position: 0 -882px; }}
-@-moz-keyframes logo3 { from { background-position: 0 -126px; } to { background-position: 0 -882px; }}
-@-webkit-keyframes logo3 { from { background-position: 0 -126px; } to { background-position: 0 -882px; }}
-@-o-keyframes logo3 { from { background-position: 0 -126px; } to { background-position: 0 -882px; }}
-@-ms-keyframes logo3 { from { background-position: 0 -126px; } to { background-position: 0 -882px; }}
 
 @keyframes parchleft { 0% { left:0%; } 45% { left:41%; } 55% { left:41%; } 100% { left:0%; }}
 @-moz-keyframes parchleft { 0% { left:0%; } 45% { left:41%; } 55% { left:41%; } 100% { left:0%; }}
@@ -1264,7 +1244,7 @@ footer div  {display:inline-block;}
       top: 32px;
       left: 32px;
     }
-    .upscaled #logo, .upscaled #logosparks, .upscaled .left-ornament, .upscaled .right-ornament, .upscaled #character, .upscaled #character div, .upscaled .button, .upscaled .button div, .upscaled #respawn, .upscaled #scroll, .upscaled .icon, .upscaled .parchment-left, .upscaled .parchment-middle, .upscaled .parchment-right, .upscaled .avatar, .upscaled .facebook, .upscaled .twitter, .upscaled .close, .upscaled .ribbon .top, .upscaled .ribbon .bottom, .upscaled .ext-link {background-image:url('../img/3/spritesheet.png');}
+    .upscaled .left-ornament, .upscaled .right-ornament, .upscaled #character, .upscaled #character div, .upscaled .button, .upscaled .button div, .upscaled #respawn, .upscaled #scroll, .upscaled .icon, .upscaled .parchment-left, .upscaled .parchment-middle, .upscaled .parchment-right, .upscaled .avatar, .upscaled .facebook, .upscaled .twitter, .upscaled .close, .upscaled .ribbon .top, .upscaled .ribbon .bottom, .upscaled .ext-link {background-image:url('../img/3/spritesheet.png');}
     .upscaled #chatbox {background-image:url('../img/3/barsheet.png');}
     .upscaled #achievements, .upscaled #achievements li, .upscaled .coin, .upscaled #achievement-notification, .upscaled #coinsparks, .upscaled .achievement-sharing a, .upscaled #previous, .upscaled #next {background:url('../img/3/achievements.png');}
     .upscaled #fishingbar, #fishing-marker {background:url('../img/3/fishing.png');}
@@ -1290,9 +1270,7 @@ footer div  {display:inline-block;}
 
     body {background:-moz-radial-gradient(rgba(0,0,0,0) 40%,rgba(0,0,0,1) 125%), #000; background-size:auto, 15px auto, 15px auto, 60px auto, 384px;}
     body {background:-webkit-gradient(radial, center center, 360, center center, 1200, from(rgba(0,0,0,0)), to(rgba(0,0,0,1))),#000; background-size:auto, 15px auto, 15px auto, 60px auto, 384px;}
-    #logo, #logosparks, .left-ornament, .right-ornament, #character, #character div, .button, .button div, #respawn, #scroll, .icon, .avatar, .close, #note, .ribbon .top, .ribbon .bottom,  .ext-link {background-size:1266px auto;}
-    #logo {height:126px;width:687px;position:absolute;top:10%;left:50%;margin-left:-344px;z-index:3;}
-    #logosparks {width:687px;height:126px;z-index:4;animation:logo3 .8s steps(6, end) infinite;-moz-animation:logo3 .8s steps(6, end) infinite;-webkit-animation:logo3 .8s steps(6, end) infinite;-o-animation:logo3 .8s steps(6, end) infinite;-ms-animation:logo3 .8s steps(6, end) infinite;}
+    .left-ornament, .right-ornament, #character, #character div, .button, .button div, #respawn, #scroll, .icon, .avatar, .close, #note, .ribbon .top, .ribbon .bottom,  .ext-link {background-size:1266px auto;}
     #parchment, #loadcharacter, #confirmation, #error {width:1266px;height:546px;position:absolute;top:55%;left:50%;margin-left:-633px;margin-top:-273px;font-size:30px;text-align:center;z-index:2;}
     #parchment h1 {margin-top:60px;font-weight:normal;}
     .left-ornament, .right-ornament {height:36px;width:93px;display:inline-block;margin:0 20px;position:relative;top:12px;}
@@ -1568,7 +1546,7 @@ footer div  {display:inline-block;}
 
 @media screen and (max-width: 1500px) {
 
-    .upscaled #logo, .upscaled #logosparks, .upscaled .left-ornament, .upscaled .right-ornament, .upscaled #character, .upscaled #character div, .upscaled .button, .upscaled .button div, .upscaled #respawn, .upscaled #scroll, .upscaled .icon, .upscaled .parchment-left, .upscaled .parchment-middle, .upscaled .parchment-right, .upscaled .avatar, .upscaled .facebook, .upscaled .twitter, .upscaled .close, .upscaled .ribbon .top, .upscaled .ribbon .bottom, .upscaled .ext-link {background-image:url('../img/2/spritesheet.png');}
+    .upscaled .left-ornament, .upscaled .right-ornament, .upscaled #character, .upscaled #character div, .upscaled .button, .upscaled .button div, .upscaled #respawn, .upscaled #scroll, .upscaled .icon, .upscaled .parchment-left, .upscaled .parchment-middle, .upscaled .parchment-right, .upscaled .avatar, .upscaled .facebook, .upscaled .twitter, .upscaled .close, .upscaled .ribbon .top, .upscaled .ribbon .bottom, .upscaled .ext-link {background-image:url('../img/2/spritesheet.png');}
     .upscaled #chatbox {background-image:url('../img/2/barsheet.png');}
     .upscaled #achievements, .upscaled #achievements li, .upscaled .coin, .upscaled #achievement-notification, .upscaled #coinsparks, .upscaled .achievement-sharing a, .upscaled #previous, .upscaled #next {background:url('../img/2/achievements.png');}
     .upscaled #fishingbar, #fish-marker {background:url('../img/2/fishing.png');}
@@ -1605,9 +1583,7 @@ footer div  {display:inline-block;}
 
     body {background:-moz-radial-gradient(rgba(0,0,0,0) 40%,rgba(0,0,0,1) 125%), #000; background-size:auto, 256px;}
     body {background:-webkit-gradient(radial, center center, 240, center center, 800, from(rgba(0,0,0,0)), to(rgba(0,0,0,1))),#000; background-size:auto, 256px;}
-    #logo, #logosparks, .left-ornament, .right-ornament, #character, #character div, .button, .button div, #respawn, #scroll, .icon, .avatar, .close, #note, .ribbon .top, .ribbon .bottom, .ext-link {background-size:844px auto;}
-    #logo {height:84px;width:458px;position:absolute;top:10%;left:50%;margin-left:-229px;z-index:3;}
-    #logosparks {width:458px;height:84px;z-index:4;animation:logo2 .8s steps(6, end) infinite;-moz-animation:logo2 .8s steps(6, end) infinite;-webkit-animation:logo2 .8s steps(6, end) infinite;-o-animation:logo2 .8s steps(6, end) infinite;-ms-animation:logo2 .8s steps(6, end) infinite;}
+    .left-ornament, .right-ornament, #character, #character div, .button, .button div, #respawn, #scroll, .icon, .avatar, .close, #note, .ribbon .top, .ribbon .bottom, .ext-link {background-size:844px auto;}
     #parchment, #loadcharacter, #confirmation, #error {width:844px;height:364px;position:absolute;top:55%;left:50%;margin-left:-422px;margin-top:-182px;font-size:20px;text-align:center; z-index:2;}
     #parchment h1 {margin-top:40px;font-weight:normal;}
     .left-ornament, .right-ornament {height:24px;width:62px;display:inline-block;margin:0 15px;position:relative;top:7px;}
@@ -1722,7 +1698,7 @@ footer div  {display:inline-block;}
 
 @media screen and (max-height: 870px) {
 
-    .upscaled #logo, .upscaled #logosparks, .upscaled .left-ornament, .upscaled .right-ornament, .upscaled #character, .upscaled #character div, .upscaled .button, .upscaled .button div, .upscaled #respawn, .upscaled #scroll, .upscaled .icon, .upscaled .avatar, .upscaled .facebook, .upscaled .twitter, .upscaled .close, .upscaled .ribbon .top, .upscaled .ribbon .bottom, .upscaled .ext-link {background-image:url('../img/2/spritesheet.png');}
+    .upscaled .left-ornament, .upscaled .right-ornament, .upscaled #character, .upscaled #character div, .upscaled .button, .upscaled .button div, .upscaled #respawn, .upscaled #scroll, .upscaled .icon, .upscaled .avatar, .upscaled .facebook, .upscaled .twitter, .upscaled .close, .upscaled .ribbon .top, .upscaled .ribbon .bottom, .upscaled .ext-link {background-image:url('../img/2/spritesheet.png');}
     .upscaled #chatbox {background-image:url('../img/2/barsheet.png');}
     .upscaled #achievements, .upscaled #achievements li, .upscaled .coin, .upscaled #achievement-notification, .upscaled #coinsparks, .upscaled .achievement-sharing a, .upscaled #previous, .upscaled #next {background:url('../img/2/achievements.png');}
     .upscaled #fishingbar, #fish-marker {background:url('../img/2/fishing.png');}
@@ -1734,9 +1710,7 @@ footer div  {display:inline-block;}
 
     body {background:-moz-radial-gradient(rgba(0,0,0,0) 40%,rgba(0,0,0,1) 125%), #000; background-size:auto, 256px;}
     body {background:-webkit-gradient(radial, center center, 240, center center, 800, from(rgba(0,0,0,0)), to(rgba(0,0,0,1))),#000; background-size:auto, 256px;}
-    #logo, #logosparks, .left-ornament, .right-ornament, #character, #character div, .button, .button div, #respawn, #scroll, .icon, .avatar, .close, #note, .ribbon .top, .ribbon .bottom, .ext-link {background-size:844px auto;}
-    #logo {height:84px;width:458px;position:absolute;top:10%;left:50%;margin-left:-229px;z-index:3;}
-    #logosparks {width:458px;height:84px;z-index:4;animation:logo2 .8s steps(6, end) infinite;-moz-animation:logo2 .8s steps(6, end) infinite;-webkit-animation:logo2 .8s steps(6, end) infinite;-o-animation:logo2 .8s steps(6, end) infinite;-ms-animation:logo2 .8s steps(6, end) infinite;}
+    .left-ornament, .right-ornament, #character, #character div, .button, .button div, #respawn, #scroll, .icon, .avatar, .close, #note, .ribbon .top, .ribbon .bottom, .ext-link {background-size:844px auto;}
     #parchment, #loadcharacter, #confirmation, #error {width:844px;height:364px;position:absolute;top:55%;left:50%;margin-left:-422px;margin-top:-182px;font-size:20px;text-align:center; z-index:2;}
     #parchment h1 {margin-top:40px;font-weight:normal;}
     .left-ornament, .right-ornament {height:24px;width:62px;display:inline-block;margin:0 15px;position:relative;top:7px;}
@@ -1881,9 +1855,7 @@ footer div  {display:inline-block;}
     canvas {image-rendering:optimizeSpeed;}
     body {background:-moz-radial-gradient(rgba(0,0,0,0) 40%,rgba(0,0,0,1) 125%), #000; background-size:auto, 128px;}
     body {background:-webkit-gradient(radial, center center, 200, center center, 600, from(rgba(0,0,0,0)), to(rgba(0,0,0,1))), #000; background-size:auto, 128px;}
-    #logo, #logosparks, .left-ornament, .right-ornament, #character, #character div, .button, .button div, #respawn, #scroll, .icon, .avatar, .close, #note, .ribbon .top, .ribbon .bottom, .ext-link {background-size:422px auto;}
-    #logo {height:42px;width:229px;position:absolute;top:10%;left:50%;margin-left:-114px;z-index:3;}
-    #logosparks {width:229px;height:42px;z-index:4;animation:logo1 .8s steps(6, end) infinite;-moz-animation:logo1 .8s steps(6, end) infinite;-webkit-animation:logo1 .8s steps(6, end) infinite;-o-animation:logo1 .8s steps(6, end) infinite;-ms-animation:logo1 .8s steps(6, end) infinite;}
+    .left-ornament, .right-ornament, #character, #character div, .button, .button div, #respawn, #scroll, .icon, .avatar, .close, #note, .ribbon .top, .ribbon .bottom, .ext-link {background-size:422px auto;}
     #parchment, #loadcharacter, #confirmation, #error {width:422px;height:182px;position:absolute;top:50%;left:50%;margin-left:-211px;margin-top:-91px;font-size:10px;text-align:center;z-index:2;}
     #parchment h1 {margin-top:20px;font-weight:normal;}
     .left-ornament, .right-ornament {height:12px;width:31px;display:inline-block;margin:0 10px;position:relative;top:3px;}
@@ -2025,7 +1997,7 @@ footer div  {display:inline-block;}
 @media screen and (max-width: 800px) {
 
     body {border-top:0px;}
-    .intro #container, .game #logo, .game #parchment {display:none;}
+    .intro #container, .game #parchment {display:none;}
     .game #container {display:block;padding:0;}
     #mask, #fade {display:none;}
     .game.death #parchment {display:block;}
@@ -2038,13 +2010,11 @@ footer div  {display:inline-block;}
     body.intro {background:-moz-radial-gradient(rgba(0,0,0,0) 40%,rgba(0,0,0,1) 125%), #000; background-size:auto, 128px;}
     body.intro {background:-webkit-gradient(radial, center center, 120, center center, 400, from(rgba(0,0,0,0)), to(rgba(0,0,0,1))), #000; background-size:auto, 128px;}
     body {background:#000;}
-    #logosparks {animation:none;-moz-animation:none;-webkit-animation:none;-o-animation:none;-ms-animation:none;display:none;}
     #container {height:258px;width:480px;position:relative;left:50%;top:50%;margin:-128px auto 0 -240px;}
     #canvasborder {background:none;padding:0;}
 
-    #parchment, #logosparks, .left-ornament, .right-ornament, #character, #character div, .button, .button div, #respawn, #scroll, .icon {background-size:422px auto;}
+    #parchment, .left-ornament, .right-ornament, #character, #character div, .button, .button div, #respawn, #scroll, .icon {background-size:422px auto;}
     #parchment {background:none;}
-    #logo {height:84px;width:458px;position:absolute;top:10%;left:50%;margin-left:-229px;z-index:3;background-size:844px;}
     #parchment {width:100%;height:auto;position:absolute;left:0;top:125px;margin-left:0;margin-top:0;font-size:10px;text-align:center;z-index:2;color:#eee;}
     #parchment h1 {margin-top:0px;font-weight:normal;}
     .left-ornament, .right-ornament {height:12px;width:31px;display:inline-block;margin:0 10px;position:relative;top:3px;}
@@ -2177,7 +2147,7 @@ footer div  {display:inline-block;}
 .tablet #achievements li.unlocked .achievement-sharing {display:block;}
 .tablet #coinsparks {display:none; animation:none; -moz-animation:none;}
 
-.tablet #logo, .tablet #parchment, .tablet #container {transition:none; -moz-transition:none;}
+.tablet #parchment, .tablet #container {transition:none; -moz-transition:none;}
 .tablet #achievement-notification .name, .tablet #achievement-notification .title, .tablet #achievement-notification .coin, .tablet #achievement-notification {transition:none; -moz-transition:none;}
 
 /* Workarounds for chrome windows bugs */
