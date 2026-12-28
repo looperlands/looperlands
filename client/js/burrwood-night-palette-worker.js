@@ -103,13 +103,19 @@
     // Keep only the last raster per layer. Match the actual source, material and
     // incident light so changes to a door, shadow or lamp still take effect.
     const previous = new Map();
-    function shade(night, { layer, lights, hot, outdoor, ox, oy, W, H, mask, stride }) {
-        const { irradiance, pitch } = bakeLights(W, H, lights);
-        const image = night.getImageData(0, 0, W, H),
-            buf = image.data;
+    function beginShade(night, { W, H, lights }) {
+        const image = night.getImageData(0, 0, W, H);
+        const pixels = new Uint32Array(image.data.buffer, image.data.byteOffset, W * H);
+        return { image, pixels, source: pixels.slice(), row: 0, ...bakeLights(W, H, lights) };
+    }
 
-        const pixels = new Uint32Array(buf.buffer, buf.byteOffset, W * H);
-        const source = pixels.slice();
+    // Keep an incomplete palette private to this terrain revision. Neither the
+    // canvas nor the previous-frame cache can expose partially shaded rows.
+    function shade(night, patch, rows = patch.H) {
+        const { layer, hot, outdoor, ox, oy, W, H, mask, stride } = patch;
+        const work = patch.shading ??= beginShade(night, patch);
+        const { image, pixels, source, irradiance, pitch } = work;
+        const buf = image.data;
         const last = previous.get(layer);
         const dx = ox - (last?.ox ?? ox), dy = oy - (last?.oy ?? oy);
         const reuse = last && last.W === W && last.H === H && last.outdoor === outdoor &&
@@ -120,7 +126,8 @@
         const cellOffset = (dy / 16) * stride + dx / 16;
         const lightOffset = ((dy / 2) * pitch + dx / 2) * 3;
         const forest = outdoor && oy < 160 * 16;
-        for (let row = 0; row < H; row++) {
+        const end = Math.min(H, work.row + rows);
+        for (let row = work.row; row < end; row++) {
             const y = row + oy;
             const canReuse = reuse && row + dy >= 0 && row + dy < H;
             const maskRow = (row >> 4) * stride, lightRow = (row >> 1) * pitch;
@@ -218,8 +225,12 @@
                 buf[k + 2] = blue + (b * 0.67 + 44) * ab * reflect;
             }
         }
+        work.row = end;
+        if (end < H) return false;
+        patch.shading = null;
         night.putImageData(image, 0, 0);
         previous.set(layer, {W, H, ox, oy, hot, outdoor, mask, irradiance, source, pixels});
+        return true;
     }
 
     self.BurrwoodPalette = { shade, hash, parseColor, rgb };

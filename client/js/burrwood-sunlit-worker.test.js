@@ -29,7 +29,7 @@ function frame(layer, overrides) {
     };
     registry.draw(layer, ctx, {'burrwood-sunlit': {mapId: 'burrwood', sceneIds: [4]}}, {
         scale, cameraX: 120.3, cameraY: 72, parallaxTime: 0,
-        mapId: 'burrwood', sceneId: '4', sunlight: 1, clearSky: 1, ...overrides
+        mapId: 'burrwood', sceneId: '4', daylight: .5001, sunlight: 1, clearSky: 1, ...overrides
     });
     return ctx;
 }
@@ -38,7 +38,7 @@ test.each(['ground', 'foreground'])('%s follows outdoor sunlight at native and d
     const ctx = frame(layer, {scene: {x: 8, y: 5, width: 20, height: 14}});
     expect(ctx.rect).toHaveBeenCalledWith(8, 8, 320, 224);
     expect(ctx.translate).toHaveBeenCalledWith(-120, -72);
-    for (const off of [{sunlight: 0}, {clearSky: 0}, {sceneId: 975}, {mapId: 'main'}, {ambienceEnabled: false}]) {
+    for (const off of [{daylight: .5}, {sunlight: 0}, {clearSky: 0}, {sceneId: 975}, {mapId: 'main'}, {ambienceEnabled: false}]) {
         const dark = frame(layer, off);
         expect(dark.drawImage).not.toHaveBeenCalled();
         expect(dark.fillRect).not.toHaveBeenCalled();

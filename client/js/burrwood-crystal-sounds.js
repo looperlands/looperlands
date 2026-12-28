@@ -1,16 +1,12 @@
-define(['ambientconfig', '../../shared/js/burrwood-crystals', 'worldtime-worker', 'sceneenvironment'],
-    function (AmbientConfig, {sites, voices}, WorldTime, SceneEnvironment) {
+define(['ambientconfig', '../../shared/js/burrwood-crystals', 'burrwood-light-worker'],
+    function (AmbientConfig, {sites, voices}, BurrwoodLight) {
     const rate = 22050;
-    const outdoorCycle = {...SceneEnvironment.defaults, cycle: true};
     // The walkable interaction tile shares its outcrop's voice.
     const stones = sites.map(site => ({...site, radius: 7, volume: .125}));
 
     function visible(stone, scene, time) {
         if (scene && !scene.contains({gridX: stone.x, gridY: stone.y})) return false;
-        if (!stone.nightOnly) return true;
-        // The night art uses the outdoor clock underground too. Wait until the stone is at least half visible.
-        const cycle = scene?.weatherExposure === 'outdoor' && scene.authoringAtmosphere || outdoorCycle;
-        return WorldTime.atmosphereLight(cycle, time).daylight <= .5;
+        return !stone.nightOnly || BurrwoodLight.nightAt(scene, time);
     }
 
     function strike(context, note) {

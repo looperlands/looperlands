@@ -76,23 +76,55 @@ test('night scenery loads from the renderer release without a separate crystal s
     }
 });
 
-test('dusk fades the retained terrain, dawn restores it, and changing the map releases the night pass', async () => {
+test('dusk switches both terrain layers once and dawn clears the night garden without blending', async () => {
     const {view, read, registry, context} = await worker();
-    const at = daylight => registry.terrainVariant(data, {...view, daylight});
-    expect(at(1)).toBeUndefined();
+    const high = {...view, layer: 'high', canvas: {...view.canvas}};
+    const at = daylight => [view, high].map(layer => registry.terrainVariant(data, {...layer, daylight, worldTime: 6 * 150000}));
+    const ground = {...view, sceneId: view.scene.id, cameraX: view.x, cameraY: view.y, reducedMotion: true};
+    expect(at(1)).toEqual([undefined, undefined]);
+    expect(at(.5001)).toEqual([undefined, undefined]);
     expect(read).not.toHaveBeenCalled();
-    const twilight = at(.5);
-    expect(twilight.opacity).toBe(.5);
-    expect(at(.5001)).toEqual(twilight);
-    expect(at(.51).opacity).toBeLessThan(twilight.opacity);
-    expect(at(0).image).toBe(twilight.image);
-    expect(read).toHaveBeenCalledTimes(1);
-    expect(registry.terrainVariant(data, {...view, canvas: {...view.canvas}}).image).not.toBe(twilight.image);
-    expect(at(1)).toBeUndefined();
-    registry.draw('ground', context, data, {...view, sceneId: 1});
+    const night = at(.5);
+    for (const daylight of [.5, .4999, .1, 0, .35, .5]) {
+        const layers = at(daylight);
+        expect(layers.map(layer => layer.opacity)).toEqual([1, 1]);
+        layers.forEach((layer, i) => expect(layer.image).toBe(night[i].image));
+    }
+    expect(read).toHaveBeenCalledTimes(2);
+    registry.draw('ground', context, data, ground);
+    expect(context.drawImage).toHaveBeenCalledTimes(1);
+    context.drawImage.mockClear();
+    expect(at(.5001)).toEqual([undefined, undefined]);
+    registry.draw('ground', context, data, ground);
     expect(context.drawImage).not.toHaveBeenCalled();
+    expect(at(0)[0].image).toBe(night[0].image);
+    expect(registry.terrainVariant(data, {...view, canvas: {...view.canvas}}).image).not.toBe(night[0].image);
     expect(registry.terrainVariant(data, {...view, mapId: 'main'})).toBeUndefined();
     expect(registry.terrainVariant({}, view)).toBeUndefined();
+});
+
+test('preparing dusk never exposes unfinished colours, even on a clock jump or terrain change', async () => {
+    const {view, registry, context, read, paint} = await worker();
+    const before = {...view, worldTime: 18 * 150000 - 1000, daylight: .505};
+    const ground = {...view, sceneId: view.scene.id, cameraX: view.x, cameraY: view.y, reducedMotion: true};
+    expect(registry.terrainVariant(data, before)).toBeUndefined();
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(paint).not.toHaveBeenCalled();
+    registry.draw('ground', context, data, ground);
+    expect(context.drawImage).not.toHaveBeenCalled();
+
+    const moved = {...before, canvas: {...view.canvas}, y: view.y + 16};
+    for (let frame = 0; frame < 10; frame++) {
+        expect(registry.terrainVariant(data, moved)).toBeUndefined();
+    }
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(paint).toHaveBeenCalledTimes(1);
+    expect(registry.terrainVariant(data, {...moved, daylight: .5}).opacity).toBe(1);
+    expect(paint).toHaveBeenCalledTimes(1);
+    const jumped = registry.terrainVariant(data, {...before, daylight: 0});
+    expect(jumped.opacity).toBe(1);
+    expect(paint).toHaveBeenCalledTimes(2);
+    expect(read).toHaveBeenCalledTimes(2);
 });
 
 test('a cluster casts its spill behind the caps and keeps contact shadows on the ground', async () => {
@@ -137,7 +169,7 @@ test('scrolling preserves the exact night palette when tiles, lights, surfaces o
     }
     const shade = palette();
     const W = 67, H = 51, stride = Math.ceil(W / 16);
-    function render(paint, patch, changed) {
+    function render(paint, patch, changed, rows) {
         const data = new Uint8ClampedArray(W * H * 4);
         for (let i = 0; i < W * H; i++) {
             const x = i % W + patch.ox, y = Math.floor(i / W) + patch.oy;
@@ -146,7 +178,8 @@ test('scrolling preserves the exact night palette when tiles, lights, surfaces o
             if (changed && x === 43 && y === 32) data.set([237, 185, 116, 255], i * 4);
             if (changed && x === 44 && y === 32) data.fill(0, i * 4, i * 4 + 4);
         }
-        paint({getImageData: () => ({data}), putImageData() {}}, patch);
+        const night = {getImageData: () => ({data}), putImageData() {}};
+        for (let row = 0; row < H; row += rows) paint(night, patch, rows);
         return Buffer.from(data);
     }
     const base = {layer: 'background', W, H, stride, outdoor: true, hot: false,
@@ -157,7 +190,7 @@ test('scrolling preserves the exact night palette when tiles, lights, surfaces o
     falls.mask[1] = 2;
     for (const [patch, changed] of [[base], [shifted], [shifted, true], [lit, true], [falls, true],
         [{...falls, layer: 'high'}], [{...falls, outdoor: false}], [{...falls, hot: true}], [base]]) {
-        expect(render(shade, patch, changed).equals(render(palette(), patch, changed))).toBe(true);
+        expect(render(shade, patch, changed, 11).equals(render(palette(), patch, changed, H))).toBe(true);
     }
 });
 
