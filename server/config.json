@@ -25,7 +25,8 @@
         "shortdestroyers",
         "robits",
         "rl",
-        "burrwood"
+        "burrwood",
+        "alpenglow"
 
     ],
     "map_directory": "./server/maps/",
