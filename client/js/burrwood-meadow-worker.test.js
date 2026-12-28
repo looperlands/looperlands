@@ -19,11 +19,10 @@ function fixture(tiles, cells) {
     return (view = {}) => {
         const draws = [];
         const ctx = {canvas: {width: 160, height: 96}, save() {}, restore() {},
-            beginPath() {}, rect: jest.fn(), clip: jest.fn(),
             drawImage(sheet, sx, sy, w, h, x, y) {draws.push({sheet, sx, sy, x, y});}};
-        registry.draw('ground', ctx, {'burrwood-meadow': {}}, {
+        registry.draw('ground', ctx, {'burrwood-meadow': {mapId: 'burrwood', sceneIds: [4]}}, {
             sources, mapId: 'burrwood', cameraX: 0, cameraY: 0, parallaxTime: 0,
-            sunlit: {meadow: true}, ...view
+            sceneId: '4', daylight: 1, ...view
         });
         return {draws, ctx};
     };
@@ -35,7 +34,6 @@ test('only clear, walkable grass is planted, never a path, stacked prop or exist
     tiles[5].decoration = {tile: 1444};
     const draw = fixture(tiles, [0, 1, 2, 3, 4, 5, 7]);
     expect(draw({mapId: 'main'}).draws).toEqual([]);
-    expect(draw({sunlit: {meadow: false}}).draws).toEqual([]);
     const {draws} = draw();
     for (const cell of [0, 1, 2]) {
         expect(draws.some(({x}) => x < (cell + 1) * 16 && x + 16 > cell * 16)).toBe(true);
@@ -47,12 +45,14 @@ test('only clear, walkable grass is planted, never a path, stacked prop or exist
     }
 });
 
-test('a partial tile at the comparison divider is clipped on the original side', () => {
+test('daylight fades into the night garden and settled snow covers the meadow', () => {
     const draw = fixture([{tileid: 1, cellid: 1}, {tileid: 1, cellid: 5}], [1, 5]);
-    const {draws, ctx} = draw({sunlit: {meadow: true, split: .55}});
-    expect(ctx.rect).toHaveBeenCalledWith(88, 0, 72, 96);
-    expect(ctx.clip).toHaveBeenCalledTimes(1);
-    expect(draws.map(d => d.x)).toEqual([80]);
+    const {draws, ctx} = draw({daylight: .5});
+    expect(draws.map(d => d.x)).toEqual([16, 80]);
+    expect(ctx.globalAlpha).toBe(.5);
+    for (const off of [{daylight: 0}, {sceneId: 13}, {snowDepth: 1}, {ambienceEnabled: false}]) {
+        expect(draw(off).draws).toEqual([]);
+    }
 });
 
 test('wind changes the pose, while camera motion leaves roots anchored and reduced motion stays still', () => {

@@ -27,18 +27,18 @@ function frame(layer, overrides) {
         beginPath() {}, scale() {}, transform() {}, save() {}, restore() {},
         createLinearGradient: () => ({addColorStop() {}})
     };
-    registry.draw(layer, ctx, {'burrwood-sunlit': {}}, {
+    registry.draw(layer, ctx, {'burrwood-sunlit': {mapId: 'burrwood', sceneIds: [4]}}, {
         scale, cameraX: 120.3, cameraY: 72, parallaxTime: 0,
-        sunlight: 1, clearSky: 1, sunlit: {light: true, split: .375}, ...overrides
+        mapId: 'burrwood', sceneId: '4', sunlight: 1, clearSky: 1, ...overrides
     });
     return ctx;
 }
 
-test.each(['ground', 'foreground'])('%s keeps the divider aligned at native and display resolution', layer => {
-    const ctx = frame(layer);
-    expect(ctx.rect).toHaveBeenCalledWith(120, 0, 200, 224);
+test.each(['ground', 'foreground'])('%s follows outdoor sunlight at native and display resolution', layer => {
+    const ctx = frame(layer, {scene: {x: 8, y: 5, width: 20, height: 14}});
+    expect(ctx.rect).toHaveBeenCalledWith(8, 8, 320, 224);
     expect(ctx.translate).toHaveBeenCalledWith(-120, -72);
-    for (const off of [{sunlight: 0}, {clearSky: 0}, {sunlit: {light: false}}, {sunlit: undefined}]) {
+    for (const off of [{sunlight: 0}, {clearSky: 0}, {sceneId: 975}, {mapId: 'main'}, {ambienceEnabled: false}]) {
         const dark = frame(layer, off);
         expect(dark.drawImage).not.toHaveBeenCalled();
         expect(dark.fillRect).not.toHaveBeenCalled();

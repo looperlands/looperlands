@@ -41,8 +41,12 @@ function register(target) {
                 packet() {
                     const sceneIds = world.map.scenes.filter(scene => scene.weatherExposure === 'outdoor')
                         .map(scene => scene.id);
-                    return {rendererExtensions: [{id: 'living-grass', script: 'living-world-worker.js',
-                        data: {mapId: 'burrwood', sceneIds, grassTileIds}}]};
+                    const outdoors = {mapId: 'burrwood', sceneIds};
+                    return {rendererExtensions: [
+                        {id: 'living-grass', script: 'living-world-worker.js', data: {...outdoors, grassTileIds}},
+                        {id: 'burrwood-meadow', script: 'burrwood-meadow-worker.js', data: outdoors},
+                        {id: 'burrwood-sunlit', script: 'burrwood-sunlit-worker.js', data: outdoors}
+                    ]};
                 }
             };
         }

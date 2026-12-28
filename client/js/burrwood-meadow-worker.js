@@ -1,4 +1,4 @@
-// Native-pixel ground cover for the local Burrwood lighting comparison.
+// Native-pixel ground cover on Burrwood's outdoor grass and fern floors.
 (function (root, factory) {
     if (typeof module === 'object' && module.exports) module.exports = factory;
     else root.RendererExtensions.register('burrwood-meadow', factory());
@@ -142,7 +142,11 @@
     return {
         layer: 'ground',
         draw(ctx, settings, view) {
-            if (view.mapId !== 'burrwood' || !view.sunlit?.meadow) return;
+            if (view.ambienceEnabled === false || view.mapId !== settings.mapId ||
+                !settings.sceneIds.includes(Number(view.sceneId)) || !(view.daylight > 0)) return;
+            // Fade with the day so the night gardens take over at dusk.
+            const opacity = view.daylight * (1 - (view.snowDepth || 0));
+            if (opacity <= 0) return;
             const {tiles, walkable} = view.sources;
             if (!tiles?.length || !walkable?.cells) return;
             if (tiles !== previous) {
@@ -152,17 +156,12 @@
             if (!plants.length) return;
             sheet ??= makeSheet();
             const {width, height} = ctx.canvas;
-            const edge = Math.round(width * (view.sunlit.split || 0));
-            if (edge > 0) {
-                ctx.beginPath();
-                ctx.rect(edge, 0, width - edge, height);
-                ctx.clip();
-            }
-            const still = view.reducedMotion || view.ambienceEnabled === false;
+            ctx.globalAlpha = opacity;
+            const still = view.reducedMotion;
             const visitors = !still && view.sunlight > .45 && view.clearSky > .5;
             for (const plant of plants) {
                 const x = plant.x - view.cameraX, y = plant.y - view.cameraY;
-                if (x + 16 <= edge || x >= width || y + 16 <= 0 || y >= height) continue;
+                if (x + 16 <= 0 || x >= width || y + 16 <= 0 || y >= height) continue;
                 const wind = still ? 0 : Math.round(Math.sin(view.parallaxTime * .0019 + plant.phase) * .75);
                 ctx.drawImage(sheet, plant.source, (1 + wind) * 16, 16, 16, x, y, 16, 16);
                 if (visitors && plant.butterfly) flutter(ctx, x, y, view.parallaxTime / 1000 + plant.phase);

@@ -44,11 +44,6 @@ const destinations = {
     gauntlet: {label: 'Gauntlet · cold haze', x: 33, y: 372},
     dreamland: {label: 'DreamLand · deep sky', mapId: 'm88n', x: 100, y: 164}
 };
-const sunlit = require('../client/js/burrwood-sunlit-views');
-for (const [id, point] of Object.entries(sunlit)) {
-    destinations[id] = {...point, mapId: 'burrwood', timeOfDay: '09:30', weather: 'clear'};
-}
-server.app.get('/sunlit/', (req, res) => res.redirect('/parallax/play/grove'));
 server.app.get('/living/', (req, res) => res.redirect('/parallax/play/crystal-beach'));
 server.app.get('/parallax/play/:scene', async (req, res) => {
     const destination = destinations[req.params.scene];
@@ -69,26 +64,17 @@ server.app.get('/parallax/play/:scene', async (req, res) => {
     }
     if (!spawn) return res.status(422).send('No walkable spawn near this viewpoint.');
     try {
-        const timeOfDay = typeof req.query.time === 'string' ? req.query.time : destination.timeOfDay ?? '12:00';
         const catalog = await (await fetch(process.env.APP_URL + '/local/api/catalog')).json();
-        const isSunlit = Object.hasOwn(sunlit, req.params.scene);
-        const nell = isSunlit && catalog.avatars.find(avatar => avatar.name.startsWith('Woodland Folk · Nell Quill'));
         const response = await fetch(process.env.APP_URL + '/local/api/session', {
             method: 'POST', headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({...catalog.defaults, nftId: nell?.nftId || catalog.defaults.nftId, mapId, checkpointId: 1, ...spawn,
-                title: 'Parallax explorer', level: 50, timeOfDay, localDoorAccess: 'allow-all'})
+            body: JSON.stringify({...catalog.defaults, mapId, checkpointId: 1, ...spawn,
+                title: 'Parallax explorer', level: 50, timeOfDay: typeof req.query.time === 'string' ? req.query.time : destination.timeOfDay ?? '12:00', localDoorAccess: 'allow-all'})
         });
         const session = await response.json();
         if (!response.ok) throw new Error(session.error || 'Could not start preview');
         const gameUrl = new URL(session.url, process.env.APP_URL);
         gameUrl.searchParams.set('previewClock', '1');
-        if (isSunlit) {
-            gameUrl.searchParams.set('sunlit', req.params.scene);
-            const tint = Number(req.query.waterTint);
-            if (Number.isInteger(tint) && tint > 0 && tint <= 100) gameUrl.searchParams.set('waterTint', tint);
-            gameUrl.searchParams.set('renderer', 'webgl2');
-            gameUrl.searchParams.set('hour', timeOfDay);
-        } else if (Object.hasOwn(living, req.params.scene)) {
+        if (Object.hasOwn(living, req.params.scene)) {
             if (req.query.explore !== '1') gameUrl.searchParams.set('living', req.params.scene);
             gameUrl.searchParams.set('renderer', 'webgl2');
             gameUrl.searchParams.set('weather', destination.effects.rain ? 'rain' : 'clear');

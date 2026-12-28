@@ -43,14 +43,8 @@
     function project(ctx, view, time) {
         const {width, height} = ctx.canvas;
         const scale = view.scale;
-        const left = round(width / scale * view.sunlit.split);
         const x = round(-view.cameraX), y = round(-view.cameraY);
         ctx.scale(scale, scale);
-        if (left) {
-            ctx.beginPath();
-            ctx.rect(left, 0, width / scale - left, height / scale);
-            ctx.clip();
-        }
         const scene = view.scene || view.weatherBounds;
         if (scene) {
             ctx.beginPath();
@@ -62,12 +56,19 @@
             sway: round(2 * sin(time * .61) + sin(time * .94))};
     }
 
+    function sunlight(settings, view) {
+        if (view.ambienceEnabled === false || view.mapId !== settings.mapId ||
+            !settings.sceneIds.includes(Number(view.sceneId))) return 0;
+        return view.sunlight * view.clearSky;
+    }
+
     function drawGround(ctx, settings, view) {
-        if (!view.sunlit?.light || !view.sunlight || !view.clearSky) return;
+        const intensity = sunlight(settings, view);
+        if (!intensity) return;
         const t = view.reducedMotion ? 0 : view.parallaxTime / 1000;
         const {x, y, w, h, sway} = project(ctx, view, t);
         field ||= bake();
-        ctx.globalAlpha = view.sunlight * view.clearSky;
+        ctx.globalAlpha = intensity;
         const startX = floor((x - sway) / size) * size + sway;
         const shift = round(1.5 * sin(t * .72));
         for (let row = floor((y - shift) / size) * size + shift; row < y + h; row += size) {
@@ -95,10 +96,10 @@
     }
 
     function draw(ctx, settings, view) {
-        if (!view.sunlit?.light || !view.sunlight || !view.clearSky) return;
+        const intensity = sunlight(settings, view);
+        if (!intensity) return;
         const t = view.reducedMotion ? 0 : view.parallaxTime / 1000;
         const {x, y, w, h, sway} = project(ctx, view, t);
-        const intensity = view.sunlight * view.clearSky;
         ctx.globalCompositeOperation = 'screen';
         ctx.globalAlpha = intensity;
         for (let j = floor((y - 230) / 173); j * 173 < y + h + 70; j++) {

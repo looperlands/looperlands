@@ -995,11 +995,6 @@ function prepareEnvironment(frame, packet) {
     setSkyTerrain(bakedShadowMask && skyOptions && skyOptions.shadows !== false ? shadowScene : null);
     frame.sunlight = frameSky?.sun ? Math.min(1, frameSky.strength / FULL_SUN_STRENGTH) * (frameWeather?.directLight ?? 1) : 0;
     if (frameSky && view) view.sunlight = frame.sunlight;
-    // The local comparison uses the same scene, weather and pixel boundary for all three passes.
-    if (frameSky && view && frame.mapId === 'burrwood' && packet.extensions?.['burrwood-sunlit'] &&
-        self.SceneEnvironment.outdoors(scene)) {
-        view.sunlit = packet.extensions['burrwood-sunlit'];
-    }
     return {skyOptions, inspect, shadowSurface, shadowScene};
 }
 

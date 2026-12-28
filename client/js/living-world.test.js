@@ -494,8 +494,16 @@ test('Burrwood grass bends on open outdoor ground and respects motion and ambien
     const map = require('../../server/maps/world_server_burrwood.json');
     const extensions = id => definitions.create({id, map}).packet().rendererExtensions;
     expect(extensions('world_main')).toEqual([]);
-    const [ground] = extensions('world_burrwood');
+    const scenery = extensions('world_burrwood');
+    const [ground] = scenery;
     expect(ground).toMatchObject({id: 'living-grass', script: 'living-world-worker.js'});
+    for (const id of ['burrwood-meadow', 'burrwood-sunlit']) {
+        const extension = scenery.find(row => row.id === id);
+        expect(extension).toMatchObject({script: id + '-worker.js', data: {mapId: 'burrwood'}});
+        expect(extension.data.sceneIds).toContain(205); // Sundew Mere
+        expect(extension.data.sceneIds).not.toContain(13); // Oak Hall
+        expect(extension.data.sceneIds).not.toContain(975); // Lavaland
+    }
     const state = ground.data, draw = grassRenderer();
     const tiles = Array.from({length: 64}, (_, cellid) => ({tileid: 0, cellid, gridW: 8}));
     const still = draw(state, tiles);

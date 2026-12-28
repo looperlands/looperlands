@@ -266,12 +266,7 @@ define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation', 'object
                 // A cast temporarily takes priority over continuous materials such as lava.
                 game.renderer.registerExtension('moonwave-worker.js');
                 let playtest;
-                if (preview.has('sunlit') && preview.get('previewClock') === '1' &&
-                    ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
-                    require(['burrwood-sunlit'], function (sunlit) {
-                        playtest = sunlit.start(game, controls, preview);
-                    });
-                } else if (preview.get('previewClock') === '1') {
+                if (preview.get('previewClock') === '1') {
                     require(['living-world'], function (world) {
                         playtest = world.playtest(game, controls);
                     });
