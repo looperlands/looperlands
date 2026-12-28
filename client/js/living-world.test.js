@@ -524,6 +524,18 @@ test('Burrwood grass bends on open outdoor ground and respects motion and ambien
     expect(draw(state, layer(28))).toEqual([]);
 });
 
+test('retained grass outside the camera is culled unless its bent tip can still enter the view', () => {
+    const draw = grassRenderer(), state = {mapId: 'burrwood', sceneIds: [4], grassTileIds: [0]};
+    const tiles = [{tileid: 0, cellid: 46, gridW: 8}];
+    const players = [{x: 97, y: 76}];
+    // The tuft at (105,91) bends into the bottom right pixel of a 32px crop.
+    const bent = draw(state, tiles, {players});
+    expect(bent).toContainEqual([86, 73, 3, 2]);
+    expect(draw(state, tiles, {players, scale: 4, cameraX: 55, cameraY: 42})).toEqual(bent);
+    expect(draw(state, tiles, {players, scale: 4, cameraX: 0, cameraY: 42})).toEqual([]);
+    expect(draw(state, tiles, {players, scale: 4, cameraX: 55, cameraY: 0})).toEqual([]);
+});
+
 test('Main showcase still uses the topmost grass tile in its single forest scene', () => {
     const draw = grassRenderer(), state = {mapId: 'main', sceneId: 628, foliage: true};
     const layer = tileid => Array.from({length: 64}, (_, cellid) => ({tileid, cellid, gridW: 8}));

@@ -42,6 +42,29 @@ function scene(wet = [ocean], dry = [], sources = []) {
 
 const pond = {kind:'pond', x:0, y:8, width:64, height:20};
 
+test.each([
+    [100.49, 129.51, -100, -130],
+    [100.5, 129.5, -100, -129],
+    [100.51, 129.49, -101, -129],
+    [-1.5, 129.5, 2, -129]
+])('water follows the bank and the reflection follows the swimmer at camera (%f, %f)', (cameraX, cameraY, dx, dy) => {
+    const {draw, ctx, painter} = scene([{...pond, id:'pool'}]);
+    ctx.scale = jest.fn();
+    ctx.translate = jest.fn();
+    const actor = {waterX:cameraX + 80, waterY:cameraY + 36, waterArea:'pool', immersion:.4,
+        translateX:(cameraX + 72) * 3, translateY:(cameraY + 21) * 3, waterMirror:true, drawData:[]};
+    const view = {cameraX, cameraY, scale:3, entityData:[actor]};
+    const mirror = draw(500, view).find(([image]) => image === painter.actorMirror);
+    ctx.fillRect = jest.fn();
+    painter.contact(ctx, actor, view);
+    // Both water clips follow the terrain. The first reflection band and
+    // contact line stay attached to the actor's screen anchor at (80, 36).
+    expect(ctx.translate.mock.calls).toEqual([[dx, dy], [dx, dy]]);
+    expect([mirror[5] + 32 + dx, mirror[6] + dy]).toEqual([80, 36]);
+    const [left, top, width] = ctx.fillRect.mock.calls[0];
+    expect([left + width / 2 + dx, top + dy]).toEqual([80, 36]);
+});
+
 test('sky glints follow world pixels, freeze with reduced motion and respect sky and effect settings', () => {
     const {draw} = scene([pond]);
     const noon = {sunlight:1, daylight:1, reducedMotion:true};
@@ -79,6 +102,23 @@ test('actors and scenery share the surface displacement, stay anchored and lose 
     const calm = projection(0), rain = projection(1);
     expect(rain.actor).toBeLessThan(calm.actor);
     expect(rain.scenery).toBeLessThan(calm.scenery);
+});
+
+test('only the current draws a covered reflection and a ripple can cross a dry bank', () => {
+    const source = {area:{x:1,y:6,width:1,height:2}, cells:[{x:0,y:0,layers:[1]}]};
+    const current = {...ocean, id:'brook', flow:'east', y:8, height:1, rows:[[0,3]]};
+    const bank = {...ocean, y:8, height:1, rows:[[2,3]]};
+    function bands(wet) {
+        const {draw, painter} = scene(wet, [], [source]);
+        return draw(500).filter(([image]) => image === painter.sources[0].image);
+    }
+    const shared = bands([ocean, current]);
+    expect(shared.length).toBeGreaterThan(0);
+    expect(shared).toEqual(bands([current]));
+    // The source ends at x=32, exactly where the water begins.
+    const edge = bands([bank]);
+    expect(edge.length).toBeGreaterThan(0);
+    expect(edge.every(([, , , , , x]) => x + 16 > 32)).toBe(true);
 });
 
 test('overlapping currents cut only the paint mask, including runs starting outside the lower area', () => {

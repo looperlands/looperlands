@@ -382,7 +382,7 @@ function applyColorShift(imageData, colorShift) {
 
 function drawTile(ctx, tileid, tileset, setW, setH, gridW, cellid, scale, slideOffsetX, slideOffsetY, colorShift = null, cutouts = []) {
     if (tileid !== -1) { // -1 when tile is empty in Tiled. Don't attempt to draw it.
-        const appearance = frameTileAppearance.get((cellid % gridW) + ',' + Math.floor(cellid / gridW) + ',' + (tileid + 1));
+        const appearance = frameTileAppearance.size && frameTileAppearance.get((cellid % gridW) + ',' + Math.floor(cellid / gridW) + ',' + (tileid + 1));
         if (appearance) {
             // Retained static tiles only carry the column count.
             const rows = setH ?? tileset.height / tilesize;
@@ -393,7 +393,7 @@ function drawTile(ctx, tileid, tileset, setW, setH, gridW, cellid, scale, slideO
         const tileY = getY(tileid + 1, setW, setH, slideOffsetY) * tilesize;
         const destX = getX(cellid + 1, gridW) * tilesize;
         const destY = Math.floor(cellid / gridW) * tilesize;
-        const colors = cutouts.filter(area => destX >= area.x && destY >= area.y && destX < area.x + area.w && destY < area.y + area.h &&
+        const colors = !cutouts.length ? cutouts : cutouts.filter(area => destX >= area.x && destY >= area.y && destX < area.x + area.w && destY < area.y + area.h &&
             !(area.exclude || []).some(hole => destX >= hole.x && destY >= hole.y && destX < hole.x + hole.w && destY < hole.y + hole.h))
             .flatMap(area => area.colors);
         const scene = frameSkyTerrain;
@@ -430,7 +430,7 @@ let frameReadsTerrain = false;
 let frameTileAppearance = new Map(), frameTileAppearanceKey = '';
 let framePending = false, nextFrameTime;
 let refreshState = 'idle';
-let pageVisible = false, useFrameTimer = false, frameTimer;
+let pageVisible = false, pageRefresh = false, useFrameTimer = false, frameTimer;
 let frameMeter;
 const drawWaiters = [];
 let photoRequest;
@@ -453,7 +453,8 @@ function scheduleNextFrame() {
 function requestRefresh() {
     if (refreshState !== 'idle') return;
     try {
-        requestAnimationFrame(onRefresh);
+        if (pageRefresh) postMessage({type: 'requestRefresh'});
+        else requestAnimationFrame(onRefresh);
         refreshState = 'pending';
     } catch {
         // Avoid retrying a rejected worker API on every frame.
@@ -769,14 +770,43 @@ function radianceInputs(frame, tiles) {
     return {field, sources, bounds};
 }
 
+// Camera scans replace the tile arrays even when the middle of the layer is
+// unchanged. Copy only complete cells with the same ordered artwork. Cutouts
+// need their per-pixel rain contacts rebuilt as part of drawing the tiles.
+function copyTerrainOverlap(ctx, cached, tiles, x, y) {
+    if (!tiles.length || !cached.tiles.length || frameCutouts.length || (cached.x === x && cached.y === y)) return;
+    const left = Math.max(x, cached.x), top = Math.max(y, cached.y);
+    const right = Math.min(x, cached.x) + Math.floor(cached.canvas.width / tilesize) * tilesize;
+    const bottom = Math.min(y, cached.y) + Math.floor(cached.canvas.height / tilesize) * tilesize;
+    if (left >= right || top >= bottom) return;
+    const inside = (tx, ty) => tx >= left && tx < right && ty >= top && ty < bottom;
+    const inOverlap = tile => inside(tile.cellid % tile.gridW * tilesize, Math.floor(tile.cellid / tile.gridW) * tilesize);
+    const before = cached.tiles.filter(inOverlap);
+    if (!before.length) return;
+    const after = tiles.filter(inOverlap);
+    if (before.length !== after.length) return;
+    for (let i = 0; i < before.length; i++) {
+        const a = before[i], b = after[i];
+        if (a.cellid !== b.cellid || a.tileid !== b.tileid || a.gridW !== b.gridW ||
+            a.setW !== b.setW || a.setH !== b.setH || a.colorShift !== b.colorShift ||
+            a.slideOffsetX !== b.slideOffsetX || a.slideOffsetY !== b.slideOffsetY ||
+            a.decoration?.tile !== b.decoration?.tile || a.decoration?.turns !== b.decoration?.turns ||
+            a.decoration?.mirror !== b.decoration?.mirror) return;
+    }
+    const w = right - left, h = bottom - top;
+    ctx.drawImage(cached.canvas, left - cached.x, top - cached.y, w, h, left, top, w, h);
+    return inside;
+}
+
 function drawStaticTerrain(id, tiles, cameraX, cameraY, revision, animation, frame) {
     const mapId = frame?.mapId;
     const ctx = contexes[id], canvas = canvases[id];
     const key = revision === undefined ? JSON.stringify(tiles) : revision;
     let cached = terrainCache.get(id);
-    if (!cached || cached.key !== key || cached.tileset !== tileset || cached.readable !== frameReadsTerrain ||
-        cached.cutoutKey !== frameCutoutKey || cached.appearanceKey !== frameTileAppearanceKey ||
-        cached.width !== canvas.width || cached.height !== canvas.height ||
+    const compatible = cached && cached.tileset === tileset && cached.readable === frameReadsTerrain &&
+        cached.cutoutKey === frameCutoutKey && cached.appearanceKey === frameTileAppearanceKey &&
+        cached.width === canvas.width && cached.height === canvas.height;
+    if (!compatible || cached.key !== key ||
         cameraX < cached.x || cameraY < cached.y ||
         cameraX + canvas.width > cached.x + cached.canvas.width ||
         cameraY + canvas.height > cached.y + cached.canvas.height) {
@@ -787,6 +817,7 @@ function drawStaticTerrain(id, tiles, cameraX, cameraY, revision, animation, fra
         const bufferCtx = buffer.getContext('2d', frameReadsTerrain ? {willReadFrequently: true} : undefined);
         bufferCtx.imageSmoothingEnabled = false;
         bufferCtx.translate(-x, -y);
+        const copied = compatible && copyTerrainOverlap(bufferCtx, cached, tiles, x, y);
         const tileSources = [];
         let contacts;
         if (id === 'background' && frameCutouts.length && tiles.length) {
@@ -798,6 +829,7 @@ function drawStaticTerrain(id, tiles, cameraX, cameraY, revision, animation, fra
             const ty = Math.floor(tile.cellid / tile.gridW) * tilesize;
             const source = tileLightAt(tile);
             if (source) tileSources.push(source);
+            if (copied && copied(tx, ty)) continue;
             if (tx + 16 > x && ty + 16 > y && tx < x + buffer.width && ty < y + buffer.height) {
                 const rows = drawTile(bufferCtx, tile.tileid, tileset, tile.setW, tile.setH, tile.gridW, tile.cellid, 1, tile.slideOffsetX, tile.slideOffsetY, tile.colorShift, id === 'background' ? frameCutouts : []);
                 if (tile.decoration && !frameTileAppearance.has(tx / tilesize + ',' + ty / tilesize + ',' + (tile.tileid + 1))) {
@@ -814,7 +846,7 @@ function drawStaticTerrain(id, tiles, cameraX, cameraY, revision, animation, fra
             }
         }
         if (cached) cached.canvas.width = cached.canvas.height = 0;
-        cached = {key, tileset, readable: frameReadsTerrain, cutoutKey: frameCutoutKey, appearanceKey: frameTileAppearanceKey, x, y, width: canvas.width, height: canvas.height, canvas: buffer, lights: tileSources};
+        cached = {key, tiles, tileset, readable: frameReadsTerrain, cutoutKey: frameCutoutKey, appearanceKey: frameTileAppearanceKey, x, y, width: canvas.width, height: canvas.height, canvas: buffer, lights: tileSources};
         cached.rainGroundAt = contacts?.has;
         terrainCache.set(id, cached);
     }
@@ -939,6 +971,9 @@ function retainAnimations(commands) {
 // Only a fully presented frame can fulfil a photo or draw waiter. A skipped
 // frame still has to acknowledge the game loop and retain incoming tile data.
 function renderFrame(packet) {
+    // Let the page request the next display refresh while the worker draws.
+    // Its reply cannot run until this packet has finished synchronously.
+    if (pageRefresh) requestRefresh();
     retainAnimations(packet.renderData);
     if (!tileset) {
         scheduleNextFrame();
@@ -1081,6 +1116,14 @@ function prepareEnvironment(frame, packet) {
 
 function prepareTerrain(view) {
     frameReadsTerrain = rendererExtensions?.readsTerrain?.(frameExtensions) === true;
+    // WebKit can defer decoding each crop of an ImageBitmap until the night
+    // palette reads its pixels. Rasterize the sheet once for pixel-reading maps.
+    if (frameReadsTerrain && !(tileset instanceof OffscreenCanvas)) {
+        const sheet = new OffscreenCanvas(tileset.width, tileset.height);
+        sheet.getContext('2d', {willReadFrequently: true}).drawImage(tileset, 0, 0);
+        tileset.close();
+        tileset = sheet;
+    }
     const tileAppearance = rendererExtensions?.tileAppearance?.(frameExtensions) || [];
     const appearanceKey = JSON.stringify(tileAppearance);
     if (appearanceKey !== frameTileAppearanceKey) {
@@ -1202,6 +1245,12 @@ function attachLayer(id, canvas) {
 }
 
 onmessage = (e) => {
+    if (e.data.type === 'pageRefresh') {
+        if (pageRefresh && refreshState === 'pending' && Number.isFinite(e.data.time)) {
+            onRefresh(e.data.time - performance.timeOrigin);
+        }
+        return;
+    }
     if (e.data.type === 'visibility') {
         pageVisible = e.data.visible;
         if (!pageVisible) cancelFrameTimer();
@@ -1272,7 +1321,8 @@ onmessage = (e) => {
         clearImageCache();
         terrainCache.clear();
         terrainDefinitions.clear();
-        previousTileset?.close?.();
+        if (previousTileset && previousTileset instanceof OffscreenCanvas) previousTileset.width = 0;
+        else previousTileset?.close?.();
         loadImg(src).then((img) => {
             if (generation !== tilesetGeneration) {
                 img?.close?.();
@@ -1292,6 +1342,7 @@ onmessage = (e) => {
         pendingCanvasSize = e.data;
     } else if (e.data.type === 'initRenderer') {
         pageVisible = e.data.visible;
+        pageRefresh = e.data.pageRefresh === true;
         attachLayer('combined', e.data.canvas);
         for (const id of [...worldLayers, 'text']) attachLayer(id, new OffscreenCanvas(1, 1));
     } else if (e.data.type === 'setCanvas') {

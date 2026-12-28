@@ -27,15 +27,15 @@
         return banks;
     }
 
-    const netWidth = 192;
-    // One seamless, foreshortened Voronoi light net. Animate the sampling bands,
-    // never run the cell search or read pixels back during a frame. Keep the
-    // pattern CPU-readable so a software destination doesn't pull it from the
-    // GPU again for every two-pixel strip.
-    function lightNet(ctx) {
-        const canvas = new OffscreenCanvas(netWidth, 96), ink = canvas.getContext('2d', {willReadFrequently: true});
-        const image = ink.createImageData(netWidth, 96);
-        for (let y = 0; y < 96; y++) for (let x = 0; x < netWidth; x++) {
+    const netWidth = 192, netHeight = 96;
+    const wrap = (value, size) => ((value % size) + size) % size;
+    // Repeat the seamless net horizontally and include one extra row. Every
+    // two-pixel strip then fits in one crop, even across both seams. WebKit
+    // stalls on a transformed repeating CanvasPattern for every strip.
+    function lightNet() {
+        const canvas = new OffscreenCanvas(2 * netWidth, netHeight + 1), ink = canvas.getContext('2d', {willReadFrequently: true});
+        const image = ink.createImageData(netWidth, netHeight);
+        for (let y = 0; y < netHeight; y++) for (let x = 0; x < netWidth; x++) {
             const u = x / 24 + .12 * sin(y * Math.PI / 12), v = y / 12 + .13 * cos(x * Math.PI / 16);
             let near = Infinity, next = Infinity;
             for (let j = floor(v) - 1; j <= floor(v) + 1; j++) for (let i = floor(u) - 1; i <= floor(u) + 1; i++) {
@@ -49,8 +49,11 @@
             image.data[index + 1] = image.data[index + 2] = 255;
             image.data[index + 3] = edge < .052 ? 91 : edge < .13 ? 45 : edge < .22 ? 18 : 0;
         }
-        ink.putImageData(image, 0, 0);
-        return ctx.createPattern(canvas, 'repeat');
+        for (const x of [0, netWidth]) {
+            ink.putImageData(image, x, 0);
+            ink.putImageData(image, x, netHeight, 0, 0, netWidth, 1);
+        }
+        return canvas;
     }
 
     // Continue the shallows around both ends of a bank. A rectangular gradient
@@ -229,15 +232,14 @@
             const current = currents[flow];
             const driftX = current ? current[0] * currentSpeed : 3;
             const driftY = current ? current[1] * currentSpeed : -2;
-            ink.resetTransform();
             ink.clearRect(0, 0, netWidth, height);
-            ink.fillStyle = this.net ||= lightNet(ink);
+            this.net ||= lightNet();
             for (let y = band.y; y < band.bottom; y += 2) {
                 const shift = round(2 * sin(.27 * y + t * 2) + 3 * cos(.12 * y - t) + t * driftX);
                 const rise = round(2 * sin(.18 * y + t) + t * driftY);
                 ink.globalAlpha = .32 + .23 * cos(.14 * y + t);
-                ink.setTransform(1, 0, 0, 1, shift, rise - band.y);
-                ink.fillRect(-shift, y - rise, netWidth, 2);
+                ink.drawImage(this.net, wrap(-shift, netWidth), wrap(y - rise, netHeight), netWidth, 2,
+                    0, y - band.y, netWidth, 2);
             }
             return band;
         }

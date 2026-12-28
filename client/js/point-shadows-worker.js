@@ -5,6 +5,7 @@
 })(typeof self !== 'undefined' ? self : null, function () {
     const spacing = 4, blockShift = 4, blockSize = 1 << blockShift;
     const voxel = 2, words = 3; // two native pixels per height bit, up to Z=160
+    const unmeasured = -1; // Zero is a measured, empty block.
 
     function sourcePosition(field, light) {
         const x = Math.round(light.x), y = Math.round(light.y);
@@ -15,34 +16,35 @@
         return {x, y: y + z, z};
     }
 
+    // Measure only blocks reached by a light in the padded terrain patch.
+    // The final row and column can be narrower than a full block.
+    function blockPeak(field, pixels, bx, by) {
+        const left = bx * blockSize, top = by * blockSize;
+        const right = Math.min(left + blockSize, field.width), bottom = Math.min(top + blockSize, field.height);
+        let peak = 0;
+        for (let y = top; y < bottom; y++) {
+            const row = y * field.width;
+            for (let i = row + left; i < row + right; i++) peak = Math.max(peak, pixels[i]);
+        }
+        return peak;
+    }
+
     // A conservative block maximum lets a ray jump through empty ground
     // without undersampling thin legs or changing an occupied pixel's test.
     function blockField(frame, field, owner) {
         const width = Math.ceil(field.width / blockSize), height = Math.ceil(field.height / blockSize);
         const terrain = frame.terrain;
-        let peaks;
         if (!terrain.ground || terrain.ground.length !== field.ground.length) return;
-        if (frame.sceneShadows) {
-            if (!terrain.pointBlocks) {
-                const staticPeaks = new Uint8Array(width * height);
-                for (let y = 0, i = 0; y < field.height; y++) {
-                    const row = (y >> blockShift) * width;
-                    for (let x = 0; x < field.width; x++, i++) {
-                        const z = terrain.ground[i], cell = row + (x >> blockShift);
-                        if (z > staticPeaks[cell]) staticPeaks[cell] = z;
-                    }
-                }
-                terrain.pointBlocks = staticPeaks;
-            }
-            peaks = terrain.pointBlocks.slice();
-        } else peaks = new Uint8Array(width * height);
+        // Dynamic and raised casters mark only this light's copy.
+        if (frame.sceneShadows) terrain.pointBlocks ??= new Int16Array(width * height).fill(unmeasured);
+        const peaks = frame.sceneShadows ? terrain.pointBlocks.slice() : new Int16Array(width * height);
         for (let i = 0; i < frame.dynamic.length; i++) {
             const p = frame.dynamic[i], stamp = p.stamp;
             if (!p.casts || owner === 'player' && p.player || !stamp.ground.length) continue;
             const x = p.x - field.x, y = p.y + stamp.groundTop - field.y;
             markBlocks(peaks, width, height, x, y, x + stamp.width - 1, y + stamp.ground.length / stamp.width - 1);
         }
-        return {peaks, width, height};
+        return {peaks, width, height, terrain};
     }
 
     function markBlocks(peaks, width, height, x, y, right, bottom) {
@@ -105,7 +107,12 @@
             if (col < 0 || col >= field.width || row < 0 || row >= field.height) continue;
             if (blocks && !insideSource) {
                 const bx = col >> blockShift, by = row >> blockShift;
-                const peak = blocks.peaks[by * blocks.width + bx];
+                const cell = by * blocks.width + bx;
+                let peak = blocks.peaks[cell];
+                if (peak === unmeasured) {
+                    peak = blockPeak(field, blocks.terrain.ground, bx, by);
+                    blocks.terrain.pointBlocks[cell] = blocks.peaks[cell] = peak;
+                }
                 if (peak === 0 || peak < z + Math.min(0, sz * blockSize) + .75) {
                     const distX = sx >= 0 ? (bx + 1) * blockSize - x : x - bx * blockSize;
                     const distY = sy >= 0 ? (by + 1) * blockSize - y : y - by * blockSize;
@@ -145,24 +152,18 @@
     function highestReceiver(frame, bounds) {
         const {field, terrain} = frame, stride = Math.ceil(field.width / blockSize);
         if (!terrain.face) return 160;
-        if (!terrain.receiverBlocks) {
-            const peaks = new Uint8Array(stride * Math.ceil(field.height / blockSize));
-            for (let y = 0, i = 0; y < field.height; y++) {
-                const row = (y >> blockShift) * stride;
-                for (let x = 0; x < field.width; x++, i++) {
-                    const cell = row + (x >> blockShift), z = terrain.face[i];
-                    if (z > peaks[cell]) peaks[cell] = z;
-                }
-            }
-            terrain.receiverBlocks = peaks;
-        }
+        const peaks = terrain.receiverBlocks ??= new Int16Array(stride * Math.ceil(field.height / blockSize)).fill(unmeasured);
         let highest = 0;
         const left = Math.max(0, bounds.x - field.x) >> blockShift;
         const right = Math.min(field.width - 1, bounds.right - field.x) >> blockShift;
         const top = Math.max(0, bounds.y - field.y) >> blockShift;
         const bottom = Math.min(field.height - 1, bounds.bottom - field.y) >> blockShift;
         for (let y = top; y <= bottom; y++) {
-            for (let x = left; x <= right; x++) highest = Math.max(highest, terrain.receiverBlocks[y * stride + x]);
+            for (let x = left; x <= right; x++) {
+                const cell = y * stride + x;
+                if (peaks[cell] === unmeasured) peaks[cell] = blockPeak(field, terrain.face, x, y);
+                highest = Math.max(highest, peaks[cell]);
+            }
         }
         for (let i = 0; i < frame.dynamic.length; i++) {
             const p = frame.dynamic[i], s = p.stamp;

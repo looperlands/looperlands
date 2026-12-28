@@ -15,7 +15,13 @@ export class PixelFxPainter {
         }
         return this.modules.get(id);
     }
-    frame(id, time, {palette, seed = this.seed, options = {}, hue = 0, removeBackdrop = false} = {}) {
+    destination(id, x, y, scale) {
+        const meta = this.metadata.get(id);
+        if (!meta) return;
+        return {left: Math.round(x - meta.origin[0] * scale), top: Math.round(y - meta.origin[1] * scale),
+            width: Math.round(meta.size[0] * scale), height: Math.round(meta.size[1] * scale)};
+    }
+    frame(id, time, {palette, seed = this.seed, options = {}, hue = 0, removeBackdrop = false, simulateOnly = false} = {}) {
         if (palette && !Object.hasOwn(PAL,palette)) throw new Error('Unknown PixelFX palette');
         // Named palettes go into the original shader, as in the upstream gallery.
         // Retain hue only for older saved placements until a palette is selected.
@@ -30,11 +36,20 @@ export class PixelFxPainter {
             return null;
         }
         if (!item.mod) return null;
+        // Simulations hold particles even when their frames are off screen.
+        if(this.instances.size>32) for(const other of this.instances.keys()) if(other!==instanceKey){this.instances.delete(other);break;}
+        if (simulateOnly && !item.mod.create && !item.mod.update) return null;
         if(this.frameSpent>12) return item.lastHue===hue && item.lastBackdrop===removeBackdrop ? item.last || null : null;
         const started=performance.now();
         const mod=item.mod, t=step/20, [w,h]=mod.meta.size;
-        if (!item.fx || item.fx.t>t) item.fx=createFx(mod,{...options,x:mod.meta.origin[0],y:mod.meta.origin[1],seed,...(palette?{palette:PAL[palette]}:{})});
-        item.fx.update(Math.max(0,t-item.fx.t));
+        if (!item.fx || item.fx.t !== t) {
+            if (!item.fx || item.fx.t>t) item.fx=createFx(mod,{...options,x:mod.meta.origin[0],y:mod.meta.origin[1],seed,...(palette?{palette:PAL[palette]}:{})});
+            item.fx.update(Math.max(0,t-item.fx.t));
+        }
+        if (simulateOnly) {
+            this.frameSpent = (this.frameSpent || 0) + performance.now() - started;
+            return null;
+        }
         item.raw ||= createFrame(w,h); clearFrame(item.raw); item.fx.draw(item.raw);
         if(removeBackdrop) removeDarkBackdrop(item.raw.color);
         const canvas=this.canvas(w,h), ctx=canvas.getContext('2d');
@@ -45,15 +60,13 @@ export class PixelFxPainter {
         item.last=canvas;item.lastHue=hue;item.lastBackdrop=removeBackdrop;this.frameSpent=(this.frameSpent || 0)+performance.now()-started;
         this.frames.set(key,canvas); this.bytes+=w*h*4;
         while(this.bytes>16*1024*1024) {const first=this.frames.keys().next().value, old=this.frames.get(first);this.bytes-=old.width*old.height*4;this.frames.delete(first);}
-        // Simulations hold particles; do not keep abandoned map instances forever.
-        if(this.instances.size>32) for(const other of this.instances.keys()) if(other!==instanceKey){this.instances.delete(other);break;}
         return canvas;
     }
     draw(ctx, effect, milliseconds, x, y, scale, appearance = {}) {
         const frame=this.frame(effect,milliseconds,appearance); if(!frame)return false;
-        const meta=this.metadata.get(effect); if(!meta)return false;
+        const rect=this.destination(effect,x,y,scale); if(!rect)return false;
         ctx.imageSmoothingEnabled=false;
-        ctx.drawImage(frame,Math.round(x-meta.origin[0]*scale),Math.round(y-meta.origin[1]*scale),Math.round(frame.width*scale),Math.round(frame.height*scale));
+        ctx.drawImage(frame,rect.left,rect.top,rect.width,rect.height);
         return true;
     }
 }

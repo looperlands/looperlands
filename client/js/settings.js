@@ -340,7 +340,10 @@ class GameSettings {
     }
 
     getEnhancedLighting() {
-        return localStorage.getItem('enhancedLighting') !== 'false';
+        // Safari stalls when moving the shadow, world and foreground passes
+        // between WebGL and Canvas. Keep enhanced lighting available by choice.
+        const saved = localStorage.getItem('enhancedLighting');
+        return saved === null ? !window.Detect?.isSafari() : saved === 'true';
     }
 
     getEmissiveGlowEnabled() {

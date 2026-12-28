@@ -103,6 +103,30 @@ test.each([30,60,120,144,240])('paces at most 60 rendered frames per second on a
     if (hz === 144) expect(Math.max(...gaps)).toBeLessThan(22);
 });
 
+test('page refreshes overlap drawing and use the worker time origin for the same 60 Hz cap', () => {
+    const worker = setup(), messages = [];
+    worker.sandbox.performance.timeOrigin = 1_900_000_000_000;
+    worker.sandbox.postMessage = message => messages.push(message.type);
+    const output = new worker.Canvas(1440, 672);
+    worker.send({type: 'initRenderer', canvas: output, pageRefresh: true});
+    const refresh = time => worker.send({type: 'pageRefresh', time: worker.sandbox.performance.timeOrigin + time});
+    output.ctx.drawImage.mockImplementationOnce(() => {
+        expect(messages).toEqual(['requestRefresh']);
+    });
+    worker.send(frame());
+    expect(output.ctx.drawImage).toHaveBeenCalled();
+    worker.scheduleNextFrame();
+    expect(messages).toEqual(['requestRefresh']);
+    expect(worker.pendingFrames).toHaveLength(0);
+    refresh(100);
+    worker.send(frame());
+    refresh(108);
+    expect(messages).toEqual(['requestRefresh', 'rendered', 'requestRefresh', 'requestRefresh']);
+    refresh(117);
+    refresh(134);
+    expect(messages.filter(type => type === 'rendered')).toHaveLength(2);
+});
+
 test('slightly early callbacks at 60 Hz keep every frame on the original schedule', () => {
     const worker = setup();
     for (let index = 0; index < 600; index++) {
@@ -593,6 +617,53 @@ test('terrain bitmaps survive fractional camera scrolling and rebuild on tile ch
     expect(worker.state().terrain).toBe(2);
 });
 
+test('a new camera scan copies the unchanged terrain and paints the newly exposed edge', () => {
+    const worker = setup(), target = worker.canvases.background.ctx;
+    worker.send({type: 'setLightEmittingTiles', lightEmittingTiles: {241: {radius: 2}}});
+    const draw = (x, revision, cells) => {
+        const packet = frame(x, 0, revision);
+        packet.renderData[1].tiles = cells.map(cellid => ({tileid: cellid === 2 ? 240 : 1, setW: 16, cellid, gridW: 48}));
+        worker.canvases.lighting.ctx.drawImage.mockClear();
+        worker.send(retainTerrain(worker, packet));
+        // The copied lamp must still emit into the current frame.
+        expect(worker.canvases.lighting.ctx.drawImage.mock.calls[0].slice(5, 7)).toEqual([40 - x - 32, 8 - 32]);
+        return target.drawImage.mock.lastCall[0];
+    };
+    const first = draw(0, 1, [0, 1, 2, 32]);
+    const next = draw(48, 2, [1, 2, 32, 33]);
+    // Both layers have a 32px leading margin and a 48px trailing margin.
+    expect(next.ctx.drawImage.mock.calls).toEqual([
+        [first, 48, 0, 512, 304, 16, -32, 512, 304],
+        [expect.anything(), 528, 0]
+    ]);
+    const back = draw(0, 3, [0, 1, 2, 32]);
+    expect(back.ctx.drawImage.mock.calls).toEqual([
+        [next, 0, 0, 512, 304, 16, -32, 512, 304],
+        [expect.anything(), 0, 0]
+    ]);
+});
+
+test.each(['removed', 'reordered', 'rotated'])('scrolling redraws a stack when its artwork is %s', change => {
+    const worker = setup(), target = worker.canvases.background.ctx;
+    const draw = (x, revision) => {
+        const packet = frame(x, 0, revision);
+        const base = {tileid: 1, setW: 8, gridW: 48, cellid: 4, decoration: {tile: 6, turns: 0}};
+        const stack = [base, {tileid: 2, setW: 8, gridW: 48, cellid: 4}];
+        if (revision === 2) {
+            if (change === 'removed') stack.pop();
+            if (change === 'reordered') stack.reverse();
+            if (change === 'rotated') base.decoration.turns = 1;
+        }
+        packet.renderData[1].tiles = stack;
+        worker.send(retainTerrain(worker, packet));
+        return target.drawImage.mock.lastCall[0];
+    };
+    const first = draw(0, 1), next = draw(48, 2);
+    expect(next.ctx.drawImage.mock.calls.map(([image]) => image)).not.toContain(first);
+    expect(next.ctx.drawImage).toHaveBeenCalledTimes(change === 'removed' ? 2 : 3);
+    if (change === 'rotated') expect(next.ctx.rotate).toHaveBeenCalledWith(Math.PI / 2);
+});
+
 test('viewport changes keep the last displayed frame until the replacement can be drawn', () => {
     const worker = setup(), output = worker.canvases.combined;
     worker.send(frame());
@@ -665,6 +736,26 @@ test('missing and obsolete terrain references clear their layer without drawing 
     expect(target.drawImage).toHaveBeenCalledTimes(1);
     worker.send({type: 'setTerrain', id: 'unexpected-layer', revision: 4, tiles: []});
     expect(worker.state().definitions).toBe(2);
+});
+
+test('a pixel-reading extension rasterizes the sheet once and releases it on map change', () => {
+    const worker = setup(), bitmap = {width: 1024, height: 3312, close: jest.fn()};
+    worker.setTileset(bitmap);
+    worker.sandbox.registry = {draw() {}, readsTerrain: () => false};
+    vm.runInContext('rendererExtensions = registry', worker.sandbox);
+    worker.send(frame());
+    expect(bitmap.close).not.toHaveBeenCalled();
+    worker.sandbox.registry.readsTerrain = () => true;
+    worker.send(frame(0, 0, 2));
+    worker.send(frame(48, 0, 3));
+    const sheets = worker.allocations.filter(c => c.width === bitmap.width && c.height === bitmap.height);
+    expect(sheets).toHaveLength(1);
+    expect(sheets[0].ctx.drawImage).toHaveBeenCalledWith(bitmap, 0, 0);
+    expect(bitmap.close).toHaveBeenCalledTimes(1);
+    expect(worker.operations.some(op => op.args[0] === sheets[0])).toBe(true);
+    worker.sandbox.fetch = () => new Promise(() => {});
+    worker.send({type: 'setTileset', src: 'next.png'});
+    expect(sheets[0].width).toBe(0);
 });
 
 test('terrain sent during tileset loading survives skipped frames and is cleared on the next tileset', async () => {

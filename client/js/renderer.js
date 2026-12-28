@@ -65,7 +65,10 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 // Only the presentation surface belongs to the page. Allocate
                 // native art and high-resolution text layers inside the worker.
                 const output = background.transferControlToOffscreen();
-                this.worker.postMessage({type: 'initRenderer', canvas: output, visible: !document.hidden}, [output]);
+                // Safari's worker refresh callbacks drift independently of display
+                // refreshes. The worker still owns the frame cap and recovery timer.
+                this.worker.postMessage({type: 'initRenderer', canvas: output, visible: !document.hidden,
+                    pageRefresh: Detect.isSafari()}, [output]);
                 document.addEventListener('visibilitychange', () => {
                     this.worker.postMessage({type: 'visibility', visible: !document.hidden});
                 });
@@ -81,6 +84,9 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                             style.setProperty('--panel-shadow-y', e.data.panelShadow.y + 'px');
                         }
                         self.game.tick();
+                    } else if (e.data.type === 'requestRefresh') {
+                        // Page and worker performance clocks have different origins.
+                        requestAnimationFrame(time => self.worker.postMessage({type: 'pageRefresh', time: performance.timeOrigin + time}));
                     } else if (e.data.type === 'tilesetReady') {
                         self.handleTilesetReady(e.data);
                     } else if (e.data.type === 'snowCover') {
