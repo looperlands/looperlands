@@ -21,4 +21,41 @@
         ctx.fillRect(2, 9, 1, 4);
         ctx.restore();
     }
+
+    if (!area.lanes?.length || !area.laneTiles) return;
+    const inward = {west: [1, 0], east: [-1, 0], north: [0, 1], south: [0, -1]};
+    const nudge = view.reducedMotion ? 0 : Math.round(Math.sin((view.parallaxTime || 0) / 140) * 1.5);
+    for (const lane of area.lanes) {
+        const [tx, ty] = area.laneTiles[lane];
+        const [dx, dy] = inward[lane];
+        const x = Math.round(tx * 16 + 8 - view.cameraX);
+        const y = Math.round(ty * 16 + 8 - view.cameraY);
+        ctx.save();
+        // Rotate the chevrons in whole pixels, with local +x pointing into the arena.
+        ctx.transform(dx, dy, -dy, dx, x, y);
+        for (const edge of [-11, 9]) {
+            ctx.fillStyle = '#382331';
+            ctx.fillRect(-7, edge - 1, 4, 4);
+            ctx.fillStyle = '#ffbf52';
+            ctx.fillRect(-6, edge, 2, 2);
+        }
+        chevron(-7 + nudge, '#ffa13b');
+        chevron(-1 + nudge, '#ffda59');
+        ctx.restore();
+    }
+
+    function chevron(left, gold) {
+        ctx.fillStyle = '#382331';
+        ctx.fillRect(left, -6, 4, 1);
+        ctx.fillRect(left, 5, 4, 1);
+        for (let row = -5; row < 5; row++) {
+            const x = left + Math.min(row + 5, 4 - row);
+            ctx.fillStyle = '#382331';
+            ctx.fillRect(x, row, 4, 1);
+            ctx.fillStyle = gold;
+            ctx.fillRect(x + 1, row, 1, 1);
+            ctx.fillStyle = '#fff6b8';
+            ctx.fillRect(x + 2, row, 1, 1);
+        }
+    }
 });

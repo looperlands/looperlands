@@ -72,25 +72,20 @@ test('the graveyard offers a full thirty seconds after the approach',async()=>{
     await cmd(p,'leave');
 });
 
-test('solo clears ten configured waves, including elites and finale, then restores the public player without loot or XP',async()=>{
-    const {world,beach,player,tick}=fixture(), p=player(1), bystander=player(2);
-    const regular = new MobModel(world.nextMobId(),Types.Entities.CRAB,p.x+1,p.y);
-    world.addMob(regular);
-    const oldHP=regular.hitPoints;
-    await cmd(p,'solo');
-    assert(p.beachRun);
+async function playSolo(p,tick,limit) {
     const run=p.beachRun;
     const counts=[], lanes=[], elites=[];
-    const packs=config.waves.map(()=>new Map());
+    const packs=Array.from({length:limit},()=>new Map());
     let nextStep=0;
-    for(let time=0;time<500000 && p.beachRun;time+=100) {
+    for(let time=0;time<500000 && p.beachRun && run.wave<=limit;time+=100) {
         tick(100);
-        if (!p.beachRun) break;
+        if (!p.beachRun || run.wave>limit) break;
         if(run.phase==='wave' && counts.length<run.wave) {
             counts.push(run.count); lanes.push(run.spec.lanes.length); elites.push(run.eliteCount);
         }
         const member=run.members.get(p), mobs=[...run.mobs.values()];
         for(const mob of mobs) packs[run.wave-1].set(mob.id,mob);
+        assert.equal(new Set(mobs.map(m=>m.x+','+m.y)).size,mobs.length);
         const distance=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
         const pressure=tile=>mobs.reduce((sum,mob)=>sum+mob.attackDamage/(1+distance(tile,mob))**2,0);
         const adjacent=mobs.filter(mob=>distance(member,mob)<=1)
@@ -103,6 +98,18 @@ test('solo clears ten configured waves, including elites and finale, then restor
             if(escape) {await cmd(p,'step',escape.x,escape.y);nextStep=time+220;}
         }
     }
+    return {counts,lanes,elites,packs};
+}
+
+test('solo clears ten configured waves, including elites and finale, then restores the public player without loot or XP',async()=>{
+    const {world,beach,player,tick}=fixture(), p=player(1), bystander=player(2);
+    const regular = new MobModel(world.nextMobId(),Types.Entities.CRAB,p.x+1,p.y);
+    world.addMob(regular);
+    const oldHP=regular.hitPoints;
+    await cmd(p,'solo');
+    assert(p.beachRun);
+    const run=p.beachRun;
+    const {counts,lanes,elites,packs}=await playSolo(p,tick,10);
     assert.deepEqual(packs.map(pack=>pack.size),[5,7,8,9,10,12,13,14,16,18]);
     assert.deepEqual(new Set([...packs.at(-1).values()].map(mob=>mob.kind)),
         new Set(['GOBLIN','RAT','SNAKE','SKELETON','OGRE'].map(type=>Types.Entities[type])));
@@ -148,7 +155,7 @@ test('two concurrent runs isolate targets and messages; a disconnect fixes the r
     for(let i=0;i<250 && a.beachRun;i++) tick();
     assert.equal(status(a).at(-1).phase,'lost'); assert.equal(status(a).at(-1).reason,'defeated');
     assert.equal(a.hitPoints,50); assert.equal(world.players[a.id],a);
-    await cmd(d,'leave'); assert.equal(beach.queue.length,0);
+    await cmd(d,'leave'); assert.equal(status(d).at(-1).phase,'closed');
     if(c.beachRun) await cmd(c,'leave');
     assert.equal(beach.runs.size,0); assert.equal(beach.detached.size,0);
 });
@@ -311,7 +318,10 @@ test('returning to the fight restores eligibility and a crew member away at vict
     const run=a.beachRun;
     for(const x of [61,62,63,64,65,64,65]) {
         tick(180);await cmd(b,'step',x,135);
-        if(x>=64) assert.equal(status(b).at(-1).away,x===65);
+        if(x>=64) {
+            assert.equal(status(b).at(-1).away,x===65);
+            assert.equal(status(a).at(-1).standing,x===65?1:2);
+        }
     }
     run.wave=10;run.finish(true);
     assert.equal(status(a).at(-1).phase,'won');
@@ -375,4 +385,138 @@ test('a participant can kill a regular mob outside, return to their private wave
     assert.equal(world.players[p.id],undefined);assert.equal(world.players[other.id],other);
     assert.equal(run.deadline,deadline);
     await cmd(p,'leave');
+});
+
+test('Endless cycles beyond ten with new approaches, larger packs and a separate record',async()=>{
+    const {beach,player,tick,world}=fixture(), p=player(1);
+    beach.introduce(p);
+    const beacon=status(p).at(-1);
+    assert.deepEqual(beacon.area.laneTiles,config.lanes);
+    assert.equal(beacon.waveSeconds,30);
+    await cmd(p,'soloEndless');
+    const run=p.beachRun;
+    const {counts,packs}=await playSolo(p,tick,11);
+    assert.equal(run.wave,12);
+    const warnings=status(p).filter(s=>s.phase==='warning');
+    assert(warnings.every(s=>s.total===null && s.mode==='endless'));
+    assert.equal(warnings[0].title,warnings[5].title);
+    assert.notDeepEqual(warnings[0].lanes,warnings[5].lanes);
+    assert(counts[10]>counts[5] && counts[5]>counts[0]);
+    assert([...packs[4].values()].some(m=>m.kind===Types.Entities.OGRE));
+    assert(status(p).some(s=>s.wave===5 && s.elites<warnings[4].elites && s.remaining>0));
+    await cmd(p,'leave');
+    const score=status(p).at(-1);
+    assert.equal(score.best,11);
+    assert.equal(score.defeated,counts.reduce((sum,n)=>sum+n,0));
+    assert.equal(world.players[p.id],p);
+    assert.equal(beach.detached.size,0);
+
+    p.setPosition(config.sign.x,config.sign.y+1);
+    await cmd(p,'solo');
+    await cmd(p,'leave');
+    assert.equal(status(p).at(-1).best,0);
+    p.setPosition(config.sign.x,config.sign.y+1);
+    await cmd(p,'soloEndless');
+    tick(config.pauseMs);
+    tick(config.waveTimeMs);
+    assert.equal(status(p).at(-1).reason,'timeout');
+    assert.equal(status(p).at(-1).best,11);
+});
+
+test('each mode has its own crew, host and start authority, with no double registration',async()=>{
+    const {player,beach}=fixture(), [a,b,c,d]=[1,2,3,4].map(player);
+    await cmd(a,'joinEndless');await cmd(b,'join');
+    await cmd(a,'join');await cmd(a,'solo');
+    await cmd(b,'start');
+    assert.equal(beach.runs.size,0);
+    await cmd(c,'joinEndless');await cmd(d,'join');
+    await cmd(c,'start');
+    assert.equal(beach.runs.size,0);
+    await cmd(a,'start');await cmd(b,'start');
+    assert.equal(a.beachRun,c.beachRun);
+    assert.equal(status(c).at(-1).mode,'endless');
+    assert.equal(b.beachRun,d.beachRun);
+    assert.equal(status(d).at(-1).mode,'classic');
+    assert.notEqual(a.beachRun,b.beachRun);
+    for(const p of [a,b,c,d]) await cmd(p,'leave');
+    assert.equal(beach.runs.size,0);
+});
+
+test('a survivor clearing a wave revives a fallen teammate on their private tile',async()=>{
+    const {player,tick,world}=fixture(), [a,b,watch]=[1,2,3].map(player);
+    await cmd(a,'join');await cmd(b,'join');await cmd(a,'start');
+    const run=a.beachRun, down=run.members.get(a), survivor=run.members.get(b);
+    down.hp=1;
+    tick(config.pauseMs);
+    const [attacker]=run.mobs.values();
+    run.pending=0;
+    for(const id of run.mobs.keys()) if(id!==attacker.id) run.mobs.delete(id);
+    attacker.setPosition(down.x-1,down.y);
+    tick(config.swingMs);
+    assert.equal(down.hp,0);
+    assert.equal(status(b).at(-1).standing,1);
+    const before=b.packets.length;
+    attacker.setPosition(survivor.x+1,survivor.y);
+    await cmd(b,'strike');
+    for (const player of [a,b]) {
+        const swings=status(player).filter(s=>s.phase==='swing').map(s=>[s.attacker,s.target]);
+        assert.deepEqual(swings,[[attacker.id,a.id],[b.id,attacker.id]]);
+        assert(!player.packets.some(packet=>packet[0]===T.ATTACK));
+    }
+    assert.equal(status(a).at(-1).wave,2);
+    assert.equal(down.hp,config.recovery);
+    assert.equal(status(a).at(-1).standing,2);
+    const spawn=b.packets.slice(before).find(packet=>packet[0]===T.SPAWN && packet[1]===a.id);
+    assert.deepEqual(spawn.slice(3,5),[down.x,down.y]);
+    assert.equal(world.players[a.id],undefined);
+    assert.equal(status(watch).length,0);
+    tick(config.pauseMs);
+    const mob=[...run.mobs.values()][0];
+    mob.setPosition(down.x-1,down.y);
+    await cmd(a,'strike');
+    assert(!run.mobs.has(mob.id));
+    await cmd(a,'leave');await cmd(b,'leave');
+});
+
+test('a crowded finale holds reinforcements until an entry tile opens',async()=>{
+    const {beach,player,tick}=fixture(), crew=[1,2,3,4].map(player);
+    beach.config=settingsFor({...mapData.survivalArena,x:57,y:133,width:5,height:5});
+    for(const p of crew) {
+        p.setPosition(beach.sign.x,beach.sign.y+1);
+        await cmd(p,'join');
+    }
+    await cmd(crew[0],'start');
+    const run=crew[0].beachRun;
+    run.wave=9; run.pause();
+    for(const m of run.members.values()) m.hp=500;
+    tick(config.pauseMs);
+    for(let i=0;i<20;i++) {
+        tick(config.moveMs);
+        const tiles=[...run.members.values(),...run.mobs.values()].map(m=>m.x+','+m.y);
+        assert.equal(new Set(tiles).size,tiles.length);
+        assert.equal(run.mobs.size+run.pending,run.count);
+    }
+    assert(run.pending>0 && run.mobs.size>0);
+    const waiting=run.pending;
+    for(let i=0;i<10 && run.pending===waiting;i++) {
+        for(const p of crew) await cmd(p,'strike');
+        tick(config.moveMs);
+    }
+    assert(run.pending<waiting);
+    for(const p of crew) await cmd(p,'leave');
+});
+
+test('waves cleared while outside do not count toward the returning player’s personal best',async()=>{
+    const {player,tick}=fixture(), a=player(1), b=player(2);
+    await cmd(a,'joinEndless');await cmd(b,'joinEndless');await cmd(a,'start');
+    const run=a.beachRun;
+    for(let x=61;x<=65;x++) {tick(180);await cmd(b,'step',x,135);}
+    for(let i=0;i<50 && run.wave===1;i++) {tick(600);await cmd(a,'strike');}
+    assert.equal(run.wave,2);
+    await cmd(b,'step',64,135);
+    assert.equal(b.beachRun,run);
+    await cmd(b,'leave');
+    await cmd(a,'leave');
+    assert.equal(status(a).at(-1).best,1);
+    assert.equal(status(b).at(-1).best,0);
 });
