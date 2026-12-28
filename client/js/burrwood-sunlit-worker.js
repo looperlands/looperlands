@@ -81,19 +81,25 @@
 
     // A soft bundle of shafts, brightest near the canopy, fading into the ground.
     // The thin breaks and motes are rendered on the same pixel grid as the sprites.
-    function shaft(ctx, x, y, w, h, time, seed) {
+    function shaft(ctx, viewport, x, y, w, time, seed) {
+        const h = 224, slant = .54, strip = 4;
+        // The beam drifts left as it descends. Clip in beam space and keep
+        // partial strips on the original grid so their opacity never shifts.
+        const first = max(0, viewport.y - y, (x - viewport.x - viewport.w) / slant);
+        const end = min(h, viewport.y + viewport.h - y, (x + w - viewport.x) / slant);
+        if (first >= end) return;
         const amount = .82 + .18 * sin(seed + time * .67);
         ctx.save();
         ctx.translate(x, y);
-        ctx.transform(1, 0, -.54, 1, 0, 0);
+        ctx.transform(1, 0, -slant, 1, 0, 0);
         const beam = ctx.createLinearGradient(0, 0, w, 0);
         for (const [at, alpha] of [[0, 0], [.15, .16], [.3, .45], [.34, .18], [.54, .82],
             [.7, .62], [.83, .11], [.88, .3], [1, 0]]) beam.addColorStop(at, 'rgba(255,230,151,' + alpha + ')');
         ctx.fillStyle = beam;
         const opacity = ctx.globalAlpha * amount;
-        for (let j = 0; j < h; j += 4) {
+        for (let j = floor(first / strip) * strip; j < end; j += strip) {
             ctx.globalAlpha = opacity * .34 * min(j / 38, 1) * (1 - j / h);
-            ctx.fillRect(0, j, w, 4);
+            ctx.fillRect(0, j, w, strip);
         }
         ctx.restore();
     }
@@ -102,7 +108,13 @@
         const intensity = sunlight(settings, view);
         if (!intensity) return;
         const t = view.reducedMotion ? 0 : view.parallaxTime / 1000;
-        const {x, y, w, h, sway} = project(ctx, view, t);
+        // The foreground canvas may already be translated by camera shake.
+        // Only the clipping window moves, never the seed grid.
+        const {e, f} = ctx.getTransform();
+        const viewport = project(ctx, view, t);
+        const {x, y, w, h, sway} = viewport;
+        viewport.x -= e / view.scale;
+        viewport.y -= f / view.scale;
         ctx.globalCompositeOperation = 'screen';
         ctx.globalAlpha = intensity;
         for (let j = floor((y - 230) / 173); j * 173 < y + h + 70; j++) {
@@ -110,7 +122,7 @@
                 const s = random(i, j);
                 const left = i * 229 + round(s * 77) + sway;
                 const top = j * 173 - round(random(j, i) * 67);
-                shaft(ctx, left, top, round(46 + 36 * s), 224, t, s * 12);
+                shaft(ctx, viewport, left, top, round(46 + 36 * s), t, s * 12);
             }
         }
         ctx.fillStyle = '#fff1aa';

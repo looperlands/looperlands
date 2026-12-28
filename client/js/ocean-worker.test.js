@@ -41,6 +41,40 @@ test('the tide is anchored to the map at different resolutions and freezes with 
     expect(shoreline(5000, {reducedMotion: true})).toEqual(shoreline(0));
 });
 
+test('moving water samples complete light strips across horizontal and vertical seams', () => {
+    class Canvas {
+        constructor(width, height) {
+            this.width = width;
+            this.height = height;
+            this.pixels = new Uint32Array(width * height);
+        }
+        getContext() { return this; }
+        createImageData(w, h) { return {width:w, height:h, data:new Uint8ClampedArray(w * h * 4)}; }
+        putImageData(image, x, y) {
+            const pixels = new Uint32Array(image.data.buffer);
+            for (let row = 0; row < image.height && y + row < this.height; row++) {
+                this.pixels.set(pixels.subarray(row * image.width, (row + 1) * image.width), (y + row) * this.width + x);
+            }
+        }
+        clearRect() { this.pixels.fill(0); }
+        drawImage(source, sx, sy, w, h, dx, dy) {
+            for (let row = 0; row < h; row++) {
+                const start = (sy + row) * source.width + sx;
+                this.pixels.set(source.pixels.subarray(start, start + w), (dy + row) * this.width + dx);
+            }
+        }
+    }
+    const root = {WaterSurfaces};
+    vm.runInNewContext(fs.readFileSync(require.resolve('./ocean-worker'), 'utf8'), {self:root, OffscreenCanvas:Canvas});
+    const sea = new root.Ocean();
+    const {canvas} = sea.lightBand('east', 120, 0, 320);
+    // Every source pixel has nonzero RGB even in the transparent gaps.
+    expect(canvas.pixels.includes(0)).toBe(false);
+    const {pixels, width} = sea.net;
+    expect(pixels.slice(0, 192)).toEqual(pixels.slice(192, 384));
+    expect(pixels.slice(0, width)).toEqual(pixels.slice(96 * width));
+});
+
 test('moving along a beach reuses the depth colours until the camera or coast changes', () => {
     class Canvas {
         constructor(width, height) { this.width = width; this.height = height; }

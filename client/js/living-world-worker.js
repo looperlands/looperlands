@@ -47,6 +47,8 @@
             clearings.set(tiles, cached);
         }
         const {grass} = cached, width = tiles[0].gridW;
+        const left = -round(-view.cameraX), top = -round(-view.cameraY);
+        const right = left + ctx.canvas.width / view.scale, bottom = top + ctx.canvas.height / view.scale;
         if (!grassTileIds) {
             scatter(view, ctx, 22, (x, y, s) => {
                 if (grass.has(floor(y / 16) * width + floor(x / 16))) tuft(x, y, s);
@@ -60,6 +62,8 @@
         }
 
         function tuft(x, y, s) {
+            // A fully bent tuft can throw a three-pixel fleck 19px sideways and 18px up.
+            if (x < left - 24 || x > right + 24 || y < top - 2 || y > bottom + 24) return;
             // Only the closest pair of feet bends a tuft, even in a crowd.
             let dx = 0, nearest = 31 * 31;
             if (!view.reducedMotion) for (const player of view.players || []) {

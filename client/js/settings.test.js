@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-function setup(saved = {}) {
+function setup(saved = {}, safari = false) {
     const values = new Map(Object.entries(saved));
     const localStorage = {
         getItem: key => values.has(key) ? values.get(key) : null,
@@ -21,7 +21,7 @@ function setup(saved = {}) {
     document.querySelectorAll=selector=>selector==='[data-settings-tab]'?tabs:panels;
     document.querySelector=()=>options;
     const reducedMotion = {matches: false};
-    const window = {matchMedia: jest.fn(() => reducedMotion)};
+    const window = {matchMedia: jest.fn(() => reducedMotion), Detect: {isSafari: () => safari}};
     const app = {toggleSettings: jest.fn(), fitGameToViewport: jest.fn(), usesMobileLayout: () => false, game: {combatFeedback: {clear: jest.fn()}, audioManager: {enable: jest.fn(), disable: jest.fn()}}};
     const $ = () => ({css: jest.fn(), width: () => 600, height: () => 400});
     const GameSettings = vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'settings.js'), 'utf8') + '\nGameSettings;', {
@@ -367,6 +367,17 @@ test('audio defaults are balanced and a saved zero survives reopening and applyi
     expect(elements.get('pianoVolumeValue').textContent).toBe('0%');
     expect(setup(Object.fromEntries(values)).settings.getAudioVolumes()).toEqual({music: 0, sound: .3, ambient: .6, piano: 0});
     settings.setSettings(); expect(app.game.audioManager.setVolumes).toHaveBeenLastCalledWith({music: 0, sound: .3, ambient: .6, piano: 0});
+});
+
+test('Safari starts in Canvas and respects an explicit enhanced lighting preference', () => {
+    const {settings, elements, values} = setup({}, true);
+    expect(settings.getEnhancedLighting()).toBe(false);
+    expect(elements.get('enhancedLighting').checked).toBe(false);
+    expect(values.has('enhancedLighting')).toBe(false);
+    elements.get('enhancedLighting').checked = true;
+    listener(elements.get('settingsForm'), 'submit')({preventDefault: jest.fn()});
+    expect(setup(Object.fromEntries(values), true).settings.getEnhancedLighting()).toBe(true);
+    expect(setup({enhancedLighting: 'false'}, true).settings.getEnhancedLighting()).toBe(false);
 });
 
 test('previewing a renderer does not persist it and submitting Display restores the saved backend choice', () => {

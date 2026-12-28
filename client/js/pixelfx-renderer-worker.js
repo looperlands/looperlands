@@ -7,12 +7,28 @@
     RendererExtensions.register('pixel-fx', {layer:'entities', entries(effects,view) {
         if(!painter)return [];
         painter.beginFrame();
-        return effects.filter(e=>Math.abs(e.x-view.cameraX)<view.viewportWidth/view.scale+1024 && Math.abs(e.y-view.cameraY)<view.viewportHeight/view.scale+1024)
-            .map(e=>({y:e.y,renderAbove:e.sprite?.renderAbove,draw(ctx){
-                const x=(e.x-view.cameraX)*view.scale,y=(e.y-view.cameraY)*view.scale,scale=e.scale*view.scale;
+        // The entity pass supplies native viewport dimensions, but draws in
+        // scaled coordinates. Cull against the same rounded edges as drawImage.
+        const width = view.viewportWidth * view.scale, height = view.viewportHeight * view.scale;
+        const entries = [];
+        for (const e of effects) {
+            const dx = e.x - view.cameraX, dy = e.y - view.cameraY;
+            const x = dx * view.scale, y = dy * view.scale, scale = e.scale * view.scale;
+            // Keep the existing warm-up range for sprite sheets and lazy modules.
+            const nearby = Math.abs(dx) < view.viewportWidth / view.scale + 1024 && Math.abs(dy) < view.viewportHeight / view.scale + 1024;
+            const rect = !e.sprite && painter.destination(e.effect, x, y, scale);
+            if (!rect && !nearby) continue;
+            const appearance = !e.sprite && {palette:e.palette,seed:e.seed,options:e.options,hue:e.hue,removeBackdrop:e.removeBackdrop};
+            if (rect && (rect.left >= width || rect.top >= height || rect.left + rect.width <= 0 || rect.top + rect.height <= 0)) {
+                if (nearby) painter.frame(e.effect, e.time, {...appearance, simulateOnly: true});
+                continue;
+            }
+            entries.push({y:e.y,renderAbove:e.sprite?.renderAbove,draw(ctx){
                 if(e.sprite){sheets?.draw(ctx,e.sprite,e.time,x,y,scale,self.placeWildlife(e,view));return;}
-                painter.draw(ctx,e.effect,e.time,x,y,scale,{palette:e.palette,seed:e.seed,options:e.options,hue:e.hue,removeBackdrop:e.removeBackdrop});
-            }}));
+                painter.draw(ctx,e.effect,e.time,x,y,scale,appearance);
+            }});
+        }
+        return entries;
     }});
     RendererExtensions.register('pixel-fx-tiles', {layer:'ground',draw(ctx,rows,view) {
         const s=view.scale;

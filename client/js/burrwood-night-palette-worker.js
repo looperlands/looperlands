@@ -109,6 +109,19 @@
         return { image, pixels, source: pixels.slice(), row: 0, ...bakeLights(W, H, lights) };
     }
 
+    // A tile row has one material and eight RGB light samples. Compare the
+    // row together so the usual scroll doesn't recheck each sample twice.
+    function reuseStrip(work, last, pos, old, light, oldLight) {
+        for (let k = 0; k < 24; k++) {
+            if (work.irradiance[light + k] !== last.irradiance[oldLight + k]) return false;
+        }
+        for (let k = 0; k < 16; k++) {
+            if (work.source[pos + k] !== last.source[old + k]) return false;
+        }
+        for (let k = 0; k < 16; k++) work.pixels[pos + k] = last.pixels[old + k];
+        return true;
+    }
+
     // Keep an incomplete palette private to this terrain revision. Neither the
     // canvas nor the previous-frame cache can expose partially shaded rows.
     function shade(night, patch, rows = patch.H) {
@@ -133,19 +146,14 @@
             const maskRow = (row >> 4) * stride, lightRow = (row >> 1) * pitch;
             for (let col = 0; col < W; col++) {
                 const pos = row * W + col, k = pos * 4;
-                if (!buf[k + 3]) continue;
                 const cell = maskRow + (col >> 4), tag = mask[cell];
                 const i = (lightRow + (col >> 1)) * 3;
-                if (canReuse && col + dx >= 0 && col + dx < W) {
-                    const old = pos + pixelOffset;
-                    const j = i + lightOffset;
-                    if (source[pos] === last.source[old] && tag === last.mask[cell + cellOffset] &&
-                        irradiance[i] === last.irradiance[j] && irradiance[i + 1] === last.irradiance[j + 1] &&
-                        irradiance[i + 2] === last.irradiance[j + 2]) {
-                        pixels[pos] = last.pixels[old];
-                        continue;
-                    }
+                if (canReuse && !(col & 15) && col + 16 <= W && col + dx >= 0 && col + dx + 16 <= W &&
+                    tag === last.mask[cell + cellOffset] && reuseStrip(work, last, pos, pos + pixelOffset, i, i + lightOffset)) {
+                    col += 15;
+                    continue;
                 }
+                if (!buf[k + 3]) continue;
                 const x = col + ox;
                 const r = buf[k],
                     g = buf[k + 1],
