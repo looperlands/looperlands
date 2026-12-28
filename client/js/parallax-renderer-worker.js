@@ -226,7 +226,7 @@
         const endX = layer.repeatX === false ? startX + width : clip.right + margin;
         const endY = layer.repeatY === false ? startY + height : clip.bottom + margin;
         ctx.globalAlpha *= finite(layer.opacity, 1, 0, 1) * loadOpacity(layer.image, view, layer.plane);
-        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingEnabled = !layer.pixelSnap;
         ctx.imageSmoothingQuality = 'low';
         const raster = rasterFor(image, width, height, scale, brightness);
         const edge = layer.rotateToPath && radius ? Math.hypot(width, height) * maxSize / 2 : 0;
@@ -248,6 +248,11 @@
                     drawFlight(ctx, raster, spriteWidth * scale, spriteHeight * scale,
                         view.reducedMotion ? 0 : wingFold(layer.image, seconds, flight.seed));
                     ctx.restore();
+                } else if (layer.pixelSnap) {
+                    // Snap both edges so adjoining repeats meet even at fractional zoom.
+                    const left = Math.round(px * scale), top = Math.round(py * scale);
+                    ctx.drawImage(raster, left, top, Math.round((px + spriteWidth) * scale) - left,
+                        Math.round((py + spriteHeight) * scale) - top);
                 } else ctx.drawImage(raster, px * scale, py * scale, spriteWidth * scale, spriteHeight * scale);
             }
         }

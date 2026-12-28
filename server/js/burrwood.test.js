@@ -161,6 +161,87 @@ test('visiting forest animals and leaving them alone are both independent of que
     expect(data.gameData.quests).toEqual({});
 });
 
+test('Sorrel accepts a peaceful survey in either order and leaves the bridge job optional', async () => {
+    const {talk, data, broker} = adventure();
+    const options = async () => (await talk('sorrel')).options.map(option => option.goto);
+    expect(await options()).not.toContain('lunchbox');
+    await talk('sorrel', 'lights', 'later');
+    expect(data.gameData.quests).toEqual({});
+    await talk('sorrel', 'lights', 'camera', 'route');
+    expect(quests.hasQuest('BURR_BELL', data)).toBe(false);
+    const {player} = broker;
+    const mobiles = {
+        41: {kind: kind('amberburrow'), x: 18, y: 940, hitPoints: 0},
+        44: {kind: kind('flarecoat'), x: 20, y: 931, hitPoints: 10}
+    };
+    Object.assign(player.server, {id: 'world_burrwood', npcs: {}, mobs: mobiles});
+    Object.assign(player, {x: 18, y: 935, send: jest.fn()});
+    const shot = () => require('./quests/photographs').record(player, 1, ['41', '44']);
+    await shot();
+    expect(player.send.mock.calls.at(-1)[0][2]).toMatchObject({done: 1, added: ['Flarecoat']});
+    expect(await options()).not.toContain('hang');
+    mobiles[41].hitPoints = 10;
+    await shot();
+    expect(player.send.mock.calls.at(-1)[0][2]).toMatchObject({done: 2, returnHint: expect.stringContaining('Sorrel')});
+    await talk('sorrel', 'hang');
+    expect(data.gameData.items[kind('velvetcap')]).toBe(1);
+    expect(quests.hasCompletedQuest('BURR_LIGHTS', data)).toBe(true);
+    const replies = await options();
+    expect(replies).toContain('lunchbox');
+    expect(replies).not.toContain('hang');
+});
+
+test.each([
+    ['mint', 'tea', 'Woodmint tea'],
+    ['noodle', 'soup', 'Noodle soup']
+])('turning the lunchbox into a %s special changes Sorrel’s menu and preserves the pin after reload', async (use, dish, special) => {
+    const {talk, data, broker} = adventure();
+    const hunt = () => broker.killMobEvent({kind: kind('rifthorn'), x: 35, y: 936});
+    await hunt();
+    await talk('sorrel', 'lights', 'camera', 'lunchbox', 'hunt', 'route');
+    const orchard = require('../world-definitions/burrwood-orchard');
+    const bag = () => orchard.createScene(broker.player.server).inventoryItems(broker.player);
+    expect(bag()).toEqual({});
+    await broker.photoTaken(new Set(['mob:burrwood_amberburrow', 'mob:burrwood_flarecoat']));
+    await broker.killMobEvent({kind: kind('amberburrow')});
+    expect(quests.readyToReport('BURR_LIGHTS', data)).toBe(true);
+    expect(quests.readyToReport('BURR_BELL', data)).toBe(false);
+    await hunt();
+    expect(bag()).toEqual({});
+    expect((await talk('sorrel')).options.map(o => o.goto)).toContain('pin');
+    await talk('sorrel', 'pin', use);
+    await talk('sorrel', 'hang');
+    expect((await talk('sorrel')).options.map(o => o.goto)).not.toContain('pin');
+    const returning = adventure();
+    returning.data.gameData = JSON.parse(JSON.stringify(data.gameData));
+    const {player} = returning.broker;
+    const pin = orchard.createScene(player.server).inventoryItems(player).burrwood_crossing_pin;
+    expect(pin).toMatchObject({name: 'Copper Crossing pin', qty: 1, consumable: false});
+    expect(require('fs').existsSync('client/img/' + pin.art.sheet + '.png')).toBe(true);
+    const options = (await returning.talk('sorrel')).options;
+    expect(options.filter(o => o.text.includes('menu')).map(o => o.goto)).toEqual([dish]);
+    expect((await returning.talk('sorrel', dish)).text).toContain(special);
+});
+
+test('one shot can fill the inn sign while an earlier Iris field guide stays active', async () => {
+    const {talk, data, broker} = adventure();
+    quests.newQuest(broker.cache, 'player', 'BURR_FIELD_GUIDE');
+    await talk('sorrel', 'lights', 'camera', 'route');
+    const {player} = broker;
+    Object.assign(player.server, {id: 'world_burrwood', npcs: {}, mobs: {
+        41: {kind: kind('amberburrow'), x: 18, y: 940, hitPoints: 10},
+        44: {kind: kind('flarecoat'), x: 20, y: 931, hitPoints: 10}
+    }});
+    Object.assign(player, {x: 18, y: 935, send: jest.fn()});
+    await require('./quests/photographs').record(player, 1, ['41', '44']);
+    const response = player.send.mock.calls.at(-1)[0][2];
+    expect(response).toMatchObject({done: 2, total: 2, returnHint: expect.stringContaining('Sorrel')});
+    expect(response.added).toHaveLength(2);
+    const book = quests.questsByID.BURR_FIELD_GUIDE;
+    expect(require('./quests/objectives').progress(data.gameData, book).filter(o => o.done)).toHaveLength(2);
+    expect(quests.readyToReport(book.id, data)).toBe(false);
+});
+
 test('Iris credits each species once across habitats and needs all sixteen portraits in any order', async () => {
     const {broker, data, giver} = adventure();
     const photos = require('./quests/photographs');

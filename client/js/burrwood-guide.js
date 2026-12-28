@@ -18,7 +18,9 @@ define(['guide-route'], function (guideRoute) {
         '137,378': 'Climb the north bypass ladder in Trout Run to the Root Cellar.',
         '106,115': 'Board the striped balloon east of the bakery for the Flying Yard.',
         '24,546': 'Take the west balloon back to Stump Square.',
-        '158,144': 'Take the copper lift southeast of the inn to Copperroot.'
+        '158,144': 'Take the copper lift southeast of the inn to Copperroot.',
+        '77,715': 'Take the lift in the southeast corner of the Last Kiln to Lavaland.',
+        '10,941': 'Ride the western lift back to the Last Kiln.'
     };
 
     function route(game, goal, completed) {

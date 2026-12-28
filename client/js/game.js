@@ -22,8 +22,10 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
             'riverwater', 'tinyfiddle', 'royalplunger',
             'flourfin', 'splinterbarb', 'stonesucker', 'risingsack', 'pikelunch',
             'spindleloach', 'paddleperch', 'pikepencil', 'rivetscale', 'clockduck',
-            'glasswingkoi', 'pocketmill', 'bellringer'
+            'glasswingkoi', 'pocketmill', 'bellringer',
+            'coalfin', 'glassjaw', 'sunforge', 'kilnkey'
         ];
+        const lavaLakes = new Set(['mainLava', 'burrwoodLava']);
         const vendingMachineLakes = new Set(['m88nDreamPond3', 'mrmchipmachine', 'mrmsodamachine']);
 
         function tileClipScene(game) {
@@ -7050,7 +7052,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
             castFloat: function (float) {
                 this.removeFloat(float.id);
-                float.isLava = this.map.getBaseLakeName(float.gridX, float.gridY) === 'mainLava';
+                float.isLava = lavaLakes.has(this.map.getBaseLakeName(float.gridX, float.gridY));
                 this.floats[float.id] = float;
                 this.scheduleFloatRemoval(float, float.despawnDuration);
 
@@ -11574,7 +11576,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         if (distance === 2 && this.map.isDoor(gridX + dx, gridY + dy)) continue;
                         const baseLake = this.map.getBaseLakeName(x, y);
                         const offshore = baseLake === 'mainCoast' && dy === 1;
-                        if (!bank && !offshore && baseLake !== 'mainLava') continue;
+                        if (!bank && !offshore && !lavaLakes.has(baseLake)) continue;
                         if (this.map.isDoor(x, y) || !this.map.getLakeName(x, y)) continue;
                         return {gridX: x, gridY: y, baseLake};
                     }
@@ -11601,7 +11603,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 const spot = this.fishingInteractionSpot();
                 if (!spot) return;
 
-                const label = spot.baseLake === 'mainLava' ? 'Fish in lava' : 'Fish';
+                const label = lavaLakes.has(spot.baseLake) ? 'Fish in lava' : 'Fish';
                 const {gridX, gridY} = player;
                 const id = 'fishing-prompt';
                 this.createBubble(id, this.getInteractionPrompt(label), () =>

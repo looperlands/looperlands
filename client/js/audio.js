@@ -17,6 +17,24 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
         return buffer;
     }
 
+    // Pressure release followed by a longer, softer spray of steam.
+    function geyserBurst(context) {
+        const rate = 22050;
+        const buffer = context.createBuffer(1, rate, rate);
+        const samples = buffer.getChannelData(0);
+        let low = 0, mid = 0;
+        for (let i = 0; i < samples.length; i++) {
+            const t = i / rate, noise = Math.random() * 2 - 1;
+            low += .075 * (noise - low);
+            mid += .44 * (noise - mid);
+            const pop = Math.sin(2 * Math.PI * (72 * t + 360 * t * t)) * Math.exp(-19 * t);
+            const steam = (mid - low) * Math.min(1, t * 9) * Math.exp(-3.3 * t);
+            const envelope = Math.min(1, t * 120, (1 - t) * 9);
+            samples[i] = envelope * Math.tanh(.76 * pop + 3 * low * Math.exp(-6 * t) + 1.15 * steam);
+        }
+        return buffer;
+    }
+
     var AudioManager = Class.extend({
         init: function (game) {
             var self = this;
@@ -191,6 +209,13 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
                 this.soundscape.cues.has(this.thunderVoice)) return;
             const position = {gain: .23 * Math.min(intensity, 1), pan: Math.sin(seed * 1.7) * .28};
             this.thunderVoice = this.soundscape.playCue(thunderSound(seed), position, {channel: 'ambient'});
+        },
+
+        playGeyser: function ({x, y, width, height}) {
+            if (!this.ambienceActive() || this.game.minigameLoaded || !this.volumes.sound) return;
+            this.soundscape.playCue(context => this.geyser ??= geyserBurst(context), AmbientConfig.spatial({
+                x: x + (width - 1) / 2, y: y + (height - 1) / 2, radius: 11, volume: .9
+            }, this.listenerPosition()));
         },
 
         playFishingSound: function (name, source) {

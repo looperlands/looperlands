@@ -723,7 +723,8 @@ function radianceInputs(frame, tiles) {
     return {field, sources, bounds};
 }
 
-function drawStaticTerrain(id, tiles, cameraX, cameraY, revision, animation, mapId) {
+function drawStaticTerrain(id, tiles, cameraX, cameraY, revision, animation, frame) {
+    const mapId = frame?.mapId;
     const ctx = contexes[id], canvas = canvases[id];
     const key = revision === undefined ? JSON.stringify(tiles) : revision;
     let cached = terrainCache.get(id);
@@ -769,11 +770,24 @@ function drawStaticTerrain(id, tiles, cameraX, cameraY, revision, animation, map
         terrainCache.set(id, cached);
     }
     const dx = Math.round(cached.x - cameraX), dy = Math.round(cached.y - cameraY);
+    const variant = composingWorld && rendererExtensions?.terrainVariant?.(frameExtensions, {
+        mapId, scene: frame.scene, worldTime: frame.clock, daylight: frame.atmosphere?.daylight,
+        layer: id, canvas: cached.canvas, x: cached.x, y: cached.y, tiles, lights, tileLights: cached.lights,
+        emissiveGlow: frame.lightOptions?.emissiveGlow !== false
+    });
     // The target already contains both tile layers until the pixel-aligned
     // camera, static raster or animation snapshot changes. Lights still emit.
-    if (!animation || cached.animation !== animation || cached.dx !== dx || cached.dy !== dy) {
+    if (!animation || cached.animation !== animation || cached.dx !== dx || cached.dy !== dy ||
+        cached.variant !== variant?.image || cached.opacity !== variant?.opacity) {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(cached.canvas, dx, dy);
+        if (variant?.opacity !== 1) ctx.drawImage(cached.canvas, dx, dy);
+        if (variant) {
+            ctx.globalAlpha = variant.opacity;
+            ctx.drawImage(variant.image, dx, dy);
+            ctx.globalAlpha = 1;
+        }
+        cached.variant = variant?.image;
+        cached.opacity = variant?.opacity;
         cached.dx = dx;
         cached.dy = dy;
         cached.animation = animation;
@@ -818,7 +832,7 @@ function render(command, frame) {
             terrainCache.delete(id);
             return;
         }
-        drawStaticTerrain(id, tiles ?? definition.tiles, cameraX, cameraY, revision, definition?.animation, frame?.mapId);
+        drawStaticTerrain(id, tiles ?? definition.tiles, cameraX, cameraY, revision, definition?.animation, frame);
         return;
     }
     if (terrainRevision === undefined) {

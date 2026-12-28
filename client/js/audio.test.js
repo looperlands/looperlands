@@ -131,6 +131,29 @@ test('the short join chime uses the effects mix and respects mute and hidden tab
     expect(connect).toHaveBeenCalledTimes(1);
 });
 
+test('a nearby geyser pops then decays on the effects channel, with silence when distant or muted', () => {
+    const {manager} = setup();
+    Object.assign(manager.game, {started: true, map: {isLoaded: true}, player: {gridX: 2, gridY: 3}});
+    manager.soundscape.context = {state: 'running', createBuffer: (_, length) => {
+        const samples = new Float32Array(length);
+        return {getChannelData: () => samples};
+    }};
+    const connect = manager.soundscape.connect = jest.fn(() => ({}));
+    const vent = {x: 4, y: 3, width: 2, height: 2};
+    manager.playGeyser(vent);
+    const [buffer, loop, gain, pan] = connect.mock.lastCall;
+    const samples = buffer.getChannelData(0);
+    expect(Math.max(...samples.map(Math.abs))).toBeGreaterThan(.4);
+    expect(Math.abs(samples.at(-1))).toBeLessThan(.001);
+    expect(loop).toBe(false);
+    expect(gain).toBeGreaterThan(0);
+    expect(pan).toBeGreaterThan(0);
+    manager.playGeyser({...vent, x: 30});
+    manager.volumes.sound = 0;
+    manager.playGeyser(vent);
+    expect(connect).toHaveBeenCalledTimes(1);
+});
+
 test('fishing cues use audible, cached one-shots within earshot and honor mute', () => {
     const {manager} = setup();
     manager.game.started = true;

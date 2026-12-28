@@ -408,7 +408,7 @@ describe('Burrwood illustrated pages', () => {
             };
             const scene = page('IN_PROGRESS', 'burrwood');
             expect(page('COMPLETED', 'main')).toBe(scene);
-            expect(scene).toMatch(/^(?:yarn|morning|sky|couriers|\d+(?:\.\d+)?% \d+(?:\.\d+)?%)$/);
+            expect(scene).toMatch(/^(?:yarn|morning|sky|couriers|lights|lunchbox|\d+(?:\.\d+)?% \d+(?:\.\d+)?%)$/);
             scenes.add(scene);
         }
         expect(scenes.size).toBe(quests.length);
@@ -516,7 +516,7 @@ describe('Burrwood illustrated pages', () => {
         }
     });
 
-    test.each(['BURR_FIELD_GUIDE', 'BURR_PORTRAITS'])('%s shows the front of every subject and keeps directions selectable', id => {
+    test.each(['BURR_FIELD_GUIDE', 'BURR_PORTRAITS', 'BURR_LIGHTS'])('%s shows the front of every subject and keeps directions selectable', id => {
         const quest = quests.find(q => q.id === id);
         const objectives = quest.objectives.map((o, i) => ({...o, done: i === 0}));
         const page = renderQuest({...quest, objectives, status: 'IN_PROGRESS'}, {sprites, Types});

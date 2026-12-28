@@ -244,6 +244,20 @@ test('cloud light shades adjacent overhead crowns once and keeps distant effects
     expect(shadePlacedForeground).not.toHaveBeenCalled();
 });
 
+test('pixel art drift snaps shared repeat edges without filtering at fractional zoom', async () => {
+    const s = setup();
+    Object.assign(s.layer, {pixelSnap: true, width: 85, height: 65, driftX: 5, driftY: 7});
+    await ready(s);
+    s.time(525);
+    s.renderer.foreground(s.ctx, s.state, {...s.view, cameraX: 100.1, cameraY: 200.2, scale: 1.5});
+    expect(s.ctx.imageSmoothingEnabled).toBe(false);
+    const tiles = s.ctx.drawImage.mock.calls;
+    for (const tile of tiles) expect(tile.slice(1).every(Number.isInteger)).toBe(true);
+    const [, x, y, w, h] = tiles[0];
+    expect(tiles[1][1]).toBe(x + w);
+    expect(tiles.find(tile => tile[2] > y)[2]).toBe(y + h);
+});
+
 test('fractional repeated images meet at identical edges at non-integer zoom', async () => {
     const s = setup(); await ready(s);
     s.time(31); s.layer.driftY = 0.12;

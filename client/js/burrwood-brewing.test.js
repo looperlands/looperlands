@@ -138,7 +138,7 @@ test('the Journal reopens a labelled recipe at the kettle and never starts a mix
     index.children[0].children[2].click();
     expect(detail.children.some(item => item.textContent?.includes('Sunplum'))).toBe(true);
     expect(detail.querySelector('button')).toBeUndefined();
-    expect(index.children[1].children.some(row => row.textContent?.includes('Legendary · 0 / 6'))).toBe(true);
+    expect(index.children[1].children.some(row => row.textContent?.includes('Legendary · 0 / 9'))).toBe(true);
     index.children[0].children[1].click();
     page.update();
     expect(detail.children.some(item => item.textContent === 'Stump Square')).toBe(true);

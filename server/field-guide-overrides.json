@@ -127,6 +127,18 @@
   "bellringer": {
     "hint": "Ask Fernwick, the lantern tender in Stump Square, for a local story."
   },
+  "coalfin": {
+    "hint": "Stand on a copper bridge in Cinder Orchard and cast into the lava."
+  },
+  "glassjaw": {
+    "hint": "Look for glassy fins in the lava beside Cinder Orchard’s bridges."
+  },
+  "sunforge": {
+    "hint": "Gold scales flash in Cinder Orchard’s lava. Bring a level 2 rod."
+  },
+  "kilnkey": {
+    "hint": "Someone dropped a brass key in the lava. Fish beside a copper bridge in Cinder Orchard."
+  },
   "cobtrashbag": {
     "hint": "Try fishing in the bathtub."
   },

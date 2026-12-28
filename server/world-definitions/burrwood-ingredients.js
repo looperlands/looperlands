@@ -48,6 +48,9 @@ add('Plants', [
 ]);
 
 add('Fish', [
+    ['coalfin', 'Guard', 'Long'],
+    ['glassjaw', 'Angling', 'Bind'],
+    ['sunforge', 'Might', 'Strong'],
     ['alderdace', 'Angling', 'Bind'],
     ['foxfin', 'Haste', 'Strong'],
     ['acornchub', 'Guard', 'Long'],
@@ -119,6 +122,7 @@ add('Loot', [
 ]);
 
 add('Oddities', [
+    ['kilnkey'],
     ['fishpetition'],
     ['ponddecoy'],
     ['tinyfiddle'],

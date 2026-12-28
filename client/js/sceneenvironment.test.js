@@ -50,7 +50,8 @@ test('only placed parallax artwork can opt into a tree shadow part', () => {
     expect(E.parallax(tree)).toBe(tree);
     expect(() => E.parallax({layers: [{...layer, pixelSnap: true}]})).not.toThrow();
     expect(() => E.parallax({layers: [{...layer, pixelSnap: 1}]})).toThrow('pixelSnap');
-    expect(() => E.parallax({layers: [{...layer, placed: false, pixelSnap: true}]})).toThrow('placements');
+    expect(() => E.parallax({layers: [{...layer, placed: false, pixelSnap: true}]})).not.toThrow();
+    expect(() => E.parallax({layers: [{...layer, placed: false, pixelSnap: true, rotateToPath: true, orbitRadius: 12}]})).toThrow('Rotating');
     expect(() => E.parallax({layers: [{...layer, placed: false, shadowPart: 'roots'}]})).toThrow('placements');
     for (const shadowPart of ['', null, 'branches', true]) {
         expect(() => E.parallax({layers: [{...layer, shadowPart}]})).toThrow('roots, trunk or crown');

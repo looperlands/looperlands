@@ -72,6 +72,15 @@ const Lakes = {
             bellringer: "legendary"
         }
     },
+    burrwoodLava: {
+        level: 2,
+        fish: {
+            coalfin: "common",
+            glassjaw: "uncommon",
+            sunforge: "rare",
+            kilnkey: "rare"
+        }
+    },
     mainPonds: {
         level: 1,
         fish: {

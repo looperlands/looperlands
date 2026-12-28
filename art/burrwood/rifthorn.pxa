@@ -1,0 +1,1476 @@
+PXA 2
+SIZE 48 48
+NAME "Rifthorn"
+PAL #220f30 #3d203e #573457 #805076 #ba89a4 #952f40 #db3630 #fb5e28 #ff9632 #ffce4d #fff292 #fffced #d57537 #a54b37 #723138 #4be6cc
+LAYER rig "Rifthorn" 1 0
+STACK rig ROOT
+OUTLINE 0
+PART tail 4 11
+SPAN 0 0 ..53
+SPAN 0 1 .53
+SPAN 0 2 .3
+SPAN 0 3 .2
+SPAN 0 4 .2
+SPAN 0 5 .2
+SPAN 0 6 .32
+SPAN 0 7 .83
+SPAN 0 8 7A8
+SPAN 0 9 89
+SPAN 0 10 7
+ENDPART
+PART body 27 18
+SPAN 0 0 ..............4333443332
+SPAN 0 1 ...........44898334222221
+SPAN 0 2 .........34479878322221113
+SPAN 0 3 .......3433788876221137843
+SPAN 0 4 ....4433326862761138898732
+SPAN 0 5 ..4433322783226378856322233
+SPAN 0 6 .43322221621337862222222333
+SPAN 0 7 .33222269521387622222222233
+SPAN 0 8 33222378A88897E112222111122
+SPAN 0 9 32211598627572111111111E561
+SPAN 0 10 22111587222561111111E568986
+SPAN 0 11 221878611115688665567987615
+SPAN 0 12 217866111115761116776521115
+SPAN 0 13 11752111116322111152111115
+SPAN 0 14 .1686211563322221111111111
+SPAN 0 15 ..157866622221111111115511
+SPAN 0 16 ...1125511111111111555551
+SPAN 0 17 ......11111111111111111
+ENDPART
+PART rupture FROM body
+SPAN 13 1 9A
+SPAN 12 2 8A9
+SPAN 11 3 9999
+SPAN 10 4 9A
+SPAN 9 5 A9
+SPAN 9 6 9
+SPAN 7 7 9A8
+SPAN 6 8 9ABA9AA9
+SPAN 6 9 A9
+SPAN 4 11 9A
+SPAN 3 12 98
+ENDPART
+PART haunch 11 11
+SPAN 0 0 ...443333
+SPAN 0 1 ..43333223
+SPAN 0 2 .4332222283
+SPAN 0 3 33222221862
+SPAN 0 4 32221389622
+SPAN 0 5 21178A75222
+SPAN 0 6 12687122221
+SPAN 0 7 17752111111
+SPAN 0 8 .652222211
+SPAN 0 9 .1222211
+SPAN 0 10 ..11111
+ENDPART
+PART heave FROM haunch
+SPAN 9 2 9
+SPAN 8 3 A8
+SPAN 6 4 AA8
+SPAN 3 5 9AB98
+SPAN 2 6 9A9
+SPAN 1 7 AA8
+ENDPART
+PART fore 12 12
+SPAN 0 0 ...4443333
+SPAN 0 1 ..433322213
+SPAN 0 2 .43332221593
+SPAN 0 3 433222217872
+SPAN 0 4 332221798732
+SPAN 0 5 322215987222
+SPAN 0 6 22221A972221
+SPAN 0 7 222178611111
+SPAN 0 8 21198611111
+SPAN 0 9 1188222211
+SPAN 0 10 .163222211
+SPAN 0 11 ..1111111
+ENDPART
+PART stamp FROM fore
+SPAN 9 2 8A
+SPAN 8 3 9A9
+SPAN 6 4 9AB9
+SPAN 5 5 8AA9
+SPAN 5 6 AA9
+SPAN 4 7 AA8
+SPAN 3 8 AA9
+SPAN 2 9 99
+ENDPART
+PART paw 10 8
+SPAN 0 0 .3322221
+SPAN 0 1 .3222211
+SPAN 0 2 .2258886
+SPAN 0 3 .286552221
+SPAN 0 4 1522223322
+SPAN 0 5 2223432443
+SPAN 0 6 1239AD29AC
+SPAN 0 7 111DD11DD1
+ENDPART
+PART back 8 12
+SPAN 0 0 .222221
+SPAN 0 1 .222221
+SPAN 0 2 .222221
+SPAN 0 3 .222221
+SPAN 0 4 .222221
+SPAN 0 5 .222221
+SPAN 0 6 .122221
+SPAN 0 7 .111551
+SPAN 0 8 .156661
+SPAN 0 9 .1222211
+SPAN 0 10 .1223232
+SPAN 0 11 .111C1C1
+ENDPART
+PART head 19 18
+SPAN 0 0 ......4433332
+SPAN 0 1 .....438633332
+SPAN 0 2 ....33878622343
+SPAN 0 3 ...339886222228
+SPAN 0 4 ..43876222117798
+SPAN 0 5 .437622111598883
+SPAN 0 6 .336115339A86222
+SPAN 0 7 .321237896752213
+SPAN 0 8 .221160000011111
+SPAN 0 9 .221260BBFF01E333
+SPAN 0 10 .121170FF001D888C32
+SPAN 0 11 .1122860001CCCDC222
+SPAN 0 12 .12762651DDC3333431
+SPAN 0 13 ..15688865D34432100
+SPAN 0 14 ...115655ED2221101
+SPAN 0 15 .....11222EDC8876
+SPAN 0 16 .......112255551
+SPAN 0 17 .........111111
+ENDPART
+PART horn 9 13
+SPAN 0 0 ........B
+SPAN 0 1 .......BA
+SPAN 0 2 ......BA9
+SPAN 0 3 ......B99
+SPAN 0 4 .....BAA9
+SPAN 0 5 ....BAA9C
+SPAN 0 6 ...BA9998
+SPAN 0 7 ..BA9987C
+SPAN 0 8 .BA89977D
+SPAN 0 9 AA98876CD
+SPAN 0 10 98876CCDE
+SPAN 0 11 76CCDEE11
+SPAN 0 12 DDE1111
+ENDPART
+PART ear 7 7
+SPAN 0 0 444433
+SPAN 0 1 4443333
+SPAN 0 2 33E5552
+SPAN 0 3 .257972
+SPAN 0 4 .256722
+SPAN 0 5 ..12211
+SPAN 0 6 ....11
+ENDPART
+PART smallhorn 4 6
+SPAN 0 0 ...A
+SPAN 0 1 ..A9
+SPAN 0 2 .A98
+SPAN 0 3 A997
+SPAN 0 4 98C7
+SPAN 0 5 7DDE
+ENDPART
+PART ash 5 5
+SPAN 0 0 ..6
+SPAN 0 1 .787
+SPAN 0 2 78987
+SPAN 0 3 .787
+SPAN 0 4 ..6
+ENDPART
+PART face 21 21
+SPAN 0 0 .......4443444
+SPAN 0 1 .....43333333334
+SPAN 0 2 ...443322222223344
+SPAN 0 3 ..43322222122222334
+SPAN 0 4 .4322278322238722234
+SPAN 0 5 .3221189762679811223
+SPAN 0 6 332211168989861112233
+SPAN 0 7 32117E221787122E71123
+SPAN 0 8 21E899761111167998E12
+SPAN 0 9 110000086778680000011
+SPAN 0 10 210BBFF0016100FFBB012
+SPAN 0 11 120FF00021112000FF021
+SPAN 0 12 165000022252220000561
+SPAN 0 13 122688566899986658861
+SPAN 0 14 .11255EECCCCCEE55211
+SPAN 0 15 .12D3344433344433D21
+SPAN 0 16 .1D300022332220003D1
+SPAN 0 17 ..E100112222211001E
+SPAN 0 18 ...E2111155511112E
+SPAN 0 19 ....1EDCC878CCDE1
+SPAN 0 20 ......111111111
+ENDPART
+PART rump 21 16
+SPAN 0 0 ........44344........
+SPAN 0 1 .....44333233344.....
+SPAN 0 2 ...443332212233344...
+SPAN 0 3 ..43332116761123334..
+SPAN 0 4 .4332116789876112334.
+SPAN 0 5 432215898757898512234
+SPAN 0 6 322178762111267871223
+SPAN 0 7 311697611222116796113
+SPAN 0 8 225875112222211578522
+SPAN 0 9 218751122111221157812
+SPAN 0 10 168661116666611166861
+SPAN 0 11 175588987626789885571
+SPAN 0 12 .1111561112111651111.
+SPAN 0 13 .1111111222221111111.
+SPAN 0 14 ..12222222122222221..
+SPAN 0 15 ...111111111111111...
+ENDPART
+PART charge FROM rump
+SPAN 9 3 8A8
+SPAN 7 4 89ABA98
+SPAN 5 5 9AA98889AA9
+SPAN 4 6 8A99
+SPAN 13 6 99A8
+SPAN 3 7 8A98
+SPAN 14 7 89A8
+SPAN 2 8 9A98
+SPAN 15 8 89A9
+SPAN 2 9 A9
+SPAN 17 9 9A
+SPAN 5 11 9AA98889AA9
+ENDPART
+PART rear 21 12
+SPAN 0 0 ......443343344......
+SPAN 0 1 ....4433332333344....
+SPAN 0 2 ..44333222122233344..
+SPAN 0 3 .4332221187811222334.
+SPAN 0 4 432211167898761112234
+SPAN 0 5 322117895111598711223
+SPAN 0 6 221167511121115761122
+SPAN 0 7 211568661111166865112
+SPAN 0 8 156822168989861228651
+SPAN 0 9 168112211171112211861
+SPAN 0 10 .2211221111111221122.
+SPAN 0 11 ...111111111111111...
+ENDPART
+PART tusk 9 14
+SPAN 0 0 ....B
+SPAN 0 1 ...BA9
+SPAN 0 2 ...BA9
+SPAN 0 3 ...BA8
+SPAN 0 4 ..BA998
+SPAN 0 5 ..BA998
+SPAN 0 6 .BA9988C
+SPAN 0 7 .BA9987C
+SPAN 0 8 .BA9987D
+SPAN 0 9 BA998877D
+SPAN 0 10 AA988776D
+SPAN 0 11 9887776CD
+SPAN 0 12 .77CDCCD
+SPAN 0 13 ..DEEED
+ENDPART
+PART mantle 7 10
+SPAN 0 0 ....333
+SPAN 0 1 ..44322
+SPAN 0 2 .433221
+SPAN 0 3 3321116
+SPAN 0 4 3211689
+SPAN 0 5 2158871
+SPAN 0 6 1186112
+SPAN 0 7 .161112
+SPAN 0 8 .122221
+SPAN 0 9 ..11111
+ENDPART
+PART blaze FROM mantle
+SPAN 6 3 8
+SPAN 4 4 8AB
+SPAN 2 5 9AA9
+SPAN 2 6 A9
+ENDPART
+PART ashbit 5 5
+SPAN 0 0 ..8
+SPAN 0 1 .8A9
+SPAN 0 2 8ABA9
+SPAN 0 3 .9A8
+SPAN 0 4 ..7
+ENDPART
+PART cinder 5 5
+SPAN 0 0 ..7
+SPAN 0 1 .798
+SPAN 0 2 79B97
+SPAN 0 3 .897
+SPAN 0 4 ..7
+ENDPART
+PART spark 3 3
+SPAN 0 0 .9
+SPAN 0 1 9B9
+SPAN 0 2 .9
+ENDPART
+PART ember 1 1
+SPAN 0 0 A
+ENDPART
+PART sweep 8 9
+SPAN 0 0 .......B
+SPAN 0 1 .....BAA
+SPAN 0 2 ....BAA
+SPAN 0 3 ...BA9
+SPAN 0 4 ..BA9
+SPAN 0 5 .BA9
+SPAN 0 6 .A9
+SPAN 0 7 98
+SPAN 0 8 7
+ENDPART
+
+ANIM death "death" 10
+FRAME death-0 95 CLEAR KEY
+CEL rig
+USE tail tail 3 14
+PIVOT tail 3 1
+USE leg-far back 13 21
+PIVOT leg-far 3 1
+USE arm-far back 32 21
+PIVOT arm-far 3 1
+USE body body 5 8
+PIVOT body 13 9
+USE haunch haunch 4 15
+PIVOT haunch 5 4
+USE back-paw paw 6 27
+PIVOT back-paw 3 1
+USE fore fore 19 15
+PIVOT fore 6 3
+USE claw paw 22 27
+PIVOT claw 3 1
+USE smallhorn smallhorn 33 5
+PIVOT smallhorn 2 4
+USE head head 24 9
+PIVOT head 4 9
+USE horn horn 36 5
+PIVOT horn 1 11
+USE ear ear 23 7
+PIVOT ear 5 5
+ROTATE ear 12
+USE core ashbit 12 14
+PIVOT core 2 2
+USE ember-0 spark 8 7
+PIVOT ember-0 0 0
+USE ember-1 spark 37 4
+PIVOT ember-1 0 0
+FRAME death-1 130 CLEAR BREAKDOWN
+CEL rig
+USE tail tail 3 19
+PIVOT tail 3 1
+USE leg-far back 13 21
+PIVOT leg-far 3 1
+USE arm-far back 32 21
+PIVOT arm-far 3 1
+USE body body 6 13
+PIVOT body 13 9
+USE haunch haunch 5 20
+PIVOT haunch 5 4
+USE back-paw paw 6 27
+PIVOT back-paw 3 1
+USE fore fore 20 20
+PIVOT fore 6 3
+USE claw paw 22 27
+PIVOT claw 3 1
+USE smallhorn smallhorn 34 13
+PIVOT smallhorn 2 4
+USE head head 25 17
+PIVOT head 4 9
+USE horn horn 37 13
+PIVOT horn 1 11
+USE ear ear 24 15
+PIVOT ear 5 5
+ROTATE ear -12
+USE core ashbit 13 19
+PIVOT core 2 2
+USE ember-0 spark 14 9
+PIVOT ember-0 0 0
+USE ember-1 spark 29 7
+PIVOT ember-1 0 0
+USE ember-2 spark 36 15
+PIVOT ember-2 0 0
+FRAME death-2 110 CLEAR KEY
+CEL rig
+USE ember-0 spark 10 18
+PIVOT ember-0 0 0
+USE ember-1 cinder 19 12
+PIVOT ember-1 0 0
+USE ember-2 spark 26 22
+PIVOT ember-2 0 0
+USE ember-3 cinder 34 14
+PIVOT ember-3 0 0
+USE ember-4 spark 30 28
+PIVOT ember-4 0 0
+USE ember-5 cinder 16 25
+PIVOT ember-5 0 0
+FRAME death-3 110 CLEAR BREAKDOWN
+CEL rig
+USE ember-0 spark 8 13
+PIVOT ember-0 0 0
+USE ember-1 ember 15 7
+PIVOT ember-1 0 0
+USE ember-2 spark 27 14
+PIVOT ember-2 0 0
+USE ember-3 ember 38 10
+PIVOT ember-3 0 0
+USE ember-4 spark 34 24
+PIVOT ember-4 0 0
+USE ember-5 ember 13 22
+PIVOT ember-5 0 0
+
+ANIM atk_right "atk_right" 10
+FRAME atk_right-0 135 CLEAR KEY
+CEL rig
+USE tail tail 3 15
+PIVOT tail 3 1
+USE leg-far back 13 21
+PIVOT leg-far 3 1
+USE arm-far back 31 21
+PIVOT arm-far 3 1
+USE body body 5 10
+PIVOT body 13 9
+USE haunch haunch 4 17
+PIVOT haunch 5 4
+USE back-paw paw 6 27
+PIVOT back-paw 3 1
+USE fore fore 19 17
+PIVOT fore 6 3
+USE claw paw 21 27
+PIVOT claw 3 1
+USE smallhorn smallhorn 32 9
+PIVOT smallhorn 2 4
+USE head head 23 13
+PIVOT head 4 9
+USE horn horn 35 9
+PIVOT horn 1 11
+USE ear ear 22 11
+PIVOT ear 5 5
+USE core ashbit 12 16
+PIVOT core 2 2
+FRAME atk_right-1 65 CLEAR BREAKDOWN
+CEL rig
+USE tail tail 3 13
+PIVOT tail 3 1
+USE leg-far back 12 21
+PIVOT leg-far 3 1
+USE arm-far back 30 20
+PIVOT arm-far 3 1
+ROTATE arm-far 12
+USE body rupture 3 11
+PIVOT body 13 9
+USE haunch heave 2 18
+PIVOT haunch 5 4
+USE back-paw paw 5 27
+PIVOT back-paw 3 1
+USE fore stamp 17 18
+PIVOT fore 6 3
+USE claw paw 20 26
+PIVOT claw 3 1
+ROTATE claw 12
+USE smallhorn smallhorn 30 11
+PIVOT smallhorn 2 4
+USE head head 21 15
+PIVOT head 4 9
+USE horn horn 33 11
+PIVOT horn 1 11
+USE ear ear 20 13
+PIVOT ear 5 5
+USE core ashbit 10 17
+PIVOT core 2 2
+FRAME atk_right-2 90 CLEAR KEY
+CEL rig
+USE tail tail 3 16
+PIVOT tail 3 1
+USE leg-far back 13 21
+PIVOT leg-far 3 1
+USE arm-far back 36 18
+PIVOT arm-far 3 1
+ROTATE arm-far -12
+USE body rupture 7 8
+PIVOT body 13 9
+USE haunch heave 6 15
+PIVOT haunch 5 4
+USE back-paw paw 6 27
+PIVOT back-paw 3 1
+USE fore stamp 23 15
+PIVOT fore 6 3
+USE claw paw 26 24
+PIVOT claw 3 1
+ROTATE claw -12
+USE smallhorn smallhorn 34 6
+PIVOT smallhorn 2 4
+USE head head 25 10
+PIVOT head 4 9
+USE horn horn 37 6
+PIVOT horn 1 11
+ROTATE horn -7
+USE ear ear 24 8
+PIVOT ear 5 5
+ROTATE ear -12
+USE core ashbit 14 14
+PIVOT core 2 2
+USE arc sweep 35 3
+PIVOT arc 1 7
+FRAME atk_right-3 150 CLEAR BREAKDOWN
+CEL rig
+USE tail tail 3 15
+PIVOT tail 3 1
+USE leg-far back 13 21
+PIVOT leg-far 3 1
+USE arm-far back 33 21
+PIVOT arm-far 3 1
+USE body body 6 9
+PIVOT body 13 9
+USE haunch haunch 5 16
+PIVOT haunch 5 4
+USE back-paw paw 6 27
+PIVOT back-paw 3 1
+USE fore fore 21 16
+PIVOT fore 6 3
+USE claw paw 23 27
+PIVOT claw 3 1
+USE smallhorn smallhorn 34 8
+PIVOT smallhorn 2 4
+USE head head 25 12
+PIVOT head 4 9
+USE horn horn 37 8
+PIVOT horn 1 11
+USE ear ear 24 10
+PIVOT ear 5 5
+USE core ashbit 13 15
+PIVOT core 2 2
+
+ANIM walk_right "walk_right" 9
+FRAME walk_right-0 108 CLEAR KEY
+CEL rig
+USE tail tail 3 14
+PIVOT tail 3 1
+USE leg-far back 15 21
+PIVOT leg-far 3 1
+USE arm-far back 30 21
+PIVOT arm-far 3 1
+USE body body 6 8
+PIVOT body 13 9
+USE haunch haunch 4 16
+PIVOT haunch 5 4
+USE back-paw paw 4 27
+PIVOT back-paw 3 1
+USE fore fore 21 16
+PIVOT fore 6 3
+USE claw paw 25 27
+PIVOT claw 3 1
+USE smallhorn smallhorn 34 8
+PIVOT smallhorn 2 4
+USE head head 25 12
+PIVOT head 4 9
+USE horn horn 37 8
+PIVOT horn 1 11
+USE ear ear 24 10
+PIVOT ear 5 5
+USE core ashbit 13 14
+PIVOT core 2 2
+FRAME walk_right-1 112 CLEAR BREAKDOWN
+CEL rig
+USE tail tail 3 16
+PIVOT tail 3 1
+USE leg-far back 13 21
+PIVOT leg-far 3 1
+USE arm-far back 32 19
+PIVOT arm-far 3 1
+USE body body 6 9
+PIVOT body 13 9
+USE haunch haunch 5 16
+PIVOT haunch 5 4
+USE back-paw paw 6 25
+PIVOT back-paw 3 1
+USE fore fore 20 16
+PIVOT fore 6 3
+USE claw paw 22 27
+PIVOT claw 3 1
+USE smallhorn smallhorn 34 8
+PIVOT smallhorn 2 4
+USE head head 25 12
+PIVOT head 4 9
+USE horn horn 37 8
+PIVOT horn 1 11
+USE ear ear 24 10
+PIVOT ear 5 5
+USE core ash 13 15
+PIVOT core 2 2
+FRAME walk_right-2 108 CLEAR KEY
+CEL rig
+USE tail tail 3 15
+PIVOT tail 3 1
+USE leg-far back 11 21
+PIVOT leg-far 3 1
+USE arm-far back 34 21
+PIVOT arm-far 3 1
+USE body body 6 8
+PIVOT body 13 9
+USE haunch haunch 6 15
+PIVOT haunch 5 4
+USE back-paw paw 8 27
+PIVOT back-paw 3 1
+USE fore fore 19 15
+PIVOT fore 6 3
+USE claw paw 19 27
+PIVOT claw 3 1
+USE smallhorn smallhorn 34 8
+PIVOT smallhorn 2 4
+USE head head 25 12
+PIVOT head 4 9
+USE horn horn 37 8
+PIVOT horn 1 11
+USE ear ear 24 10
+PIVOT ear 5 5
+ROTATE ear 8
+USE core ash 13 14
+PIVOT core 2 2
+FRAME walk_right-3 112 CLEAR BREAKDOWN
+CEL rig
+USE tail tail 3 14
+PIVOT tail 3 1
+USE leg-far back 13 19
+PIVOT leg-far 3 1
+USE arm-far back 32 21
+PIVOT arm-far 3 1
+USE body body 6 9
+PIVOT body 13 9
+USE haunch haunch 5 15
+PIVOT haunch 5 4
+USE back-paw paw 6 27
+PIVOT back-paw 3 1
+USE fore fore 20 15
+PIVOT fore 6 3
+USE claw paw 22 24
+PIVOT claw 3 1
+USE smallhorn smallhorn 34 7
+PIVOT smallhorn 2 4
+USE head head 25 11
+PIVOT head 4 9
+USE horn horn 37 7
+PIVOT horn 1 11
+USE ear ear 24 9
+PIVOT ear 5 5
+USE core ashbit 13 15
+PIVOT core 2 2
+
+ANIM idle_right "idle_right" 5
+FRAME idle_right-0 200 CLEAR KEY
+CEL rig
+USE tail tail 3 15
+PIVOT tail 3 1
+USE leg-far back 13 21
+PIVOT leg-far 3 1
+USE arm-far back 32 21
+PIVOT arm-far 3 1
+USE body body 6 9
+PIVOT body 13 9
+USE haunch haunch 5 16
+PIVOT haunch 5 4
+USE back-paw paw 6 27
+PIVOT back-paw 3 1
+USE fore fore 20 16
+PIVOT fore 6 3
+USE claw paw 22 27
+PIVOT claw 3 1
+USE smallhorn smallhorn 34 8
+PIVOT smallhorn 2 4
+USE head head 25 12
+PIVOT head 4 9
+USE horn horn 37 8
+PIVOT horn 1 11
+USE ear ear 24 10
+PIVOT ear 5 5
+USE core ashbit 13 15
+PIVOT core 2 2
+FRAME idle_right-1 200 CLEAR BREAKDOWN
+CEL rig
+USE tail tail 3 15
+PIVOT tail 3 1
+ROTATE tail 5
+USE leg-far back 13 21
+PIVOT leg-far 3 1
+USE arm-far back 32 21
+PIVOT arm-far 3 1
+USE body body 6 9
+PIVOT body 13 9
+USE haunch haunch 5 16
+PIVOT haunch 5 4
+USE back-paw paw 6 27
+PIVOT back-paw 3 1
+USE fore fore 20 16
+PIVOT fore 6 3
+USE claw paw 22 27
+PIVOT claw 3 1
+USE smallhorn smallhorn 34 9
+PIVOT smallhorn 2 4
+USE head head 25 13
+PIVOT head 4 9
+USE horn horn 37 9
+PIVOT horn 1 11
+USE ear ear 24 11
+PIVOT ear 5 5
+ROTATE ear -12
+USE core ash 13 15
+PIVOT core 2 2
+FRAME idle_right-2 200 CLEAR KEY
+CEL rig
+USE tail tail 3 14
+PIVOT tail 3 1
+ROTATE tail 9
+USE leg-far back 13 21
+PIVOT leg-far 3 1
+USE arm-far back 32 21
+PIVOT arm-far 3 1
+USE body rupture 6 8
+PIVOT body 13 9
+USE haunch haunch 5 15
+PIVOT haunch 5 4
+USE back-paw paw 6 27
+PIVOT back-paw 3 1
+USE fore fore 20 15
+PIVOT fore 6 3
+USE claw paw 22 27
+PIVOT claw 3 1
+USE smallhorn smallhorn 34 8
+PIVOT smallhorn 2 4
+USE head head 25 12
+PIVOT head 4 9
+USE horn horn 37 8
+PIVOT horn 1 11
+USE ear ear 24 10
+PIVOT ear 5 5
+USE core ashbit 13 14
+PIVOT core 2 2
+FRAME idle_right-3 200 CLEAR BREAKDOWN
+CEL rig
+USE tail tail 3 14
+PIVOT tail 3 1
+USE leg-far back 13 21
+PIVOT leg-far 3 1
+USE arm-far back 32 21
+PIVOT arm-far 3 1
+USE body body 6 8
+PIVOT body 13 9
+USE haunch haunch 5 15
+PIVOT haunch 5 4
+USE back-paw paw 6 27
+PIVOT back-paw 3 1
+USE fore fore 20 15
+PIVOT fore 6 3
+USE claw paw 22 27
+PIVOT claw 3 1
+USE smallhorn smallhorn 34 7
+PIVOT smallhorn 2 4
+USE head head 25 11
+PIVOT head 4 9
+USE horn horn 37 7
+PIVOT horn 1 11
+USE ear ear 24 9
+PIVOT ear 5 5
+ROTATE ear 9
+USE core ashbit 13 14
+PIVOT core 2 2
+
+ANIM atk_up "atk_up" 10
+FRAME atk_up-0 135 CLEAR KEY
+CEL rig
+USE leg-l paw 10 17
+PIVOT leg-l 3 2
+USE leg-r paw 30 17 FX
+PIVOT leg-r 3 2
+USE ear-l ear 11 7
+PIVOT ear-l 4 4
+USE ear-r ear 31 7 FX
+PIVOT ear-r 4 4
+USE head rear 14 9
+PIVOT head 10 8
+USE horn tusk 20 4
+PIVOT horn 4 12
+USE body rump 14 16
+PIVOT body 10 8
+USE jewel ashbit 22 21
+PIVOT jewel 2 2
+USE arm-l mantle 9 20
+PIVOT arm-l 3 2
+USE arm-r mantle 33 20 FX
+PIVOT arm-r 3 2
+USE foot-l paw 10 27
+PIVOT foot-l 4 1
+USE foot-r paw 30 27 FX
+PIVOT foot-r 4 1
+USE tail tail 22 24
+PIVOT tail 2 1
+ROTATE tail 12
+FRAME atk_up-1 65 CLEAR BREAKDOWN
+CEL rig
+USE leg-l paw 10 17
+PIVOT leg-l 3 2
+USE leg-r paw 30 17 FX
+PIVOT leg-r 3 2
+USE ear-l ear 11 10
+PIVOT ear-l 4 4
+USE ear-r ear 31 10 FX
+PIVOT ear-r 4 4
+USE head rear 14 12
+PIVOT head 10 8
+USE horn tusk 20 7
+PIVOT horn 4 12
+USE body charge 14 18
+PIVOT body 10 8
+USE jewel ashbit 22 23
+PIVOT jewel 2 2
+USE arm-l blaze 9 22
+PIVOT arm-l 3 2
+USE arm-r blaze 33 22 FX
+PIVOT arm-r 3 2
+USE foot-l paw 10 27
+PIVOT foot-l 4 1
+USE foot-r paw 30 27 FX
+PIVOT foot-r 4 1
+USE tail tail 22 26
+PIVOT tail 2 1
+FRAME atk_up-2 90 CLEAR KEY
+CEL rig
+USE leg-l paw 9 15
+PIVOT leg-l 3 2
+USE leg-r paw 31 15 FX
+PIVOT leg-r 3 2
+USE ear-l ear 11 5
+PIVOT ear-l 4 4
+USE ear-r ear 31 5 FX
+PIVOT ear-r 4 4
+USE head rear 14 7
+PIVOT head 10 8
+USE horn tusk 20 2
+PIVOT horn 4 12
+USE body charge 14 12
+PIVOT body 10 8
+USE jewel ashbit 22 17
+PIVOT jewel 2 2
+USE arm-l blaze 9 16
+PIVOT arm-l 3 2
+USE arm-r blaze 33 16 FX
+PIVOT arm-r 3 2
+USE foot-l paw 9 25
+PIVOT foot-l 4 1
+USE foot-r paw 31 25 FX
+PIVOT foot-r 4 1
+USE tail tail 22 20
+PIVOT tail 2 1
+ROTATE tail -12
+USE arc-l sweep 6 3 FX
+PIVOT arc-l 2 4
+USE arc-r sweep 34 3
+PIVOT arc-r 2 4
+FRAME atk_up-3 150 CLEAR BREAKDOWN
+CEL rig
+USE leg-l paw 10 17
+PIVOT leg-l 3 2
+USE leg-r paw 30 17 FX
+PIVOT leg-r 3 2
+USE ear-l ear 11 6
+PIVOT ear-l 4 4
+USE ear-r ear 31 6 FX
+PIVOT ear-r 4 4
+USE head rear 14 8
+PIVOT head 10 8
+USE horn tusk 20 3
+PIVOT horn 4 12
+USE body rump 14 15
+PIVOT body 10 8
+USE jewel ashbit 22 20
+PIVOT jewel 2 2
+USE arm-l mantle 9 19
+PIVOT arm-l 3 2
+USE arm-r mantle 33 19 FX
+PIVOT arm-r 3 2
+USE foot-l paw 10 27
+PIVOT foot-l 4 1
+USE foot-r paw 30 27 FX
+PIVOT foot-r 4 1
+USE tail tail 22 23
+PIVOT tail 2 1
+
+ANIM walk_up "walk_up" 9
+FRAME walk_up-0 108 CLEAR KEY
+CEL rig
+USE leg-l paw 10 16
+PIVOT leg-l 3 2
+USE leg-r paw 30 18 FX
+PIVOT leg-r 3 2
+USE ear-l ear 12 5
+PIVOT ear-l 4 4
+USE ear-r ear 32 5 FX
+PIVOT ear-r 4 4
+USE head rear 15 7
+PIVOT head 10 8
+USE horn tusk 21 2
+PIVOT horn 4 12
+USE body rump 15 14
+PIVOT body 10 8
+USE jewel ashbit 23 19
+PIVOT jewel 2 2
+USE arm-l mantle 10 18
+PIVOT arm-l 3 2
+USE arm-r mantle 34 18 FX
+PIVOT arm-r 3 2
+USE foot-l paw 10 26
+PIVOT foot-l 4 1
+USE foot-r paw 30 28 FX
+PIVOT foot-r 4 1
+USE tail tail 23 22
+PIVOT tail 2 1
+ROTATE tail 12
+FRAME walk_up-1 112 CLEAR BREAKDOWN
+CEL rig
+USE leg-l paw 10 17
+PIVOT leg-l 3 2
+USE leg-r paw 30 15 FX
+PIVOT leg-r 3 2
+USE ear-l ear 11 6
+PIVOT ear-l 4 4
+USE ear-r ear 31 6 FX
+PIVOT ear-r 4 4
+USE head rear 14 8
+PIVOT head 10 8
+USE horn tusk 20 3
+PIVOT horn 4 12
+USE body rump 14 15
+PIVOT body 10 8
+USE jewel ash 22 20
+PIVOT jewel 2 2
+USE arm-l mantle 9 19
+PIVOT arm-l 3 2
+USE arm-r mantle 33 19 FX
+PIVOT arm-r 3 2
+USE foot-l paw 10 27
+PIVOT foot-l 4 1
+USE foot-r paw 30 25 FX
+PIVOT foot-r 4 1
+USE tail tail 22 23
+PIVOT tail 2 1
+FRAME walk_up-2 108 CLEAR KEY
+CEL rig
+USE leg-l paw 10 18
+PIVOT leg-l 3 2
+USE leg-r paw 30 16 FX
+PIVOT leg-r 3 2
+USE ear-l ear 10 5
+PIVOT ear-l 4 4
+USE ear-r ear 30 5 FX
+PIVOT ear-r 4 4
+USE head rear 13 7
+PIVOT head 10 8
+USE horn tusk 19 2
+PIVOT horn 4 12
+USE body rump 13 14
+PIVOT body 10 8
+USE jewel ashbit 21 19
+PIVOT jewel 2 2
+USE arm-l mantle 8 18
+PIVOT arm-l 3 2
+USE arm-r mantle 32 18 FX
+PIVOT arm-r 3 2
+USE foot-l paw 10 28
+PIVOT foot-l 4 1
+USE foot-r paw 30 26 FX
+PIVOT foot-r 4 1
+USE tail tail 21 22
+PIVOT tail 2 1
+ROTATE tail -12
+FRAME walk_up-3 112 CLEAR BREAKDOWN
+CEL rig
+USE leg-l paw 10 15
+PIVOT leg-l 3 2
+USE leg-r paw 30 17 FX
+PIVOT leg-r 3 2
+USE ear-l ear 11 6
+PIVOT ear-l 4 4
+USE ear-r ear 31 6 FX
+PIVOT ear-r 4 4
+USE head rear 14 8
+PIVOT head 10 8
+USE horn tusk 20 3
+PIVOT horn 4 12
+USE body rump 14 15
+PIVOT body 10 8
+USE jewel ashbit 22 20
+PIVOT jewel 2 2
+USE arm-l mantle 9 19
+PIVOT arm-l 3 2
+USE arm-r mantle 33 19 FX
+PIVOT arm-r 3 2
+USE foot-l paw 10 25
+PIVOT foot-l 4 1
+USE foot-r paw 30 27 FX
+PIVOT foot-r 4 1
+USE tail tail 22 23
+PIVOT tail 2 1
+
+ANIM idle_up "idle_up" 5
+FRAME idle_up-0 200 CLEAR KEY
+CEL rig
+USE leg-l paw 10 17
+PIVOT leg-l 3 2
+USE leg-r paw 30 17 FX
+PIVOT leg-r 3 2
+USE ear-l ear 11 6
+PIVOT ear-l 4 4
+USE ear-r ear 31 6 FX
+PIVOT ear-r 4 4
+USE head rear 14 8
+PIVOT head 10 8
+USE horn tusk 20 3
+PIVOT horn 4 12
+USE body rump 14 15
+PIVOT body 10 8
+USE jewel ashbit 22 20
+PIVOT jewel 2 2
+USE arm-l mantle 9 19
+PIVOT arm-l 3 2
+USE arm-r mantle 33 19 FX
+PIVOT arm-r 3 2
+USE foot-l paw 10 27
+PIVOT foot-l 4 1
+USE foot-r paw 30 27 FX
+PIVOT foot-r 4 1
+USE tail tail 22 23
+PIVOT tail 2 1
+ROTATE tail 12
+FRAME idle_up-1 200 CLEAR BREAKDOWN
+CEL rig
+USE leg-l paw 10 17
+PIVOT leg-l 3 2
+USE leg-r paw 30 17 FX
+PIVOT leg-r 3 2
+USE ear-l ear 10 7
+PIVOT ear-l 4 4
+USE ear-r ear 32 7 FX
+PIVOT ear-r 4 4
+USE head rear 14 8
+PIVOT head 10 8
+USE horn tusk 20 3
+PIVOT horn 4 12
+USE body rump 14 14
+PIVOT body 10 8
+USE jewel ash 22 19
+PIVOT jewel 2 2
+USE arm-l mantle 9 18
+PIVOT arm-l 3 2
+USE arm-r mantle 33 18 FX
+PIVOT arm-r 3 2
+USE foot-l paw 10 27
+PIVOT foot-l 4 1
+USE foot-r paw 30 27 FX
+PIVOT foot-r 4 1
+USE tail tail 22 22
+PIVOT tail 2 1
+FRAME idle_up-2 200 CLEAR KEY
+CEL rig
+USE leg-l paw 10 17
+PIVOT leg-l 3 2
+USE leg-r paw 30 17 FX
+PIVOT leg-r 3 2
+USE ear-l ear 11 5
+PIVOT ear-l 4 4
+USE ear-r ear 31 5 FX
+PIVOT ear-r 4 4
+USE head rear 14 7
+PIVOT head 10 8
+USE horn tusk 20 2
+PIVOT horn 4 12
+USE body charge 14 14
+PIVOT body 10 8
+USE jewel ashbit 22 19
+PIVOT jewel 2 2
+USE arm-l mantle 9 18
+PIVOT arm-l 3 2
+USE arm-r mantle 33 18 FX
+PIVOT arm-r 3 2
+USE foot-l paw 10 27
+PIVOT foot-l 4 1
+USE foot-r paw 30 27 FX
+PIVOT foot-r 4 1
+USE tail tail 22 22
+PIVOT tail 2 1
+ROTATE tail -12
+FRAME idle_up-3 200 CLEAR BREAKDOWN
+CEL rig
+USE leg-l paw 10 17
+PIVOT leg-l 3 2
+USE leg-r paw 30 17 FX
+PIVOT leg-r 3 2
+USE ear-l ear 11 7
+PIVOT ear-l 4 4
+USE ear-r ear 31 7 FX
+PIVOT ear-r 4 4
+USE head rear 14 9
+PIVOT head 10 8
+USE horn tusk 20 4
+PIVOT horn 4 12
+USE body rump 14 15
+PIVOT body 10 8
+USE jewel ashbit 22 20
+PIVOT jewel 2 2
+USE arm-l mantle 9 19
+PIVOT arm-l 3 2
+USE arm-r mantle 33 19 FX
+PIVOT arm-r 3 2
+USE foot-l paw 10 27
+PIVOT foot-l 4 1
+USE foot-r paw 30 27 FX
+PIVOT foot-r 4 1
+USE tail tail 22 23
+PIVOT tail 2 1
+
+ANIM atk_down "atk_down" 10
+FRAME atk_down-0 135 CLEAR KEY
+CEL rig
+USE leg-l paw 10 22
+PIVOT leg-l 3 2
+USE leg-r paw 30 22 FX
+PIVOT leg-r 3 2
+USE body rump 14 8
+PIVOT body 10 8
+USE jewel ashbit 22 8
+PIVOT jewel 2 2
+USE arm-l mantle 9 17
+PIVOT arm-l 3 2
+USE arm-r mantle 33 17 FX
+PIVOT arm-r 3 2
+USE foot-l paw 10 27
+PIVOT foot-l 4 1
+USE foot-r paw 30 27 FX
+PIVOT foot-r 4 1
+USE ear-l ear 11 12
+PIVOT ear-l 4 4
+USE ear-r ear 31 12 FX
+PIVOT ear-r 4 4
+USE head face 14 12
+PIVOT head 10 8
+USE horn tusk 20 12
+PIVOT horn 4 12
+FRAME atk_down-1 65 CLEAR BREAKDOWN
+CEL rig
+USE leg-l paw 10 22
+PIVOT leg-l 3 2
+USE leg-r paw 30 22 FX
+PIVOT leg-r 3 2
+USE body charge 14 6
+PIVOT body 10 8
+USE jewel ashbit 22 6
+PIVOT jewel 2 2
+USE arm-l blaze 9 15
+PIVOT arm-l 3 2
+USE arm-r blaze 33 15 FX
+PIVOT arm-r 3 2
+USE foot-l paw 10 27
+PIVOT foot-l 4 1
+USE foot-r paw 30 27 FX
+PIVOT foot-r 4 1
+USE ear-l ear 11 9
+PIVOT ear-l 4 4
+USE ear-r ear 31 9 FX
+PIVOT ear-r 4 4
+USE head face 14 9
+PIVOT head 10 8
+USE horn tusk 20 9
+PIVOT horn 4 12
+FRAME atk_down-2 90 CLEAR KEY
+CEL rig
+USE leg-l paw 9 24
+PIVOT leg-l 3 2
+USE leg-r paw 31 24 FX
+PIVOT leg-r 3 2
+USE body charge 14 12
+PIVOT body 10 8
+USE jewel ashbit 22 12
+PIVOT jewel 2 2
+USE arm-l blaze 9 21
+PIVOT arm-l 3 2
+USE arm-r blaze 33 21 FX
+PIVOT arm-r 3 2
+USE foot-l paw 9 29
+PIVOT foot-l 4 1
+USE foot-r paw 31 29 FX
+PIVOT foot-r 4 1
+USE ear-l ear 11 18
+PIVOT ear-l 4 4
+USE ear-r ear 31 18 FX
+PIVOT ear-r 4 4
+USE head face 14 18
+PIVOT head 10 8
+USE horn tusk 20 18
+PIVOT horn 4 12
+USE arc-l sweep 6 29 FX
+PIVOT arc-l 2 4
+USE arc-r sweep 34 29
+PIVOT arc-r 2 4
+FRAME atk_down-3 150 CLEAR BREAKDOWN
+CEL rig
+USE leg-l paw 10 22
+PIVOT leg-l 3 2
+USE leg-r paw 30 22 FX
+PIVOT leg-r 3 2
+USE body rump 14 9
+PIVOT body 10 8
+USE jewel ashbit 22 9
+PIVOT jewel 2 2
+USE arm-l mantle 9 18
+PIVOT arm-l 3 2
+USE arm-r mantle 33 18 FX
+PIVOT arm-r 3 2
+USE foot-l paw 10 27
+PIVOT foot-l 4 1
+USE foot-r paw 30 27 FX
+PIVOT foot-r 4 1
+USE ear-l ear 11 13
+PIVOT ear-l 4 4
+USE ear-r ear 31 13 FX
+PIVOT ear-r 4 4
+USE head face 14 13
+PIVOT head 10 8
+USE horn tusk 20 13
+PIVOT horn 4 12
+
+ANIM walk_down "walk_down" 9
+FRAME walk_down-0 108 CLEAR KEY
+CEL rig
+USE leg-l paw 10 21
+PIVOT leg-l 3 2
+USE leg-r paw 30 23 FX
+PIVOT leg-r 3 2
+USE body rump 15 8
+PIVOT body 10 8
+USE jewel ashbit 23 8
+PIVOT jewel 2 2
+USE arm-l mantle 10 17
+PIVOT arm-l 3 2
+USE arm-r mantle 34 17 FX
+PIVOT arm-r 3 2
+USE foot-l paw 10 26
+PIVOT foot-l 4 1
+USE foot-r paw 30 28 FX
+PIVOT foot-r 4 1
+USE ear-l ear 12 12
+PIVOT ear-l 4 4
+USE ear-r ear 32 12 FX
+PIVOT ear-r 4 4
+USE head face 15 12
+PIVOT head 10 8
+USE horn tusk 21 12
+PIVOT horn 4 12
+FRAME walk_down-1 112 CLEAR BREAKDOWN
+CEL rig
+USE leg-l paw 10 22
+PIVOT leg-l 3 2
+USE leg-r paw 30 20 FX
+PIVOT leg-r 3 2
+USE body rump 14 9
+PIVOT body 10 8
+USE jewel ash 22 9
+PIVOT jewel 2 2
+USE arm-l mantle 9 18
+PIVOT arm-l 3 2
+USE arm-r mantle 33 18 FX
+PIVOT arm-r 3 2
+USE foot-l paw 10 27
+PIVOT foot-l 4 1
+USE foot-r paw 30 25 FX
+PIVOT foot-r 4 1
+USE ear-l ear 11 13
+PIVOT ear-l 4 4
+USE ear-r ear 31 13 FX
+PIVOT ear-r 4 4
+USE head face 14 13
+PIVOT head 10 8
+USE horn tusk 20 13
+PIVOT horn 4 12
+FRAME walk_down-2 108 CLEAR KEY
+CEL rig
+USE leg-l paw 10 23
+PIVOT leg-l 3 2
+USE leg-r paw 30 21 FX
+PIVOT leg-r 3 2
+USE body rump 13 8
+PIVOT body 10 8
+USE jewel ashbit 21 8
+PIVOT jewel 2 2
+USE arm-l mantle 8 17
+PIVOT arm-l 3 2
+USE arm-r mantle 32 17 FX
+PIVOT arm-r 3 2
+USE foot-l paw 10 28
+PIVOT foot-l 4 1
+USE foot-r paw 30 26 FX
+PIVOT foot-r 4 1
+USE ear-l ear 10 12
+PIVOT ear-l 4 4
+USE ear-r ear 30 12 FX
+PIVOT ear-r 4 4
+USE head face 13 12
+PIVOT head 10 8
+USE horn tusk 19 12
+PIVOT horn 4 12
+FRAME walk_down-3 112 CLEAR BREAKDOWN
+CEL rig
+USE leg-l paw 10 20
+PIVOT leg-l 3 2
+USE leg-r paw 30 22 FX
+PIVOT leg-r 3 2
+USE body rump 14 9
+PIVOT body 10 8
+USE jewel ashbit 22 9
+PIVOT jewel 2 2
+USE arm-l mantle 9 18
+PIVOT arm-l 3 2
+USE arm-r mantle 33 18 FX
+PIVOT arm-r 3 2
+USE foot-l paw 10 25
+PIVOT foot-l 4 1
+USE foot-r paw 30 27 FX
+PIVOT foot-r 4 1
+USE ear-l ear 11 13
+PIVOT ear-l 4 4
+USE ear-r ear 31 13 FX
+PIVOT ear-r 4 4
+USE head face 14 13
+PIVOT head 10 8
+USE horn tusk 20 13
+PIVOT horn 4 12
+
+ANIM idle_down "idle_down" 5
+FRAME idle_down-0 200 CLEAR KEY
+CEL rig
+USE leg-l paw 10 22
+PIVOT leg-l 3 2
+USE leg-r paw 30 22 FX
+PIVOT leg-r 3 2
+USE body rump 14 9
+PIVOT body 10 8
+USE jewel ashbit 22 9
+PIVOT jewel 2 2
+USE arm-l mantle 9 18
+PIVOT arm-l 3 2
+USE arm-r mantle 33 18 FX
+PIVOT arm-r 3 2
+USE foot-l paw 10 27
+PIVOT foot-l 4 1
+USE foot-r paw 30 27 FX
+PIVOT foot-r 4 1
+USE ear-l ear 11 13
+PIVOT ear-l 4 4
+USE ear-r ear 31 13 FX
+PIVOT ear-r 4 4
+USE head face 14 13
+PIVOT head 10 8
+USE horn tusk 20 13
+PIVOT horn 4 12
+FRAME idle_down-1 200 CLEAR BREAKDOWN
+CEL rig
+USE leg-l paw 10 22
+PIVOT leg-l 3 2
+USE leg-r paw 30 22 FX
+PIVOT leg-r 3 2
+USE body rump 14 8
+PIVOT body 10 8
+USE jewel ash 22 8
+PIVOT jewel 2 2
+USE arm-l mantle 9 17
+PIVOT arm-l 3 2
+USE arm-r mantle 33 17 FX
+PIVOT arm-r 3 2
+USE foot-l paw 10 27
+PIVOT foot-l 4 1
+USE foot-r paw 30 27 FX
+PIVOT foot-r 4 1
+USE ear-l ear 10 14
+PIVOT ear-l 4 4
+USE ear-r ear 32 14 FX
+PIVOT ear-r 4 4
+USE head face 14 13
+PIVOT head 10 8
+USE horn tusk 20 13
+PIVOT horn 4 12
+FRAME idle_down-2 200 CLEAR KEY
+CEL rig
+USE leg-l paw 10 22
+PIVOT leg-l 3 2
+USE leg-r paw 30 22 FX
+PIVOT leg-r 3 2
+USE body charge 14 8
+PIVOT body 10 8
+USE jewel ashbit 22 8
+PIVOT jewel 2 2
+USE arm-l mantle 9 17
+PIVOT arm-l 3 2
+USE arm-r mantle 33 17 FX
+PIVOT arm-r 3 2
+USE foot-l paw 10 27
+PIVOT foot-l 4 1
+USE foot-r paw 30 27 FX
+PIVOT foot-r 4 1
+USE ear-l ear 11 12
+PIVOT ear-l 4 4
+USE ear-r ear 31 12 FX
+PIVOT ear-r 4 4
+USE head face 14 12
+PIVOT head 10 8
+USE horn tusk 20 12
+PIVOT horn 4 12
+FRAME idle_down-3 200 CLEAR BREAKDOWN
+CEL rig
+USE leg-l paw 10 22
+PIVOT leg-l 3 2
+USE leg-r paw 30 22 FX
+PIVOT leg-r 3 2
+USE body rump 14 9
+PIVOT body 10 8
+USE jewel ashbit 22 9
+PIVOT jewel 2 2
+USE arm-l mantle 9 18
+PIVOT arm-l 3 2
+USE arm-r mantle 33 18 FX
+PIVOT arm-r 3 2
+USE foot-l paw 10 27
+PIVOT foot-l 4 1
+USE foot-r paw 30 27 FX
+PIVOT foot-r 4 1
+USE ear-l ear 11 14
+PIVOT ear-l 4 4
+USE ear-r ear 31 14 FX
+PIVOT ear-r 4 4
+USE head face 14 14
+PIVOT head 10 8
+USE horn tusk 20 14
+PIVOT horn 4 12
+BONE tail rig tail PARENT body NAME "tail"
+BONE leg-far rig leg-far PARENT body NAME "leg far"
+BONE arm-far rig arm-far PARENT body NAME "arm far"
+BONE body rig body PARENT - NAME "body"
+BONE haunch rig haunch PARENT body NAME "haunch"
+BONE back-paw rig back-paw PARENT haunch NAME "back paw"
+BONE fore rig fore PARENT body NAME "fore"
+BONE claw rig claw PARENT fore NAME "claw"
+BONE smallhorn rig smallhorn PARENT head NAME "smallhorn"
+BONE head rig head PARENT body NAME "head"
+BONE horn rig horn PARENT head NAME "horn"
+BONE ear rig ear PARENT head NAME "ear"
+BONE core rig core PARENT body NAME "core"
+BONE ember-0 rig ember-0 PARENT - NAME "ember 0"
+BONE ember-1 rig ember-1 PARENT - NAME "ember 1"
+BONE ember-2 rig ember-2 PARENT - NAME "ember 2"
+BONE ember-3 rig ember-3 PARENT - NAME "ember 3"
+BONE ember-4 rig ember-4 PARENT - NAME "ember 4"
+BONE ember-5 rig ember-5 PARENT - NAME "ember 5"
+BONE arc rig arc PARENT body NAME "arc"
+BONE leg-l rig leg-l PARENT body NAME "leg l"
+BONE leg-r rig leg-r PARENT body NAME "leg r"
+BONE ear-l rig ear-l PARENT head NAME "ear l"
+BONE ear-r rig ear-r PARENT head NAME "ear r"
+BONE jewel rig jewel PARENT body NAME "jewel"
+BONE arm-l rig arm-l PARENT body NAME "arm l"
+BONE arm-r rig arm-r PARENT body NAME "arm r"
+BONE foot-l rig foot-l PARENT body NAME "foot l"
+BONE foot-r rig foot-r PARENT body NAME "foot r"
+BONE arc-l rig arc-l PARENT body NAME "arc l"
+BONE arc-r rig arc-r PARENT body NAME "arc r"
+END
