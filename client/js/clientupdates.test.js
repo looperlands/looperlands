@@ -313,8 +313,6 @@ test('a reloaded client waits for readiness and retries transient session failur
     expect(f.app.storage.loadData).toHaveBeenCalledWith({timeout:35000});
     expect(f.elements.get('client-recovery').hidden).toBe(false);
     f.updater.completeRecovery();
-    expect(f.elements.get('client-recovery').hidden).toBe(false);
-    await jest.advanceTimersByTimeAsync(100);
     expect(f.elements.get('client-recovery').hidden).toBe(true);
     expect(jest.getTimerCount()).toBe(0);
 });

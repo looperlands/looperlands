@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-async function setup() {
+async function setup(mapId = 'first') {
     let started, clickWorld;
     const game = {
         renderer: {tablet: false}, client: {connection: {map: 'first'}},
@@ -14,7 +14,7 @@ async function setup() {
     gameEvents.forEach(name => {game['on' + name] = jest.fn();});
     const app = new Proxy({
         isDesktop: false,
-        storage: {data: {player: {name: 'Player'}, mapId: 'first'}},
+        storage: {data: {player: {name: 'Player'}, mapId}},
         settings: {getFullscreen: () => false},
         initEquipmentIcons: jest.fn(),
     }, {
@@ -24,9 +24,11 @@ async function setup() {
         },
     });
     const chain = new Proxy({}, {get: () => () => chain});
+    const welcome = {text: jest.fn()};
     const resizeBindings = new Map();
     const $ = selector => selector === document ? {ready: callback => callback(),
         mousemove: () => chain, keydown: () => chain, bind: () => chain}
+        : selector === '#welcomeMessage' ? welcome
         : selector === '#foreground' ? {click(callback) {clickWorld = callback;}}
         : selector === '#resize-check' ? {bind(type, callback) {resizeBindings.set(type, callback);}} : chain;
     const document = {getElementById: jest.fn(), addEventListener: jest.fn()};
@@ -47,11 +49,19 @@ async function setup() {
         require: (names, callback) => callback(function Game() {return game;}),
         define: (names, factory) => factory($, function App() {return app;}, function ClientUpdates() {
             return {loadSession: () => Promise.resolve(), start: startUpdates};
-        }, FieldMenu, MenuNavigation, ObjectiveGuide, {}, NowPlaying),
+        }, FieldMenu, MenuNavigation, ObjectiveGuide, {}, NowPlaying, {burrwood: 'Burrwood'}),
     });
     await Promise.resolve();
-    return {started, clickWorld, game, app, window, resizeBindings, KeyBoardHandler, TouchListener, GamePadListener, startUpdates};
+    return {started, clickWorld, game, app, window, resizeBindings, KeyBoardHandler, TouchListener, GamePadListener, startUpdates, welcome};
 }
+
+test.each([
+    ['burrwood', 'Traveling to Burrwood…'],
+    ['unknown', 'Loading map…'],
+])('the splash labels the destination for %s without exposing map IDs', async (mapId, label) => {
+    const {welcome} = await setup(mapId);
+    expect(welcome.text).toHaveBeenCalledWith(label);
+});
 
 test('another map welcome updates the socket and icons without duplicating input listeners', async () => {
     const {started, game, app, KeyBoardHandler, TouchListener, GamePadListener, startUpdates} = await setup();

@@ -1,0 +1,198 @@
+/* The blade and the opening in the splash share the same horizon. */
+#welcome {
+    --blade-y: 39%;
+    position: fixed;
+    inset: 0;
+    z-index: 1050;
+    overflow: hidden;
+    background:
+        url('../img/parallax/burrwood-pines.png') center bottom / auto 64% repeat-x,
+        url('../img/parallax/burrwood-dusk.png') calc(50% + min(15vh, 18vw)) bottom / auto 70% repeat-x,
+        url('../img/common/splash-sky.png') center top / auto 31% repeat-x #27314f;
+    image-rendering: pixelated;
+    color: #fff3ce;
+    font: clamp(16px, 3vmin, 28px)/1.4 GraphicPixel, sans-serif;
+    text-align: center;
+    text-shadow: 0 2px 2px #060e37, 0 0 8px #060e37;
+    cursor: wait;
+    user-select: none;
+    touch-action: none;
+}
+body.intro .alert { position: relative; z-index: 1100; }
+#client-recovery:not([hidden]) ~ #intro #welcome,
+.death #welcome > * { display: none; }
+
+.splash-logo {
+    position: absolute;
+    top: var(--blade-y);
+    left: 50%;
+    width: min(56vw, 78vh, 800px);
+    aspect-ratio: 200 / 96;
+    translate: -50% -69%;
+    filter: drop-shadow(0 5px 3px #090a3880);
+}
+
+/* Move clipped sheets on the compositor so sprite loading on the main
+   thread doesn't stall the campsite or the sword's glint. */
+.splash-logo, .splash-camp i { overflow: hidden; }
+.splash-logo::before, .splash-camp i::before {
+    content: "";
+    display: block;
+    width: calc(100% * var(--frames));
+    height: 100%;
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+}
+.splash-logo::before {
+    --frames: 20;
+    background-image: url('../img/common/swordlight.png');
+}
+
+/* Positions in the 640 × 174 post road illustration, with the two
+   Woodland Folk using the idle-right row of their in-game sheets. */
+.splash-camp {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: max(100%, 237vh);
+    aspect-ratio: 640 / 174;
+    transform: translateX(-50%);
+    background: url('../img/common/splash-road.png') center / 100% 100% no-repeat;
+}
+.splash-camp i {
+    position: absolute;
+    top: 47.7%;
+    width: 5%;
+    aspect-ratio: 1;
+}
+.splash-clover { left: 42.5%; }
+.splash-button { left: 52.5%; transform: scaleX(-1); }
+.splash-camp .splash-clover::before, .splash-camp .splash-button::before {
+    --frames: 2;
+    background-size: 250% 900%;
+    background-position: 0 25%;
+}
+.splash-clover::before {
+    background-image: url('../img/1/NFT_22655eecd4562b1f8245787499a7ee2bdfd3b5e270fed3584bd3fadcdf4d5f4f.png');
+}
+.splash-button::before {
+    background-image: url('../img/1/NFT_33ac5e2db1593cbf6f55d44314113970f5370fb6f943e380d4a7cd533269f4db.png');
+}
+.splash-camp .splash-fire {
+    top: 47%;
+    left: 47.5%;
+    filter: drop-shadow(0 0 8px #ff8e31a6);
+}
+.splash-fire::before {
+    --frames: 30;
+    background-image: url('../img/common/splash-hearth.png');
+}
+#welcomeMessage, .splash-help {
+    position: absolute;
+    left: 50%;
+    width: 92%;
+    padding: 0;
+    font: inherit;
+    translate: -50% -50%;
+}
+#welcomeMessage {
+    top: 88%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .75em;
+}
+#welcomeMessage::before, #welcomeMessage::after {
+    content: "";
+    width: .8em;
+    height: .8em;
+    background: url(../img/inventory/glint.png) center / contain no-repeat;
+}
+.splash-help {
+    top: 94%;
+    font-size: max(.75em, 14px);
+    visibility: hidden;
+    animation: splash-help 0s 12s forwards;
+}
+
+@media (orientation: portrait) {
+    #welcome {
+        --blade-y: 36%;
+        font-size: clamp(16px, 4vw, 34px);
+    }
+    .splash-logo { width: min(88vw, 68vh, 720px); }
+}
+@media (min-aspect-ratio: 12/5) {
+    .splash-camp { height: 64vh; }
+}
+
+@keyframes splash-help { to { visibility: visible; } }
+@keyframes splash-arrive {
+    from { opacity: .45; transform: translateY(-10%) scale(.86); }
+}
+@keyframes splash-strip {
+    to { transform: translateX(-100%); }
+}
+@keyframes splash-pulse {
+    to { opacity: .65; }
+}
+
+/* The foreground is already playable. Never wait for animationend to start the game. */
+.started #welcome {
+    visibility: hidden;
+    pointer-events: none;
+    animation: splash-fade 140ms linear;
+}
+.started #welcome .splash-help { animation: none; }
+@keyframes splash-fade {
+    from { visibility: visible; opacity: 1; }
+    to { visibility: visible; opacity: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .splash-logo {
+        animation: splash-arrive 540ms cubic-bezier(.16,1,.3,1);
+    }
+    .splash-logo::before, .splash-camp i::before {
+        animation: splash-strip 2s steps(var(--frames)) infinite;
+    }
+    .splash-camp .splash-clover::before, .splash-camp .splash-button::before {
+        animation-duration: 1s;
+    }
+    .splash-camp .splash-button::before { animation-delay: -.3s; }
+    #welcomeMessage::before, #welcomeMessage::after {
+        animation: splash-pulse .8s ease-in-out infinite alternate;
+    }
+    .started #welcome { animation: splash-open 720ms cubic-bezier(.52,0,.32,1); }
+    .started #welcome::after {
+        content: "";
+        position: absolute;
+        inset: var(--blade-y) 0 auto;
+        height: 3px;
+        background: #fffde0;
+        box-shadow: 0 0 8px 3px #ffcf52;
+        animation: splash-strike 340ms ease-out both;
+    }
+    .started .splash-logo { animation: splash-depart 220ms ease-in both; }
+    .started #welcomeMessage { animation: splash-depart 180ms ease-in both; }
+}
+@keyframes splash-strike {
+    from { transform: scaleX(0); }
+    55% { opacity: 1; }
+    to { transform: scaleX(1); opacity: 0; }
+}
+@keyframes splash-depart {
+    to { opacity: 0; transform: translateY(-12%); }
+}
+@keyframes splash-open {
+    0%, 12% {
+        visibility: visible;
+        clip-path: polygon(evenodd, 0 0,100% 0,100% 100%,0 100%,0 0,
+            50% var(--blade-y),50% var(--blade-y),50% var(--blade-y),50% var(--blade-y),50% var(--blade-y));
+    }
+    100% {
+        visibility: visible;
+        clip-path: polygon(evenodd, 0 0,100% 0,100% 100%,0 100%,0 0,
+            50% -65%,165% var(--blade-y),50% 165%,-65% var(--blade-y),50% -65%);
+    }
+}

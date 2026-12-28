@@ -1,5 +1,5 @@
 
-define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation', 'objective-guide', 'burrwood-guide', 'nowplaying'], function($, App, ClientUpdates, FieldMenu, MenuNavigation, ObjectiveGuide, BurrwoodGuide, NowPlaying) {
+define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation', 'objective-guide', 'burrwood-guide', 'nowplaying', 'mapnames'], function($, App, ClientUpdates, FieldMenu, MenuNavigation, ObjectiveGuide, BurrwoodGuide, NowPlaying, mapNames) {
     var app, game;
 
     var initApp = function() {
@@ -7,9 +7,10 @@ define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation', 'object
         	app = new App();
             app.clientUpdates = new ClientUpdates(app);
 
-            app.clientUpdates.loadSession().then((data) => {
-
-                $("#welcome").hide();
+            app.clientUpdates.loadSession().then(() => {
+                const data = app.storage.data;
+                const destination = Object.hasOwn(mapNames, data.mapId) && mapNames[data.mapId];
+                $('#welcomeMessage').text(destination ? 'Traveling to ' + destination + '…' : 'Loading map…');
 
                 if(Detect.isWindows()) {
                     // Workaround for graphical glitches on text
@@ -161,8 +162,6 @@ define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation', 'object
                 return false;
                 });
             
-                var data = app.storage.data;
-
                 app.tryStartingGame(data.player.name ?? data.walletId.substring(0,9), data.mapId);
                 if(data.hasAlreadyPlayed) {
                     if(data.player.name && data.player.name !== "") {
@@ -461,7 +460,7 @@ define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation', 'object
 
             $('body').unbind('click');
             $('body').click(function(event) {
-                if (app.christmasPostcards?.isOpen() || app.menuNavigation?.activePanel()) return;
+                if (!$('body').hasClass('started') || app.christmasPostcards?.isOpen() || app.menuNavigation?.activePanel()) return;
                 var hasClosedParchment = false;
                 
                 if($('#parchment').hasClass('credits')) {

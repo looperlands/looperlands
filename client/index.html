@@ -32,6 +32,7 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
         <meta http-equiv="X-UA-Compatible" content="IE=Edge;chrome=1">
         <meta name="apple-mobile-web-app-capable" content="yes">
         <meta name="viewport" content="width=device-width, initial-scale=0.5, maximum-scale=1.0, user-scalable=no">
+        <link rel="preload" as="image" href="img/common/swordlight.png">
         <link rel="icon" type="image/png" href="img/common/favicon.png">
         <meta property="og:title" content="LooperLands">
         <meta property="og:type" content="website">
@@ -74,24 +75,8 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
         <link rel="stylesheet" href="css/field-panels.css">
         <link rel="stylesheet" href="css/field-inventory.css">
         <link rel="stylesheet" href="css/field-hud.css">
-        <script src="js/lib/modernizr.js" type="text/javascript"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/2.0.1/socket.io.js"></script>
-		<script src="https://unpkg.com/gsap@3.12.5/dist/gsap.min.js"></script> <!--GSAP Animation Tool-->
-		<script src="https://unpkg.com/pixi.js@7.x/dist/pixi.min.js"></script> <!--PIXI Animation Tool-->
-		<script src="https://cdnjs.cloudflare.com/ajax/libs/howler/2.2.4/howler.min.js"></script>
-		<script src="js/lib/axios.min.js"></script>
-		<script src="js/keyboardhandler.js"></script>
-		<script src="js/settings.js"></script>
-		<script src="js/gamepad.js"></script>
-		<script src="js/touchListener.js"></script>
-		<script src="https://cdn.jsdelivr.net/npm/console-ban@5.0.0/dist/console-ban.min.js"></script>
 		<link rel="stylesheet" href="css/minigame-highscores.css">
-		<script src="js/minigame-highscores.js"></script>
-        <script src="js/minigame-record.js"></script>
-		<script src="js/minigame.js"></script>
-		<script src="js/dynamicnft.js"></script>
-		<script src="js/pathfinder.js"></script>
-		<script src="js/playermodifierstable.js"></script>
+        <link rel="stylesheet" href="css/splash.css">
 		<!--
 		<script>
 			let local = window.location.href.indexOf("127.0.0.1") > -1;
@@ -136,27 +121,19 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
 	       </div>
 	    </noscript>
 	    <div id="intro">
-	        <h1 id="logo">
-	           <span id="logosparks">
-	               
-	           </span>
-	        </h1>
+            <section id="welcome" class="clickable" aria-label="Starting LooperLands">
+                <div class="splash-camp" aria-hidden="true">
+                    <i class="splash-clover"></i>
+                    <i class="splash-fire"></i>
+                    <i class="splash-button"></i>
+                </div>
+                <h1 class="splash-logo" aria-label="LooperLands"></h1>
+                <p id="welcomeMessage" role="status" aria-atomic="true">Loading your character…</p>
+                <p class="splash-help">Taking too long? Use your browser’s Back button.</p>
+            </section>
 	        <section id="parchment" class="createcharacter">
 	            <div class="parchment-left"></div>
 	            <div class="parchment-middle">
-                    <article id="welcome">
-                        <h1>
-                            <span class="title" id="welcomeMessage">
-								<h3>
-									Welcome to LooperLands!
-									<br>
-									Please wait while loading your character.
-									<br>
-									If this takes too long, press the browser back button.
-								</h3>
-                            </span>
-                        </h1>
-                    </article>
     	            <article id="credits">
         	            <h1>
          	               <span class="left-ornament"></span>
@@ -203,7 +180,7 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
 			</header>
 			<div id="inventorycontent"></div>
 		</article>
-		<div id="container" class="pixel-corners">
+		<div id="container" class="pixel-corners" inert>
 		    <div id="canvasborder">
 		        <article id="instructions" class="panel field-window clickable" role="dialog" aria-labelledby="controls-title">
 					<header class="field-heading">
@@ -895,12 +872,30 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
             </div>
         </dialog>
 
+        <script src="js/lib/modernizr.js" type="text/javascript"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/2.0.1/socket.io.js"></script>
+		<script src="https://unpkg.com/gsap@3.12.5/dist/gsap.min.js"></script> <!--GSAP Animation Tool-->
+		<script src="https://unpkg.com/pixi.js@7.x/dist/pixi.min.js"></script> <!--PIXI Animation Tool-->
+		<script src="https://cdnjs.cloudflare.com/ajax/libs/howler/2.2.4/howler.min.js"></script>
+		<script src="js/lib/axios.min.js"></script>
+		<script src="js/keyboardhandler.js"></script>
+		<script src="js/settings.js"></script>
+		<script src="js/gamepad.js"></script>
+		<script src="js/touchListener.js"></script>
+		<script src="https://cdn.jsdelivr.net/npm/console-ban@5.0.0/dist/console-ban.min.js"></script>
+		<script src="js/minigame-highscores.js"></script>
+        <script src="js/minigame-record.js"></script>
+		<script src="js/minigame.js"></script>
+		<script src="js/dynamicnft.js"></script>
+		<script src="js/pathfinder.js"></script>
+		<script src="js/playermodifierstable.js"></script>
         <script type="text/javascript">
             var ctx = document.querySelector('canvas').getContext('2d'),
                 parchment = document.getElementById("parchment");
 
             if(!Detect.supportsWebSocket()) {
                 parchment.className = "error";
+                document.getElementById("welcome").hidden = true;
             }
 
             if(ctx.mozImageSmoothingEnabled === undefined) {
@@ -915,7 +910,7 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
 
                 target = document.getElementById("intro");
                 document.body.insertBefore(alert, target);
-            } else if(localStorage && localStorage.data) {
+            } else if(Detect.supportsWebSocket() && localStorage && localStorage.data) {
                 parchment.className = "loadcharacter";
             }
         </script>
