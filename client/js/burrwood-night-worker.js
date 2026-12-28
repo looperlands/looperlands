@@ -3,6 +3,7 @@
     importScripts('burrwood-night-palette-worker.js');
     importScripts('burrwood-lava-worker.js');
     const { shade, hash, parseColor, rgb } = self.BurrwoodPalette;
+    const { daylightAt, nightOpacity } = self.BurrwoodLight;
     const gameMinute = self.WorldTime.duration / (24 * 60);
     const previewRows = 32;
     const folder = '../img/burrwood/light-nights/';
@@ -456,7 +457,7 @@
             }
         }
     }
-    function effects(ctx, patch, view) {
+    function effects(ctx, patch, view, opacity) {
         const { motes, water, props, embers, pearls, reflections, spray, fissures } = patch;
         const t = view.parallaxTime / 1000;
         // The extra garden margin lights the edges, but off-screen particles
@@ -470,7 +471,7 @@
         for (let [x, y, c, z] of pearls) {
             if (outside(x, y, 2)) continue;
             const f = 0.5 + 0.5 * Math.sin(z + t * 2.7);
-            ctx.globalAlpha = f;
+            ctx.globalAlpha = opacity * f;
             ctx.fillStyle = '#fffee2';
             ctx.fillRect(x, y, 1, 1);
             if (f > 0.88) {
@@ -484,7 +485,7 @@
             if (f < 0.25) continue;
             const u = Math.round(x + Math.sin(z + t * 0.73) * drift),
                 v = Math.round(y + Math.cos(z + t * 0.95) * drift);
-            ctx.globalAlpha = f;
+            ctx.globalAlpha = opacity * f;
             ctx.fillStyle = 'rgb(' + c.join(',') + ')';
             if (f > 0.85) {
                 ctx.fillRect(u - 1, v, 3, 1);
@@ -496,7 +497,7 @@
         }
         for (let [x, y, z] of water) {
             const f = 0.5 + 0.5 * Math.sin(z + t * 2.7);
-            ctx.globalAlpha = 0.64 * f;
+            ctx.globalAlpha = opacity * 0.64 * f;
             ctx.fillStyle = z % 5 < 1 ? '#fff5b4' : '#63d6ff';
             ctx.fillRect(Math.round(x + 3 * Math.sin(z + t)), Math.round(y), 2 + Math.floor(f * 5), 1);
         }
@@ -505,14 +506,14 @@
             const dx = m === 4 ? Math.round(f * 3) : 0,
                 w = Math.floor(2 + z * 8 + 2 * f);
             ctx.fillStyle = 'rgb(' + c.join(',') + ')';
-            ctx.globalAlpha = strength * 0.28;
+            ctx.globalAlpha = opacity * strength * 0.28;
             ctx.fillRect(x + dx - w, y - 1, w * 2, 3);
-            ctx.globalAlpha = strength * (0.87 + 0.13 * f);
+            ctx.globalAlpha = opacity * strength * (0.87 + 0.13 * f);
             ctx.fillRect(x + dx - Math.floor(w / 2), y, w, m === 4 && z > 0.78 ? 2 : 1);
         }
         for (let [x, y, h, z] of spray) {
             let u = Math.floor(((z + t * 1.2) % 1) * h);
-            ctx.globalAlpha = 0.75;
+            ctx.globalAlpha = opacity * 0.75;
             ctx.fillStyle = '#abffff';
             ctx.fillRect(x, y + u, 1, 2 + Math.floor(z / 2));
             if (u > h * 0.55) ctx.fillRect(x - 1, y + h - Math.floor(Math.sin(z + t * 4) * 3), 2, 2);
@@ -520,7 +521,7 @@
         for (const [x, y, phase, seed] of fissures) {
             const heat = Math.sin(phase - t * 2.4);
             if (heat < 0.48) continue;
-            ctx.globalAlpha = heat - 0.48;
+            ctx.globalAlpha = opacity * (heat - 0.48);
             ctx.fillStyle = '#ffef83';
             ctx.fillRect(x - 1, y, 3, 1);
             if (seed < 0.17 && patch.emissiveGlow) pool(ctx, x, y, 15, [255, 166, 25], 0.64);
@@ -529,7 +530,7 @@
             const f = (t * 0.45 + z) % 1,
                 u = Math.round(x + Math.sin(z + t * 3) * 3),
                 v = Math.round(y - 23 * f);
-            ctx.globalAlpha = Math.sin(Math.PI * f);
+            ctx.globalAlpha = opacity * Math.sin(Math.PI * f);
             ctx.fillStyle = '#ffefb6';
             ctx.fillRect(u, v, 1, 2);
             pool(ctx, u, v, 8, [255, 125, 24], 0.57);
@@ -537,7 +538,7 @@
         for (let { key, x, y, cy, r, color, seed } of props) {
             if (key === 'moth' || key === 'bee') {
                 ctx.globalCompositeOperation = 'source-over';
-                ctx.globalAlpha = 1;
+                ctx.globalAlpha = opacity;
                 stamp(ctx, key, x + Math.round(Math.sin(seed + t) * 5), y + Math.round(Math.cos(2 * t + seed) * 4));
                 ctx.globalCompositeOperation = 'screen';
             }
@@ -546,14 +547,14 @@
                     const f = (t * 0.11 + hash(j * 83 + 21)) % 1,
                         u = x + Math.round((hash(j * 31 + 57) - 0.5) * 133 + Math.sin(j * 3 + t * 1.7) * 6),
                         v = y - Math.round((1 - f) * (key === 'sakura' ? 88 : 50));
-                    ctx.globalAlpha = Math.sin(Math.PI * f) * 0.9;
+                    ctx.globalAlpha = opacity * Math.sin(Math.PI * f) * 0.9;
                     ctx.fillStyle = '#ff5685';
                     ctx.fillRect(u, v, 2, 1);
                     ctx.fillRect(u + 1, v + 1, 1, 1);
                 }
             }
             if (!patch.emissiveGlow || outside(x, y - cy, r)) continue;
-            ctx.globalAlpha = 0.6 + 0.4 * Math.sin(seed + t * 1.8);
+            ctx.globalAlpha = opacity * (0.6 + 0.4 * Math.sin(seed + t * 1.8));
             pool(ctx, x, y - cy, r * 0.72, color, 0.17);
         }
         ctx.restore();
@@ -666,12 +667,11 @@
         terrainVariant(data, view) {
             if (view.layer === 'background') ground = null;
             if (!placements || view.mapId !== 'burrwood' || !view.scene) return;
-            // Use one complete palette so a moving camera never blends two full
-            // terrain layers or rebuilds the bank mask for a new fade step.
-            const night = self.BurrwoodLight.nightAt(view.scene, view.worldTime, view.daylight);
-            if (!night) {
+            const daylight = daylightAt(view.scene, view.worldTime, view.daylight);
+            const opacity = nightOpacity(daylight);
+            if (!opacity) {
                 // Start shading just before dusk, never on the way back to daylight.
-                const duskSoon = view.daylight < 1 && self.BurrwoodLight.nightAt(view.scene, view.worldTime + gameMinute);
+                const duskSoon = daylight < 1 && nightOpacity(daylightAt(view.scene, view.worldTime + gameMinute)) > 0;
                 if (!duskSoon) return;
             }
             let patch = variants.get(view.canvas);
@@ -680,12 +680,12 @@
                 patch = prepare(view);
             if (!patch.image) {
                 // A clock jump or a new camera position at night needs the whole frame.
-                if (!shade(patch.night, patch, night ? patch.H : previewRows)) return;
+                if (!shade(patch.night, patch, opacity ? patch.H : previewRows)) return;
                 finishGarden(patch);
             }
-            if (!night) return;
-            if (view.layer === 'background') ground = { patch };
-            return { image: patch.image, opacity: 1 };
+            if (!opacity) return;
+            if (view.layer === 'background') ground = { patch, opacity };
+            return { image: patch.image, opacity };
         },
         drawGround(ctx, data, view) {
             if (!placements || view.mapId !== 'burrwood') return;
@@ -698,35 +698,36 @@
                 drawBotanicals(ctx, view, animate);
             }
             // Both lift landings and Lavaland's physical plants persist in daylight.
-            if ((view.sceneId === 407 || view.sceneId === orchard) && !ground) {
+            if ((view.sceneId === 407 || view.sceneId === orchard) && ground?.opacity !== 1) {
                 for (const [key, x, y] of placements) {
                     if (key === 'lift' || (y >= orchardY && !frames[key][7]))
                         stamp(ctx, key, x * 16 + 8 - view.cameraX, y * 16 + 16 - view.cameraY);
                 }
             }
             if (ground && ground.patch.sceneId === view.sceneId) {
-                const { patch } = ground;
+                const { patch, opacity } = ground;
                 ground.snowDepth = view.snowDepth || 0;
                 ctx.save();
                 ctx.translate(patch.ox - view.cameraX, patch.oy - view.cameraY);
+                ctx.globalAlpha = opacity;
                 ctx.drawImage(patch.overlay, 0, 0);
-                if (animate) effects(ctx, patch, view);
+                if (animate) effects(ctx, patch, view, opacity);
                 ctx.restore();
             }
             drawCrystalGlints(ctx, data.crystals, view, animate);
         },
         draw(ctx, data, view) {
             if (!ground) return;
-            const { patch, snowDepth = 0 } = ground;
+            const { patch, opacity, snowDepth = 0 } = ground;
             // The alternate palette is pre-shaded. Settled snow is painted on
             // top, so keep more of the sky tint and lanterns as it builds up.
             ctx.globalCompositeOperation = 'destination-out';
-            ctx.globalAlpha = 0.92 - 0.8 * snowDepth;
+            ctx.globalAlpha = opacity * (0.92 - 0.8 * snowDepth);
             ctx.fillStyle = '#fff';
             ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
             if (snowDepth > 0) {
                 // Use the existing alpha mask to let the flowers shine through.
-                ctx.globalAlpha = snowDepth;
+                ctx.globalAlpha = opacity * snowDepth;
                 ctx.drawImage(patch.overlay, patch.ox - view.cameraX, patch.oy - view.cameraY);
             }
         },

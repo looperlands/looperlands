@@ -491,6 +491,19 @@ test('the D-pad walks immediately, slides diagonally, rests in the center and re
     expect(game.click).not.toHaveBeenCalled();
 });
 
+test('a D-pad press entering fullscreen suppresses the follow-up click without repeating the step', () => {
+    const {pad, game, touch} = setupControls();
+    const finger = contact(7, 75, 25);
+    pad.fire('pointerdown');
+    const start = pad.fire('touchstart', nativeTouch([finger]));
+    expect(start.preventDefault).toHaveBeenCalled();
+    pad.fire('pointerup');
+    pad.fire('touchend', nativeTouch([finger], []));
+    expect(game.app.enterFullscreenOnFirstTap).toHaveBeenCalledTimes(1);
+    expect(game.keyboardHandler.handleMovement).toHaveBeenCalledTimes(1);
+    expect(touch.updateInterval).toBeNull();
+});
+
 test('second-finger actions and a stray canvas click leave steering in control of the first finger', () => {
     const {pad, touch, game, controls, fire} = setupControls();
     game.getClosestTarget = () => ({id: 42});

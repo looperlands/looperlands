@@ -162,7 +162,7 @@ test('bank restoration masks the active terrain palette over water and scrolls w
         constructor(width, height) {
             this.width = width;
             this.height = height;
-            this.ctx = {...context(), globalAlpha: 1, globalCompositeOperation: 'source-over'};
+            this.ctx = {...context(), canvas: this, globalAlpha: 1, globalCompositeOperation: 'source-over'};
             this.draws = [];
             this.ctx.drawImage.mockImplementation((image, x, y) => {
                 this.draws.push([image, x, y, this.ctx.globalAlpha, this.ctx.globalCompositeOperation]);
@@ -206,15 +206,21 @@ test('bank restoration masks the active terrain palette over water and scrolls w
     expect(restored.draws).toHaveLength(2);
     palette.opacity = .4;
     draw(52.75);
-    const day = background.draws.at(-2)[0];
-    expect(restored.draws.slice(-3)).toEqual([[day, 0, 0, 1, 'source-over'],
-        [night, 0, 0, .4, 'source-over'], [mask, 0, 0, 1, 'destination-in']]);
+    const blend = background.draws.at(-1)[0];
+    expect(blend.draws).toEqual([[expect.any(Canvas), 0, 0, .6, 'source-over'], [night, 0, 0, .4, 'lighter']]);
+    expect(restored.draws.slice(-2)).toEqual([[blend, 0, 0, 1, 'source-over'], [mask, 0, 0, 1, 'destination-in']]);
+    draw(54.75);
+    expect(background.draws.at(-1).slice(0, 3)).toEqual([blend, -39, -39]);
+    expect(blend.draws).toHaveLength(2);
+    expect(restored.draws).toHaveLength(4);
     palette.image = {changed: true};
     draw(52.75);
-    expect(restored.draws.at(-2)[0]).toBe(palette.image);
-    expect(allocations).toHaveLength(count);
+    expect(blend.draws.at(-1)[0]).toBe(palette.image);
+    expect(restored.draws).toHaveLength(6);
+    expect(allocations).toHaveLength(count + 1);
     palette.opacity = 0;
     draw(52.75);
+    expect(background.draws.at(-1)[0]).toBe(blend.draws[0][0]);
     expect(entities.draws.at(-1)[0]).toBe(sprite);
 });
 

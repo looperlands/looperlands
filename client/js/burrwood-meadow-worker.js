@@ -146,8 +146,8 @@
         layer: 'ground',
         draw(ctx, settings, view) {
             if (view.ambienceEnabled === false || view.mapId !== settings.mapId ||
-                !settings.sceneIds.includes(Number(view.sceneId)) || view.daylight == null || light.isNight(view.daylight)) return;
-            const opacity = 1 - (view.snowDepth || 0);
+                !settings.sceneIds.includes(Number(view.sceneId)) || view.daylight == null) return;
+            const opacity = (1 - light.nightOpacity(view.daylight)) * (1 - (view.snowDepth || 0));
             if (opacity <= 0) return;
             const {tiles, walkable} = view.sources;
             if (!tiles?.length || !walkable?.cells) return;

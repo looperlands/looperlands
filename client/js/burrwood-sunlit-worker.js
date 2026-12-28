@@ -61,8 +61,8 @@
 
     function sunlight(settings, view) {
         if (view.ambienceEnabled === false || view.mapId !== settings.mapId ||
-            !settings.sceneIds.includes(Number(view.sceneId)) || light.isNight(view.daylight)) return 0;
-        return view.sunlight * view.clearSky;
+            !settings.sceneIds.includes(Number(view.sceneId))) return 0;
+        return (1 - light.nightOpacity(view.daylight)) * view.sunlight * view.clearSky;
     }
 
     function drawGround(ctx, settings, view) {

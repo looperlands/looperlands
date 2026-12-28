@@ -123,6 +123,8 @@ class TouchListener {
             if (this.gesture?.pointerType === 'pen') return;
             if (this.gesture?.touchIdentifier === null) {
                 this.gesture.touchIdentifier = touch.identifier;
+                // Fullscreen on release can retarget the pad's compatibility click to the world.
+                if (this.gesture.padBounds) event.preventDefault();
                 return;
             }
             if (this.gesture?.touchIdentifier === touch.identifier) return;
