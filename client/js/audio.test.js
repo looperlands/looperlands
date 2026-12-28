@@ -77,7 +77,7 @@ function setup({safari = true, webAudio = true, howler = true, local = true, mp3
     sandbox.define = factory => {sandbox.thunderSound = factory();};
     vm.runInContext(fs.readFileSync(require.resolve('./thunder-sound'), 'utf8'), sandbox);
     sandbox.define = (_, factory) => {
-        sandbox.CrystalSounds = factory(sandbox.AmbientConfig, crystals || crystalSites, WorldTime, require('./sceneenvironment'));
+        sandbox.CrystalSounds = factory(sandbox.AmbientConfig, crystals || crystalSites, require('./burrwood-light-worker'));
     };
     vm.runInContext(fs.readFileSync(require.resolve('./burrwood-crystal-sounds'), 'utf8'), sandbox);
     sandbox.define = (dependencies, factory) => {sandbox.AudioManager = factory(sandbox.Area, sandbox.MusicPlayer, sandbox.AmbientConfig,
@@ -309,16 +309,16 @@ test('a playable outcrop and its approach tile share a single ambient source and
     expect(audio.cues.size).toBe(0);
 });
 
-test('decorative crystal shards only sound while visible at night', () => {
+test('decorative crystal shards start at the night garden switch and stop at dawn', () => {
     const {game, move, audio} = crystalCave();
-    game.getWorldTime = () => WorldTime.previewTime('day', 0);
+    game.getWorldTime = () => WorldTime.previewTime(null, 0, 17.99);
     move(0, 35);
     expect(audio.cues.size).toBe(0);
-    game.getWorldTime = () => WorldTime.previewTime('night', 0);
+    game.getWorldTime = () => WorldTime.previewTime(null, 0, 18);
     move(.2, 35);
     const [shard] = audio.cues;
     expect(shard.pan.connect).toHaveBeenCalledWith(audio.ambientBus);
-    game.getWorldTime = () => WorldTime.previewTime('day', 0);
+    game.getWorldTime = () => WorldTime.previewTime(null, 0, 6.01);
     move(.4, 35);
     expect(shard.source.stop).toHaveBeenCalled();
 });

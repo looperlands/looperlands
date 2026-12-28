@@ -45,12 +45,13 @@ test('only clear, walkable grass is planted, never a path, stacked prop or exist
     }
 });
 
-test('daylight fades into the night garden and settled snow covers the meadow', () => {
+test('the meadow switches off for the night garden and only snow reduces its opacity', () => {
     const draw = fixture([{tileid: 1, cellid: 1}, {tileid: 1, cellid: 5}], [1, 5]);
-    const {draws, ctx} = draw({daylight: .5});
+    const {draws, ctx} = draw({daylight: .5001});
     expect(draws.map(d => d.x)).toEqual([16, 80]);
-    expect(ctx.globalAlpha).toBe(.5);
-    for (const off of [{daylight: 0}, {sceneId: 13}, {snowDepth: 1}, {ambienceEnabled: false}]) {
+    expect(ctx.globalAlpha).toBe(1);
+    expect(draw({daylight: .6, snowDepth: .25}).ctx.globalAlpha).toBe(.75);
+    for (const off of [{daylight: .5}, {daylight: 0}, {sceneId: 13}, {snowDepth: 1}, {ambienceEnabled: false}]) {
         expect(draw(off).draws).toEqual([]);
     }
 });

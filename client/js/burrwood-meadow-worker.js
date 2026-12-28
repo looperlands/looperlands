@@ -1,8 +1,11 @@
 // Native-pixel ground cover on Burrwood's outdoor grass and fern floors.
 (function (root, factory) {
-    if (typeof module === 'object' && module.exports) module.exports = factory;
-    else root.RendererExtensions.register('burrwood-meadow', factory());
-})(typeof self !== 'undefined' ? self : null, function () {
+    if (typeof module === 'object' && module.exports) module.exports = () => factory(require('./burrwood-light-worker'));
+    else {
+        if (!root.BurrwoodLight) importScripts('burrwood-light-worker.js');
+        root.RendererExtensions.register('burrwood-meadow', factory(root.BurrwoodLight));
+    }
+})(typeof self !== 'undefined' ? self : null, function (light) {
     const flowers = [
         ['#bb9292', '#fff6db', '#fffef3', '#f7bc42'],
         ['#c37838', '#ffde6e', '#fff6ae', '#f7a43a'],
@@ -143,9 +146,8 @@
         layer: 'ground',
         draw(ctx, settings, view) {
             if (view.ambienceEnabled === false || view.mapId !== settings.mapId ||
-                !settings.sceneIds.includes(Number(view.sceneId)) || !(view.daylight > 0)) return;
-            // Fade with the day so the night gardens take over at dusk.
-            const opacity = view.daylight * (1 - (view.snowDepth || 0));
+                !settings.sceneIds.includes(Number(view.sceneId)) || view.daylight == null || light.isNight(view.daylight)) return;
+            const opacity = 1 - (view.snowDepth || 0);
             if (opacity <= 0) return;
             const {tiles, walkable} = view.sources;
             if (!tiles?.length || !walkable?.cells) return;

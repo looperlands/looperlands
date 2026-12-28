@@ -1,9 +1,12 @@
 // Filtered woodland light. Bake the canopy once at native resolution, then
 // move its shadow and scattering gently in map space as the leaves sway.
 (function (root, factory) {
-    if (typeof module === 'object' && module.exports) module.exports = factory;
-    else root.RendererExtensions.register('burrwood-sunlit', factory());
-})(typeof self !== 'undefined' ? self : null, function () {
+    if (typeof module === 'object' && module.exports) module.exports = () => factory(require('./burrwood-light-worker'));
+    else {
+        if (!root.BurrwoodLight) importScripts('burrwood-light-worker.js');
+        root.RendererExtensions.register('burrwood-sunlit', factory(root.BurrwoodLight));
+    }
+})(typeof self !== 'undefined' ? self : null, function (light) {
     const {sin, cos, floor, round, max, min} = Math;
     const size = 384;
     const clamp = n => min(1, max(0, n));
@@ -58,7 +61,7 @@
 
     function sunlight(settings, view) {
         if (view.ambienceEnabled === false || view.mapId !== settings.mapId ||
-            !settings.sceneIds.includes(Number(view.sceneId))) return 0;
+            !settings.sceneIds.includes(Number(view.sceneId)) || light.isNight(view.daylight)) return 0;
         return view.sunlight * view.clearSky;
     }
 

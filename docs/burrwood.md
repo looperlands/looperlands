@@ -822,7 +822,11 @@ At **83, 549** in Sundew Mere, watch for teal shoals beneath the ripples after d
 
 ### Light, motion and height
 
-All thirteen outdoor scenes follow Main’s clock. Dawn runs from **05:00 to 07:00** and dusk from **17:00 to 19:00**. Rooms and tunnels keep their own lighting. Use the playtest clock at the same spot in Stump Square to check the transitions.
+All thirteen outdoor scenes follow Main’s clock. The sky and shadows change gradually at dawn from **05:00 to 07:00** and at dusk from **17:00 to 19:00**. The meadow and night garden switch in a single frame when daylight crosses 50%. The night garden appears at **18:00** and gives way to the meadow just after **06:00**. Rooms and tunnels keep their own lighting. Their night crystals follow the outdoor clock.
+
+At **34, 36** in Briarberry Covert, let the clock run from **17:59** through dusk, then repeat from **05:59** through dawn. The mushroom caps, their stems and the surrounding terrain should change together. At The Heron Steps, check that the riverbank switches with the ground. Jump directly from noon to midnight to test a cold start.
+
+![Briarberry Covert across dusk on the top row and The Heron Steps across dawn below. Each row runs from left to right.](images/burrwood-dusk-dawn.webp)
 
 Export [falling petals](../art/burrwood/light-nights/blossom-drift.pxa) and [rising cinders](../art/burrwood/light-nights/cinders.pxa) as transparent 384 × 224 tiles in [client/img/parallax](../client/img/parallax), with the `burrwood-` prefix. Their `-far` counterparts have separate 264 × 154 drawings. Export all four at 1×. The [world atmosphere](../tools/worlds/burrwood.json) places the nearest flecks in front of the canopy. Where there is a second layer, it moves more slowly behind the player. Keep `pixelSnap` enabled on both layers to preserve hard edges as they drift. Keep each scene within the renderer’s eight-layer limit.
 
