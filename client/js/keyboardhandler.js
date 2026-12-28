@@ -94,16 +94,9 @@ class KeyBoardHandler {
                 case 'j':
                     this.app.fieldGuide?.open();
                     break;
-                case 'e': {
-                    if (this.hasOpenPanel()) break;
-                    const prompt = $('#minigameprompt');
-                    if (this.game.player.triggerArea?.minigame && prompt.hasClass('active')) {
-                        prompt.triggerHandler('click');
-                    } else {
-                        this.game.interact();
-                    }
+                case 'e':
+                    if (!this.hasOpenPanel()) this.interact();
                     break;
-                }
                 case 'z':
                     this.app.toggleInventory();
                     break;
@@ -373,6 +366,15 @@ class KeyBoardHandler {
         this.game.highlightClosestTarget();
     }
 
+    interact() {
+        const prompt = $('#minigameprompt');
+        if (this.game.player.triggerArea?.minigame && prompt.hasClass('active')) {
+            prompt.triggerHandler('click');
+        } else {
+            this.game.interact();
+        }
+    }
+
     engageTarget(event) {
         if(!this.game.started || this.inputHasFocus() || this.hasOpenPanel()) {
             return;
@@ -383,21 +385,21 @@ class KeyBoardHandler {
             event.stopImmediatePropagation();
         }
 
+        this.attack(this.game.highlightedTarget, event?.repeat);
+    }
+
+    attack(target, repeat = false) {
         const combat = this.game.combatPrototype;
         if (combat?.canTechnique()) {
-            if (!event?.repeat) combat.technique();
+            if (!repeat) combat.technique();
             return;
         }
 
-        if (this.game.beachWaves?.active && !this.game.beachWaves.away && (!this.game.highlightedTarget || this.game.beachWaves.scenery.has(this.game.highlightedTarget.id))) {
+        if (this.game.beachWaves?.active && !this.game.beachWaves.away && (!target || this.game.beachWaves.scenery.has(target.id))) {
             if (this.game.beachWaves.hp) this.game.beachWaves.send('strike');
             return;
         }
 
-        if(this.game.highlightedTarget) {
-            if(!this.game.highlightedTarget.isDead) {
-                this.game.makePlayerAttack(this.game.highlightedTarget);
-            }
-        }
+        if (target && !target.isDead) this.game.makePlayerAttack(target);
     }
 }

@@ -94,6 +94,7 @@ class GameSettings {
         document.getElementById('animatedTiles').checked = this.getAnimatedTiles();
         document.getElementById('highlightTargetTiles').checked = this.getHighlightTargetTiles();
         document.getElementById('fullscreen').checked = this.getFullscreen();
+        document.getElementById('onScreenControls').checked = this.getOnScreenControls();
         document.getElementById('renderText').checked = this.getRenderText();
         document.getElementById('renderMyText').checked = this.getRenderMyText();
         document.getElementById('cursor').checked = this.getCursor();
@@ -271,6 +272,10 @@ class GameSettings {
         if (this.app.game.map) this.app.game.map.updateStreamMusic();
     }
 
+    getOnScreenControls() {
+        return localStorage.getItem('onScreenControls') === 'true';
+    }
+
     getFullscreen() {
         return localStorage.getItem('fullscreen') === 'true';
     }
@@ -426,6 +431,7 @@ class GameSettings {
                 this.app.game.client.sendCompanionHealing(enabled);
             }
             localStorage.setItem('showMusicPlayer', String(document.getElementById('showMusicPlayer').checked));
+            localStorage.setItem('onScreenControls', String(document.getElementById('onScreenControls').checked));
             const joinAlerts = document.getElementById('playerJoinAlertsEnabled').checked;
             localStorage.setItem('playerJoinAlertsEnabled', String(joinAlerts));
             if (!joinAlerts) this.app.socialChat?.clearJoinAlert();

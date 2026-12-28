@@ -189,6 +189,7 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
 					</header>
 					<div class="panelContent" tabindex="0" role="region" aria-label="Controls guide">
 						<p>Left-click or tap to move, attack or pick up items. You can also move with WASD, the arrow keys or the left stick.</p>
+                        <p class="mobile-only">Turn on <strong>On-screen controls</strong> in Settings → Interface. Hold and slide on the arrows to move. Tap Interact to talk, fish or use nearby objects. Attack targets the nearest enemy.</p>
 						<p>Premium avatars save automatically. Their progress transfers with the NFT. Free avatars can play the full game, but progress resets between sessions. <a href="https://looperlands.io/shop" target="_blank" rel="noopener">View premium avatars</a></p>
 						<p>To open this guide again, choose <strong>Menu</strong> in the bottom right, then <strong>Controls</strong>.</p>
 						<table>
@@ -394,6 +395,12 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
 							</section>
 							<section class="settings-panel" role="tabpanel" id="settings-panel-interface" data-settings-panel="interface" aria-labelledby="settings-tab-interface" tabindex="0" hidden>
 								<h2>Movement</h2>
+                                <ul class="settings-list mobile-only">
+                                    <li>
+                                        <input type="checkbox" id="onScreenControls" name="onScreenControls" value="true">
+                                        <label for="onScreenControls">On-screen controls</label>
+                                    </li>
+                                </ul>
                                 <div class="movement-speed-settings">
                                     <label for="movementSpeedLimit">Maximum movement speed <output id="movementSpeedLimitValue" for="movementSpeedLimit">100%</output></label>
                                     <input id="movementSpeedLimit" name="movementSpeedLimit" type="range" min="50" max="100" step="5" value="100" aria-describedby="movementSpeedLimitHint">
@@ -595,6 +602,23 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
 				</div>
 				<button type="button" id="minigameprompt" class="clickable" aria-keyshortcuts="E"><kbd aria-hidden="true">E</kbd></button>
                 <button type="button" class="clickable" id="turtle-surf-scores">Global highscores</button>
+                <div id="mobile-controls" class="clickable" role="group" aria-label="On-screen controls" hidden>
+                    <div class="move-pad" role="group" aria-label="Move">
+                        <button type="button" data-direction="up" aria-label="Move up"></button>
+                        <button type="button" data-direction="left" aria-label="Move left"></button>
+                        <button type="button" data-direction="right" aria-label="Move right"></button>
+                        <button type="button" data-direction="down" aria-label="Move down"></button>
+                    </div>
+                    <button type="button" data-action="interact">
+                        <svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">
+                            <path fill="#261924" d="M2 1h12v1h1v1h1v8h-1v1h-1v1H8v1H7v1H5v1H3v-3H2v-1H1v-1H0V3h1V2h1z"/>
+                            <path fill="#ffefc0" d="M3 3h10v1h1v6h-1v1H7v1H6v1H5v-2H3v-1H2V4h1z"/>
+                            <path fill="#442835" d="M4 6h2v2H4zm3 0h2v2H7zm3 0h2v2h-2z"/>
+                        </svg>
+                        Interact
+                    </button>
+                    <button type="button" data-action="attack" aria-label="Attack nearest enemy">Attack</button>
+                </div>
                 <div id="field-hud">
                     <div id="resources" class="hidden pixel-corners-bottom"></div>
                     <div id="objective-guide" hidden>

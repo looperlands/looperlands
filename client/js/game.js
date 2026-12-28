@@ -7367,6 +7367,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     if (this.movementSpeedLimitSync) this.flushMovementSpeedLimit();
                     this.scriptedSequence?.tick(this.currentTime);
                     this.objectiveGuide?.update();
+                    this.touchListener?.updateControls();
                     this.turtleSurfer?.render();
                     if (this.arcadeSession?.updateView) this.arcadeSession.updateView(this.currentTime);
                     else if (this.penguinCrossing?.active) this.penguinCrossing.updateView();
@@ -9999,14 +10000,16 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 }
             },
 
+            getClosestTarget: function () {
+                return _.min(this.getMobDistances(), mobDistance => mobDistance.distance).entity;
+            },
+
             highlightClosestTarget: function () {
                 if (this.highlightedTarget) {
                     this.highlightedTarget.setHighlight(false);
                 }
 
-                this.highlightedTarget = _.min(this.getMobDistances(), (mobDistance) => {
-                    return mobDistance.distance;
-                }).entity;
+                this.highlightedTarget = this.getClosestTarget();
 
                 if (this.highlightedTarget) {
                     this.highlightedTarget.setHighlight(true);
