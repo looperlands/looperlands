@@ -1,4 +1,4 @@
-define(['../../shared/js/gametypes', 'photowall', 'rye-bakery', 'mill-bench', 'wren-boot', 'burrwood-river-road', 'stitch-in-time'], function (_, PhotoWall, RyeBakery, MillBench, WrenBoot, RiverRoad, StitchInTime) {
+define(['../../shared/js/gametypes', 'photowall', 'rye-bakery', 'mill-bench', 'wren-boot', 'burrwood-river-road', 'stitch-in-time', 'quartz-choir'], function (_, PhotoWall, RyeBakery, MillBench, WrenBoot, RiverRoad, StitchInTime, QuartzChoir) {
     return Class.extend({
         init: function (game) {
             this.game = game;
@@ -11,6 +11,7 @@ define(['../../shared/js/gametypes', 'photowall', 'rye-bakery', 'mill-bench', 'w
             if (this.isDisposed) return;
             this.isDisposed = true;
             this.stitch?.close(false);
+            this.choir?.close(false);
             this.mill?.close(false);
             this.wall?.close();
             this.bakery?.close(false);
@@ -40,7 +41,7 @@ define(['../../shared/js/gametypes', 'photowall', 'rye-bakery', 'mill-bench', 'w
             if (entry?.resource) return this.inspectNearby(x, y);
             const inspection = entry?.inspection;
             const view = inspection?.view;
-            if (view === 'stitch-in-time') return this.inspectNearby(x, y);
+            if (view === 'stitch-in-time' || view === 'quartz-choir') return this.inspectNearby(x, y);
             if (view === 'rye-pie' && this.inspectNearby(x, y)) return true;
             // Pies can sit on a walkable lip or on the three-row dining table.
             // Look across solid furniture to the first reachable edge.
@@ -171,7 +172,10 @@ define(['../../shared/js/gametypes', 'photowall', 'rye-bakery', 'mill-bench', 'w
             }
 
             if (stage.waiting) {
-                if (stage.view === 'stitch-in-time') {
+                if (stage.view === 'quartz-choir' && this.game.mapId === 'burrwood') {
+                    this.choir ||= new QuartzChoir(this.game);
+                    this.choir.open(tileAction);
+                } else if (stage.view === 'stitch-in-time') {
                     this.stitch ||= new StitchInTime(this.game);
                     this.stitch.open(tileAction);
                 } else if (stage.view === 'mill-gears' && (this.game.map.mill?.active || this.game.map.mill?.open)) {

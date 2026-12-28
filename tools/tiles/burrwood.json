@@ -1878,6 +1878,41 @@
           "triggerMode": "activate"
         }
       ]
+    },
+    "singViolet": {
+      "type": "inspect",
+      "name": "Violet crystal",
+      "prompt": "Play the violet crystal",
+      "message": "The lowest voice makes a ripple in the dust around your boots.",
+      "view": "quartz-choir"
+    },
+    "singTeal": {
+      "type": "inspect",
+      "name": "Teal crystal",
+      "prompt": "Play the teal crystal",
+      "message": "This note quivers like a leaf in a stream.",
+      "view": "quartz-choir"
+    },
+    "singBlue": {
+      "type": "inspect",
+      "name": "Blue crystal",
+      "prompt": "Play the blue crystal",
+      "message": "A murmur in the stone sets your teeth humming.",
+      "view": "quartz-choir"
+    },
+    "singAmber": {
+      "type": "inspect",
+      "name": "Amber crystal",
+      "prompt": "Play the amber crystal",
+      "message": "Three notes weave around a fourth, warm as bread.",
+      "view": "quartz-choir"
+    },
+    "singRose": {
+      "type": "inspect",
+      "name": "Rose crystal",
+      "prompt": "Play the rose crystal",
+      "message": "The highest voice hangs in the air long after the others fade.",
+      "view": "quartz-choir"
     }
   },
   "placements": [
@@ -4020,6 +4055,132 @@
       "action": "pickCinderfig",
       "x": 68,
       "y": 721,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "singViolet",
+      "x": 32,
+      "y": 139,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "singTeal",
+      "x": 48,
+      "y": 113,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "singBlue",
+      "x": 92,
+      "y": 117,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "singAmber",
+      "x": 110,
+      "y": 116,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "singRose",
+      "x": 138,
+      "y": 116,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "singAmber",
+      "x": 33,
+      "y": 281,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "singRose",
+      "x": 125,
+      "y": 290,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "singTeal",
+      "x": 37,
+      "y": 656,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "singBlue",
+      "x": 144,
+      "y": 661,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "singRose",
+      "x": 156,
+      "y": 681,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "singAmber",
+      "x": 130,
+      "y": 691,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "singViolet",
+      "x": 111,
+      "y": 687,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "singTeal",
+      "x": 117,
+      "y": 708,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "singBlue",
+      "x": 96,
+      "y": 710,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "singRose",
+      "x": 74,
+      "y": 705,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "singViolet",
+      "x": 13,
+      "y": 943,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "singAmber",
+      "x": 35,
+      "y": 41,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "singBlue",
+      "x": 129,
+      "y": 31,
       "width": 1,
       "height": 1
     }

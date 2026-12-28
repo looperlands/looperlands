@@ -2799,6 +2799,58 @@
               "goto": "visit"
             },
             {
+              "text": "Why did you stop drumming?",
+              "goto": "root",
+              "conditions": [
+                {
+                  "if_not": "quest_open",
+                  "quest": "BURR_CHOIR"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "BURR_CHOIR"
+                }
+              ]
+            },
+            {
+              "text": "Which stones answer you?",
+              "goto": "directions",
+              "conditions": [
+                {
+                  "if": "quest_open",
+                  "quest": "BURR_CHOIR"
+                },
+                {
+                  "if_not": "quest_ready",
+                  "quest": "BURR_CHOIR"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "BURR_CHOIR"
+                }
+              ]
+            },
+            {
+              "text": "I found all five chords. Tap with me?",
+              "goto": "family",
+              "conditions": [
+                {
+                  "if": "quest_ready",
+                  "quest": "BURR_CHOIR"
+                }
+              ]
+            },
+            {
+              "text": "How’s the little choir?",
+              "goto": "kits",
+              "conditions": [
+                {
+                  "if": "quest_completed",
+                  "quest": "BURR_CHOIR"
+                }
+              ]
+            },
+            {
               "text": "Leave quietly.",
               "goto": "leave"
             }
@@ -2809,6 +2861,53 @@
         },
         "leave": {
           "text": "One ear swivels after you."
+        },
+        "root": {
+          "text": "Thistle taps a violet pebble. A chord drifts up from under the root, then breaks off. Five little hollows in the bark have been worn smooth. In each one, a different colour of crystal dust.",
+          "options": [
+            {
+              "text": "I’ll get all five colours singing again.",
+              "goto": "listen",
+              "conditions": [
+                {
+                  "if_not": "quest_open",
+                  "quest": "BURR_CHOIR"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "BURR_CHOIR"
+                }
+              ]
+            },
+            {
+              "text": "Maybe later.",
+              "goto": "leave"
+            }
+          ]
+        },
+        "listen": {
+          "text": "One ear points to the violet crystal just northwest of here. Follow the tinkling east to the inn. At each sparkling stone, match the notes you hear together. Thistle pats the spot beside him for your return.",
+          "actions": [
+            {
+              "type": "handout_quest",
+              "quest": "BURR_CHOIR"
+            }
+          ]
+        },
+        "directions": {
+          "text": "Thistle traces a path in the dirt from the violet stone just northwest of here, past the dam road, Oak Hall and the bakery to the Dry Sock Inn. He taps his ear. Any crystal of the same colour will do."
+        },
+        "family": {
+          "text": "Two taps. A pause. Five tiny noses poke out from under the root. The smallest kit leans on a crystal with both paws and the whole chord holds. Thistle pushes a long-eared piece of hare quartz into your hand.",
+          "actions": [
+            {
+              "type": "complete_quest",
+              "quest": "BURR_CHOIR"
+            }
+          ]
+        },
+        "kits": {
+          "text": "Four kits are asleep in a row. The fifth has discovered that if she sits on the low note, her brothers’ whiskers twitch."
         }
       }
     },

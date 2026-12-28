@@ -185,6 +185,8 @@ test('public lore and area map prompts have reachable landings in front of their
             expect([].concat(client.data[tile(x, y - 1)])).toContain(stamp('You are here')[2][1]);
         } else if (action === 'lookMorelPot') {
             expect(prompt).toMatchObject({name: 'Cook or brew potions', readingTitle: 'Morel’s Midnight Kitchen'});
+        } else if (prompt.view === 'quartz-choir') {
+            expect(prompt.name).toMatch(/^Play the \w+ crystal$/);
         } else stories.push(prompt.message);
     }
     expect(boards).toHaveLength(8);
@@ -661,6 +663,48 @@ test('Burrwood lights match the campfire placement and existing crystal crowns',
     }
     expect(client.lightTiles[2038].glow.glowColor).toEqual({r: 225, g: 150, b: 251});
     expect(client.lightTiles[2041].glow.glowColor).toEqual({r: 104, g: 239, b: 205});
+});
+
+test('crystal voices match the permanent outcrops and the shards that appear only at night', () => {
+    const {sites} = require('../../shared/js/burrwood-crystals');
+    const {gardens} = require('../../client/img/burrwood/light-nights/art.json');
+    const anchors = new Map();
+    client.data.forEach((stack, index) => {
+        // The glow is on the crown, one tile above the middle of the outcrop.
+        if ([].concat(stack).includes(2038)) anchors.set(index + client.width, {note: 0});
+        if ([].concat(stack).includes(2041)) anchors.set(index + client.width, {note: 1});
+    });
+    const outcrops = new Set(anchors.keys());
+    const colours = {shard: 0, crystal: 3, spinel: 4};
+    for (const {scene, props} of gardens) for (const [key, x, y] of props) {
+        if (!Object.hasOwn(colours, key)) continue;
+        // Smaller shards painted over a 3x3 crystal share the larger stone's note.
+        if ([-1, 0, 1].some(dx => [-1, 0, 1].some(dy => outcrops.has(tile(x + dx, y + dy))))) continue;
+        const note = colours[key];
+        anchors.set(tile(x, y), scene === 975 ? {note} : {note, nightOnly: true});
+    }
+    expect(sites).toHaveLength(anchors.size);
+    expect(new Map(sites.map(({x, y, ...sound}) => [tile(x, y), sound]))).toEqual(anchors);
+});
+
+test('the five rare crystal voices are reachable without combat or quest gates, with a second full set in Quartz Choir', () => {
+    const {actions, rareSites} = require('../../shared/js/burrwood-crystals');
+    const {applyMap} = require('../../server/js/localtilebuilder');
+    const {authoringActions} = applyMap({}, require('../tiles/burrwood.json'));
+    const stones = rareSites(authoringActions);
+    const open = explore(chapters, new Set([...walls, ...client.collisions, ...client.blocking]));
+    const blocked = avoidPatrols(server.roamingAreas, 2);
+    const safe = explore([], blocked);
+    const choir = server.scenes.find(scene => scene.id === 406);
+    const notes = group => new Set(group.map(stone => stone.note));
+    const all = new Set(actions.keys());
+    expect(notes(stones.filter(({x, y}) => y < 160 && safe.has(tile(x, y))))).toEqual(all);
+    expect(notes(stones.filter(({x, y}) => inBounds(choir, x, y)))).toEqual(all);
+    for (const {x, y} of stones) {
+        const index = tile(x, y);
+        expect(open.has(index) && !blocked.has(index) && !doors.has(index)).toBe(true);
+        expect(underOak(x, y) || [].concat(client.data[index]).some(id => client.high.includes(id))).toBe(false);
+    }
 });
 
 test('each indoor flame is decorative, visible and lit at its wick or firebox', () => {

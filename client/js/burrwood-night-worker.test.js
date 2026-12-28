@@ -53,7 +53,7 @@ async function worker(gorge) {
         }
     }
     const sandbox = vm.createContext({self: {RendererExtensions: registry}, OffscreenCanvas: Surface,
-        fetch: async path => ({ok: true, json: () => ({sheets, gardens}), blob: () => path}),
+        fetch: jest.fn(async path => ({ok: true, json: () => ({sheets, gardens}), blob: () => path})),
         createImageBitmap: async path => gorge && path.endsWith('gorge.png') ? gorge : path});
     sandbox.importScripts = name => vm.runInContext(fs.readFileSync(require.resolve('./' + name), 'utf8'), sandbox);
     sandbox.importScripts('burrwood-night-worker.js');
@@ -62,8 +62,19 @@ async function worker(gorge) {
     const view = {layer: 'background', mapId: 'burrwood', x: 29 * 16, y: 33 * 16,
         canvas, scene: {...map.scenes[0], width: 86, height: 80}, tiles: [], lights: [], tileLights: [],
         worldTime: 0, emissiveGlow: true};
-    return {read, paint, view, registry, context: canvas.getContext()};
+    return {read, paint, view, registry, context: canvas.getContext(), requests: sandbox.fetch.mock.calls};
 }
+
+test('night scenery and crystal art load from the same client release as the renderer', async () => {
+    const {requests} = await worker();
+    for (const root of ['/', '/_client/revision/']) {
+        const base = 'https://game.test' + root + 'js/renderer-webworker.js';
+        const paths = requests.map(([path]) => new URL(path, base).pathname);
+        expect(paths).toContain(root + 'img/burrwood/light-nights/art.json');
+        expect(paths).toContain(root + 'img/burrwood/light-nights/gorge.png');
+        expect(paths).toContain(root + 'img/burrwood/choir-rare.png');
+    }
+});
 
 test('dusk fades the retained terrain, dawn restores it, and changing the map releases the night pass', async () => {
     const {view, read, registry, context} = await worker();
@@ -80,6 +91,20 @@ test('dusk fades the retained terrain, dawn restores it, and changing the map re
     expect(context.drawImage).not.toHaveBeenCalled();
     expect(registry.terrainVariant(data, {...view, mapId: 'main'})).toBeUndefined();
     expect(registry.terrainVariant({}, view)).toBeUndefined();
+});
+
+test('playable crystals use the matching coloured sprite on their interaction tile day and night', async () => {
+    const {view, registry, context} = await worker();
+    const {crystals} = require('../../server/world-definitions/burrwood-choir');
+    const [x, y, note] = crystals.find(([, , n]) => n === 2);
+    const packet = {'burrwood-night': {crystals}};
+    const frame = {...view, sceneId: view.scene.id, cameraX: x * 16 - 32, cameraY: y * 16 - 16, reducedMotion: true};
+    for (const daylight of [1, 0]) {
+        context.drawImage.mockClear();
+        registry.terrainVariant(packet, {...view, daylight});
+        registry.draw('ground', context, packet, frame);
+        expect(context.drawImage).toHaveBeenCalledWith(expect.stringMatching(/choir-rare.png$/), note * 16, 0, 16, 16, 32, 16, 16, 16);
+    }
 });
 
 test('more settled snow retains more moonlight and thawing restores normal night exposure', async () => {

@@ -10,7 +10,7 @@ const {quests} = require('../../tools/quests/burrwood.json');
 const wildlife = quests.find(q => q.id === 'BURR_PHOTOS');
 const jobs = [...quests, ...require('../world-definitions/burrwood-mill').quests, ...require('../world-definitions/burrwood-bakery').quests,
     ...require('../world-definitions/burrwood-stitch').quests, ...require('../world-definitions/burrwood-orchard').quests,
-    morning, questFor(map), villagePortraits(map, wildlife), sky, couriers];
+    ...require('../world-definitions/burrwood-choir').quests, morning, questFor(map), villagePortraits(map, wildlife), sky, couriers];
 const byId = Object.fromEntries(jobs.map(q => [q.id, q]));
 const stages = [];
 function add(group, id, label, x, y, check, setup = {}) {
@@ -85,6 +85,9 @@ add(side, 'lava-fishing', 'Cinder Orchard · Lava fishing', 44, 951,
 add(side, 'pie', 'Pie With a Side of Spines', 42, 44, 'Follow the route to Rye Bakery, then hunt Crust Thieves.', {quest: 'BURR_PIE'});
 add(side, 'boots', 'A Pair of Left Feet', 132, 116, 'Ask Sorrel about the boot, then find Quill in the archive.', {quest: 'BURR_BOOT', finished: ['BURR_MAIL']});
 add(side, 'flight', 'Six Seats for Seven', 40, 546, 'Talk to Dimple, test the wind and visit Thimble.', {quest: 'BURR_FLIGHT'});
+add(side, 'thistle', 'The Missing Chord · Thistle', 33, 143, 'Ask Thistle why he stopped drumming. Try the violet crystal just northwest.', {time: '21:30'});
+add(side, 'harmony', 'The Missing Chord · Oak Hall', 92, 118, 'Press E or tap the blue crystal. Listen to the echo and match the notes together.', {quest: 'BURR_CHOIR', steps: 2, time: '21:30'});
+add(side, 'choir-return', 'The Missing Chord · Home', 33, 143, 'Tap the root with Thistle and look in your inventory.', {quest: 'BURR_CHOIR', report: true});
 add(side, 'stitch', 'Stitch in Time · Thread rack', 50, 546, 'Press E and stitch the ten squares. Return to Mothkin by the balloon to hear the ending.', {quest: 'BURR_STITCH', time: '11:45'});
 add(side, 'stitch-clubhouse', 'Stitch in Time · Clubhouse wool', 33, 768, 'Click the wool by the west sofa or press E. All ten patterns are open for practice. Ask Mothkin about the shawl to begin the story.', {time: '16:20'});
 add(side, 'stitch-final', 'Stitch in Time · Last square', 33, 768, 'Press E by the knitting basket. Finish the shawl and talk to Mothkin here after four.', {quest: 'BURR_STITCH', steps: 9, time: '16:20'});

@@ -4,7 +4,7 @@
     importScripts('burrwood-night-palette-worker.js');
     importScripts('burrwood-lava-worker.js');
     const { shade, hash, parseColor, rgb } = self.BurrwoodPalette;
-    const folder = '/img/burrwood/light-nights/';
+    const folder = '../img/burrwood/light-nights/';
     const frames = {},
         art = {},
         variants = new WeakMap();
@@ -12,7 +12,8 @@
     const orchardY = 912;
     const woodbineBells = [[-11, -69], [10, -52], [-10, -31], [13, -19]];
     const firefly = [255, 227, 88];
-    let placements, botanicals, ground, gorge, boil, lava;
+    let placements, botanicals, ground, gorge, boil, lava, crystals;
+    const facets = [[180, 118, 255], [64, 250, 193], [85, 177, 255], [255, 166, 58], [255, 103, 163]];
     async function bitmap(name) {
         const response = await fetch(folder + name + '.png');
         if (!response.ok) throw new Error('Missing ' + name);
@@ -33,6 +34,7 @@
         botanicals = placements.filter(([key]) => frames[key][7] > 1);
         gorge = await bitmap('gorge');
         boil = await bitmap('boil');
+        crystals = await bitmap('../choir-rare');
     }
     load().catch((error) => console.warn('Burrwood night art unavailable', error));
 
@@ -638,6 +640,25 @@
                 : self.WorldTime.atmosphereLight(outdoorCycle, view.worldTime).daylight;
         return 1 - daylight;
     }
+    function drawCrystals(ctx, sites, view, animate) {
+        if (!crystals || !sites) return;
+        for (const [col, row, note] of sites) {
+            const x = col * 16 - view.cameraX, y = row * 16 - view.cameraY;
+            if (x < -40 || y < -40 || x > ctx.canvas.width + 24 || y > ctx.canvas.height + 24) continue;
+            const phase = animate ? (Math.floor(view.parallaxTime / 110) + col + row) % 29 : 0;
+            if (view.emissiveGlow !== false) {
+                pool(ctx, x + 8, y + 10, 23, facets[note], .28 + .07 * Math.cos(phase * .217));
+            }
+            ctx.drawImage(crystals, note * 16, 0, 16, 16, x, y, 16, 16);
+            // A glint above the tip distinguishes playable stones from the larger outcrops.
+            const dx = x + (phase < 15 ? 11 : 4), dy = y - 2;
+            ctx.fillStyle = '#fffce4';
+            const arm = phase % 15 < 3 ? 2 : 1;
+            ctx.fillRect(dx - arm, dy, 2 * arm + 1, 1);
+            ctx.fillRect(dx, dy - arm, 1, 2 * arm + 1);
+        }
+    }
+
     self.RendererExtensions.register('burrwood-night', {
         layer: 'lighting',
         terrainVariant(data, view) {
@@ -669,13 +690,17 @@
                         stamp(ctx, key, x * 16 + 8 - view.cameraX, y * 16 + 16 - view.cameraY);
                 }
             }
-            if (!ground || ground.patch.sceneId !== view.sceneId) return;
-            const { patch, opacity } = ground;
-            ground.snowDepth = view.snowDepth || 0;
-            ctx.translate(patch.ox - view.cameraX, patch.oy - view.cameraY);
-            ctx.globalAlpha = opacity;
-            ctx.drawImage(patch.overlay, 0, 0);
-            if (animate) effects(ctx, patch, opacity, view.parallaxTime / 1000);
+            if (ground && ground.patch.sceneId === view.sceneId) {
+                const { patch, opacity } = ground;
+                ground.snowDepth = view.snowDepth || 0;
+                ctx.save();
+                ctx.translate(patch.ox - view.cameraX, patch.oy - view.cameraY);
+                ctx.globalAlpha = opacity;
+                ctx.drawImage(patch.overlay, 0, 0);
+                if (animate) effects(ctx, patch, opacity, view.parallaxTime / 1000);
+                ctx.restore();
+            }
+            drawCrystals(ctx, data.crystals, view, animate);
         },
         draw(ctx, data, view) {
             if (!ground) return;

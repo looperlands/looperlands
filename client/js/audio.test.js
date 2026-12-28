@@ -1,7 +1,9 @@
 const fs = require('fs');
 const vm = require('vm');
+const crystalSites = require('../../shared/js/burrwood-crystals');
+const WorldTime = require('./worldtime-worker');
 
-function setup({safari = true, webAudio = true, howler = true, local = true, mp3 = true, mobile = true} = {}) {
+function setup({safari = true, webAudio = true, howler = true, local = true, mp3 = true, mobile = true, crystals} = {}) {
     const media = [], effects = [], timers = [];
     const documentListeners = new Map();
     const intervals = new Set();
@@ -74,7 +76,13 @@ function setup({safari = true, webAudio = true, howler = true, local = true, mp3
     vm.runInContext(fs.readFileSync(require.resolve('./bowling-clatter'), 'utf8'), sandbox);
     sandbox.define = factory => {sandbox.thunderSound = factory();};
     vm.runInContext(fs.readFileSync(require.resolve('./thunder-sound'), 'utf8'), sandbox);
-    sandbox.define = (dependencies, factory) => {sandbox.AudioManager = factory(sandbox.Area, sandbox.MusicPlayer, sandbox.AmbientConfig, sandbox.Soundscape, sandbox.FishingSounds, sandbox.BowlingClatter, require('../../shared/js/cabinet-cues'), sandbox.thunderSound);};
+    sandbox.define = (_, factory) => {
+        sandbox.CrystalSounds = factory(sandbox.AmbientConfig, crystals || crystalSites, WorldTime, require('./sceneenvironment'));
+    };
+    vm.runInContext(fs.readFileSync(require.resolve('./burrwood-crystal-sounds'), 'utf8'), sandbox);
+    sandbox.define = (dependencies, factory) => {sandbox.AudioManager = factory(sandbox.Area, sandbox.MusicPlayer, sandbox.AmbientConfig,
+        sandbox.Soundscape, sandbox.FishingSounds, sandbox.BowlingClatter, require('../../shared/js/cabinet-cues'), sandbox.thunderSound,
+        sandbox.CrystalSounds);};
     vm.runInContext(fs.readFileSync(require.resolve('./audio'), 'utf8'), sandbox);
     const manager = new sandbox.AudioManager({renderer: {mobile}, playerPositionReady: true, player: {gridX: 1, gridY: 1}});
     const dispatch = event => documentListeners.get(event)?.forEach(callback => callback());
@@ -179,19 +187,26 @@ test('fishing cues use audible, cached one-shots within earshot and honor mute',
     expect(connect).toHaveBeenCalledTimes(2 * cues.length);
 });
 
-test('thunder varies by strike, runs once on the ambience bus and stops with the game', () => {
-    const {manager, sandbox, dispatch} = setup();
-    Object.assign(manager.game, {started: true, map: {isLoaded: true}});
-    const node = () => ({gain: {}, pan: {}, connect: jest.fn(), disconnect: jest.fn()});
+function installWebAudio(sandbox) {
+    const node = () => ({
+        gain: {setTargetAtTime: jest.fn()}, pan: {setTargetAtTime: jest.fn()}, connect: jest.fn(), disconnect: jest.fn()
+    });
     const context = {
-        state: 'running', createGain: node, createStereoPanner: node,
+        state: 'running', currentTime: 0, createGain: node, createStereoPanner: node,
         createBufferSource: jest.fn(() => ({...node(), start: jest.fn(), stop: jest.fn()})),
-        createBuffer: jest.fn((channels, length) => {
+        createBuffer: jest.fn((channels, length, sampleRate) => {
             const samples = new Float32Array(length);
-            return {getChannelData: () => samples};
+            return {length, sampleRate, getChannelData: () => samples};
         })
     };
     sandbox.window.AudioContext = jest.fn(() => context);
+    return context;
+}
+
+test('thunder varies by strike, runs once on the ambience bus and stops with the game', () => {
+    const {manager, sandbox, dispatch} = setup();
+    Object.assign(manager.game, {started: true, map: {isLoaded: true}});
+    const context = installWebAudio(sandbox);
     const strike = {intensity: .5, seed: 87};
     manager.playThunder(strike);
     dispatch('pointerdown');
@@ -230,6 +245,117 @@ test('thunder varies by strike, runs once on the ambience bus and stops with the
     manager.setVolumes({ambient: 1});
     manager.playThunder(strike);
     expect(context.createBuffer).toHaveBeenCalledTimes(2);
+});
+
+function crystalCave() {
+    const rareSites = jest.fn(crystalSites.rareSites);
+    const sites = [{x: 12, y: 8, note: 2}, {x: 35, y: 8, note: 0, nightOnly: true}];
+    const {manager, sandbox, dispatch} = setup({crystals: {...crystalSites, sites, rareSites}});
+    const context = installWebAudio(sandbox), game = manager.game;
+    game.started = true;
+    game.map = {mapId: 'burrwood', isLoaded: true, authoringActions: {'19.8': {action: 'singRose'}}};
+    game.player = {gridX: 2, gridY: 8};
+    dispatch('pointerdown');
+    const move = (time, x) => {
+        context.currentTime = time;
+        game.player.gridX = x;
+        manager.updateAmbience();
+    };
+    return {manager, game, context, move, rareSites, audio: manager.soundscape};
+}
+
+test('only the nearest in-room crystal tinkles, follows the listener and rests between strikes', () => {
+    const {manager, game, context, move, rareSites, audio} = crystalCave();
+    move(0, 2);
+    manager.setVolumes({ambient: 0});
+    move(.2, 10);
+    manager.setVolumes({ambient: 1, sound: 0});
+    game.player.getScene = () => ({contains: tile => tile.gridX < 11});
+    move(.4, 10);
+    expect(context.createBuffer).not.toHaveBeenCalled();
+    game.player.getScene = () => null;
+    move(.6, 10);
+    const [near] = audio.cues;
+    expect(near.pan.connect).toHaveBeenCalledWith(audio.ambientBus);
+    expect(near.pan.pan.value).toBeGreaterThan(0);
+    move(.8, 15);
+    expect(near.pan.pan.setTargetAtTime.mock.lastCall[0]).toBeLessThan(0);
+    expect(near.gain.gain.setTargetAtTime.mock.lastCall[0]).toBeLessThan(near.gain.gain.value);
+    near.source.onended();
+    move(3, 12);
+    expect(audio.cues.size).toBe(0);
+    move(10, 12);
+    const [again] = audio.cues;
+    expect(again.source.buffer).toBe(near.source.buffer);
+    move(10.2, 25);
+    expect(again.source.stop).toHaveBeenCalled();
+    again.source.onended();
+    move(11, 19);
+    const [rare] = audio.cues;
+    expect(rare.source.buffer).not.toBe(near.source.buffer);
+    expect(rareSites).toHaveBeenCalledTimes(1);
+    game.map.authoringActions = {};
+    move(11.2, 19);
+    expect(rare.source.stop).toHaveBeenCalled();
+    rare.source.onended();
+    move(21, 19);
+    expect(audio.cues.size).toBe(0);
+    game.map = {mapId: 'duckville', isLoaded: true};
+    move(22, 12);
+    expect(audio.cues.size).toBe(0);
+});
+
+test('decorative crystal shards only sound while visible at night', () => {
+    const {game, move, audio} = crystalCave();
+    game.getWorldTime = () => WorldTime.previewTime('day', 0);
+    move(0, 35);
+    expect(audio.cues.size).toBe(0);
+    game.getWorldTime = () => WorldTime.previewTime('night', 0);
+    move(.2, 35);
+    const [shard] = audio.cues;
+    expect(shard.pan.connect).toHaveBeenCalledWith(audio.ambientBus);
+    game.getWorldTime = () => WorldTime.previewTime('day', 0);
+    move(.4, 35);
+    expect(shard.source.stop).toHaveBeenCalled();
+});
+
+test('the puzzle replaces tinkles with simultaneous pitched effects, restoring the mix and stopping on exit', () => {
+    const {manager, audio, move, context} = crystalCave();
+    move(0, 12);
+    const [near] = audio.cues;
+    const music = manager.musicPlayer.volume;
+    manager.setCrystalPuzzleOpen(true);
+    expect(near.source.stop).toHaveBeenCalled();
+    near.source.onended();
+    expect(manager.musicPlayer.volume).toBeLessThan(music);
+    manager.setVolumes({sound: 0});
+    manager.playCrystalChord([2]);
+    move(15, 12);
+    expect(audio.cues.size).toBe(0);
+    manager.setVolumes({ambient: 0, sound: 1});
+    manager.playCrystalChord([2]);
+    const [key] = audio.cues;
+    expect(key.pan.connect).toHaveBeenCalledWith(audio.effectsBus);
+    expect(key.source.buffer).toBe(near.source.buffer);
+    manager.playCrystalChord([0, 1, 2]);
+    expect(key.source.stop).toHaveBeenCalled();
+    key.source.onended();
+    const [chord] = audio.cues;
+    const buffer = chord.source.buffer, samples = buffer.getChannelData(0);
+    // Measure the first part of the strike to distinguish a chord from an arpeggio.
+    const amplitude = hz => {
+        let sum = 0;
+        for (let i = 0; i < 4410; i++) sum += samples[i] * Math.sin(2 * Math.PI * hz * i / buffer.sampleRate);
+        return Math.abs(sum * 2 / 4410);
+    };
+    for (const pitch of [293.665, 349.228, 440]) expect(amplitude(pitch)).toBeGreaterThan(.1);
+    for (const pitch of [523.251, 659.255]) expect(amplitude(pitch)).toBeLessThan(.02);
+    expect(samples.at(-1)).toBe(0);
+    manager.setCrystalPuzzleOpen(false);
+    expect(chord.source.stop).toHaveBeenCalled();
+    expect(manager.musicPlayer.volume).toBe(music);
+    manager.playCrystalChord([3]);
+    expect(context.createBufferSource).toHaveBeenCalledTimes(3);
 });
 
 test('confirmed combo audio caps pitch and respects the existing audio switch', () => {

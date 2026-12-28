@@ -21,6 +21,7 @@ const starts = {
     BURR_RUN: 'Find Rudder at the west wheel in the Siphon.',
     BURR_MILL: 'Ask Pike at Toothmark Dam why the waterwheel keeps catching.',
     BURR_DOCK: 'Ask Pike outside his workshop about the dock behind the waterwheel.',
+    BURR_CHOIR: 'Ask Thistle, the rabbit west of the ferry pond at Toothmark Dam, why he stopped drumming.',
     BURR_STITCH: 'Ask Mothkin about the unfinished shawl.',
     BURR_SLICES: 'Visit Rye in the yellow-roofed bakery east of Oak Hall. Ask about the extra plates.',
     BURR_PIE: 'Meet Burr beside the pie lift in Briarberry Covert.',

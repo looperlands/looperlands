@@ -10,6 +10,7 @@ define(['jquery', 'sprites', 'fieldguidereveals', 'sky-notebook', 'courier-journ
         BURR_PIE: {emblem: 'pie', scene: 4},
         BURR_BOOT: {emblem: 'boot', scene: 5},
         BURR_FLIGHT: {emblem: 'feather', scene: 6},
+        BURR_CHOIR: {emblem: 'crystal', scene: 'quartz-choir'},
         BURR_STITCH: {emblem: 'yarn', scene: 'yarn'},
         BURR_SHIFT: {emblem: 'lantern', scene: 7},
         BURR_STAMP: {emblem: 'stamp', scene: 8},

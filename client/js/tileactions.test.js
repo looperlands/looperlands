@@ -3,14 +3,14 @@ const cls = {};
 vm.runInNewContext(fs.readFileSync(require.resolve('../../server/js/lib/class'), 'utf8'), {exports: cls});
 global.Types = {};
 const Types = require('../../shared/js/gametypes');
-function setup(Bakery, MillBench, WrenBoot, StitchInTime) {
+function setup(Bakery, MillBench, WrenBoot, StitchInTime, QuartzChoir) {
     let TileActions;
     const RiverRoad = vm.runInNewContext(fs.readFileSync(require.resolve('./burrwood-river-road'), 'utf8'),
         {define: (_, factory) => factory(), setTimeout});
     const axios = {post: jest.fn(async () => ({data: {success: true}}))};
     vm.runInNewContext(fs.readFileSync(require.resolve('./tileactions'), 'utf8'), {
         Class: cls.Class, Types, axios, console, setTimeout, clearTimeout, setInterval, clearInterval,
-        define: (_, factory) => {TileActions = factory(Types, undefined, Bakery, MillBench, WrenBoot, RiverRoad, StitchInTime);},
+        define: (_, factory) => {TileActions = factory(Types, undefined, Bakery, MillBench, WrenBoot, RiverRoad, StitchInTime, QuartzChoir);},
     });
     const actor = {id: 1, orientation: Types.Orientations.DOWN, isDead: false,
         isMoving: jest.fn(() => false), currentAnimation: {name: 'idle_down'},
@@ -208,6 +208,25 @@ test.each(['map', 'session', 'player', 'destroy', 'distance', 'death'])('a late 
     await pending;
     expect(game.travelThroughLocalDoor).not.toHaveBeenCalled();
     expect(game.showNotification).not.toHaveBeenCalled();
+});
+
+test('a singing crystal only responds to a nearby tap and releases its audio on map departure', async () => {
+    const choir = {open: jest.fn(), close: jest.fn()};
+    const {actions, game, axios} = setup(undefined, undefined, undefined, undefined, jest.fn(() => choir));
+    const tile = {gridX: 92, gridY: 117, action: 'singBlue', inspection: {view: 'quartz-choir'}};
+    game.mapId = 'burrwood';
+    game.map = {authoringActions: {'92.117': tile}, findNearestActionTileAround: () => tile};
+    game.runTileAction = jest.fn();
+    game.isNearTileAction = () => false;
+    expect(actions.inspectAt(92, 117)).toBe(false);
+    game.isNearTileAction = () => true;
+    expect(actions.inspectAt(92, 117)).toBe(true);
+    expect(game.runTileAction).toHaveBeenCalledTimes(1);
+    actions.executeStage(tile, await actions.findCurrentStage(tile));
+    expect(choir.open).toHaveBeenCalledWith(tile);
+    actions.destroy();
+    expect(choir.close).toHaveBeenCalledWith(false);
+    expect(axios.post).not.toHaveBeenCalled();
 });
 
 test('the thread rack opens the stitch board and closes on map departure without firing a stage', async () => {

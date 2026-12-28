@@ -64,7 +64,8 @@ function register(target) {
     target.register('burrwood', {
         id: 'burrwood-night',
         createScene() {
-            const night = {id: 'burrwood-night', script: 'burrwood-night-worker.js', data: {}};
+            const {crystals} = require('./burrwood-choir');
+            const night = {id: 'burrwood-night', script: 'burrwood-night-worker.js', data: {crystals}};
             return {packet: () => ({rendererExtensions: [night]})};
         }
     });
@@ -76,6 +77,7 @@ function register(target) {
     target.register('burrwood', require('./burrwood-mill'));
     target.register('burrwood', require('./burrwood-bakery'));
     target.register('burrwood', require('./burrwood-stitch'));
+    target.register('burrwood', require('./burrwood-choir'));
     target.register('burrwood', require('./burrwood-couriers'));
     target.register('burrwood', require('./burrwood-hints'));
     target.register('burrwood', require('./burrwood-secrets'));

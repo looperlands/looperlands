@@ -1,5 +1,7 @@
 
-define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', 'bowling-clatter', '../../shared/js/cabinet-cues', 'thunder-sound'], function (Area, MusicPlayer, AmbientConfig, Soundscape, FishingSounds, bowlingClatter, CabinetCues, thunderSound) {
+define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', 'bowling-clatter', '../../shared/js/cabinet-cues',
+    'thunder-sound', 'burrwood-crystal-sounds'], function (Area, MusicPlayer, AmbientConfig, Soundscape, FishingSounds,
+    bowlingClatter, CabinetCues, thunderSound, CrystalSounds) {
 
     // At full sliders, reproduce the reference mix without changing spatial attenuation.
     const BASE_MIX = Object.freeze({music: .13, sound: .09, ambient: .88});
@@ -117,8 +119,9 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
 
         setMusicDucking: function (level) {
             this.musicDucking = level;
-            this.musicPlayer.setVolume(this.outputVolumes.music * level);
-            this.streamMusic.setVolume(this.outputVolumes.music * level);
+            const mix = this.outputVolumes.music * level * (this.crystalPuzzleOpen && this.volumes.sound ? .16 : 1);
+            this.musicPlayer.setVolume(mix);
+            this.streamMusic.setVolume(mix);
         },
 
         disable: function () {
@@ -177,13 +180,22 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
 
         updateAmbience: function () {
             const game = this.game, map = game.map;
-            if (this.ambientMap !== map) {this.soundscape.clear(); this.ambientMap = map;}
+            if (this.ambientMap !== map) {
+                if (this.crystalPuzzleOpen) this.setCrystalPuzzleOpen(false);
+                this.soundscape.clear();
+                this.ambientMap = map;
+                this.crystals = map?.mapId === 'burrwood' ? new CrystalSounds(this.soundscape) : null;
+            }
             const sceneSounds = game.worldAmbience?.config?.ambientSounds || [];
             const active = this.ambienceActive();
+            const listener = this.listenerPosition();
             // Keep the lane's own shot while world ambience is suppressed in the arcade.
             const bowlingVoice = active && game.minigameLoaded ? this.bowlingVoice : undefined;
-            this.soundscape.update([...(map?.ambientSounds || []), ...sceneSounds], this.listenerPosition(),
+            this.soundscape.update([...(map?.ambientSounds || []), ...sceneSounds], listener,
                 !!(active && (!game.minigameLoaded || game.arcadeSession?.keepRoomAudio)), bowlingVoice);
+            if (active && this.crystals && !game.minigameLoaded && !this.crystalPuzzleOpen && this.volumes.ambient) {
+                this.crystals.nearby(listener, game.player.getScene?.(), map.authoringActions, game.getWorldTime?.());
+            }
             this.updateBowlingSpectator();
             game.pinballRoomAudio?.updateVolume();
         },
@@ -201,6 +213,17 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
 
         playFootstep: function (surface) {
             if (this.enabled) this.soundscape.cue(surface, {gain: 1, pan: 0}, true);
+        },
+
+        setCrystalPuzzleOpen: function (open) {
+            if (!this.crystals || this.crystalPuzzleOpen === open) return;
+            this.crystals.stop();
+            this.crystalPuzzleOpen = open;
+            this.setMusicDucking(this.musicDucking);
+        },
+
+        playCrystalChord: function (notes) {
+            if (this.crystalPuzzleOpen && this.ambienceActive() && this.volumes.sound) this.crystals.play(notes);
         },
 
         playThunder: function ({intensity, seed}) {

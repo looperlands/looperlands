@@ -138,6 +138,7 @@
 .field-guide [data-emblem=boot] { --emblem: 0 66.667%; }
 .field-guide [data-emblem=water] { --emblem: 33.333% 66.667%; }
 .field-guide [data-emblem=feather] { --emblem: 66.667% 66.667%; }
+.field-guide [data-emblem=crystal] { background: url('../img/burrwood/choir-stones.png') 0 0 / 500% 100% no-repeat; }
 .field-guide [data-emblem=yarn] { background: url('../img/burrwood-stitch-yarn.png') 0 0 / 800% 100% no-repeat; }
 .field-guide [data-emblem=stamp] { --emblem: 100% 66.667%; }
 .field-guide [data-emblem=lantern] { --emblem: 0 100%; }
@@ -302,12 +303,16 @@
     image-rendering: pixelated;
 }
 .journal-illustration[data-scene=lights],
+.journal-illustration[data-scene=quartz-choir],
 .journal-illustration[data-scene=lunchbox] {
     background: url('../img/journal/lights.png') no-repeat center / contain;
     image-rendering: pixelated;
 }
 .journal-illustration[data-scene=lunchbox] {
     background-image: url('../img/journal/lunchbox.png');
+}
+.journal-illustration[data-scene=quartz-choir] {
+    background-image: url('../img/journal/quartz-choir.png');
 }
 .journal-illustration[data-scene=morning] {
     position: static;

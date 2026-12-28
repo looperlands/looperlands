@@ -137,6 +137,14 @@ Touching gears reverse the spin. Blue pins take small gears. Select a belt and t
 
 Local Toolbox testers can start at **A Tooth Short · Pike**, **Gears** or **Millrace**. Use the same saved character in a normal local session to check persistence. Each new suite launch creates a fresh character. Free avatars keep the repair only for the current session.
 
+### Toothmark Dam · The Missing Chord
+
+Ask **Thistle**, the rabbit west of the ferry pond near **34, 143**, why he stopped drumming. Look for a glint above the violet crystal just northwest at **32, 139**. The others are along the road east from Toothmark Dam, by Oak Hall, next to Rye Bakery and outside the Dry Sock Inn. **H** points to the next colour. Any order works, and crystals of the same colour in the forests, caverns and Lavaland count too.
+
+Press **E** or tap a sparkling stone nearby. **Hear echo** plays the target. Tap stones or use **1–5** to add and remove voices. **My chord** plays your notes together. **Show pitches** lets you compare the two patterns visually and opens automatically when sound effects are muted. **Match** saves a correct chord during the quest. Return to Thistle after all five for the hare quartz keepsake. You can practise before accepting the quest or play again afterwards.
+
+Ambient volume controls nearby tinkles, including the shards that appear at night. Sound effects volume controls the puzzle. The three local playtest starts are **Thistle**, **Oak Hall** and **Home** under **The Missing Chord**.
+
 ### Toothmark Dam · Two Tugs for Up
 
 After **A Tooth Short**, ask Pike about the dock behind the waterwheel. Test the red rope in the vise on the workshop’s left side at **19, 480**. Take the right hatch down to the millrace and ring the brass bell left of the north well at **48, 473**. Use **E** or tap the prompt. The checks work in either order. The lift stays bolted until you report back to Pike outside.
