@@ -369,7 +369,7 @@ define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation', 'object
                     game.keyboardHandler = new KeyBoardHandler(game, app);
                     game.objectiveGuide = new ObjectiveGuide(game, {burrwood: BurrwoodGuide}, document.getElementById('objective-guide'));
                     if (new URLSearchParams(window.location.search).get('questHints') === '1') game.objectiveGuide.enabled = true;
-                    game.touchListener = new TouchListener(game);
+                    game.touchListener = new TouchListener(game, document.getElementById('mobile-controls'));
                     game.gamepadListener = new GamePadListener(game);
                 }
                 if (new URLSearchParams(window.location.search).get('profileKills') === '1' && !window.__killAudioProbe) {

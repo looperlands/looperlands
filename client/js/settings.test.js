@@ -67,6 +67,21 @@ test('companion healing requires Save and follows only the same wallet and avata
     expect(sendCompanionHealing).toHaveBeenLastCalledWith(false);
 });
 
+test('on-screen controls are opt-in and only Save persists changes across sessions', () => {
+    const {settings, elements, values} = setup();
+    const toggle = elements.get('onScreenControls');
+    expect(toggle.checked).toBe(false);
+    toggle.checked = true;
+    settings.setSettings(); // audio startup
+    expect(settings.getOnScreenControls()).toBe(false);
+    listener(elements.get('settingsForm'), 'submit')({preventDefault: jest.fn()});
+    const reopened = setup(Object.fromEntries(values));
+    expect(reopened.elements.get('onScreenControls').checked).toBe(true);
+    reopened.elements.get('onScreenControls').checked = false;
+    listener(reopened.elements.get('settingsForm'), 'submit')({preventDefault: jest.fn()});
+    expect(reopened.settings.getOnScreenControls()).toBe(false);
+});
+
 test('movement speed limit defaults to the full game ceiling without changing stored preferences', () => {
     const {settings, elements, values} = setup();
     expect(settings.getMovementSpeedLimit()).toBe(100);

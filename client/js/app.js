@@ -1597,6 +1597,7 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
 
         closeSettings: function () {
             this.settings.resetCompanionHealing();
+            document.getElementById('onScreenControls').checked = this.settings.getOnScreenControls();
             $('body').removeClass('settings');
             if (!this.game.player) {
                 $('body').addClass('death');
@@ -2015,6 +2016,7 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             const mobile = this.usesMobileLayout();
             let scale = mobile ? Math.min(1, fit) : 1;
             if (this.settings.getFullscreen()) scale = mobile ? fit : fit * 0.95;
+            this.game?.touchListener?.layoutControls(mobile, scale, viewport?.scale || 1);
 
             // Safari can resize its visible viewport after the orientation event.
             // Use that same viewport for both fitting and centering the whole HUD.
