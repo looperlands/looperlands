@@ -49,6 +49,12 @@ For production, commit the saved `tools/maps/tmx/<map>.tmx` together with its ge
 
 ## Survival waves
 
-Choose **Draw survival arena** and drag a rectangle of at least 5 × 5 open tiles on the selected map. Leave a walkable tile immediately north of the top edge at its midpoint for the automatic signpost. Keep the whole rectangle and sign in one scene. Select the rectangle to name the trial, set **Seconds per wave** (default 30), and choose goblins or crabs as the common enemy. Rats, snakes, skeletons and ogres join the shared ten-wave roster.
+Choose **Draw survival arena** and drag a rectangle of at least 5 × 5 open tiles on the selected map. Leave a walkable tile immediately north of the top edge at its midpoint for the automatic signpost. Keep the whole rectangle and sign in one scene. Select the rectangle to name the trial, set **Seconds per wave** (default 30), and choose goblins or crabs as the common enemy. Rats, snakes, skeletons and ogres join the common enemy in both modes.
 
-Choose **Save all changes**, then **Build this map**. In a fresh game session, read the sign and start solo or with a crew. Each map can host one arena. Move, resize or remove it in the same editor. The four-second warning comes before the active wave timer.
+Choose **Save all changes**, then **Build this map**. Each map can host one arena. Move, resize or remove it in the same editor. Existing arenas offer both modes without a map rebuild.
+
+Read the sign and choose **10 waves** for the original challenge or **Endless** to keep going until defeat, timeout or a voluntary exit. Start solo or have two to four players join the same mode at the sign. Personal bests are tracked separately for each mode and crew size. Only waves cleared while you are inside the arena count toward your record.
+
+- In **Endless**, every fifth wave brings ogres. After each set of five, the entry sides rotate, the base pack grows by two enemies and healing drops by 3 HP. Difficulty levels off after four increases, at eight extra enemies and 6 HP recovered per clear.
+- Gold arrows show the incoming lanes during a four-second warning. The wave timer starts when the enemies arrive. The count includes reinforcements waiting for an open tile.
+- Click or tap to attack, or press **Space** to strike a nearby enemy. A fallen teammate rejoins when the crew clears the wave. Stepping outside the corners returns you to normal combat while the timer keeps running. Choose **Leave**, then **Confirm exit** to end your participation.

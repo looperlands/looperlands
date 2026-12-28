@@ -22,9 +22,17 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
             'riverwater', 'tinyfiddle', 'royalplunger',
             'flourfin', 'splinterbarb', 'stonesucker', 'risingsack', 'pikelunch',
             'spindleloach', 'paddleperch', 'pikepencil', 'rivetscale', 'clockduck',
-            'glasswingkoi', 'pocketmill', 'bellringer'
+            'glasswingkoi', 'pocketmill', 'bellringer',
+            'coalfin', 'glassjaw', 'sunforge', 'kilnkey'
         ];
+        const lavaLakes = new Set(['mainLava', 'burrwoodLava']);
         const vendingMachineLakes = new Set(['m88nDreamPond3', 'mrmchipmachine', 'mrmsodamachine']);
+
+        // The worker buffers two tiles before the snapped origin and three after
+        // the viewport. The last trailing tile covers fractional camera motion.
+        const retainedTileShift = 2;
+        const terrainMargin = 2 + retainedTileShift;
+        const lightMargin = 20 + retainedTileShift;
 
         function tileClipScene(game) {
             if (game.scriptedSequence?.cameraActive) return null;
@@ -7050,7 +7058,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
             castFloat: function (float) {
                 this.removeFloat(float.id);
-                float.isLava = this.map.getBaseLakeName(float.gridX, float.gridY) === 'mainLava';
+                float.isLava = lavaLakes.has(this.map.getBaseLakeName(float.gridX, float.gridY));
                 this.floats[float.id] = float;
                 this.scheduleFloatRemoval(float, float.despawnDuration);
 
@@ -7366,12 +7374,12 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         const focus = this.band?.stageFocus();
                         if (focus || this.canUseCenteredCamera()) this.renderer.camera.follow(focus || this.player);
                     }
-                    // A step can change the scene before camera.follow moves the viewport.
-                    // Scan only the final grid so the worker can reuse unchanged terrain.
+                    // Measure from the last scan, after the camera and scene have settled.
                     const camera = this.renderer.camera, area = this.visibleTileArea;
                     if (camera && (!area || area.map !== this.map || area.tileset !== this.renderer.tileset ||
                         area.scene !== tileClipScene(this) ||
-                        area.x !== camera.gridX || area.y !== camera.gridY ||
+                        Math.abs(area.x - camera.gridX) > retainedTileShift ||
+                        Math.abs(area.y - camera.gridY) > retainedTileShift ||
                         area.w !== camera.gridW || area.h !== camera.gridH)) {
                         this.findVisibleTiles();
                     }
@@ -7470,7 +7478,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 const animatedTilesLength = animatedTiles.length;
                 for (let i = 0; i < animatedTilesLength; i++) {
                     let tile = animatedTiles[i];
-                    let extra = this.map.isLightTile(tile.id) ? 20 : 2;
+                    const extra = this.map.isLightTile(tile.id) ? lightMargin : terrainMargin;
 
                     if (this.camera && this.camera.isVisiblePosition(tile.x, tile.y, extra) && (!scene || !scene.isOutOfBounds(tile.x, tile.y))) {
                         visibleAnimatedTiles.push(tile);
@@ -7506,7 +7514,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     } else if (m.isHighTile(id) && !m.isAnimatedTile(id)) {
                         self.visibleHighTiles.push({tileid: id, setW: tilesetwidth, gridW: m.width, cellid: index});
                     }
-                }, 2);
+                }, terrainMargin);
 
                 this.forEachVisibleTile(function (id, index) {
                     if (!m.isLightTile(id)) {
@@ -7518,7 +7526,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     } else if (m.isHighTile(id) && !m.isAnimatedTile(id)) {
                         self.visibleHighTiles.push({tileid: id, setW: tilesetwidth, gridW: m.width, cellid: index});
                     }
-                }, 20);
+                }, lightMargin);
 
                 this.visibleTileArea = {
                     map: m, tileset: this.renderer.tileset, scene: tileClipScene(this),
@@ -10325,23 +10333,9 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         this.app.setBackground('black');
                     }
 
-                    let self = this;
-                    setTimeout(() => {
-                        self.renderer.clearScreen(this.renderer.context);
-                        self.renderer.redrawTerrain = true;
-                        self.resetZone();
-                    }, 10)
-                    setTimeout(() => {
-                        self.renderer.clearScreen(this.renderer.context);
-                        self.renderer.redrawTerrain = true;
-                        self.resetZone();
-                    }, 100)
-                    setTimeout(() => {
-                        self.renderer.clearScreen(this.renderer.context);
-                        self.renderer.redrawTerrain = true;
-                        self.resetZone();
-                    }, 1000)
-
+                    // Animation instances already cover the entire map. The next
+                    // tick clips both layers to this scene after camera.follow.
+                    this.refreshScenePrompts();
                 }
             },
 
@@ -10799,10 +10793,14 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 return !_.isNull(this.currentZoning);
             },
 
-            resetZone: function () {
+            refreshScenePrompts: function () {
                 this.bubbleManager.clean();
                 // Scene redraws clear bubbles even when the player is still at the water.
                 if (this.playerPositionReady && this.gamepadListener) this.showArrivalPrompt();
+            },
+
+            resetZone: function () {
+                this.refreshScenePrompts();
                 this.initAnimatedTiles();
                 this.renderer.renderStaticCanvases();
             },
@@ -11574,7 +11572,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         if (distance === 2 && this.map.isDoor(gridX + dx, gridY + dy)) continue;
                         const baseLake = this.map.getBaseLakeName(x, y);
                         const offshore = baseLake === 'mainCoast' && dy === 1;
-                        if (!bank && !offshore && baseLake !== 'mainLava') continue;
+                        if (!bank && !offshore && !lavaLakes.has(baseLake)) continue;
                         if (this.map.isDoor(x, y) || !this.map.getLakeName(x, y)) continue;
                         return {gridX: x, gridY: y, baseLake};
                     }
@@ -11601,7 +11599,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 const spot = this.fishingInteractionSpot();
                 if (!spot) return;
 
-                const label = spot.baseLake === 'mainLava' ? 'Fish in lava' : 'Fish';
+                const label = lavaLakes.has(spot.baseLake) ? 'Fish in lava' : 'Fish';
                 const {gridX, gridY} = player;
                 const id = 'fishing-prompt';
                 this.createBubble(id, this.getInteractionPrompt(label), () =>

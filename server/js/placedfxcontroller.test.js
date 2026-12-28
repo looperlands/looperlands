@@ -4,6 +4,15 @@ const row={id:'fire',name:'Flames',effect:'fire/campfire',x:2,y:3,width:2,height
 let now,world,player,fx;
 beforeEach(()=>{now=0;player={id:1,x:2,y:3,hasEnteredGame:true,hitPoints:100,isBot:()=>false,handleHurt:jest.fn()};world={id:'world_main',players:{1:player},map:{width:20,height:20,placedFx:[row]},pushToPlayer:jest.fn(),pushToAdjacentGroups:jest.fn()};fx=new Controller(world,()=>now);});
 const tick=t=>{now=t;fx.tick();};
+test('a ward absorbs a tick completely, and may soften a later tick without replaying the first', () => {
+    const hazardDamage = jest.fn().mockReturnValueOnce(0).mockReturnValue(5);
+    world.scenes = {itemEffects: {hazardDamage}};
+    tick(0); tick(1000); tick(1050);
+    expect(hazardDamage).toHaveBeenCalledWith(player, 'fire', 10);
+    expect(player.handleHurt).not.toHaveBeenCalled();
+    tick(1250);
+    expect(player.handleHurt).toHaveBeenCalledWith(expect.objectContaining({id: 'fire'}), 5);
+});
 test('warning and cooldown are safe, active ticks damage once without catch-up bursts',()=>{
     tick(0);expect(world.pushToPlayer.mock.calls[0][1].serialize()[1]).toMatchObject({type:'map',epoch:0,rows:[row]});
     tick(999);expect(player.handleHurt).not.toHaveBeenCalled();tick(1000);tick(1100);expect(player.handleHurt).toHaveBeenCalledTimes(1);

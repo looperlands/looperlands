@@ -185,6 +185,8 @@ test('public lore and area map prompts have reachable landings in front of their
             expect([].concat(client.data[tile(x, y - 1)])).toContain(stamp('You are here')[2][1]);
         } else if (action === 'lookMorelPot') {
             expect(prompt).toMatchObject({name: 'Cook or brew potions', readingTitle: 'Morel’s Midnight Kitchen'});
+        } else if (prompt.view === 'quartz-choir') {
+            expect(prompt.name).toMatch(/^Play the \w+ crystal$/);
         } else stories.push(prompt.message);
     }
     expect(boards).toHaveLength(8);
@@ -648,10 +650,12 @@ test('road lanterns keep villagers visible at their scheduled stops', () => {
     }
 });
 
+const campfires = placedFx.filter(row => row.effect === 'fire/campfire');
+const hearths = placedFx.filter(row => ['dry-sock-hearth', 'rye-bread-oven', 'long-table-fire'].includes(row.id));
+
 test('Burrwood lights match the campfire placement and existing crystal crowns', () => {
-    const fires = placedFx.filter(row => row.effect === 'fire/campfire');
-    expect(fires).toHaveLength(7);
-    for (const fire of fires) {
+    expect(campfires).toHaveLength(7);
+    for (const fire of campfires) {
         expect(fire.hazard).toBeNull();
         expect(fire.y < 110 || fire.y > 125).toBe(true);
         expect(walls.has(tile(fire.x, fire.y))).toBe(false);
@@ -663,16 +667,88 @@ test('Burrwood lights match the campfire placement and existing crystal crowns',
     expect(client.lightTiles[2041].glow.glowColor).toEqual({r: 104, g: 239, b: 205});
 });
 
+test('crystal voices match the permanent outcrops and the shards that appear only at night', () => {
+    const {sites} = require('../../shared/js/burrwood-crystals');
+    const {gardens} = require('../../client/img/burrwood/light-nights/art.json');
+    const anchors = new Map();
+    client.data.forEach((stack, index) => {
+        // The glow is on the crown, one tile above the middle of the outcrop.
+        if ([].concat(stack).includes(2038)) anchors.set(index + client.width, {note: 0});
+        if ([].concat(stack).includes(2041)) anchors.set(index + client.width, {note: 1});
+    });
+    const outcrops = new Set(anchors.keys());
+    const colours = {shard: 0, crystal: 3, spinel: 4};
+    for (const {scene, props} of gardens) for (const [key, x, y] of props) {
+        if (!Object.hasOwn(colours, key)) continue;
+        // Smaller shards painted over a 3x3 crystal share the larger stone's note.
+        if ([-1, 0, 1].some(dx => [-1, 0, 1].some(dy => outcrops.has(tile(x + dx, y + dy))))) continue;
+        const note = colours[key];
+        anchors.set(tile(x, y), scene === 975 ? {note} : {note, nightOnly: true});
+    }
+    expect(sites).toHaveLength(anchors.size);
+    expect(new Map(sites.map(({x, y, ...sound}) => [tile(x, y), sound]))).toEqual(anchors);
+});
+
+test('only the three complete cave outcrops in The Missing Chord have prompts and glints', () => {
+    const {crystals, quests: [quest]} = require('../../server/world-definitions/burrwood-choir');
+    const builder = require('../../server/js/localtilebuilder');
+    const {authoringActions} = builder.applyMap({}, builder.validate(require('../tiles/burrwood.json'), client));
+    const stations = [
+        {action: 'singCopper', cave: 'Copperroot', x: 72, y: 635, colour: 'violet'},
+        {action: 'singBasin', cave: 'Glowcap Basin', x: 147, y: 661, colour: 'teal'},
+        {action: 'singQuartz', cave: 'Quartz Choir', x: 160, y: 720, colour: 'violet'}
+    ];
+    const prompts = Object.values(authoringActions).filter(entry => entry.inspection?.view === 'quartz-choir');
+    expect(prompts).toHaveLength(stations.length);
+    const calls = quest.objectives.filter(step => step.eventType === 'TILE_ACTION');
+    expect(calls.map(step => step.target)).toEqual(stations.map(station => station.action));
+    expect(crystals).toEqual(stations.map(({x, y}) => [x, y]));
+    for (const {action, cave, x, y, colour} of stations) {
+        expect(inBounds(server.scenes.find(scene => scene.name.startsWith(cave)), x, y)).toBe(true);
+        expect(authoringActions[x + '.' + y]).toMatchObject({
+            action, inspection: {view: 'quartz-choir', name: 'Play the ' + colour + ' crystal'}
+        });
+        // A plant on the approach can take the E prompt and cover the landing with its leaves.
+        for (const [col, row] of [[x - 1, y], [x + 1, y], [x, y + 1]]) {
+            expect(authoringActions[col + '.' + row]).toBeUndefined();
+        }
+        const topLeft = colour === 'violet' ? 2037 : 2040;
+        for (let dy = 0; dy < 3; dy++) for (let dx = 0; dx < 3; dx++) {
+            const col = x - 1 + dx, row = y - 3 + dy;
+            expect([].concat(client.data[tile(col, row)])).toContain(topLeft + dy * client.tilesetColumns + dx);
+            expect(authoringActions[col + '.' + row]).toBeUndefined();
+        }
+    }
+});
+
+test('Zip and the crystal landings are public without story unlocks or raid clears', () => {
+    const {crystals} = require('../../server/world-definitions/burrwood-choir');
+    const zip = require('../npcs/burrwood.json').npcs.find(npc => npc.kind === 'burrwood_zip');
+    // The approach can cross ordinary patrols. Keep each puzzle itself clear of every pack.
+    const guards = server.roamingAreas.filter(pack => server.chestAreas.some(area => inBounds(area, pack.x, pack.y)));
+    const closed = new Set([...avoidPatrols(guards, 3), ...client.collisions, ...client.blocking]);
+    for (const [index, door] of doors) if (door.tcollection) closed.add(index);
+    const open = explore([], closed);
+    expect(open.has(tile(zip.origin.x, zip.origin.y))).toBe(true);
+    const unsafe = avoidPatrols(server.roamingAreas, 2);
+    for (const [x, y] of crystals) {
+        const index = tile(x, y);
+        expect(open.has(index)).toBe(true);
+        expect(unsafe.has(index)).toBe(false);
+        expect(server.doors.some(d => Math.abs(d.x - x) <= 1 && Math.abs(d.y - y) <= 1)).toBe(false);
+        expect(underOak(x, y) || [].concat(client.data[index]).some(id => client.high.includes(id))).toBe(false);
+    }
+});
+
 test('each indoor flame is decorative, visible and lit at its wick or firebox', () => {
     const {validate} = require('../../shared/js/placedfxconfig');
-    const fires = placedFx.filter(row => ['dry-sock-hearth', 'rye-bread-oven', 'long-table-fire'].includes(row.id));
-    expect(fires).toHaveLength(3);
-    require('../../server/js/localfxassets').validateSprites(path.resolve(__dirname, '../..'), fires);
-    for (const fire of fires) {
+    expect(hearths).toHaveLength(3);
+    require('../../server/js/localfxassets').validateSprites(path.resolve(__dirname, '../..'), hearths);
+    for (const fire of hearths) {
         expect(fire.sprite).toMatchObject({renderAbove: true, frames: 30, fps: 15});
-        expect(fire.sprite.image).toBe(fires[0].sprite.image);
+        expect(fire.sprite.image).toBe(hearths[0].sprite.image);
     }
-    const flames = fires.concat(placedFx.filter(row => row.effect === 'fire/candle' && ((row.y >= 420 && row.y < 500) || row.y >= 732)));
+    const flames = hearths.concat(placedFx.filter(row => row.effect === 'fire/candle' && ((row.y >= 420 && row.y < 500) || row.y >= 732)));
     validate(flames, client);
     const anchors = flames.map(row => ({
         effect: row.sprite ? row.id : row.effect,
@@ -727,9 +803,20 @@ test('Burrwood scenes, locations and story cues use dedicated audio', () => {
             }
         }
     }
-    for (const {preset} of ambientSounds) {
-        expect(preset).toMatch(/^upload:burrwood-/);
-        expect(fs.statSync(path.join(root, 'ambient', preset.slice('upload:'.length))).size).toBeGreaterThan(0);
+    for (const {preset} of ambientSounds) expect(preset).toMatch(/^upload:burrwood-/);
+    require('../../client/js/ambientconfig').validate(ambientSounds, client);
+    require('../../server/js/localambientassets').validateReferences(path.resolve(__dirname, '../..'), ambientSounds);
+});
+
+test('every Burrwood scene has local ambience and each visible fire has a matching source', () => {
+    const silent = client.scenes.filter(s => !ambientSounds.some(({x, y, volume}) =>
+        volume > 0 && x >= s.x && x < s.x + s.w && y >= s.y && y < s.y + s.h));
+    expect(silent.map(s => s.name)).toEqual([]);
+
+    for (const {x, y} of [...campfires, ...hearths]) {
+        expect(ambientSounds.filter(sound => sound.x === x && sound.y === y)).toEqual([
+            expect.objectContaining({preset: expect.stringMatching(/^upload:burrwood-wood-embers--/)})
+        ]);
     }
 });
 
@@ -846,7 +933,7 @@ test('four ponds have deep swimming lanes and more than one dry way out without 
     expect(swimming.size).toBe(0);
 });
 
-test('open water along reachable banks supports casts in every direction', () => {
+test('open water and molten lava along reachable banks support casts in every direction', () => {
     const reachable = explore([...chapters, 'BURR_FLIGHT', 'BURR_MILL', 'BURR_DOCK']);
     const missing = [], invalid = [];
     for (const {x, y, w, h} of client.scenes) {
@@ -855,8 +942,11 @@ test('open water along reachable banks supports casts in every direction', () =>
         for (let row = y; row < y + h; row++) for (let column = x; column < x + w; column++) {
             const cell = tile(column, row);
             const stack = client.data[cell];
-            const wet = !doors.has(cell) && waterGround.has(terrain(stack)) && (walls.has(cell) || exposedWater(stack));
-            const inRange = wet && [-2, -1, 1, 2].some(d => onBank(column + d, row) || onBank(column, row + d));
+            const ground = terrain(stack);
+            const fishable = server.fishingTiles[cell] === 'burrwoodLava'
+                ? walls.has(cell) && ground >= 12921 && ground <= 12928
+                : waterGround.has(ground) && (walls.has(cell) || exposedWater(stack));
+            const inRange = fishable && !doors.has(cell) && [-2, -1, 1, 2].some(d => onBank(column + d, row) || onBank(column, row + d));
             if (server.fishingTiles[cell] && !inRange) invalid.push([column, row]);
             // Ripples and shoreline trims leave the float visible. A prop or canopy may obscure it.
             if (inRange && exposedWater(stack) && !server.fishingTiles[cell]) {
@@ -897,7 +987,8 @@ test('each waterside scene has the correct regional catch table away from piers'
     for (const [lake, cells] of [
         ['burrwoodBrook', [[54, 35], [125, 30], [77, 123], [144, 95], [27, 557]]],
         ['burrwoodReeds', [[24, 107], [132, 393], [91, 539]]],
-        ['burrwoodSpring', [[54, 390], [148, 546]]]
+        ['burrwoodSpring', [[54, 390], [148, 546]]],
+        ['burrwoodLava', [[26, 935], [43, 925], [47, 922], [60, 944], [46, 951], [48, 956]]]
     ]) {
         expect(lakes[lake].fish).toBeDefined();
         for (const [x, y] of cells) expect(server.fishingTiles[tile(x, y)]).toBe(lake);
@@ -1024,6 +1115,33 @@ test('Burrwood has matching game exports and one walkable round trip from Main',
         expect(walls.has(cell)).toBe(false);
         if (!door.tmap) expect(walls.has(tile(door.tx, door.ty))).toBe(false);
     }
+});
+
+test('the Burrwood trail stays above the Portal Room floor and below the player', () => {
+    const room = require('../../client/maps/world_client_duckville.json');
+    const roomServer = require('../../server/maps/world_server_duckville.json');
+    const gate = {x: 137, y: 481, p: 0, tmap: 'burrwood', tx: entry.tx, ty: entry.ty, to: entry.to};
+    for (const map of [room, roomServer]) {
+        expect(map.doors.filter(d => d.x === gate.x && d.y === gate.y)).toMatchObject([gate]);
+        for (let y = gate.y; y <= gate.y + 2; y++) {
+            expect(map.collisions).not.toContain(y * map.width + gate.x);
+        }
+    }
+
+    // Duckville draws its one-frame floor tiles in the animation pass, after static terrain.
+    const trail = [
+        [5613, 5614, 5617, 5616, 5623],
+        [5751, 5752, 5755, 5754, 5761]
+    ];
+    for (const [row, tiles] of trail.entries()) {
+        const start = (gate.y + 1 + row) * room.width + gate.x - 2;
+        for (const [column, gid] of tiles.entries()) {
+            expect(room.data[start + column].at(-1)).toBe(gid);
+            expect(room.animated[gid]).toBeDefined();
+            expect(room.high).not.toContain(gid);
+        }
+    }
+    expect(room.animated[5755]).toEqual(room.animated[5617]);
 });
 
 test('the town portals leave the villagers’ routes and scheduled stops walkable', () => {
@@ -1313,14 +1431,48 @@ test('Burrwood preserves the patrol populations, levels and combat IDs', () => {
     }
 });
 
+const orchardMobs = ['burrwood_amberburrow', 'burrwood_flarecoat', 'burrwood_rifthorn'];
+
+test('lava stays audible from all six bridges and a safe route connects every deck to the lift', () => {
+    const {spatial, validate} = require('../../client/js/ambientconfig');
+    const molten = validate(ambientSounds, client).filter(row => row.id.startsWith('cinder-'));
+    require('../../server/js/localambientassets').validateReferences(path.resolve(__dirname, '../..'), molten);
+    expect(new Set(molten.map(row => row.preset)).size).toBe(1);
+    for (const source of molten) {
+        expect(source.y - source.radius).toBeGreaterThanOrEqual(912);
+        expect([client.data[tile(source.x, source.y)]].flat().some(id => id >= 12921 && id <= 12928)).toBe(true);
+    }
+    const vents = placedFx.filter(row => row.id.startsWith('orchard-vent-'));
+    expect(vents.length).toBeGreaterThan(0);
+    const blocked = new Set(walls);
+    for (const {x, y, width, height, hazard} of vents) {
+        expect(hazard.warningMs).toBeGreaterThanOrEqual(2000);
+        expect(hazard.activeMs).toBeLessThan(hazard.tickMs);
+        for (let u = x; u < x + width; u++) for (let v = y; v < y + height; v++) {
+            const cell = tile(u, v);
+            expect(blocked.has(cell) || doors.has(cell)).toBe(false);
+            blocked.add(cell);
+        }
+    }
+    const reachable = explore([], blocked, {x: 10, y: 942});
+    for (let y = 912; y < 968; y++) for (let x = 0; x < 86; x++) {
+        const cell = tile(x, y);
+        if (![client.data[cell]].flat().some(id => id >= 13041 && id <= 13048)) continue;
+        expect(reachable.has(cell)).toBe(true);
+        expect(molten.some(source => spatial(source, {x, y}).gain > 0.1)).toBe(true);
+    }
+});
+
 test('the deeper cavern species have distinct, complete animation sheets and stay off story routes', () => {
     const registry = require('../../shared/js/mapmakerentities.json');
     const sheets = new Set();
-    for (const id of ['burrwood_puffcap', 'burrwood_prismray', 'burrwood_cindertail', 'burrwood_kilnclaw']) {
+    const species = ['burrwood_puffcap', 'burrwood_prismray', 'burrwood_cindertail', 'burrwood_kilnclaw', ...orchardMobs];
+    for (const id of species) {
         const packs = server.roamingAreas.filter(r => r.type === id);
         expect(packs.length).toBeGreaterThanOrEqual(3);
         expect(packs.every(r => r.y >= 620 && r.fixedLevel > 20)).toBe(true);
-        const sprite = registry.find(r => r.id === id).sprite;
+        const {sprite, client} = registry.find(r => r.id === id);
+        if (orchardMobs.includes(id)) expect(client.highContrastName).toBe(true);
         const animations = Object.values(sprite.animations);
         for (const scale of [1, 2, 3]) {
             const sheet = fs.readFileSync(path.join(__dirname, '../../client/img', String(scale), id + '.png'));
@@ -1329,13 +1481,13 @@ test('the deeper cavern species have distinct, complete animation sheets and sta
             if (scale === 1) sheets.add(sheet.toString('base64'));
         }
     }
-    expect(sheets.size).toBe(4);
+    expect(sheets.size).toBe(species.length);
 });
 
-test('the optional lift and all four caverns work without story unlocks or raid clears', () => {
+test('both optional lifts and the hunting caverns work without story unlocks or raid clears', () => {
     const cavern = y => y >= 620 && y < 732;
     const lifts = server.doors.filter(d => cavern(d.y) || cavern(d.ty));
-    expect(lifts).toHaveLength(2);
+    expect(lifts).toHaveLength(4);
     for (const lift of lifts) {
         expect(lift.ttravel_prompt).toBeTruthy();
         expect(lift.tquest).toBeFalsy();
@@ -1362,6 +1514,50 @@ test('the optional lift and all four caverns work without story unlocks or raid 
         expect(guarded.filter(inside).map(c => c.fixedLevel).sort((a, b) => a - b)).toEqual([max - 2, max - 1, max]);
     }
     expect(guarded.filter(c => c.fixedLevel === 50)).toMatchObject([{type: 'burrwood_kilnking', nb: 1}]);
+});
+
+test('Lavaland has an open round trip, dry bridge decks and patrols clear of the lift', () => {
+    const orchard = server.scenes.find(s => s.name.startsWith('Lavaland'));
+    expect(orchard).toMatchObject({x: 0, y: 912, w: 86, h: 56, weatherExposure: 'indoor', dn_cycle: 'false'});
+    const inside = (x, y) => inBounds(orchard, x, y);
+    const lifts = server.doors.filter(d => inside(d.x, d.y) || inside(d.tx, d.ty));
+    expect(lifts).toHaveLength(2);
+    expect(lifts).toEqual(expect.arrayContaining([
+        expect.objectContaining({x: 77, y: 715, tx: 10, ty: 942}),
+        expect.objectContaining({x: 10, y: 941, tx: 77, ty: 716})
+    ]));
+    expect(lifts.every(d => !d.tmap && !d.tcollection)).toBe(true);
+    const patrols = server.roamingAreas.filter(r => inside(r.x, r.y));
+    expect(patrols).toHaveLength(11);
+    expect(new Set(patrols.map(r => r.type))).toEqual(new Set(orchardMobs));
+    expect(patrols.every(r => r.fixedLevel >= 41 && r.fixedLevel <= 50)).toBe(true);
+    const open = explore([]);
+    const blocked = avoidPatrols(patrols, 2);
+    for (const {x, y} of lifts) expect(blocked.has(tile(x, y))).toBe(false);
+    // Both horizontal and vertical decks span three tiles, including the side rails.
+    const decks = new Set();
+    for (const [x, y, width, height] of [
+        [22, 24, 8, 3], [40, 10, 3, 6], [43, 7, 8, 3],
+        [57, 29, 6, 3], [43, 37, 3, 6], [46, 45, 5, 3]
+    ]) {
+        for (let i = 0; i < width; i++) for (let j = 0; j < height; j++) {
+            decks.add(tile(orchard.x + x + i, orchard.y + y + j));
+        }
+    }
+    const unreachable = [], unsafe = [];
+    for (let y = orchard.y; y < orchard.y + orchard.h; y++) {
+        for (let x = orchard.x; x < orchard.x + orchard.w; x++) {
+            const cell = tile(x, y), gid = terrain(client.data[cell]);
+            if (!walls.has(cell) && !open.has(cell)) unreachable.push([x, y]);
+            const ash = gid >= 12913 && gid <= 12920;
+            const bridge = gid >= 13041 && gid <= 13048;
+            if (bridge !== decks.has(cell) || (bridge ? walls.has(cell) : !ash && !walls.has(cell))) {
+                unsafe.push([x, y]);
+            }
+        }
+    }
+    expect(unreachable).toEqual([]);
+    expect(unsafe).toEqual([]);
 });
 
 test('the forest, canopy, underground and water routes have walkable patrols of increasing difficulty', () => {
@@ -1605,6 +1801,33 @@ test('Burrwood weather settles for at least five minutes per phase and controls 
     expect(layers.some(layer => layer.image.endsWith('burrwood-rays.png'))).toBe(false);
 });
 
+test('outdoor petals fall in front of the canopy and Lavaland cinders rise at two depths', () => {
+    const environment = require('../../client/js/sceneenvironment');
+    const layersFor = id => {
+        const {parallax} = atmosphere.find(entry => entry.sceneId === String(id));
+        const layers = environment.parallax(parallax).layers;
+        for (const layer of layers.filter(l => /burrwood-(blossom-drift|cinders)/.test(l.image))) {
+            const png = fs.readFileSync(path.join(__dirname, '../../client', layer.image));
+            expect(layer.pixelSnap).toBe(true);
+            expect([layer.width, layer.height]).toEqual([png.readUInt32BE(16), png.readUInt32BE(20)]);
+        }
+        return layers;
+    };
+    for (const scene of client.scenes.filter(s => s.weatherExposure === 'outdoor')) {
+        const layers = layersFor(scene.id);
+        const petals = layers.find(layer => layer.plane === 'foreground' && layer.image.endsWith('burrwood-blossom-drift.png'));
+        expect(petals.factorX).toBeGreaterThan(1);
+        expect(petals.driftY).toBeGreaterThan(0);
+    }
+    const cinders = layersFor(975).filter(layer => layer.image.includes('burrwood-cinders'));
+    const far = cinders.find(layer => layer.plane === 'ground');
+    const near = cinders.find(layer => layer.plane === 'foreground');
+    expect(far.factorX).toBeLessThan(1);
+    expect(near.factorX).toBeGreaterThan(1);
+    expect(far.driftY).toBeLessThan(0);
+    expect(near.driftY).toBeLessThan(far.driftY);
+});
+
 test('the millrace includes ripples and bank trims but excludes the dock and reeds from gameplay water', () => {
     const {Field, tile: size} = require('../../client/js/watersurfaces');
     const water = new Field(waterSurfaces, client);
@@ -1641,7 +1864,7 @@ test('the clubhouse has connected rooms, two collection checks and unrestricted 
     }
     const arena = server.chestAreas.find(area => area.y >= 732);
     expect(reachable.has(tile(arena.tx, arena.ty))).toBe(true);
-    const enemies = server.roamingAreas.filter(area => area.y >= 732);
+    const enemies = server.roamingAreas.filter(area => area.y >= 732 && area.y < 912);
     expect(enemies.every(area => reachable.has(tile(area.x, area.y)))).toBe(true);
     expect(enemies.find(area => area.type === 'burrwood_velvetmatriarch')).toMatchObject({nb: 1, fixedLevel: 14});
     for (const [x, y] of [[19, 758], [42, 756], [47, 761], [68, 755], [32, 768]]) {
@@ -1702,10 +1925,11 @@ test.each([['Clubhouse', 74], ['OakHall', 86]])('%s leaves a lit, visible doorwa
 });
 
 const inBounds = (area, x, y) => x >= area.x && x < area.x + area.w && y >= area.y && y < area.y + area.h;
-const lowerFloors = server.scenes.filter(s => s.y >= 792).sort((a, b) => a.y - b.y || a.x - b.x);
+const lowerFloorRow = y => y >= 792 && y < 912;
+const lowerFloors = server.scenes.filter(s => lowerFloorRow(s.y)).sort((a, b) => a.y - b.y || a.x - b.x);
 
 test('the four lower floors have walkable stairs in both directions and separate parallax depth', () => {
-    const stairs = server.doors.filter(d => d.y >= 792 || d.ty >= 792);
+    const stairs = server.doors.filter(d => lowerFloorRow(d.y) || lowerFloorRow(d.ty));
     expect(stairs).toHaveLength(8);
     expect(lowerFloors).toHaveLength(4);
     const open = explore([]);
@@ -1770,7 +1994,7 @@ test('dungeon glows follow the artwork and replace the crystal tile defaults at 
         [2037, ['crystal-violet', 24, 13]], [2040, ['crystal-teal', 24, 13]], [fern, ['crystal-fern', 24, 32]]
     ]);
     const seen = new Set();
-    for (const scene of server.scenes.filter(s => s.id === 600 || s.y >= 792)) {
+    for (const scene of server.scenes.filter(s => s.id === 600 || lowerFloorRow(s.y))) {
         const {parallax} = atmosphere.find(a => a.sceneId === String(scene.id));
         expect(parallax.cutoutColors.length).toBeGreaterThan(0);
         for (let y = scene.y; y < scene.y + scene.h; y++) for (let x = scene.x; x < scene.x + scene.w; x++) {

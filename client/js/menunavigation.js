@@ -80,7 +80,7 @@ define(function () {
 
         isSuspended(input) {
             const game = this.game;
-            if (document.hidden || this.app.isMapTransitionVisible()) return true;
+            if (document.hidden || byId('container').inert || this.app.isMapTransitionVisible()) return true;
             const dialog = document.activeElement?.closest('dialog[open]');
             // The camera is a native dialog. Its keyboard controls already work,
             // but the controller needs this menu's focus and activation logic.

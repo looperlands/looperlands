@@ -3,14 +3,14 @@ const cls = {};
 vm.runInNewContext(fs.readFileSync(require.resolve('../../server/js/lib/class'), 'utf8'), {exports: cls});
 global.Types = {};
 const Types = require('../../shared/js/gametypes');
-function setup(Bakery, MillBench, WrenBoot, StitchInTime) {
+function setup(Bakery, MillBench, WrenBoot, StitchInTime, QuartzChoir) {
     let TileActions;
     const RiverRoad = vm.runInNewContext(fs.readFileSync(require.resolve('./burrwood-river-road'), 'utf8'),
         {define: (_, factory) => factory(), setTimeout});
     const axios = {post: jest.fn(async () => ({data: {success: true}}))};
     vm.runInNewContext(fs.readFileSync(require.resolve('./tileactions'), 'utf8'), {
         Class: cls.Class, Types, axios, console, setTimeout, clearTimeout, setInterval, clearInterval,
-        define: (_, factory) => {TileActions = factory(Types, undefined, Bakery, MillBench, WrenBoot, RiverRoad, StitchInTime);},
+        define: (_, factory) => {TileActions = factory(Types, undefined, Bakery, MillBench, WrenBoot, RiverRoad, StitchInTime, QuartzChoir);},
     });
     const actor = {id: 1, orientation: Types.Orientations.DOWN, isDead: false,
         isMoving: jest.fn(() => false), currentAnimation: {name: 'idle_down'},
@@ -208,6 +208,68 @@ test.each(['map', 'session', 'player', 'destroy', 'distance', 'death'])('a late 
     await pending;
     expect(game.travelThroughLocalDoor).not.toHaveBeenCalled();
     expect(game.showNotification).not.toHaveBeenCalled();
+});
+
+test('a singing crystal only responds to a nearby tap and releases its audio on map departure', async () => {
+    const choir = {open: jest.fn(), close: jest.fn()};
+    const {actions, game, axios} = setup(undefined, undefined, undefined, undefined, jest.fn(() => choir));
+    const tile = {gridX: 72, gridY: 635, action: 'singCopper', inspection: {view: 'quartz-choir'}};
+    game.mapId = 'burrwood';
+    game.map = {authoringActions: {'72.635': tile}, findNearestActionTileAround: () => tile};
+    game.runTileAction = jest.fn();
+    game.isNearTileAction = () => false;
+    expect(actions.inspectAt(72, 635)).toBe(false);
+    game.isNearTileAction = () => true;
+    expect(actions.inspectAt(72, 635)).toBe(true);
+    expect(game.runTileAction).toHaveBeenCalledTimes(1);
+    actions.executeStage(tile, await actions.findCurrentStage(tile));
+    expect(choir.open).toHaveBeenCalledWith(tile);
+    actions.destroy();
+    expect(choir.close).toHaveBeenCalledWith(false);
+    expect(axios.post).not.toHaveBeenCalled();
+});
+
+test('all nine tiles of a singing outcrop use the nearby landing below its centre', () => {
+    const {actions, game} = setup();
+    const landing = {gridX: 10, gridY: 20, action: 'singBasin', inspection: {view: 'quartz-choir'}};
+    game.mapId = 'burrwood';
+    game.map = {
+        authoringActions: {'10.20': landing},
+        isColliding: (x, y) => y < 20,
+        findNearestActionTileAround: (x, y) => game.map.authoringActions[x + '.' + y]
+    };
+    game.runTileAction = jest.fn();
+    game.isNearTileAction = jest.fn(() => true);
+    for (const x of [9, 10, 11]) {
+        for (const y of [17, 18, 19]) {
+            expect(actions.inspectAt(x, y)).toBe(true);
+            expect(game.isNearTileAction).toHaveBeenLastCalledWith(landing);
+            expect(game.runTileAction).toHaveBeenLastCalledWith(landing);
+        }
+    }
+    for (const [x, y] of [[8, 18], [12, 18], [10, 16], [9, 20], [11, 20], [10, 21]]) {
+        expect(actions.inspectAt(x, y)).toBe(false);
+    }
+    game.isNearTileAction.mockReturnValue(false);
+    expect(actions.inspectAt(9, 17)).toBe(false);
+    expect(game.runTileAction).toHaveBeenCalledTimes(9);
+});
+
+test('crystal artwork leaves other maps and actions on the tapped tile alone', () => {
+    const {actions, game} = setup();
+    const reading = {gridX: 11, gridY: 18, inspection: {readingTitle: 'A note in the rock'}};
+    game.map = {
+        authoringActions: {'10.20': {inspection: {view: 'quartz-choir'}}, '11.18': reading},
+        isColliding: () => false,
+        findNearestActionTileAround: (x, y) => game.map.authoringActions[x + '.' + y]
+    };
+    game.runTileAction = jest.fn();
+    game.isNearTileAction = () => true;
+    expect(actions.inspectAt(10, 18)).toBe(false);
+    game.mapId = 'burrwood';
+    expect(actions.inspectAt(11, 18)).toBe(true);
+    expect(game.runTileAction).toHaveBeenCalledTimes(1);
+    expect(game.runTileAction).toHaveBeenCalledWith(reading);
 });
 
 test('the thread rack opens the stitch board and closes on map departure without firing a stage', async () => {

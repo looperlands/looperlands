@@ -1878,6 +1878,27 @@
           "triggerMode": "activate"
         }
       ]
+    },
+    "singCopper": {
+      "type": "inspect",
+      "name": "Copperroot",
+      "prompt": "Play the violet crystal",
+      "message": "A soft tap sounds inside the crystal.",
+      "view": "quartz-choir"
+    },
+    "singBasin": {
+      "type": "inspect",
+      "name": "Glowcap Basin",
+      "prompt": "Play the teal crystal",
+      "message": "A soft tap sounds inside the crystal.",
+      "view": "quartz-choir"
+    },
+    "singQuartz": {
+      "type": "inspect",
+      "name": "Quartz Choir",
+      "prompt": "Play the violet crystal",
+      "message": "A soft tap sounds inside the crystal.",
+      "view": "quartz-choir"
     }
   },
   "placements": [
@@ -3969,7 +3990,7 @@
     },
     {
       "action": "pickCinderfig",
-      "x": 72,
+      "x": 68,
       "y": 636,
       "width": 1,
       "height": 1
@@ -4020,6 +4041,27 @@
       "action": "pickCinderfig",
       "x": 68,
       "y": 721,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "singCopper",
+      "x": 72,
+      "y": 635,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "singBasin",
+      "x": 147,
+      "y": 661,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "singQuartz",
+      "x": 160,
+      "y": 720,
       "width": 1,
       "height": 1
     }

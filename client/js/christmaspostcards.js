@@ -78,11 +78,7 @@ define(['christmaspostcard-art', 'mapnames', 'memoryhandoff', 'photostore', 'pho
             for (const type of ['click', 'mousemove', 'touchstart', 'keydown']) {
                 this.dialog.addEventListener(type, event => event.stopPropagation(), options);
             }
-            this.dialog.addEventListener('close', () => {
-                if (this.dialog.open) return;
-                this.clearDraft();
-                if (!this.trigger.hidden && !this.trigger.disabled) this.opener?.focus();
-            }, options);
+            this.dialog.addEventListener('close', () => this.onDialogClose(), options);
             this.bindLens(options);
             this.greeting.addEventListener('input', () => this.updateCard(), options);
             this.share.addEventListener('click', () => void this.shareCard(), options);
@@ -172,6 +168,12 @@ define(['christmaspostcard-art', 'mapnames', 'memoryhandoff', 'photostore', 'pho
             return this.dialog.open;
         }
 
+        onDialogClose() {
+            if (this.dialog.open) return;
+            this.clearDraft();
+            if (!this.trigger.hidden && !this.trigger.disabled) this.opener?.focus();
+        }
+
         openAlbum(opener, panorama = false) {
             if (opener) {
                 if (!this.available || this.dialog.open) return;
@@ -205,8 +207,10 @@ define(['christmaspostcard-art', 'mapnames', 'memoryhandoff', 'photostore', 'pho
                 !game.scriptedSequence?.cameraActive && !game.renderer.inspectShadowProxies;
         }
 
-        async takePhoto(opener = this.trigger) {
+        async takePhoto(opener) {
             if (this.trigger.disabled || this.dialog.open || this.listeners.signal.aborted) return;
+            // Only a menu action should regain focus. Leave Enter and Space with the game.
+            this.trigger.blur();
             if (!this.canCapture()) {
                 this.game.showNotification('Return to the world to take a photo.');
                 return;

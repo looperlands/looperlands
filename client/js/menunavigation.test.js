@@ -52,6 +52,17 @@ function setup() {
     return {nav, app, game, byId, element, document, window, root, press};
 }
 
+test('menu shortcuts and controller input wait until the splash releases the world', () => {
+    const {byId, nav, press, root} = setup();
+    byId('container').inert = true;
+    expect(nav.isSuspended('gamepad')).toBe(true);
+    press('Escape');
+    expect(root.hidden).toBe(true);
+    byId('container').inert = false;
+    press('Escape');
+    expect(root.hidden).toBe(false);
+});
+
 test('Escape moves focus from the world into the menu and arrow/Tab wrap around available actions', () => {
     const {app, game, element, document, root, press} = setup();
     const bag = element('bag'), journal = element('journal');

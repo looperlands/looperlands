@@ -6760,5 +6760,240 @@
     "client": {
       "showSparks": false
     }
+  },
+  {
+    "id": "burrwood_amberburrow",
+    "kind": 1800000143,
+    "type": "mob",
+    "name": "Amberburrow",
+    "builtin": false,
+    "sprite": {
+      "id": "burrwood_amberburrow",
+      "width": 48,
+      "height": 48,
+      "animations": {
+        "death": {
+          "length": 4,
+          "row": 0
+        },
+        "atk_right": {
+          "length": 4,
+          "row": 1
+        },
+        "walk_right": {
+          "length": 4,
+          "row": 2
+        },
+        "idle_right": {
+          "length": 4,
+          "row": 3
+        },
+        "atk_up": {
+          "length": 4,
+          "row": 4
+        },
+        "walk_up": {
+          "length": 4,
+          "row": 5
+        },
+        "idle_up": {
+          "length": 4,
+          "row": 6
+        },
+        "atk_down": {
+          "length": 4,
+          "row": 7
+        },
+        "walk_down": {
+          "length": 4,
+          "row": 8
+        },
+        "idle_down": {
+          "length": 4,
+          "row": 9
+        }
+      },
+      "offset_x": -16,
+      "offset_y": -16
+    },
+    "gameplay": {
+      "level": 41,
+      "respawnDelay": 39000,
+      "hpMod": 1,
+      "armorMod": 1.04,
+      "weaponMod": 0.9,
+      "drops": {
+        "burrwood_quartz": 5,
+        "burrwood_dumpling": 3,
+        "burrwood_skewer": 3,
+        "potion": 5,
+        "loopring": 1
+      }
+    },
+    "client": {
+      "moveSpeed": 315,
+      "highContrastName": true,
+      "idleSpeed": 200,
+      "atkSpeed": 100,
+      "aggroRange": 1,
+      "isAggressive": true
+    }
+  },
+  {
+    "id": "burrwood_flarecoat",
+    "kind": 1800000144,
+    "type": "mob",
+    "name": "Flarecoat",
+    "builtin": false,
+    "sprite": {
+      "id": "burrwood_flarecoat",
+      "width": 48,
+      "height": 48,
+      "animations": {
+        "death": {
+          "length": 4,
+          "row": 0
+        },
+        "atk_right": {
+          "length": 4,
+          "row": 1
+        },
+        "walk_right": {
+          "length": 4,
+          "row": 2
+        },
+        "idle_right": {
+          "length": 4,
+          "row": 3
+        },
+        "atk_up": {
+          "length": 4,
+          "row": 4
+        },
+        "walk_up": {
+          "length": 4,
+          "row": 5
+        },
+        "idle_up": {
+          "length": 4,
+          "row": 6
+        },
+        "atk_down": {
+          "length": 4,
+          "row": 7
+        },
+        "walk_down": {
+          "length": 4,
+          "row": 8
+        },
+        "idle_down": {
+          "length": 4,
+          "row": 9
+        }
+      },
+      "offset_x": -16,
+      "offset_y": -16
+    },
+    "gameplay": {
+      "level": 44,
+      "respawnDelay": 36000,
+      "hpMod": 0.85,
+      "armorMod": 0.85,
+      "weaponMod": 0.98,
+      "drops": {
+        "burrwood_chili": 6,
+        "burrwood_skewer": 3,
+        "burrwood_gin": 2,
+        "potion": 5,
+        "loopring": 1
+      }
+    },
+    "client": {
+      "moveSpeed": 215,
+      "highContrastName": true,
+      "idleSpeed": 200,
+      "atkSpeed": 100,
+      "aggroRange": 2,
+      "isAggressive": true
+    }
+  },
+  {
+    "id": "burrwood_rifthorn",
+    "kind": 1800000145,
+    "type": "mob",
+    "name": "Rifthorn",
+    "builtin": false,
+    "sprite": {
+      "id": "burrwood_rifthorn",
+      "width": 48,
+      "height": 48,
+      "animations": {
+        "death": {
+          "length": 4,
+          "row": 0
+        },
+        "atk_right": {
+          "length": 4,
+          "row": 1
+        },
+        "walk_right": {
+          "length": 4,
+          "row": 2
+        },
+        "idle_right": {
+          "length": 4,
+          "row": 3
+        },
+        "atk_up": {
+          "length": 4,
+          "row": 4
+        },
+        "walk_up": {
+          "length": 4,
+          "row": 5
+        },
+        "idle_up": {
+          "length": 4,
+          "row": 6
+        },
+        "atk_down": {
+          "length": 4,
+          "row": 7
+        },
+        "walk_down": {
+          "length": 4,
+          "row": 8
+        },
+        "idle_down": {
+          "length": 4,
+          "row": 9
+        }
+      },
+      "offset_x": -16,
+      "offset_y": -16
+    },
+    "gameplay": {
+      "level": 48,
+      "respawnDelay": 43000,
+      "hpMod": 1.25,
+      "armorMod": 1.08,
+      "weaponMod": 0.97,
+      "drops": {
+        "burrwood_dumpling": 5,
+        "burrwood_chili": 3,
+        "burrwood_crown": 2,
+        "burrwood_gin": 1,
+        "potion": 5,
+        "loopring": 1
+      }
+    },
+    "client": {
+      "moveSpeed": 365,
+      "highContrastName": true,
+      "idleSpeed": 200,
+      "atkSpeed": 100,
+      "aggroRange": 2,
+      "isAggressive": true
+    }
   }
 ]

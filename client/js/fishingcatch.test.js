@@ -172,8 +172,9 @@ test.each([
     ['pikelunch', 'Pike’s lunch', 'common', 'He did say to throw it back.'],
     ['pikepencil', 'Pike’s pencil', 'uncommon', 'HB. Half beaver.'],
     ['clockduck', 'Clockwork duck', 'rare', 'Two turns for quack.'],
-    ['pocketmill', 'Pocket mill', 'epic', 'Shake for a very local flood.']
-])('the dock catch %s has a punchline with or without a card', (fish, name, rarity, caption) => {
+    ['pocketmill', 'Pocket mill', 'epic', 'Shake for a very local flood.'],
+    ['kilnkey', 'Kiln key', 'rare', 'Still too hot for your pocket.']
+])('the odd catch %s has a punchline with or without a card', (fish, name, rarity, caption) => {
     const item = {...receipt, fish, name, rarity, quantity:1};
     const {ui} = setup();
     ui.show(item);

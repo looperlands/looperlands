@@ -192,19 +192,52 @@ test('a fishing prompt follows the player while a tile prompt tracks the final c
     expect(fish.style.top).toBe(start.top);
 });
 
-test('direct camera moves refresh cached terrain while sub-tile movement reuses it', () => {
-    const h = setup();
-    h.camera.setGridPosition(70, 65);
-    const first = h.frame(1100);
-    expectTerrainAt(first, h.map, 85, 72);
-    h.camera.setPosition(h.camera.x + 0.5, h.camera.y + 0.5);
-    const fractional = h.frame(1200);
-    expect(fractional.ground.tiles).toBe(first.ground.tiles);
-    expect(fractional.high.tiles).toBe(first.high.tiles);
-    h.camera.setPosition(h.camera.x + 16, h.camera.y);
-    const next = h.frame(1300);
+test.each([[48, 0], [-32.5, 0], [0, 48], [0, -32.5]])('the first grid beyond the retained view refreshes both layers at offset (%s, %s)', (dx, dy) => {
+    const {game, camera, map, frame} = setup();
+    camera.setGridPosition(70, 65);
+    const first = frame(1100), origin = game.visibleTileArea;
+    for (const [x, y] of [[.5, .5], [16, -16], [47.5, 47.5], [-32, -32]]) {
+        camera.setPosition(70 * 16 + x, 65 * 16 + y);
+        const current = frame(Date.now() + 16);
+        expect(game.visibleTileArea).toBe(origin);
+        expect(current.ground.tiles).toBe(first.ground.tiles);
+        expect(current.high.tiles).toBe(first.high.tiles);
+        expect(current.animated).toBe(first.animated);
+        expect(current.animatedHigh).toBe(first.animatedHigh);
+        expect([current.ground.cameraX, current.ground.cameraY]).toEqual([camera.x, camera.y]);
+    }
+    camera.setPosition(70 * 16 + dx, 65 * 16 + dy);
+    const next = frame(1300);
+    expect(game.visibleTileArea).toMatchObject({x: camera.gridX, y: camera.gridY});
     expect(next.ground.tiles).not.toBe(first.ground.tiles);
-    expectTerrainAt(next, h.map, 86, 72);
+    expect(next.high.tiles).not.toBe(first.high.tiles);
+    expectTerrainAt(next, map, camera.gridX + 15, camera.gridY + 7);
+});
+
+test('the retained view includes static and animated terrain and lights at both diagonal extremes', () => {
+    const {game, camera, map, frame} = setup();
+    camera.setGridPosition(50, 45);
+    map.isHighTile = id => id % 2 === 1;
+    map.isAnimatedTile = id => id % 4 >= 2;
+    map.isLightTile = id => id >= 4;
+    map.data = [];
+    // At either limit the original camera margins still fit, including
+    // the doubled trailing margin of Camera.forEachVisiblePosition.
+    const terrain = [[46, 41], [85, 64]], lights = [[28, 23], [121, 100]];
+    for (const [x, y] of terrain) map.data[y * map.width + x] = [1, 2, 3, 4];
+    for (const [x, y] of lights) map.data[y * map.width + x] = [5, 6, 7, 8];
+    game.initAnimatedTiles();
+    const origin = game.visibleTileArea;
+    for (const i of [0, 1]) {
+        camera.setPosition(50 * 16 + [-32, 47][i], 45 * 16 + [-32, 47][i]);
+        const current = frame(Date.now() + 16);
+        expect(game.visibleTileArea).toBe(origin);
+        for (const [x, y] of [terrain[i], lights[i]]) {
+            const cell = y * map.width + x;
+            for (const layer of [current.ground, current.high]) expect(layer.tiles.map(t => t.cellid)).toContain(cell);
+            for (const layer of [current.animated, current.animatedHigh]) expect(layer.map(t => t.index)).toContain(cell);
+        }
+    }
 });
 
 test.each([true, false])('a phone photo leaves the live camera and terrain intact (capture succeeds=%s)', succeeds => {
@@ -260,15 +293,45 @@ test.each([false, true])('a player step refreshes only the final camera grid (ce
     const start = source.indexOf('self.player.onStep(');
     vm.runInNewContext(source.slice(start, source.indexOf('self.player.onStopPathing(', start)), {self: game, WorldScenery: {}});
     const refresh = jest.spyOn(game, 'findVisibleTiles');
-    game.player.x += 16;
-    game.player.gridX++;
-    const after = frame(1200);
-    expect(refresh).toHaveBeenCalledTimes(centered ? 1 : 0);
-    if (centered) expectTerrainAt(after, map, 34, 7);
-    else {
-        expect(after.ground.tiles).toBe(before.ground.tiles);
-        expect(after.high.tiles).toBe(before.high.tiles);
+    for (let step = 1; step <= 3; step++) {
+        game.player.x += 16;
+        game.player.gridX++;
+        const after = frame(1100 + step * 100);
+        if (centered && step === 3) {
+            expectTerrainAt(after, map, 36, 7);
+            expect(after.ground.tiles).not.toBe(before.ground.tiles);
+        } else {
+            expect(after.ground.tiles).toBe(before.ground.tiles);
+            expect(after.high.tiles).toBe(before.high.tiles);
+        }
     }
+    expect(refresh).toHaveBeenCalledTimes(centered ? 1 : 0);
+});
+
+test('walking into a new scene refreshes prompts and terrain once without rescanning the map', () => {
+    const {game, map, scenes, camera, frame} = setup(false, {sceneBounded: true});
+    let active = scenes[0];
+    game.renderer.setExtensionData = jest.fn();
+    Object.assign(game.player, {
+        gridX: 85, gridY: 72, getScene: () => active, setScene: scene => {active = scene;}
+    });
+    Object.assign(game, {
+        playerPositionReady: true, app: {setBackground() {}}, bubbleManager: {clean: jest.fn(), forEachBubble() {}},
+        showArrivalPrompt: jest.fn(), initAnimatedTiles: jest.fn()
+    });
+    const refresh = jest.spyOn(game, 'findVisibleTiles');
+    game.handleScene(game.player);
+    camera.setGridPosition(75, 65);
+    const after = frame(1100);
+    expectTerrainAt(after, map, 85, 72);
+    expect(after.animated.map(tile => tile.x)).toEqual([90]);
+    game.handleScene(game.player);
+    jest.advanceTimersByTime(1100);
+    expect(frame(2300).ground.tiles).toBe(after.ground.tiles);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(game.initAnimatedTiles).not.toHaveBeenCalled();
+    expect(game.bubbleManager.clean).toHaveBeenCalledTimes(1);
+    expect(game.showArrivalPrompt).toHaveBeenCalledTimes(1);
 });
 
 test('a scene change clips static and animated layers even if the camera stays still', () => {

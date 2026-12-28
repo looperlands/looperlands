@@ -82,7 +82,7 @@ function retainTerrain(worker, packet) {
     })};
 }
 
-test.each([30,60,120,144])('paces at most 60 rendered frames per second on a %i Hz display', hz => {
+test.each([30,60,120,144,240])('paces at most 60 rendered frames per second on a %i Hz display', hz => {
     const worker = setup();
     worker.sandbox.postMessage = message => {
         if (message.type === 'rendered') {
@@ -110,6 +110,19 @@ test('slightly early callbacks at 60 Hz keep every frame on the original schedul
         worker.advance(index * 1000 / 60 - (index % 60 === 59 ? 0.7 : 0));
     }
     expect(worker.acknowledgements).toHaveLength(600);
+});
+
+test.each([[16666, 1], [16683, 0]])('rounded %i µs refresh timestamps do not cause a burst of missed frames', (period, allowedSkips) => {
+    const worker = setup();
+    // A worker can report a microsecond display period on a 0.1 ms clock.
+    // At 16,666 µs the drift reaches the early allowance after about 36 seconds.
+    const count = Math.floor(60_000_000 / period);
+    for (let index = 0; index < count; index++) {
+        worker.scheduleNextFrame();
+        worker.advance(Math.floor(index * period / 100) / 10);
+    }
+    // A slightly faster display can get one callback ahead of the 60 Hz cap.
+    expect(worker.acknowledgements.length).toBeGreaterThanOrEqual(count - allowedSkips);
 });
 
 test('duplicate frame requests and a resumed tab do not create additional render loops', () => {

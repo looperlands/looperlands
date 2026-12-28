@@ -37,8 +37,8 @@ function createCamera(mapId, scene, seasonal = false) {
         worldPhotoCanvas: jest.fn(),
         encodeWorldPhoto: jest.fn().mockResolvedValue('print'),
         draft: {},
-        trigger: {focus: jest.fn()},
-        dialog: {classList: {toggle: jest.fn()}, showModal: jest.fn()},
+        trigger: {blur: jest.fn(), focus: jest.fn()},
+        dialog: {classList: {toggle: jest.fn()}, showModal: jest.fn(function () { this.open = true; })},
         viewfinder: {classList: {add: jest.fn()}},
         listeners: {signal: {aborted: false}},
         title: {},
@@ -54,6 +54,31 @@ function createCamera(mapId, scene, seasonal = false) {
     });
     return camera;
 }
+
+test('closing a photo restores a menu selection but leaves Enter and Space free after a world shot', async () => {
+    const camera = createCamera('main');
+    camera.clearDraft = jest.fn();
+    const menuButton = {focus: jest.fn()};
+    await camera.takePhoto(menuButton);
+    camera.dialog.open = false;
+    camera.onDialogClose();
+    expect(menuButton.focus).toHaveBeenCalledTimes(1);
+
+    await camera.takePhoto();
+    camera.dialog.open = false;
+    camera.onDialogClose();
+    expect(menuButton.focus).toHaveBeenCalledTimes(1);
+    expect(camera.trigger.focus).not.toHaveBeenCalled();
+});
+
+test('an unavailable camera releases the clicked button even without opening a preview', async () => {
+    const camera = createCamera('main');
+    camera.canCapture = () => false;
+    camera.game.showNotification = jest.fn();
+    await camera.takePhoto();
+    expect(camera.trigger.blur).toHaveBeenCalled();
+    expect(camera.dialog.showModal).not.toHaveBeenCalled();
+});
 
 test.each([
     ['robits', undefined, 'Cyber City'],
@@ -97,7 +122,6 @@ test('the shutter counts only the current crop and sends no pixels, even on a mo
     await camera.takePhoto();
     expect(sendWorldPhoto).toHaveBeenCalledWith(1, ['812', 'fx:duck']);
     camera.settings = {zoom: 3, x: -350};
-    camera.dialog.open = true;
     camera.shutterMode.value = 'motion';
     await camera.retakePhoto();
     expect(camera.game.renderer.captureWorldPhoto).toHaveBeenLastCalledWith('burrwood', true);
@@ -124,7 +148,6 @@ test('the album records every shutter including non-quest shots and retakes, nev
     camera.status = camera.retake = {};
     store.save.mockClear();
     await camera.takePhoto();
-    camera.dialog.open = true;
     camera.updateCard();
     await camera.retakePhoto();
     expect(store.save).toHaveBeenCalledTimes(2);
@@ -154,6 +177,7 @@ test('a late photo after changing maps does not report any sightings', async () 
     camera.game.map = {mapId: 'main'};
     await pending;
     expect(bitmap.close).toHaveBeenCalled();
+    expect(camera.trigger.focus).not.toHaveBeenCalled();
     expect(camera.game.client.sendWorldPhoto).not.toHaveBeenCalled();
 });
 

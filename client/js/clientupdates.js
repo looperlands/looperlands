@@ -35,11 +35,8 @@ define(function () {
             if (!this.recovering || this.recoveryFailed) return;
             this.cancel(this.recoveryTimer);
             this.recovering = false;
-            // WELCOME precedes the first rendered frame. Keep the cover until it can paint.
-            this.later(() => {
-                const overlay = this.document.getElementById?.('client-recovery');
-                if (overlay) overlay.hidden = true;
-            }, 100);
+            const overlay = this.document.getElementById?.('client-recovery');
+            if (overlay) overlay.hidden = true;
         }
 
         async loadCharacter() {

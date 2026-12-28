@@ -70,7 +70,7 @@
             if (!validImage(layer.image)) fail('Choose a registered local parallax PNG image.');
             if (!planes.includes(layer.plane)) fail('Choose a parallax plane.');
             if (layer.plane === 'entities' && !layer.placed) fail('Depth-sorted layers need sprite placements.');
-            if (layer.pixelSnap && !layer.placed) fail('Pixel snapping needs sprite placements.');
+            if (layer.pixelSnap && layer.rotateToPath && layer.orbitRadius) fail('Rotating flights cannot snap to the pixel grid.');
             if (layer.shadowPart !== undefined) {
                 if (!layer.placed) fail('Tree shadow parts need sprite placements.');
                 if (!shadowParts.includes(layer.shadowPart)) fail('Choose roots, trunk or crown for the tree shadow.');

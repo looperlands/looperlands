@@ -133,7 +133,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                     load.resolve = resolve;
                     load.reject = reject;
                 });
-                // Initial startup does not await the worker; transitions can opt in.
+                // A failed decode can precede the wait for the first frame.
                 load.promise.catch(() => {});
                 this.tilesetLoad = load;
                 this.worker.postMessage({type: "setTileset", src: tileset.src, requestId});
