@@ -19,6 +19,7 @@ function fixture() {
     const storageLoad = jest.fn().mockResolvedValue();
     const http = {post: jest.fn(async () => {order.push('ticket'); return {status: 200, data: {sessionId: 'new-' + (storages.length + 1)}};})};
     const history = {replaceState: jest.fn()};
+    const mapSplash = jest.fn(() => ({message: 'Traveling to the harbour…', theme: 'nexus'}));
     vm.runInNewContext(fs.readFileSync(require.resolve('./maptransition'), 'utf8'), {
         define: (names, factory) => {
             MapTransition = factory(function Mapx(multi, currentGame, mapId) {
@@ -26,12 +27,12 @@ function fixture() {
             }, function Storage(sessionId) {
                 this.sessionId = sessionId; this.data = {mapId: 'destination'};
                 this.loadData = (...args) => {order.push('session'); return storageLoad(...args);}; storages.push(this);
-            });
+            }, mapSplash);
         }, setTimeout, clearTimeout, URL, performance, console: {error: jest.fn(), debug: jest.fn()},
     });
     const transition = game.mapTransition = new MapTransition(game, {http, history,
         location: {href: 'https://game.test/?sessionId=old&test=1#hud'}});
-    return {game, transition, maps, storages, storageLoad, http, history, order};
+    return {game, transition, maps, storages, storageLoad, http, history, order, mapSplash};
 }
 
 test('travel loads map and session once, updates URL without navigation, and waits for WELCOME', async () => {
@@ -65,6 +66,9 @@ test('a failed map download leaves the old session intact and explicit retry res
     expect(f.game.resetForMapTransition).not.toHaveBeenCalled();
     expect(f.transition.active).toBe(true);
     const retry = f.game.app.showMapTransitionFailure.mock.calls[0][0]();
+    expect(f.mapSplash.mock.calls).toEqual([['destination'], ['destination']]);
+    expect(f.game.app.setMapTransition).toHaveBeenCalledTimes(2);
+    expect(f.game.app.setMapTransition).toHaveBeenLastCalledWith(true, 'Traveling to the harbour…', 'nexus');
     f.maps[1].resolve();
     await turn();
     f.transition.complete();

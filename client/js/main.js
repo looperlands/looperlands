@@ -1,5 +1,5 @@
 
-define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation', 'objective-guide', 'burrwood-guide', 'nowplaying', 'mapnames'], function($, App, ClientUpdates, FieldMenu, MenuNavigation, ObjectiveGuide, BurrwoodGuide, NowPlaying, mapNames) {
+define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation', 'objective-guide', 'burrwood-guide', 'nowplaying', 'map-splash'], function($, App, ClientUpdates, FieldMenu, MenuNavigation, ObjectiveGuide, BurrwoodGuide, NowPlaying, mapSplash) {
     var app, game;
 
     var initApp = function() {
@@ -9,8 +9,9 @@ define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation', 'object
 
             app.clientUpdates.loadSession().then(() => {
                 const data = app.storage.data;
-                const destination = Object.hasOwn(mapNames, data.mapId) && mapNames[data.mapId];
-                $('#welcomeMessage').text(destination ? 'Traveling to ' + destination + '…' : 'Loading map…');
+                const {theme, message} = mapSplash(data.mapId);
+                if (theme) document.getElementById('welcome').setAttribute('data-splash', theme);
+                $('#welcomeMessage').text(message);
 
                 if(Detect.isWindows()) {
                     // Workaround for graphical glitches on text

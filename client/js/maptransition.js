@@ -1,4 +1,4 @@
-define(['map', 'storage'], function (Mapx, Storage) {
+define(['map', 'storage', 'map-splash'], function (Mapx, Storage, mapSplash) {
     class MapTransition {
         constructor(game, options = {}) {
             this.game = game;
@@ -21,7 +21,8 @@ define(['map', 'storage'], function (Mapx, Storage) {
         retry() {
             if (this.pending) return this.pending;
             const context = this.context;
-            const covered = this.game.app.setMapTransition(true);
+            const {message, theme} = mapSplash(context.destination.map);
+            const covered = this.game.app.setMapTransition(true, message, theme);
             this.pending = this.perform(context, covered).catch(error => {
                 this.cancel(this.timer);
                 this.welcomeResolve = this.welcomeReject = null;

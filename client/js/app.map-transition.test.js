@@ -212,6 +212,9 @@ function boot() {
     container.inert = true;
     const splash = document.createElement('section');
     splash.id = 'welcome';
+    splash.querySelectorAll = () => ['splash-camp', 'splash-logo'].map(className => ({
+        cloneNode: () => ({...document.createElement('div'), className}),
+    }));
     splash.getAnimations = () => [];
     splash.remove = jest.fn();
     document.body.appendChild(splash);
@@ -222,6 +225,29 @@ function boot() {
     app.game.renderer.whenNextFrameDrawn = () => frame.promise;
     return {...fixture, splash, frame};
 }
+
+test('the travel dialog reuses only the art and clears the scene on failure, reveal and local doors', async () => {
+    const {app, frame} = boot();
+    frame.resolve();
+    await app.revealGame();
+    await app.setMapTransition(true, 'Traveling to Burrwood…', 'burrwood');
+    const {overlay, status, panel, retry} = app.mapTransition;
+    const decorations = overlay.children.filter(child => child !== panel);
+    expect(decorations.map(node => node.className)).toEqual(['splash-camp', 'splash-logo']);
+    expect(decorations.every(node => node.attributes['aria-hidden'] === 'true')).toBe(true);
+    expect(overlay.attributes['data-splash']).toBe('burrwood');
+    expect(status.textContent).toBe('Traveling to Burrwood…');
+    app.showMapTransitionFailure(() => app.setMapTransition(true, 'Traveling to Burrwood…', 'burrwood'));
+    expect(overlay.attributes['data-splash']).toBeUndefined();
+    expect(status.attributes.role).toBe('alert');
+    retry.onclick();
+    expect(overlay.attributes['data-splash']).toBe('burrwood');
+    await app.setMapTransition(false);
+    expect(overlay.attributes['data-splash']).toBeUndefined();
+    await app.setMapTransition(true, '');
+    expect(overlay.attributes['data-splash']).toBeUndefined();
+    expect(panel.hidden).toBe(true);
+});
 
 test('the first composite releases input and recovery without waiting for the exit animation', async () => {
     const {app, bodyClasses, container, frame, splash} = boot();

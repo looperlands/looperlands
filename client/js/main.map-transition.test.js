@@ -2,6 +2,14 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
+let mapNames, mapSplash;
+vm.runInNewContext(fs.readFileSync(require.resolve('./mapnames'), 'utf8'), {
+    define: factory => {mapNames = factory();},
+});
+vm.runInNewContext(fs.readFileSync(require.resolve('./map-splash'), 'utf8'), {
+    define: (names, factory) => {mapSplash = factory(mapNames);},
+});
+
 async function setup(mapId = 'first') {
     let started, clickWorld;
     const game = {
@@ -31,7 +39,8 @@ async function setup(mapId = 'first') {
         : selector === '#welcomeMessage' ? welcome
         : selector === '#foreground' ? {click(callback) {clickWorld = callback;}}
         : selector === '#resize-check' ? {bind(type, callback) {resizeBindings.set(type, callback);}} : chain;
-    const document = {getElementById: jest.fn(), addEventListener: jest.fn()};
+    const splash = {setAttribute: jest.fn()};
+    const document = {getElementById: id => id === 'welcome' ? splash : null, addEventListener: jest.fn()};
     const window = {addEventListener: jest.fn(), location: {search: ''},
         visualViewport: {addEventListener: jest.fn()}};
     const startUpdates = jest.fn();
@@ -49,18 +58,46 @@ async function setup(mapId = 'first') {
         require: (names, callback) => callback(function Game() {return game;}),
         define: (names, factory) => factory($, function App() {return app;}, function ClientUpdates() {
             return {loadSession: () => Promise.resolve(), start: startUpdates};
-        }, FieldMenu, MenuNavigation, ObjectiveGuide, {}, NowPlaying, {burrwood: 'Burrwood'}),
+        }, FieldMenu, MenuNavigation, ObjectiveGuide, {}, NowPlaying, mapSplash),
     });
     await Promise.resolve();
-    return {started, clickWorld, game, app, window, resizeBindings, KeyBoardHandler, TouchListener, GamePadListener, startUpdates, welcome};
+    return {started, clickWorld, game, app, window, resizeBindings, KeyBoardHandler, TouchListener, GamePadListener, startUpdates, welcome, splash};
 }
 
 test.each([
-    ['burrwood', 'Traveling to Burrwood…'],
-    ['unknown', 'Loading map…'],
-])('the splash labels the destination for %s without exposing map IDs', async (mapId, label) => {
-    const {welcome} = await setup(mapId);
+    ['burrwood', 'Traveling to Burrwood…', 'burrwood'],
+    ['main', 'Traveling to Looperlands…', 'town'],
+    ['m88n2', 'Traveling to The Nexus…', 'nexus'],
+    ['oainteriors', 'Loading map…', 'looporia'],
+    ['MRMlabs', 'Loading map…', 'metro'],
+    ['unknown', 'Loading map…', null],
+    ['__proto__', 'Loading map…', null],
+    ['constructor', 'Loading map…', null],
+    [['main'], 'Loading map…', null],
+    ['../img/common/splash-town.webp', 'Loading map…', null],
+])('the splash selects art and a public label for %s without exposing map IDs', async (mapId, label, theme) => {
+    const {welcome, splash} = await setup(mapId);
     expect(welcome.text).toHaveBeenCalledWith(label);
+    if (theme) expect(splash.setAttribute).toHaveBeenCalledWith('data-splash', theme);
+    else expect(splash.setAttribute).not.toHaveBeenCalled();
+});
+
+test('all configured maps have an illustration, including destinations without public names', () => {
+    const {maps} = require('../../server/config.json');
+    const themes = new Set(maps.map(id => mapSplash(id).theme));
+    // The campsite uses its own layered sprites. The remaining themes are
+    // paintings loaded by the stylesheet, outside the JS build's asset checks.
+    themes.delete('burrwood');
+    const stylesheet = fs.readFileSync(path.join(__dirname, '../css/splash.css'), 'utf8');
+    const paintings = Array.from(stylesheet.matchAll(/splash-([a-z]+)\.webp/g));
+    expect(new Set(paintings.map(match => match[1]))).toEqual(themes);
+    for (const [file] of paintings) {
+        const bytes = fs.readFileSync(path.join(__dirname, '../img/common', file));
+        expect(bytes.toString('ascii', 8, 12)).toBe('WEBP');
+    }
+    expect(mapSplash('taikotown').theme).toBe('taiko');
+    expect(mapSplash('cobsfarm').theme).toBe('farm');
+    expect(mapSplash('cobsfarmcity').theme).toBe('farm');
 });
 
 test('another map welcome updates the socket and icons without duplicating input listeners', async () => {

@@ -55,7 +55,8 @@ body {
     overflow-wrap: anywhere;
 }
 /* Short trips finish without flashing a loading panel over the wipe. */
-#map-transition[data-loading] .map-transition-panel {
+#map-transition[data-loading][data-splash],
+#map-transition[data-loading]:not([data-splash]) .map-transition-panel {
     animation: map-loading-status 800ms step-end;
 }
 @keyframes map-loading-status {

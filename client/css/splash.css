@@ -1,14 +1,15 @@
-/* The blade and the opening in the splash share the same horizon. */
+/* Until the session identifies a destination, show just the sword and sky. */
 #welcome {
-    --blade-y: 39%;
     position: fixed;
     inset: 0;
     z-index: 1050;
-    overflow: hidden;
     background:
-        url('../img/parallax/burrwood-pines.png') center bottom / auto 64% repeat-x,
-        url('../img/parallax/burrwood-dusk.png') calc(50% + min(15vh, 18vw)) bottom / auto 70% repeat-x,
-        url('../img/common/splash-sky.png') center top / auto 31% repeat-x #27314f;
+        linear-gradient(transparent 45%, #0c0c25),
+        url('../img/common/splash-sky.png') center top / auto 48% repeat-x #27314f;
+}
+#welcome, #map-transition[data-splash] {
+    --blade-y: 29%;
+    overflow: hidden;
     image-rendering: pixelated;
     color: #fff3ce;
     font: clamp(16px, 3vmin, 28px)/1.4 GraphicPixel, sans-serif;
@@ -22,11 +23,35 @@ body.intro .alert { position: relative; z-index: 1100; }
 #client-recovery:not([hidden]) ~ #intro #welcome,
 .death #welcome > * { display: none; }
 
+/* Only the chosen landscape is requested. Keep the centre of the painting
+   in view on phones and shade the foreground behind the travel message. */
+[data-splash="town"] { --landscape: url('../img/common/splash-town.webp'); }
+[data-splash="nexus"] { --landscape: url('../img/common/splash-nexus.webp'); }
+[data-splash="looporia"] { --landscape: url('../img/common/splash-looporia.webp'); }
+[data-splash="farm"] { --landscape: url('../img/common/splash-farm.webp'); }
+[data-splash="metro"] { --landscape: url('../img/common/splash-metro.webp'); }
+[data-splash="taiko"] { --landscape: url('../img/common/splash-taiko.webp'); }
+:is(#welcome, #map-transition)[data-splash]:not([data-splash="burrwood"]) {
+    background:
+        linear-gradient(transparent 73%, #0b0925bf 90%, #0b0925e6),
+        var(--landscape) var(--focus-x, 50%) 78% / cover no-repeat #0b0925;
+}
+:is(#welcome, #map-transition)[data-splash="burrwood"] {
+    --blade-y: 39%;
+    --logo-width: 78vh;
+    background:
+        url('../img/parallax/burrwood-pines.png') center bottom / auto 64% repeat-x,
+        url('../img/parallax/burrwood-dusk.png') calc(50% + min(15vh, 18vw)) bottom / auto 70% repeat-x,
+        url('../img/common/splash-sky.png') center top / auto 31% repeat-x #27314f;
+}
+:not([data-splash="burrwood"]) > .splash-camp,
+#map-transition:not([data-splash]) .splash-logo { display: none; }
+
 .splash-logo {
     position: absolute;
     top: var(--blade-y);
     left: 50%;
-    width: min(56vw, 78vh, 800px);
+    width: min(56vw, var(--logo-width, 66vh), 800px);
     aspect-ratio: 200 / 96;
     translate: -50% -69%;
     filter: drop-shadow(0 5px 3px #090a3880);
@@ -87,7 +112,12 @@ body.intro .alert { position: relative; z-index: 1100; }
     --frames: 30;
     background-image: url('../img/common/splash-hearth.png');
 }
-#welcomeMessage, .splash-help {
+#map-transition[data-splash] .map-transition-panel {
+    max-width: none;
+    border: 0;
+    border-image: none;
+}
+#welcomeMessage, #map-transition[data-splash] .map-transition-panel, .splash-help {
     position: absolute;
     left: 50%;
     width: 92%;
@@ -95,14 +125,15 @@ body.intro .alert { position: relative; z-index: 1100; }
     font: inherit;
     translate: -50% -50%;
 }
-#welcomeMessage {
-    top: 88%;
+#welcomeMessage, #map-transition[data-splash] .map-transition-panel { top: 88%; }
+#welcomeMessage, #map-transition[data-splash] #map-transition-status {
     display: flex;
     align-items: center;
     justify-content: center;
     gap: .75em;
 }
-#welcomeMessage::before, #welcomeMessage::after {
+:is(#welcomeMessage, #map-transition[data-splash] #map-transition-status)::before,
+:is(#welcomeMessage, #map-transition[data-splash] #map-transition-status)::after {
     content: "";
     width: .8em;
     height: .8em;
@@ -116,14 +147,19 @@ body.intro .alert { position: relative; z-index: 1100; }
 }
 
 @media (orientation: portrait) {
-    #welcome {
-        --blade-y: 36%;
-        font-size: clamp(16px, 4vw, 34px);
-    }
+    [data-splash="metro"] { --focus-x: 40%; }
+    [data-splash="looporia"] { --focus-x: 45%; }
+    #welcome, #map-transition[data-splash] { font-size: clamp(16px, 4vw, 34px); }
+    :is(#welcome, #map-transition)[data-splash="burrwood"] { --blade-y: 36%; }
     .splash-logo { width: min(88vw, 68vh, 720px); }
 }
 @media (min-aspect-ratio: 12/5) {
     .splash-camp { height: 64vh; }
+    :is(#welcome, #map-transition)[data-splash]:not([data-splash="burrwood"]) {
+        --blade-y: 25%;
+        --logo-width: 58vh;
+        background-image: linear-gradient(#0b092580, transparent 40%, transparent 70%, #0b0925e6 94%), var(--landscape);
+    }
 }
 
 @keyframes splash-help { to { visibility: visible; } }
@@ -160,7 +196,8 @@ body.intro .alert { position: relative; z-index: 1100; }
         animation-duration: 1s;
     }
     .splash-camp .splash-button::before { animation-delay: -.3s; }
-    #welcomeMessage::before, #welcomeMessage::after {
+    :is(#welcomeMessage, #map-transition[data-splash] #map-transition-status)::before,
+    :is(#welcomeMessage, #map-transition[data-splash] #map-transition-status)::after {
         animation: splash-pulse .8s ease-in-out infinite alternate;
     }
     .started #welcome { animation: splash-open 720ms cubic-bezier(.52,0,.32,1); }
@@ -173,7 +210,7 @@ body.intro .alert { position: relative; z-index: 1100; }
         box-shadow: 0 0 8px 3px #ffcf52;
         animation: splash-strike 340ms ease-out both;
     }
-    .started .splash-logo { animation: splash-depart 220ms ease-in both; }
+    .started #welcome .splash-logo { animation: splash-depart 220ms ease-in both; }
     .started #welcomeMessage { animation: splash-depart 180ms ease-in both; }
 }
 @keyframes splash-strike {
