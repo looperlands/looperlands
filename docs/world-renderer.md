@@ -26,7 +26,9 @@ Use physical iOS and Android devices to measure sustained frame rate and memory 
 
 The sky clock supplies the light direction even when a map has no height atlas. Water uses the same daylight and weather on both backends. Calm surfaces hold sharper reflections. Rain and currents reduce contrast and increase displacement. The existing water quality fallback skips the extra highlights.
 
-Skylight stays aligned with the map on a grid of 4 × 4 art pixels. The compositor softens sunlit highlights and compresses the brightest colours while retaining the contrast between sunlight and shade. Pale paths, snow and white sprites do not emit light on their own. Outdoor haze increases toward the far edge. The HUD stays separate and labels keep their display resolution and original lightmap.
+Skylight stays aligned with the map on a grid of 4 × 4 art pixels. The outdoor pass applies the sun and shade pattern, distance haze and edge falloff at 75% strength. This leaves local light sources and their bounce independent of the skylight setting.
+
+The compositor softens sunlit highlights and preserves more of the painted colours under moonlight, especially on surfaces away from lamps. Pale paths, snow and white sprites do not emit light on their own. The HUD stays separate and labels keep their display resolution and original lightmap.
 
 When a scene has visible emitters, `radiance-cascades-worker.js` samples the visible world and overhead art around up to 16 tagged light sources. It combines each 2 × 2 block into a colour and an occlusion flag. Static solid footprints at least nine pixels high block local light. Without terrain data the pass can still spread light inside the scene bounds. Existing point and sky shadows handle moving actors.
 

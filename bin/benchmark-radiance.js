@@ -77,6 +77,21 @@ async function measure({width, height, frames, base, cascades}) {
         cover.fillRect(16,16,12,12);
         if (sample({sources}) !== unlit) throw Error('Light escaped an opaque roof');
         cover.clearRect(0,0,width,height);
+
+        // Isolate surface colour from moving patches of light and emitters.
+        const lighting = layers.lighting.getContext('2d');
+        function swatch(paint, ambient, night, sun) {
+            ctx.fillStyle = paint;
+            ctx.fillRect(0,0,width,height);
+            lighting.fillStyle = ambient;
+            lighting.fillRect(0,0,width,height);
+            timer.draw(check,layers,night,sun,{skyX:.7,atmosphere:false});
+            return check.getImageData(72,40,1,1).data;
+        }
+        const wood = swatch('#846044','#505050',.8,0);
+        if (wood[0] <= wood[2]) throw Error('Moonlight turned warm wood blue');
+        const path = swatch('#cfb474','#ffffff',0,1);
+        if (path[0] >= 0xcf || path[1] >= 0xb4) throw Error('Missing highlight compression on pale ground');
     }
 
     const rows = [];
