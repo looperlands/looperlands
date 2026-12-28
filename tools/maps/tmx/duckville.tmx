@@ -12910,6 +12910,7 @@
   </tile>
   <tile id="5202">
    <properties>
+    <property name="delay" value="160"/>
     <property name="length" value="6"/>
     <property name="v" value=""/>
    </properties>
@@ -13229,6 +13230,7 @@
   </tile>
   <tile id="5340">
    <properties>
+    <property name="delay" value="160"/>
     <property name="length" value="6"/>
     <property name="v" value=""/>
    </properties>
@@ -13582,7 +13584,11 @@
   </tile>
   <tile id="5478">
    <properties>
+    <property name="delay" value="160"/>
     <property name="length" value="6"/>
+    <property name="light" type="float" value="0.78"/>
+    <property name="radius" type="int" value="3"/>
+    <property name="color" value="103,255,199"/>
    </properties>
   </tile>
   <tile id="5488">
@@ -13830,6 +13836,11 @@
     <property name="v" value=""/>
    </properties>
   </tile>
+  <tile id="5612">
+   <properties>
+    <property name="length" value="1"/>
+   </properties>
+  </tile>
   <tile id="5613">
    <properties>
     <property name="length" value="1"/>
@@ -13842,7 +13853,13 @@
   </tile>
   <tile id="5616">
    <properties>
+    <property name="delay" value="160"/>
     <property name="length" value="6"/>
+   </properties>
+  </tile>
+  <tile id="5622">
+   <properties>
+    <property name="length" value="1"/>
    </properties>
   </tile>
   <tile id="5626">
@@ -14147,6 +14164,35 @@
   <tile id="5734">
    <properties>
     <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="5750">
+   <properties>
+    <property name="length" value="1"/>
+   </properties>
+  </tile>
+  <tile id="5751">
+   <properties>
+    <property name="length" value="1"/>
+   </properties>
+  </tile>
+  <tile id="5753">
+   <properties>
+    <property name="length" value="1"/>
+   </properties>
+  </tile>
+  <tile id="5754">
+   <properties>
+    <property name="delay" value="160"/>
+    <property name="length" value="6"/>
+    <property name="light" type="float" value="0.31"/>
+    <property name="radius" type="int" value="3"/>
+    <property name="color" value="255,220,128"/>
+   </properties>
+  </tile>
+  <tile id="5760">
+   <properties>
+    <property name="length" value="1"/>
    </properties>
   </tile>
   <tile id="5780">
@@ -2912929,11 +2912975,11 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
+   <tile gid="5613"/>
    <tile gid="5614"/>
    <tile gid="5617"/>
    <tile gid="5616"/>
-   <tile/>
+   <tile gid="5623"/>
    <tile/>
    <tile/>
    <tile/>
@@ -2913101,11 +2913147,11 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
+   <tile gid="5751"/>
+   <tile gid="5752"/>
+   <tile gid="5755"/>
+   <tile gid="5754"/>
+   <tile gid="5761"/>
    <tile/>
    <tile/>
    <tile/>
