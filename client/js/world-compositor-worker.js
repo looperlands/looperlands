@@ -189,6 +189,7 @@
         const overhead = new Texture(gl, 2), lighting = new Texture(gl, 3);
         const lightField = skylightPass(gl);
         let cascades;
+        const paintSprites = root.WebGLDevice.spritePass(gl);
         let lastText, program, foreground;
         labels.resize(1, 1);
         function draw(layers, textVersion, night, sunlight, environment = {}) {
@@ -207,7 +208,8 @@
             gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
             world.upload(layers.entities);
             if (textVersion != null && textVersion !== lastText) {
-                labels.upload(layers.text);
+                if (environment.labelSprites) paintSprites(labels, environment.labelSprites, width, height);
+                else labels.upload(layers.text);
                 lastText = textVersion;
             } else labels.bind();
             overhead.upload(layers.highEntities);
@@ -245,10 +247,11 @@
 
         // Adjacent placed sprites share one group. Reuse this frame's lighting
         // and material program, preserving the world texture for the next draw.
-        function drawForeground(canvas) {
+        function drawForeground(canvas, sprites) {
             foreground ??= new Texture(gl, 0);
             gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-            foreground.upload(canvas);
+            if (sprites) paintSprites(foreground, sprites, canvas.width, canvas.height);
+            else foreground.upload(canvas);
             const u = program.begin(canvas.width, canvas.height);
             gl.uniform1i(u.placed, true);
             program.draw();
@@ -306,10 +309,14 @@
             }
         }
 
-        shadeForeground(canvas) {
+        shadeForegroundSprites(sprites) {
+            return this.shadeForeground(this.canvas, sprites);
+        }
+
+        shadeForeground(canvas, sprites) {
             if (this.failed || this.gl.isContextLost()) return;
             try {
-                this.passes.world.drawForeground(canvas);
+                this.passes.world.drawForeground(canvas, sprites);
                 if (!this.gl.isContextLost()) return this.canvas;
             } catch (error) {
                 this.disable(error);

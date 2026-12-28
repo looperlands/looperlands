@@ -75,7 +75,8 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
 
                 this.rescale(this.getScaleFactor());
     
-                let self = this;
+                const self = this;
+                let pendingRefresh;
                 this.worker.addEventListener("message", (e) => {
                     if (e.data.type === "rendered") {
                         if (e.data.panelShadow) {
@@ -83,10 +84,23 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                             style.setProperty('--panel-shadow-x', e.data.panelShadow.x + 'px');
                             style.setProperty('--panel-shadow-y', e.data.panelShadow.y + 'px');
                         }
-                        self.game.tick();
+                        const started = pendingRefresh?.started;
+                        pendingRefresh = undefined;
+                        if (!started) self.game.tick();
                     } else if (e.data.type === 'requestRefresh') {
-                        // Page and worker performance clocks have different origins.
-                        requestAnimationFrame(time => self.worker.postMessage({type: 'pageRefresh', time: performance.timeOrigin + time}));
+                        // Prepare at most one packet while WebGL finishes the
+                        // preceding draw. A timer acknowledgement retires the
+                        // request even if its display callback arrives later.
+                        const request = {started: false};
+                        pendingRefresh = request;
+                        requestAnimationFrame(time => {
+                            const stamp = performance.timeOrigin + time;
+                            self.worker.postMessage({type: 'pageRefresh', time: stamp});
+                            if (pendingRefresh === request && e.data.earliest !== undefined && stamp - e.data.origin >= e.data.earliest) {
+                                request.started = true;
+                                self.game.tick();
+                            }
+                        });
                     } else if (e.data.type === 'tilesetReady') {
                         self.handleTilesetReady(e.data);
                     } else if (e.data.type === 'snowCover') {

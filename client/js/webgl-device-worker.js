@@ -1,5 +1,5 @@
-// One worker-owned context. Passes share a full-screen triangle and keep their
-// texture storage across frames. No framebuffer readback or DOM dependencies.
+// One worker-owned context. Passes keep their texture storage across frames.
+// No framebuffer readback or DOM dependencies.
 (function (root) {
     const vertex = `#version 300 es
     void main() {
@@ -15,10 +15,10 @@
     }
 
     class Pass {
-        constructor(gl, fragment, inputs, uniforms) {
+        constructor(gl, fragment, inputs, uniforms, vertexSource = vertex) {
             this.gl = gl;
             const program = this.program = gl.createProgram();
-            for (const stage of [shader(gl, gl.VERTEX_SHADER, vertex), shader(gl, gl.FRAGMENT_SHADER, fragment)]) {
+            for (const stage of [shader(gl, gl.VERTEX_SHADER, vertexSource), shader(gl, gl.FRAGMENT_SHADER, fragment)]) {
                 gl.attachShader(program, stage);
                 gl.deleteShader(stage);
             }
@@ -51,6 +51,7 @@
             this.gl = gl;
             this.unit = unit;
             this.format = format;
+            this.filter = filter;
             this.texture = gl.createTexture();
             this.bind();
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
@@ -97,5 +98,67 @@
         }
     }
 
-    root.WebGLDevice = {Pass, Texture};
+    // Display-sized layers use the same top-down texel coordinates as canvas
+    // uploads. Only the final world shader flips Y for presentation.
+    const spriteVertex = `#version 300 es
+    uniform vec2 size;
+    uniform vec4 rect;
+    out vec2 uv;
+    void main() {
+        uv = vec2(gl_VertexID & 1, gl_VertexID >> 1);
+        gl_Position = vec4(2.0 * (rect.xy + uv * rect.zw) / size - 1.0, 0.0, 1.0);
+    }`;
+    const spriteFragment = `#version 300 es
+    precision highp float;
+    uniform sampler2D sprite;
+    uniform float opacity;
+    in vec2 uv;
+    out vec4 pixel;
+    void main() {
+        pixel = texture(sprite, uv) * opacity;
+    }`;
+
+    // The label and parallax caches own immutable rasters. Keep their GPU
+    // copies only while those rasters are reachable, independent of placement.
+    function spritePass(gl) {
+        const unit = 8;
+        const pass = new Pass(gl, spriteFragment, {sprite: unit}, ['size', 'rect', 'opacity'], spriteVertex);
+        const images = new WeakMap(), targets = new WeakMap();
+        return (layer, sprites, width, height) => {
+            const resized = layer.resize(width, height);
+            if (!targets.has(layer)) targets.set(layer, layer.target());
+            const u = pass.begin(width, height, targets.get(layer));
+            if (resized && gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
+                throw new Error('Incomplete sprite framebuffer');
+            }
+            gl.clear(gl.COLOR_BUFFER_BIT);
+            gl.uniform2f(u.size, width, height);
+            gl.enable(gl.BLEND);
+            gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+            try {
+                for (const {image, x, y, width: w, height: h, opacity, flipX, smooth} of sprites) {
+                    if (opacity === 0 || x + w <= 0 || y + h <= 0 || x >= width || y >= height) continue;
+                    let texture = images.get(image);
+                    if (!texture) {
+                        texture = new Texture(gl, unit);
+                        texture.upload(image);
+                        images.set(image, texture);
+                    } else texture.bind();
+                    const filter = smooth ? gl.LINEAR : gl.NEAREST;
+                    if (texture.filter !== filter) {
+                        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+                        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+                        texture.filter = filter;
+                    }
+                    gl.uniform4f(u.rect, flipX ? x + w : x, y, flipX ? -w : w, h);
+                    gl.uniform1f(u.opacity, opacity);
+                    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+                }
+            } finally {
+                gl.disable(gl.BLEND);
+            }
+        };
+    }
+
+    root.WebGLDevice = {Pass, Texture, spritePass};
 })(self);

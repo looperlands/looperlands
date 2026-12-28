@@ -208,6 +208,69 @@ test('placed foliage uses the enhanced surface when available and the original g
     expect(s.ctx.drawImage).toHaveBeenLastCalledWith(shadePlacedForeground.mock.lastCall[0].canvas, 0, 0);
 });
 
+test('foreground sprite batches reuse the same displayed crowns and preserve intervening mist', async () => {
+    const s = setup(), scene = s.state.scenes[0];
+    const crown = {...s.layer, placed:true, width:53, height:41, factorX:1.02, factorY:1,
+        opacity:.8, nightOpacity:.4, nightBrightness:.6, swayX:.75};
+    scene.layers = [crown, {...crown, width:48, pixelSnap:true},
+        {...s.layer, repeatX:false, repeatY:false}, {...crown, offsetY:17}];
+    scene.placements = [{x:245, y:300, scale:1.25, flipX:true}];
+    const view = {...s.view, scale:1.5, cameraX:100.25, lightIntensity:.25, parallaxTime:360};
+    Object.assign(s.ctx.canvas, {width:480, height:360});
+    await ready(s);
+    const direct = [];
+    s.ctx.drawImage.mockImplementation((image, x, y, width, height) => {
+        if (x !== 0 || y !== 0) return; // Mist does not use a flipped transform.
+        const [right, top] = s.ctx.translate.mock.lastCall;
+        direct.push({image, x:right - width, y:top, width, height, opacity:s.ctx.globalAlpha,
+            flipX:true, smooth:s.ctx.imageSmoothingEnabled});
+    });
+    s.renderer.foreground(s.ctx, s.state, view);
+    const mist = s.ctx.drawImage.mock.calls[2], allocations = s.canvases.length;
+    expect(direct).toHaveLength(3);
+    expect(direct[0].opacity).toBeCloseTo(.44);
+    expect(Number.isInteger(direct[0].x)).toBe(false);
+    expect(direct[1].smooth).toBe(false);
+    s.ctx.drawImage.mockReset();
+    const first = {}, last = {};
+    const shadeForegroundSprites = jest.fn().mockReturnValueOnce(first).mockReturnValueOnce(last);
+    const shadePlacedForeground = jest.fn();
+    s.renderer.foreground(s.ctx, s.state, {...view, shadeForegroundSprites, shadePlacedForeground});
+    expect(shadeForegroundSprites.mock.calls.map(([batch]) => batch)).toEqual([direct.slice(0, 2), direct.slice(2)]);
+    expect(s.ctx.drawImage.mock.calls).toEqual([[first,0,0], mist, [last,0,0]]);
+    expect(shadePlacedForeground).not.toHaveBeenCalled();
+    expect(s.canvases).toHaveLength(allocations);
+});
+
+test('failed sprite shading still draws the group through the existing lighting callback or directly', async () => {
+    const s = setup();
+    Object.assign(s.layer, {placed:true, width:64, height:64, factorX:1, factorY:1});
+    s.state.scenes[0].placements = [{x:245, y:300}];
+    await ready(s);
+    const shadeForegroundSprites = jest.fn(() => null);
+    const shadePlacedForeground = jest.fn();
+    s.renderer.foreground(s.ctx, s.state, {...s.view, shadeForegroundSprites, shadePlacedForeground});
+    const [group] = shadePlacedForeground.mock.lastCall;
+    const [{image}] = shadeForegroundSprites.mock.lastCall[0];
+    expect(group.drawImage.mock.calls).toEqual([[image,113,68,64,64]]);
+    expect(s.ctx.drawImage.mock.calls).toEqual([[group.canvas,0,0]]);
+    s.ctx.drawImage.mockClear();
+    s.renderer.foreground(s.ctx, s.state, {...s.view, shadeForegroundSprites});
+    expect(s.ctx.drawImage.mock.calls).toEqual(group.drawImage.mock.calls);
+});
+
+test('groups exceeding the raster budget paint in order without submitting evicted images', async () => {
+    const s = setup(), scene = s.state.scenes[0];
+    scene.placements = [{x:245, y:300, scale:2}];
+    scene.layers = Array.from({length:5}, (_, i) => ({...s.layer, placed:true, width:512-i, height:512}));
+    await ready(s);
+    const widths = [], shadeForegroundSprites = jest.fn();
+    s.ctx.drawImage.mockImplementation(image => widths.push(image.width));
+    s.renderer.foreground(s.ctx, s.state, {...s.view, shadeForegroundSprites});
+    expect(shadeForegroundSprites).not.toHaveBeenCalled();
+    expect(widths).toEqual([1024,1022,1020,1018,1016]);
+});
+
 test('cloud light shades adjacent overhead crowns once and keeps distant effects in their original order', async () => {
     const s = setup(), scene = s.state.scenes[0];
     const crown = {...s.layer, placed:true, factorX:1, factorY:1, swayX:.75, width:52, height:40};

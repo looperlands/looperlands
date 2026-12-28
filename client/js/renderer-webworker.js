@@ -450,10 +450,15 @@ function scheduleNextFrame() {
 
 // Keep at most one native request outstanding, even if a WebView accepts it
 // but stops delivering refreshes. The next timely refresh takes over again.
-function requestRefresh() {
+function requestRefresh(overlapDraw = false) {
     if (refreshState !== 'idle') return;
     try {
-        if (pageRefresh) postMessage({type: 'requestRefresh'});
+        if (pageRefresh && overlapDraw && !useFrameTimer) {
+            // Share the cap in worker time so a fast display can't start a
+            // second simulation step on a refresh the worker would reject.
+            postMessage({type: 'requestRefresh', origin: performance.timeOrigin,
+                earliest: (nextFrameTime ?? 0) - FRAME_SLACK});
+        } else if (pageRefresh) postMessage({type: 'requestRefresh'});
         else requestAnimationFrame(onRefresh);
         refreshState = 'pending';
     } catch {
@@ -586,9 +591,13 @@ function captureWorldPhoto(mapId, composite, player) {
 function drawWorldComposite(ctx, frame, includeUi) {
     const {width, height} = canvases.combined;
     const text = includeUi && hasLabels ? textFrameKey : null;
+    // Combat text shares the glyph cache and can evict a label between frames.
+    // The complete 2D text layer still survives for the original upload path.
+    if (text && labelSprites?.some(({image}) => !image.width || !image.height)) labelSprites = undefined;
     const night = Math.min(1, Math.max(0, 1 - GLOBAL_LIGHT_INTENSITY));
     if (!activeCompositor?.draw(ctx, canvases, text, night, frame.sunlight, {
         material: frame.material,
+        labelSprites: text && labelSprites?.length ? labelSprites : undefined,
         skyX: frameSky?.x,
         cameraX: frame.view?.cameraX, cameraY: frame.view?.cameraY,
         atmosphere: !!frameSky && frame.view?.ambienceEnabled !== false && frame.lightOptions?.ambience !== false,
@@ -641,6 +650,9 @@ function drawWorldEffects(ctx, frame, includeUi) {
     const foregroundView = {...view, scene, lightIntensity: GLOBAL_LIGHT_INTENSITY,
         photoSubjects: includeUi ? null : view?.photoSubjects};
     if (frameWeather?.cloudLight || (frameSky && activeCompositor?.shadeForeground)) {
+        if (!frameWeather?.cloudLight && activeCompositor?.shadeForegroundSprites) {
+            foregroundView.shadeForegroundSprites = sprites => activeCompositor.shadeForegroundSprites(sprites);
+        }
         foregroundView.shadePlacedForeground = group => {
             if (frameWeather?.cloudLight) drawFrameClouds(group, view.cameraX, view.cameraY, scale, 'source-atop');
             if (frameSky) return activeCompositor?.shadeForeground?.(group.canvas);
@@ -677,6 +689,7 @@ function applyCanvasSize() {
     }
     terrainCache.clear();
     textFrameKey = undefined;
+    labelSprites = undefined;
 }
 
 // Tile artwork and animation frames share one emitter at the center of the map cell.
@@ -973,7 +986,7 @@ function retainAnimations(commands) {
 function renderFrame(packet) {
     // Let the page request the next display refresh while the worker draws.
     // Its reply cannot run until this packet has finished synchronously.
-    if (pageRefresh) requestRefresh();
+    if (pageRefresh) requestRefresh(reportedBackend?.backend === 'webgl2' && !packet.captureOnly);
     retainAnimations(packet.renderData);
     if (!tileset) {
         scheduleNextFrame();
@@ -1387,10 +1400,11 @@ function renderCursor(renderData, clear = true) {
 
 const labelCache = new Map();
 const MAX_LABEL_BYTES = 2 * 1024 * 1024;
-let labelBytes = 0, textFrameKey, hasLabels = false;
+let labelBytes = 0, textFrameKey, labelSprites, hasLabels = false;
 function clearTextCache() {
     for (const label of labelCache.values()) label.canvas.width = label.canvas.height = 0;
     labelCache.clear(); labelBytes = 0; textFrameKey = undefined;
+    labelSprites = undefined;
 }
 
 function cachedLabel(text, fontSize, strokeSize, color, strokeColor, fontWeight = 'normal') {
@@ -1415,6 +1429,7 @@ function cachedLabel(text, fontSize, strokeSize, color, strokeColor, fontWeight 
     label = {canvas, x: left + pad, y: ascent + pad, advance: metrics.width};
     const bytes = canvas.width * canvas.height * 4;
     if (bytes <= MAX_LABEL_BYTES) {
+        label.cached = true;
         labelCache.set(key, label); labelBytes += bytes;
         while (labelCache.size > 256 || labelBytes > MAX_LABEL_BYTES) {
             const oldest = labelCache.keys().next().value, value = labelCache.get(oldest);
@@ -1435,6 +1450,7 @@ function drawText(renderData, clear = true) {
         if (key === textFrameKey) return;
         textFrameKey = key;
         hasLabels = textData.length > 0;
+        labelSprites = hasLabels ? [] : undefined;
         ctx.clearRect(0, 0, canvas.width, canvas.height);
     }
     ctx.save();
@@ -1449,6 +1465,7 @@ function drawText(renderData, clear = true) {
         const label = cachedLabel(text, fontSize, scale === 3 ? 5 : 3, entry.color || 'white', entry.strokeColor || '#373737', entry.fontWeight || 'normal');
         ctx.globalAlpha = entry.globalAlpha ?? 1;
         if (entry.textScale !== undefined || entry.rotation) {
+            if (clear) labelSprites = undefined;
             // Transform the cached bitmap so animation never allocates a label per frame.
             ctx.save();
             ctx.translate(screenX, screenY);
@@ -1457,7 +1474,13 @@ function drawText(renderData, clear = true) {
             ctx.drawImage(label.canvas, -label.x - (entry.centered ? label.advance / 2 : 0), -label.y);
             ctx.restore();
         } else {
-            ctx.drawImage(label.canvas, screenX - label.x - (entry.centered ? label.advance / 2 : 0), screenY - label.y);
+            const dx = screenX - label.x - (entry.centered ? label.advance / 2 : 0), dy = screenY - label.y;
+            ctx.drawImage(label.canvas, dx, dy);
+            if (clear && labelSprites) {
+                if (!label.cached) labelSprites = undefined;
+                else labelSprites.push({image: label.canvas, x: Math.round(dx), y: Math.round(dy),
+                    width: label.canvas.width, height: label.canvas.height, opacity: ctx.globalAlpha});
+            }
         }
     }
     ctx.restore();

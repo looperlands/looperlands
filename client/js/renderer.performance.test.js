@@ -127,6 +127,62 @@ test('page refreshes overlap drawing and use the worker time origin for the same
     expect(messages.filter(type => type === 'rendered')).toHaveLength(2);
 });
 
+test('Safari queues one WebGL tick at the display deadline and ignores late callbacks after timer recovery', () => {
+    const worker = setup(), callbacks = [], requests = [], tick = jest.fn();
+    const origin = 1_900_000_000_000;
+    worker.sandbox.performance.timeOrigin = origin;
+    let recover;
+    worker.sandbox.setTimeout = cb => { recover = cb; return 1; };
+    worker.sandbox.clearTimeout = () => { recover = undefined; };
+    const output = new worker.Canvas(1440, 672);
+    let renderer, receive;
+    class Worker {
+        postMessage(message) { requests.push(message); }
+        addEventListener(_, handler) { receive = handler; }
+    }
+    vm.runInNewContext(fs.readFileSync(require.resolve('./renderer'), 'utf8'), {
+        Class: {extend: methods => methods}, Worker, performance: {timeOrigin: origin - 50},
+        window: {}, document: {body:{style:{setProperty() {}}}, getElementById() {}, addEventListener() {}},
+        Detect: {isTablet: () => false, isSafari: () => true},
+        requestAnimationFrame: cb => callbacks.push(cb),
+        define: (_, factory) => { renderer = factory(null, null, null, null, class Timer {}, null, null, class Cursor {}); }
+    });
+    renderer.init.call({initFPS() {}, rescale() {}, getScaleFactor() {}}, {tick}, null, {transferControlToOffscreen: () => output});
+    worker.send(requests.shift());
+    worker.sandbox.postMessage = data => receive({data});
+    worker.sandbox.WebGL2RenderingContext = class {};
+    worker.sandbox.device = {begin: () => true, draw: () => true, backend: 'webgl2'};
+    vm.runInContext('compositor = device', worker.sandbox);
+    const packet = {...frame(), enhancedLighting: true};
+
+    // Only overlap once the first frame confirms a working WebGL device.
+    worker.send(packet);
+    callbacks.shift()(150);
+    expect(tick).not.toHaveBeenCalled();
+    worker.send(requests.shift());
+    expect(tick).toHaveBeenCalledTimes(1);
+    worker.send(packet);
+    callbacks.shift()(167);
+    expect(tick).toHaveBeenCalledTimes(2);
+    worker.send(requests.shift());
+    expect(tick).toHaveBeenCalledTimes(2);
+
+    // A 120 Hz callback may arrive before the next 60 Hz deadline.
+    worker.send(packet);
+    callbacks.shift()(175);
+    worker.send(requests.shift());
+    expect(tick).toHaveBeenCalledTimes(2);
+    callbacks.shift()(184);
+    worker.send(requests.shift());
+    expect(tick).toHaveBeenCalledTimes(3);
+
+    worker.send(packet);
+    worker.time = 450;
+    recover();
+    callbacks.shift()(550);
+    expect(tick).toHaveBeenCalledTimes(4);
+});
+
 test('slightly early callbacks at 60 Hz keep every frame on the original schedule', () => {
     const worker = setup();
     for (let index = 0; index < 600; index++) {
@@ -889,6 +945,57 @@ test('text reuses glyphs when positions or opacity change and clears departed la
     worker.fontReady(); worker.send(frame(1,0,1,[entry]));
     expect(worker.state().labels).toBe(1);
     expect(worker.allocations.length).toBe(warm + 1);
+});
+
+function spriteCompositor(worker) {
+    const device = {begin: () => true, draw: jest.fn(() => true), backend: 'webgl2',
+        shadeForeground: jest.fn(), shadeForegroundSprites: jest.fn()};
+    worker.sandbox.WebGL2RenderingContext = class {};
+    worker.sandbox.self.WorldCompositor = {create: () => device};
+    return device;
+}
+
+test('ordinary labels reuse display-pixel sprites across combat overlays and stay out of photos', () => {
+    const worker = setup(), device = spriteCompositor(worker), ctx = worker.canvases.text.ctx;
+    const entry = {text: 'Looper', x: 96, y: 72, centered: true, globalAlpha: .65};
+    const packet = frame(2, 1.4, 1, [entry]);
+    packet.mapId = 'burrwood';
+    packet.renderData.push({type: 'combatText', cameraX: 2, cameraY: 1.4, scale: 3,
+        textData: [{...entry, text: '12', rotation: .2}]});
+    ctx.measureText.mockReturnValueOnce({width: 53, actualBoundingBoxAscent: 12, actualBoundingBoxDescent: 3});
+    worker.send(packet);
+    const sprites = device.draw.mock.lastCall[5].labelSprites;
+    expect(sprites).toHaveLength(1);
+    expect(ctx.drawImage).toHaveBeenCalledWith(sprites[0].image, 58.5, 51);
+    expect(sprites[0]).toMatchObject({x: 59, y: 51, width: 63, height: 25, opacity: .65});
+    const port = {postMessage: jest.fn(), close: jest.fn()};
+    worker.sandbox.onmessage({data: {type: 'captureWorldPhoto', mapId: packet.mapId, expiresAt: Date.now() + 4000}, ports: [port]});
+    worker.send(packet);
+    expect(device.draw.mock.calls[1][2]).toBeNull();
+    expect(device.draw.mock.calls[1][5].labelSprites).toBeUndefined();
+    expect(device.draw.mock.lastCall[5].labelSprites).toBe(sprites);
+    expect(ctx.drawImage).toHaveBeenCalledTimes(1);
+});
+
+test('transformed or evicted labels retain the complete text layer for upload', () => {
+    const worker = setup(), device = spriteCompositor(worker), ctx = worker.canvases.text.ctx;
+    const entry = {text: 'Looper', x: 96, y: 72};
+    const draw = entries => {
+        worker.send(frame(0, 0, 1, entries));
+        const [, layers, key, , , environment] = device.draw.mock.lastCall;
+        expect(key).toBeTruthy();
+        expect(layers.text).toBe(worker.canvases.text);
+        return environment.labelSprites;
+    };
+    expect(draw([entry, {...entry, textScale: 1.5}])).toBeUndefined();
+    expect(draw([{...entry, rotation: .2}, entry])).toBeUndefined();
+    const [{image}] = draw([entry]);
+    ctx.drawImage.mockClear();
+    ctx.measureText.mockReturnValue({width: 12000});
+    for (const text of ['hit', 'heal']) worker.cachedLabel(text, 20, 5, 'white', 'black');
+    expect(image.width).toBe(0);
+    expect(draw([entry])).toBeUndefined();
+    expect(ctx.drawImage).not.toHaveBeenCalled();
 });
 
 test('avatar names and titles share the body screen position on the art grid', () => {
@@ -1692,6 +1799,30 @@ test('outdoor water and the compositor share the sky without a height atlas and 
     expect(indoor.view.daylight).toBeUndefined();
     expect(indoor.sunlight).toBe(0);
     expect(indoor.environment.atmosphere).toBe(false);
+});
+
+test('placed sprites can use WebGL directly until cloud lighting needs the assembled group', () => {
+    const worker = setup(), device = spriteCompositor(worker), {sandbox} = worker;
+    const packet = {...frame(), mapId: 'main', worldTime: 9 * 150000};
+    packet.scene.weatherExposure = 'outdoor';
+    sandbox.self.SceneWeather = {...require('./weather-worker'), draw() {}, drawCloudLight: jest.fn()};
+    let view;
+    sandbox.registry = {draw(layer, ctx, data, current) { if (layer === 'foreground') view = current; }};
+    vm.runInContext('rendererExtensions = registry', sandbox);
+    const sprites = [{image: {}}], group = worker.canvases.highEntities;
+    worker.send(packet);
+    view.shadeForegroundSprites(sprites);
+    expect(device.shadeForegroundSprites).toHaveBeenCalledWith(sprites);
+    expect(view.shadePlacedForeground).toBeDefined();
+    packet.previewWeather = 'cloudy';
+    worker.send(packet);
+    expect(view.shadeForegroundSprites).toBeUndefined();
+    view.shadePlacedForeground(group.ctx);
+    expect(device.shadeForeground).toHaveBeenCalledWith(group);
+    expect(sandbox.self.SceneWeather.drawCloudLight.mock.lastCall.at(-1)).toBe('source-atop');
+    packet.scene.weatherExposure = 'indoor';
+    worker.send(packet);
+    expect(view.shadeForegroundSprites).toBeUndefined();
 });
 
 test('terrain lighting and projected sun shadows use the same outdoor cloud field before local lights', async () => {
