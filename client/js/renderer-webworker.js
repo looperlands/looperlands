@@ -302,7 +302,8 @@ function drawScaledImage(ctx, image, x, y, w, h, dx, dy, scale, colorShift = nul
     // Paint masks use the native artwork's full width and can end above the tilesheet's last row.
     const ratio = paint ? paint.width / image.width : 0;
     const masked = paint && y * ratio < paint.height;
-    const cacheKey = imageId(image) + ':' + getCacheKey(x, y, w, h, scale, colorShift) + ':' + cutoutColors.join(';') +
+    const terrainPixels = frameReadsTerrain && image === tileset;
+    const cacheKey = imageId(image) + (terrainPixels ? ':pixels:' : ':') + getCacheKey(x, y, w, h, scale, colorShift) + ':' + cutoutColors.join(';') +
         (masked ? ':paint:' + imageId(paint) : '');
 
     let dxs = dx * scale;
@@ -320,7 +321,7 @@ function drawScaledImage(ctx, image, x, y, w, h, dx, dy, scale, colorShift = nul
         // small surfaces CPU-readable to avoid a GPU stall per cache miss.
         const offCanvas = new OffscreenCanvas(dw, dh);
         const readsPixels = !!colorShift || cutoutColors.length > 0;
-        const offCtx = offCanvas.getContext('2d', readsPixels ? {willReadFrequently: true} : undefined);
+        const offCtx = offCanvas.getContext('2d', readsPixels || terrainPixels ? {willReadFrequently: true} : undefined);
 
         // Disable image smoothing
         offCtx.imageSmoothingEnabled = false;
@@ -425,6 +426,7 @@ let composingWorld = false;
 let waterPainter;
 let frameExtensions;
 let frameCutouts = [], frameCutoutKey = '';
+let frameReadsTerrain = false;
 let frameTileAppearance = new Map(), frameTileAppearanceKey = '';
 let framePending = false, nextFrameTime;
 let frameMeter;
@@ -728,14 +730,17 @@ function drawStaticTerrain(id, tiles, cameraX, cameraY, revision, animation, fra
     const ctx = contexes[id], canvas = canvases[id];
     const key = revision === undefined ? JSON.stringify(tiles) : revision;
     let cached = terrainCache.get(id);
-    if (!cached || cached.key !== key || cached.tileset !== tileset || cached.cutoutKey !== frameCutoutKey || cached.appearanceKey !== frameTileAppearanceKey ||
+    if (!cached || cached.key !== key || cached.tileset !== tileset || cached.readable !== frameReadsTerrain ||
+        cached.cutoutKey !== frameCutoutKey || cached.appearanceKey !== frameTileAppearanceKey ||
         cached.width !== canvas.width || cached.height !== canvas.height ||
         cameraX < cached.x || cameraY < cached.y ||
         cameraX + canvas.width > cached.x + cached.canvas.width ||
         cameraY + canvas.height > cached.y + cached.canvas.height) {
         const x = Math.floor(cameraX / 16) * 16 - 32, y = Math.floor(cameraY / 16) * 16 - 32;
         const buffer = new OffscreenCanvas(canvas.width + 80, canvas.height + 80);
-        const bufferCtx = buffer.getContext('2d');
+        // Keep both the source tiles and their assembled raster on the same side
+        // of the GPU boundary. A CPU raster fed by GPU tiles stalls once per tile.
+        const bufferCtx = buffer.getContext('2d', frameReadsTerrain ? {willReadFrequently: true} : undefined);
         bufferCtx.imageSmoothingEnabled = false;
         bufferCtx.translate(-x, -y);
         const tileSources = [];
@@ -765,7 +770,7 @@ function drawStaticTerrain(id, tiles, cameraX, cameraY, revision, animation, fra
             }
         }
         if (cached) cached.canvas.width = cached.canvas.height = 0;
-        cached = {key, tileset, cutoutKey: frameCutoutKey, appearanceKey: frameTileAppearanceKey, x, y, width: canvas.width, height: canvas.height, canvas: buffer, lights: tileSources};
+        cached = {key, tileset, readable: frameReadsTerrain, cutoutKey: frameCutoutKey, appearanceKey: frameTileAppearanceKey, x, y, width: canvas.width, height: canvas.height, canvas: buffer, lights: tileSources};
         cached.rainGroundAt = contacts?.has;
         terrainCache.set(id, cached);
     }
@@ -779,21 +784,53 @@ function drawStaticTerrain(id, tiles, cameraX, cameraY, revision, animation, fra
     // camera, static raster or animation snapshot changes. Lights still emit.
     if (!animation || cached.animation !== animation || cached.dx !== dx || cached.dy !== dy ||
         cached.variant !== variant?.image || cached.opacity !== variant?.opacity) {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        if (variant?.opacity !== 1) ctx.drawImage(cached.canvas, dx, dy);
-        if (variant) {
-            ctx.globalAlpha = variant.opacity;
-            ctx.drawImage(variant.image, dx, dy);
-            ctx.globalAlpha = 1;
-        }
         cached.variant = variant?.image;
         cached.opacity = variant?.opacity;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        drawTerrainPalette(ctx, cached, dx, dy);
         cached.dx = dx;
         cached.dy = dy;
         cached.animation = animation;
         cached.animationLights = null;
     }
     tileLights.push(...cached.lights);
+}
+
+function drawTerrainPalette(ctx, cached, dx, dy) {
+    if (cached.opacity !== 1) ctx.drawImage(cached.canvas, dx, dy);
+    if (cached.variant) {
+        ctx.globalAlpha = cached.opacity;
+        ctx.drawImage(cached.variant, dx, dy);
+        ctx.globalAlpha = 1;
+    }
+}
+
+// Water effects cover whole cells. Restore just the bank artwork, including
+// gaps between reeds, in the same padded coordinates and palette as the ground.
+function restoreBanks(ctx, banks, cameraX, cameraY) {
+    const cached = terrainCache.get('background');
+    if (!cached?.variant) {
+        drawTileAnimation('background', banks, cameraX, cameraY, ctx);
+        return;
+    }
+    const {width, height} = cached.canvas;
+    if (cached.banks?.tiles !== banks) {
+        const mask = new OffscreenCanvas(width, height);
+        drawTileAnimation('background', banks, cached.x, cached.y, mask.getContext('2d'));
+        cached.banks = {tiles: banks, mask, image: new OffscreenCanvas(width, height)};
+    }
+    const layer = cached.banks;
+    if (layer.variant !== cached.variant || layer.opacity !== cached.opacity) {
+        const paint = layer.image.getContext('2d');
+        paint.clearRect(0, 0, width, height);
+        drawTerrainPalette(paint, cached, 0, 0);
+        paint.globalCompositeOperation = 'destination-in';
+        paint.drawImage(layer.mask, 0, 0);
+        paint.globalCompositeOperation = 'source-over';
+        layer.variant = cached.variant;
+        layer.opacity = cached.opacity;
+    }
+    ctx.drawImage(layer.image, cached.dx, cached.dy);
 }
 
 let tileLights = [];
@@ -999,6 +1036,7 @@ function prepareEnvironment(frame, packet) {
 }
 
 function prepareTerrain(view) {
+    frameReadsTerrain = rendererExtensions?.readsTerrain?.(frameExtensions) === true;
     const tileAppearance = rendererExtensions?.tileAppearance?.(frameExtensions) || [];
     const appearanceKey = JSON.stringify(tileAppearance);
     if (appearanceKey !== frameTileAppearanceKey) {
@@ -1471,11 +1509,9 @@ function drawEntities(drawEntitiesData, skyOptions, shadowSurface, scene) {
         rendererExtensions?.draw('background', ctx, frameExtensions, {...drawEntitiesData, scale: 1});
         ctx.drawImage(canvases.background, 0, 0);
         waterPainter?.ground(ctx, drawEntitiesData, tileset, drawEntitySprite);
-        // Water effects are clipped to whole cells. Restore the opaque banks
-        // over reflections and wakes before the ground weather pass.
         const terrain = terrainDefinitions.get('background');
         const banks = terrain?.walkable?.bankTiles;
-        if (waterPainter && banks?.length) drawTileAnimation('background', banks, cameraX, cameraY, ctx);
+        if (waterPainter && banks?.length) restoreBanks(ctx, banks, cameraX, cameraY);
         rendererExtensions?.draw('ground', ctx, frameExtensions, {...drawEntitiesData, scale: 1,
             sources: {background: canvases.background, tiles: terrain?.tiles, getSprite: loadedSprite,
                 walkable: terrain?.walkable, groundAt: snow?.groundAt},

@@ -156,6 +156,68 @@ function context() {
     return Object.fromEntries(['clearRect', 'save', 'restore', 'translate', 'scale', 'rotate', 'drawImage'].map(name => [name, jest.fn()]));
 }
 
+test('bank restoration masks the active terrain palette over water and scrolls without repainting', () => {
+    const allocations = [], water = {}, night = {}, palette = {image: night, opacity: 1};
+    class Canvas {
+        constructor(width, height) {
+            this.width = width;
+            this.height = height;
+            this.ctx = {...context(), globalAlpha: 1, globalCompositeOperation: 'source-over'};
+            this.draws = [];
+            this.ctx.drawImage.mockImplementation((image, x, y) => {
+                this.draws.push([image, x, y, this.ctx.globalAlpha, this.ctx.globalCompositeOperation]);
+            });
+            allocations.push(this);
+        }
+        getContext() {return this.ctx;}
+    }
+    const entities = new Canvas(48, 40);
+    const draw = vm.runInNewContext(`${source}
+        composingWorld = true;
+        tileset = {};
+        rendererExtensions = {draw() {}, terrainVariant: () => palette.opacity ? palette : undefined};
+        waterPainter = {ground: ctx => ctx.drawImage(water, 0, 0)};
+        canvases = {entities, high: {}, highEntities: new OffscreenCanvas(48, 40), background: new OffscreenCanvas(48, 40)};
+        for (const id of ['entities', 'highEntities', 'background']) contexes[id] = canvases[id].getContext('2d');
+        const bank = {gridW: 10, setW: 8, cellid: 44, tileid: 2};
+        const tiles = [{...bank, tileid: 1}, bank];
+        terrainDefinitions.set('background', {walkable: {bankTiles: [bank]}});
+        cameraX => {
+            const cameraY = 55.25;
+            drawStaticTerrain('background', tiles, cameraX, cameraY, 1, null, {});
+            drawEntities({id: 'entities', entityData: [], scale: 1, cameraX, cameraY});
+        }
+    `, {self: {}, OffscreenCanvas: Canvas, entities, water, palette});
+
+    draw(50.75);
+    const [[background], [surface], [restored, x, y]] = entities.draws;
+    expect(surface).toBe(water);
+    expect([x, y]).toEqual([-35, -39]);
+    const mask = restored.draws[1][0];
+    expect(restored.draws).toEqual([[night, 0, 0, 1, 'source-over'], [mask, 0, 0, 1, 'destination-in']]);
+    expect(mask.ctx.translate).toHaveBeenCalledWith(-16, -16);
+    expect(mask.draws).toHaveLength(1);
+    const sprite = mask.draws[0][0];
+    expect(sprite.draws[0].slice(1, 3)).toEqual([32, 0]);
+
+    const count = allocations.length;
+    draw(52.75);
+    expect(entities.draws.at(-1).slice(0, 3)).toEqual([restored, -37, -39]);
+    expect(restored.draws).toHaveLength(2);
+    palette.opacity = .4;
+    draw(52.75);
+    const day = background.draws.at(-2)[0];
+    expect(restored.draws.slice(-3)).toEqual([[day, 0, 0, 1, 'source-over'],
+        [night, 0, 0, .4, 'source-over'], [mask, 0, 0, 1, 'destination-in']]);
+    palette.image = {changed: true};
+    draw(52.75);
+    expect(restored.draws.at(-2)[0]).toBe(palette.image);
+    expect(allocations).toHaveLength(count);
+    palette.opacity = 0;
+    draw(52.75);
+    expect(entities.draws.at(-1)[0]).toBe(sprite);
+});
+
 // Exercise the lights command through both compositor draws without a GL device.
 function radianceFrame({lights: placed = [], tiles = [], options = {}, mapId = 'burrwood',
     scene = {x: 1, y: 0, width: 4, height: 3, darkness: .64}, outdoor = false, webgl = true, time = 0} = {}) {

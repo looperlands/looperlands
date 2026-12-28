@@ -66,6 +66,12 @@
             }
             return ready;
         },
+        readsTerrain(data = {}) {
+            for (const [id, extension] of extensions) {
+                if (data[id] != null && extension.terrainVariant) return true;
+            }
+            return false;
+        },
         // A map can crossfade its static raster into one alternate palette.
         // The source is read-only and replaced on each terrain revision.
         terrainVariant(data = {}, view) {

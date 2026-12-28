@@ -83,6 +83,8 @@ test('dusk fades the retained terrain, dawn restores it, and changing the map re
     expect(read).not.toHaveBeenCalled();
     const twilight = at(.5);
     expect(twilight.opacity).toBe(.5);
+    expect(at(.5001)).toEqual(twilight);
+    expect(at(.51).opacity).toBeLessThan(twilight.opacity);
     expect(at(0).image).toBe(twilight.image);
     expect(read).toHaveBeenCalledTimes(1);
     expect(registry.terrainVariant(data, {...view, canvas: {...view.canvas}}).image).not.toBe(twilight.image);
@@ -91,6 +93,39 @@ test('dusk fades the retained terrain, dawn restores it, and changing the map re
     expect(context.drawImage).not.toHaveBeenCalled();
     expect(registry.terrainVariant(data, {...view, mapId: 'main'})).toBeUndefined();
     expect(registry.terrainVariant({}, view)).toBeUndefined();
+});
+
+test('scrolling preserves the exact night palette when tiles, lights, surfaces or rooms change', () => {
+    const script = fs.readFileSync(require.resolve('./burrwood-night-palette-worker'), 'utf8');
+    function palette() {
+        const self = {};
+        vm.runInNewContext(script, {self});
+        return self.BurrwoodPalette.shade;
+    }
+    const shade = palette();
+    const W = 67, H = 51, stride = Math.ceil(W / 16);
+    function render(paint, patch, changed) {
+        const data = new Uint8ClampedArray(W * H * 4);
+        for (let i = 0; i < W * H; i++) {
+            const x = i % W + patch.ox, y = Math.floor(i / W) + patch.oy;
+            const grass = [121, 183, 96, 255], spray = [96, 193, 221, 255];
+            data.set((x + y) % 3 ? grass : spray, i * 4);
+            if (changed && x === 43 && y === 32) data.set([237, 185, 116, 255], i * 4);
+            if (changed && x === 44 && y === 32) data.fill(0, i * 4, i * 4 + 4);
+        }
+        paint({getImageData: () => ({data}), putImageData() {}}, patch);
+        return Buffer.from(data);
+    }
+    const base = {layer: 'background', W, H, stride, outdoor: true, hot: false,
+        mask: new Uint8Array(stride * Math.ceil(H / 16)), lights: [], ox: 0, oy: 0};
+    const shifted = {...base, ox: 16, oy: 16};
+    const lit = {...shifted, lights: [{x: 30, y: 29, r: 15, c: [244, 130, 41], power: .9}]};
+    const falls = {...lit, mask: lit.mask.slice()};
+    falls.mask[1] = 2;
+    for (const [patch, changed] of [[base], [shifted], [shifted, true], [lit, true], [falls, true],
+        [{...falls, layer: 'high'}], [{...falls, outdoor: false}], [{...falls, hot: true}], [base]]) {
+        expect(render(shade, patch, changed).equals(render(palette(), patch, changed))).toBe(true);
+    }
 });
 
 test('a pair of glints marks the permanent crystal crown day and night, leaving the approach clear', async () => {

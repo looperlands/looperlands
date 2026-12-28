@@ -458,11 +458,19 @@
             }
         }
     }
-    function effects(ctx, patch, amount, t) {
+    function effects(ctx, patch, amount, view) {
         const { motes, water, props, embers, pearls, reflections, spray, fissures } = patch;
+        const t = view.parallaxTime / 1000;
+        // The extra garden margin lights the edges, but off-screen particles
+        // and pulses need no gradients or animation work.
+        const left = view.cameraX - patch.ox, top = view.cameraY - patch.oy;
+        const right = left + ctx.canvas.width, bottom = top + ctx.canvas.height;
+        const outside = (x, y, radius) => x + radius < left || x - radius > right ||
+            y + radius < top || y - radius > bottom;
         ctx.save();
         ctx.globalCompositeOperation = 'screen';
         for (let [x, y, c, z] of pearls) {
+            if (outside(x, y, 2)) continue;
             const f = 0.5 + 0.5 * Math.sin(z + t * 2.7);
             ctx.globalAlpha = amount * f;
             ctx.fillStyle = '#fffee2';
@@ -473,6 +481,7 @@
             }
         }
         for (const [x, y, z, c, drift = 3] of motes) {
+            if (outside(x, y, drift + 6)) continue;
             const f = 0.5 + 0.5 * Math.sin(z + t * 1.7);
             if (f < 0.25) continue;
             const u = Math.round(x + Math.sin(z + t * 0.73) * drift),
@@ -489,7 +498,7 @@
         }
         for (let [x, y, z] of water) {
             const f = 0.5 + 0.5 * Math.sin(z + t * 2.7);
-            ctx.globalAlpha = (0.16 + 0.48 * amount) * f;
+            ctx.globalAlpha = 0.64 * amount * f;
             ctx.fillStyle = z % 5 < 1 ? '#fff5b4' : '#63d6ff';
             ctx.fillRect(Math.round(x + 3 * Math.sin(z + t)), Math.round(y), 2 + Math.floor(f * 5), 1);
         }
@@ -546,7 +555,7 @@
                     ctx.fillRect(u + 1, v + 1, 1, 1);
                 }
             }
-            if (!patch.emissiveGlow) continue;
+            if (!patch.emissiveGlow || outside(x, y - cy, r)) continue;
             ctx.globalAlpha = amount * (0.6 + 0.4 * Math.sin(seed + t * 1.8));
             pool(ctx, x, y - cy, r * 0.72, color, 0.17);
         }
@@ -583,6 +592,7 @@
             ox,
             oy,
             emissiveGlow,
+            layer: view.layer,
             sceneId: scene.id,
             hot: scene.id === orchard,
             outdoor: scene.weatherExposure === 'outdoor',
@@ -664,7 +674,8 @@
         terrainVariant(data, view) {
             if (view.layer === 'background') ground = null;
             if (!placements || view.mapId !== 'burrwood' || !view.scene) return;
-            const opacity = nightAmount(view);
+            // Avoid redrawing both layers until the change in light is visible.
+            const opacity = Math.round(nightAmount(view) * 256) / 256;
             if (!(opacity > 0)) return;
             let patch = variants.get(view.canvas);
             if (!patch || patch.sceneId !== view.scene.id || patch.emissiveGlow !== view.emissiveGlow ||
@@ -697,7 +708,7 @@
                 ctx.translate(patch.ox - view.cameraX, patch.oy - view.cameraY);
                 ctx.globalAlpha = opacity;
                 ctx.drawImage(patch.overlay, 0, 0);
-                if (animate) effects(ctx, patch, opacity, view.parallaxTime / 1000);
+                if (animate) effects(ctx, patch, opacity, view);
                 ctx.restore();
             }
             drawCrystalGlints(ctx, data.crystals, view, animate);
