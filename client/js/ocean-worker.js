@@ -300,6 +300,12 @@
                 const depth = this.depthFor(surface, left, top, right, bottom);
                 ctx.drawImage(depth.canvas, depth.x, depth.y);
             }
+            const y0 = top - top % 2, y1 = bottom + bottom % 2;
+            const band = !low && options.refraction !== false && this.lightBand(area.flow, t, y0, y1);
+            if (view.sunlit?.water) {
+                if (!root.drawBurrwoodWater) importScripts('burrwood-water-worker.js');
+                root.drawBurrwoodWater(ctx, surface, screen, view, t, band);
+            }
             if (options.fish !== false) {
                 const disturbances = marks.filter(m => m.type !== 'idle');
                 // Drift from the daytime lanes at dusk, keeping each school's seed and culling in sync.
@@ -314,9 +320,7 @@
                     }
                 }
             }
-            if (!low && options.refraction !== false) {
-                const y0 = top - top % 2, y1 = bottom + bottom % 2;
-                const band = this.lightBand(area.flow, t, y0, y1);
+            if (band) {
                 for (let x = floor(left / netWidth) * netWidth; x < right; x += netWidth) {
                     const start = Math.max(left, x), width = Math.min(x + netWidth, right) - start;
                     ctx.drawImage(band.canvas, start - x, y0 - band.y, width, y1 - y0, start, y0, width, y1 - y0);

@@ -257,5 +257,5 @@ define(['living-world-presets', 'sceneenvironment'], function (locations, enviro
         document.body.append(panel);
         return {element: panel, show};
     }
-    return {start, playtest, profile, showWebGLStatus};
+    return {start, playtest, profile, showWebGLStatus, showFrameRate};
 });
