@@ -65,7 +65,10 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 // Only the presentation surface belongs to the page. Allocate
                 // native art and high-resolution text layers inside the worker.
                 const output = background.transferControlToOffscreen();
-                this.worker.postMessage({type: 'initRenderer', canvas: output}, [output]);
+                this.worker.postMessage({type: 'initRenderer', canvas: output, visible: !document.hidden}, [output]);
+                document.addEventListener('visibilitychange', () => {
+                    this.worker.postMessage({type: 'visibility', visible: !document.hidden});
+                });
 
                 this.rescale(this.getScaleFactor());
     

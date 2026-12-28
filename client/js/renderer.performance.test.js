@@ -138,6 +138,96 @@ test('duplicate frame requests and a resumed tab do not create additional render
     expect(worker.acknowledgements).toHaveLength(3);
 });
 
+describe('worker refresh recovery', () => {
+    let worker;
+    beforeEach(() => {
+        jest.useFakeTimers();
+        worker = setup();
+        Object.assign(worker.sandbox, {setTimeout, clearTimeout, performance});
+        worker.send({type: 'initRenderer', canvas: new worker.Canvas(1, 1, 'output'), visible: true});
+        worker.send({type: 'setCanvasSize', width: 1440, height: 672});
+    });
+    afterEach(() => jest.useRealTimers());
+
+    test.each(['missing', 'throwing', 'stalled'])('%s worker RAF still allows startup to reach the next draw', mode => {
+        if (mode === 'missing') delete worker.sandbox.requestAnimationFrame;
+        if (mode === 'throwing') worker.sandbox.requestAnimationFrame = () => { throw new Error('Unsupported'); };
+        const port = {postMessage: jest.fn(), close: jest.fn()};
+        worker.send(frame());
+        worker.sandbox.onmessage({data: {type: 'notifyOnDraw'}, ports: [port]});
+        jest.advanceTimersByTime(500);
+        expect(worker.acknowledgements).toHaveLength(1);
+        expect(port.postMessage).not.toHaveBeenCalled();
+        worker.send(frame());
+        expect(port.postMessage).toHaveBeenCalledWith(true);
+        jest.advanceTimersByTime(20);
+        expect(worker.acknowledgements).toHaveLength(2);
+    });
+
+    test('a stalled worker stays capped at 60 Hz with one native request outstanding', () => {
+        const times = [];
+        worker.sandbox.postMessage = message => {
+            if (message.type !== 'rendered') return;
+            times.push(performance.now());
+            worker.scheduleNextFrame();
+        };
+        worker.scheduleNextFrame();
+        jest.advanceTimersByTime(1250);
+        expect(times.length).toBeGreaterThanOrEqual(60);
+        expect(times.length).toBeLessThanOrEqual(61);
+        expect(worker.pendingFrames).toHaveLength(1);
+    });
+
+    test('stale timestamps cannot postpone recovery and a timely refresh takes over without a second tick', () => {
+        worker.scheduleNextFrame();
+        worker.advance(0);
+        worker.scheduleNextFrame();
+        for (let i = 0; i < 20; i++) {
+            jest.advanceTimersByTime(10);
+            worker.advance(0);
+        }
+        jest.advanceTimersByTime(100);
+        expect(worker.acknowledgements).toHaveLength(2);
+        worker.scheduleNextFrame();
+        worker.advance(300);
+        jest.advanceTimersByTime(300);
+        expect(worker.acknowledgements).toHaveLength(3);
+        worker.scheduleNextFrame();
+        jest.advanceTimersByTime(20);
+        expect(worker.acknowledgements).toHaveLength(3);
+        worker.advance(620);
+        expect(worker.acknowledgements).toHaveLength(4);
+    });
+
+    test('a worker that rejected refresh requests retries when the page returns', () => {
+        const request = worker.sandbox.requestAnimationFrame;
+        const rejected = jest.fn(() => { throw new Error('Unsupported'); });
+        worker.sandbox.requestAnimationFrame = rejected;
+        worker.scheduleNextFrame();
+        jest.advanceTimersByTime(20);
+        worker.scheduleNextFrame();
+        expect(rejected).toHaveBeenCalledTimes(1);
+        worker.send({type: 'visibility', visible: false});
+        worker.sandbox.requestAnimationFrame = request;
+        worker.send({type: 'visibility', visible: true});
+        jest.advanceTimersByTime(20);
+        worker.scheduleNextFrame();
+        expect(worker.pendingFrames).toHaveLength(1);
+    });
+
+    test('a hidden page suspends the timer and resumes a pending draw only once', () => {
+        worker.scheduleNextFrame();
+        worker.send({type: 'visibility', visible: false});
+        jest.advanceTimersByTime(5000);
+        expect(worker.acknowledgements).toEqual([]);
+        worker.send({type: 'visibility', visible: true});
+        jest.advanceTimersByTime(500);
+        expect(worker.acknowledgements).toHaveLength(1);
+        worker.advance(5510);
+        expect(worker.acknowledgements).toHaveLength(1);
+    });
+});
+
 test('playtest FPS counts completed draws over elapsed time, excluding skipped frames and hidden tabs', () => {
     const worker = setup(), rates = [];
     worker.sandbox.postMessage = message => {
