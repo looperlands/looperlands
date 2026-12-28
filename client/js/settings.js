@@ -273,7 +273,7 @@ class GameSettings {
     }
 
     getOnScreenControls() {
-        return localStorage.getItem('onScreenControls') === 'true';
+        return localStorage.getItem('onScreenControls') !== 'false';
     }
 
     getFullscreen() {

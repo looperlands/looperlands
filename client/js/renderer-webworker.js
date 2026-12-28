@@ -869,14 +869,17 @@ function drawStaticTerrain(id, tiles, cameraX, cameraY, revision, animation, fra
         layer: id, canvas: cached.canvas, x: cached.x, y: cached.y, tiles, lights, tileLights: cached.lights,
         emissiveGlow: frame.lightOptions?.emissiveGlow !== false
     });
-    // The target already contains both tile layers until the pixel-aligned
-    // camera, static raster or animation snapshot changes. Lights still emit.
-    if (!animation || cached.animation !== animation || cached.dx !== dx || cached.dy !== dy ||
-        cached.variant !== variant?.image || cached.opacity !== variant?.opacity) {
+    const paletteChanged = cached.variant !== variant?.image || cached.opacity !== variant?.opacity;
+    if (paletteChanged) {
         cached.variant = variant?.image;
         cached.opacity = variant?.opacity;
+        updateTerrainBlend(cached);
+    }
+    // The target already contains both tile layers until the pixel-aligned
+    // camera, static raster or animation snapshot changes. Lights still emit.
+    if (!animation || cached.animation !== animation || cached.dx !== dx || cached.dy !== dy || paletteChanged) {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        drawTerrainPalette(ctx, cached, dx, dy);
+        ctx.drawImage(terrainImage(cached), dx, dy);
         cached.dx = dx;
         cached.dy = dy;
         cached.animation = animation;
@@ -885,13 +888,27 @@ function drawStaticTerrain(id, tiles, cameraX, cameraY, revision, animation, fra
     tileLights.push(...cached.lights);
 }
 
-function drawTerrainPalette(ctx, cached, dx, dy) {
-    if (cached.opacity !== 1) ctx.drawImage(cached.canvas, dx, dy);
-    if (cached.variant) {
-        ctx.globalAlpha = cached.opacity;
-        ctx.drawImage(cached.variant, dx, dy);
-        ctx.globalAlpha = 1;
+function terrainImage(cached) {
+    return cached.blend?.canvas ?? cached.variant ?? cached.canvas;
+}
+
+// Blend once per step in world coordinates, shared by scrolling and water banks.
+function updateTerrainBlend(cached) {
+    if (!cached.variant || cached.opacity === 1) {
+        cached.blend = null;
+        return;
     }
+    const {width, height} = cached.canvas;
+    const ctx = cached.blend ??= new OffscreenCanvas(width, height).getContext('2d');
+    // Sum premultiplied colours so translucent canopy edges keep their coverage.
+    ctx.clearRect(0, 0, width, height);
+    ctx.globalAlpha = 1 - cached.opacity;
+    ctx.drawImage(cached.canvas, 0, 0);
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = cached.opacity;
+    ctx.drawImage(cached.variant, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
 }
 
 // Water effects cover whole cells. Restore just the bank artwork, including
@@ -912,7 +929,7 @@ function restoreBanks(ctx, banks, cameraX, cameraY) {
     if (layer.variant !== cached.variant || layer.opacity !== cached.opacity) {
         const paint = layer.image.getContext('2d');
         paint.clearRect(0, 0, width, height);
-        drawTerrainPalette(paint, cached, 0, 0);
+        paint.drawImage(terrainImage(cached), 0, 0);
         paint.globalCompositeOperation = 'destination-in';
         paint.drawImage(layer.mask, 0, 0);
         paint.globalCompositeOperation = 'source-over';

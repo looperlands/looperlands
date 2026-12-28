@@ -76,25 +76,28 @@ test('night scenery loads from the renderer release without a separate crystal s
     }
 });
 
-test('dusk switches both terrain layers once and dawn clears the night garden without blending', async () => {
+test('dusk and dawn blend both terrain layers and the night garden without re-shading', async () => {
     const {view, read, registry, context} = await worker();
     const high = {...view, layer: 'high', canvas: {...view.canvas}};
-    const at = daylight => [view, high].map(layer => registry.terrainVariant(data, {...layer, daylight, worldTime: 6 * 150000}));
+    const at = daylight => [view, high].map(layer => registry.terrainVariant(data, {...layer, daylight, worldTime: 7 * 150000}));
     const ground = {...view, sceneId: view.scene.id, cameraX: view.x, cameraY: view.y, reducedMotion: true};
     expect(at(1)).toEqual([undefined, undefined]);
-    expect(at(.5001)).toEqual([undefined, undefined]);
+    expect(at(.55)).toEqual([undefined, undefined]);
     expect(read).not.toHaveBeenCalled();
-    const night = at(.5);
-    for (const daylight of [.5, .4999, .1, 0, .35, .5]) {
+    const night = at(.525);
+    for (const [daylight, opacity] of [[.525, .15625], [.5, .5], [.475, .84375], [.45, 1], [0, 1], [.475, .84375], [.5, .5]]) {
         const layers = at(daylight);
-        expect(layers.map(layer => layer.opacity)).toEqual([1, 1]);
+        expect(layers.map(layer => layer.opacity)).toEqual([opacity, opacity]);
         layers.forEach((layer, i) => expect(layer.image).toBe(night[i].image));
     }
     expect(read).toHaveBeenCalledTimes(2);
-    registry.draw('ground', context, data, ground);
+    registry.draw('ground', context, data, {...ground, snowDepth: .25});
     expect(context.drawImage).toHaveBeenCalledTimes(1);
+    expect(context.globalAlpha).toBe(.5);
+    registry.draw('lighting', context, data, ground);
+    expect(context.globalAlpha).toBe(.125);
     context.drawImage.mockClear();
-    expect(at(.5001)).toEqual([undefined, undefined]);
+    expect(at(.55)).toEqual([undefined, undefined]);
     registry.draw('ground', context, data, ground);
     expect(context.drawImage).not.toHaveBeenCalled();
     expect(at(0)[0].image).toBe(night[0].image);
@@ -105,7 +108,7 @@ test('dusk switches both terrain layers once and dawn clears the night garden wi
 
 test('preparing dusk never exposes unfinished colours, even on a clock jump or terrain change', async () => {
     const {view, registry, context, read, paint} = await worker();
-    const before = {...view, worldTime: 18 * 150000 - 1000, daylight: .505};
+    const before = {...view, worldTime: 18 * 150000 - 10500, daylight: .555};
     const ground = {...view, sceneId: view.scene.id, cameraX: view.x, cameraY: view.y, reducedMotion: true};
     expect(registry.terrainVariant(data, before)).toBeUndefined();
     expect(read).toHaveBeenCalledTimes(1);
@@ -119,7 +122,7 @@ test('preparing dusk never exposes unfinished colours, even on a clock jump or t
     }
     expect(read).toHaveBeenCalledTimes(2);
     expect(paint).toHaveBeenCalledTimes(1);
-    expect(registry.terrainVariant(data, {...moved, daylight: .5}).opacity).toBe(1);
+    expect(registry.terrainVariant(data, {...moved, daylight: .5}).opacity).toBe(.5);
     expect(paint).toHaveBeenCalledTimes(1);
     const jumped = registry.terrainVariant(data, {...before, daylight: 0});
     expect(jumped.opacity).toBe(1);
@@ -279,6 +282,9 @@ test('sheltered lava uses the world clock and keeps its bridge and lift in dayli
     const indoor = {...view, scene, daylight: 1, x: 8 * 16, y: 939 * 16, sceneId: scene.id, reducedMotion: true,
         cameraX: 8 * 16, cameraY: 939 * 16};
     expect(registry.terrainVariant(data, indoor).opacity).toBe(1);
+    for (const hour of [6, 18]) {
+        expect(registry.terrainVariant(data, {...indoor, worldTime: hour * 150000}).opacity).toBe(.5);
+    }
     expect(registry.terrainVariant(data, {...indoor, worldTime: 1800000})).toBeUndefined();
     registry.draw('ground', context, data, indoor);
     expect(context.drawImage.mock.calls[0][0]).toMatch(/gorge.png$/);
