@@ -16,3 +16,19 @@ Uploaded clips are separate assets. Mapmakers must have permission to distribute
 The Cinder Orchard’s `burrwood-molten-current` loop is an original sound effect generated with OpenAI Sound. It uses a mono downmix at 22,050 Hz, a 65 Hz high-pass filter, a 1.5-second equal-power crossfade and soft peak limiting.
 
 The `campfire--38f4be41ad5842da9a02392e53ef3812f295d56072d7f737759b7b9f3980bd10.wav` library clip is the same PagDev adaptation imported through the Toolbox. It shares the campfire credit above.
+
+## Burrwood
+
+The following 13 loops use original audio generated with OpenAI Sound. Each
+filename starts with `burrwood-` and ends with the Toolbox content hash.
+
+| Setting | Loops |
+| --- | --- |
+| Forest and canopy | `oak-canopy`, `glider-canvas`, `reed-beds` |
+| Streams and falls | `shallow-brook`, `mill-paddles`, `falls-basin` |
+| Village and workshops | `wood-embers`, `sorting-room`, `timber-gears` |
+| Caves and lower floors | `limestone-spring`, `crystal-drops`, `roost-wings`, `kiln-draught` |
+
+Edits include layering, filtering, peak control and crossfades at the loop
+boundaries. The files are 22,050 Hz mono, 16-bit PCM. The existing
+`burrwood-letterwood` recording remains in use in the Letterwood.

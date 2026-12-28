@@ -781,7 +781,9 @@ To see track names, open **Settings → Audio**, select **Show music player** an
 
 Oak Hall and Feather Archive keep `burrwoodhearth`. The Root Cellar and The Siphon keep `burrwoodunder`. All seven earlier themes remain available in Mapmaker. Set scene music in the [world definition](../tools/worlds/burrwood.json) and append new IDs to [the client music list](../client/js/audio.js) to preserve numeric track selections.
 
-The 38 local sound placements share nine loops for birds, flowing water, deep springs, the falls, the hearth, sails, the nursery, the old waterwheel and the rustling leaves of the Letterwood. Story splashes use **burrwood-splash**. Use both MP3 and Ogg when updating a music track or a story sound.
+All 35 scenes have positional ambience. The 85 sources share 15 loops, including the molten current in Lavaland. Try walking from the Stump Square post office to the river, past the paddles at Toothmark Dam, then inside Pike’s Workshop to hear the gears. In **Settings → Audio**, adjust **Ambience** independently of music and effects.
+
+Edit sources in **Mapmaker → Ambient sounds**. The [world definition](../tools/worlds/burrwood.json) refers to [local WAV loops](../client/audio/ambient/CREDITS.md) by content hash. Story splashes use **burrwood-splash**. Use both MP3 and Ogg when updating a music track or a story sound.
 
 The Living World renderer parts grass as you walk past it. Try **76, 127**. At a pier, stand still for a few seconds with fishing inactive to skip a stone.
 

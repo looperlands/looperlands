@@ -7550,317 +7550,317 @@
     {
       "id": "s0",
       "name": "Side channel 33",
-      "preset": "upload:burrwood-pebble-creek--65f575c4f27c52043ceb56ad1be84ffe15bea30b94f5066faf52aa832bd74c60.wav",
+      "preset": "upload:burrwood-shallow-brook--9e8cd7139296c5dfbeac139039455a71c120454149eb7b3998391b539e4fd3f0.wav",
       "x": 33,
       "y": 125,
       "radius": 14,
-      "volume": 0.4
+      "volume": 0.36
     },
     {
       "id": "s1",
       "name": "Side channel 58",
-      "preset": "upload:burrwood-pebble-creek--65f575c4f27c52043ceb56ad1be84ffe15bea30b94f5066faf52aa832bd74c60.wav",
+      "preset": "upload:burrwood-shallow-brook--9e8cd7139296c5dfbeac139039455a71c120454149eb7b3998391b539e4fd3f0.wav",
       "x": 58,
       "y": 125,
       "radius": 14,
-      "volume": 0.4
+      "volume": 0.36
     },
     {
       "id": "s2",
       "name": "Side channel 86",
-      "preset": "upload:burrwood-pebble-creek--65f575c4f27c52043ceb56ad1be84ffe15bea30b94f5066faf52aa832bd74c60.wav",
+      "preset": "upload:burrwood-shallow-brook--9e8cd7139296c5dfbeac139039455a71c120454149eb7b3998391b539e4fd3f0.wav",
       "x": 86,
       "y": 125,
       "radius": 14,
-      "volume": 0.4
+      "volume": 0.36
     },
     {
       "id": "s3",
       "name": "Side channel 106",
-      "preset": "upload:burrwood-pebble-creek--65f575c4f27c52043ceb56ad1be84ffe15bea30b94f5066faf52aa832bd74c60.wav",
+      "preset": "upload:burrwood-shallow-brook--9e8cd7139296c5dfbeac139039455a71c120454149eb7b3998391b539e4fd3f0.wav",
       "x": 106,
       "y": 125,
       "radius": 14,
-      "volume": 0.4
+      "volume": 0.36
     },
     {
       "id": "s4",
       "name": "Side channel 139",
-      "preset": "upload:burrwood-pebble-creek--65f575c4f27c52043ceb56ad1be84ffe15bea30b94f5066faf52aa832bd74c60.wav",
+      "preset": "upload:burrwood-shallow-brook--9e8cd7139296c5dfbeac139039455a71c120454149eb7b3998391b539e4fd3f0.wav",
       "x": 139,
       "y": 125,
       "radius": 14,
-      "volume": 0.4
+      "volume": 0.36
     },
     {
       "id": "s5",
       "name": "Birds in the branches 81",
-      "preset": "upload:burrwood-thrushes-and-leaves--d5314f18ad0e6c165be011fccb2e99c8b7f63a3f1ec1e0245b500f9b565c5aca.wav",
+      "preset": "upload:burrwood-oak-canopy--14f52e0c2d967e6ac8902e537ee519e5e9058a39f340bb8cd1b8394e3a10740e.wav",
       "x": 81,
       "y": 113,
       "radius": 24,
-      "volume": 0.35
+      "volume": 0.32
     },
     {
       "id": "s6",
       "name": "Birds in the branches 36",
-      "preset": "upload:burrwood-thrushes-and-leaves--d5314f18ad0e6c165be011fccb2e99c8b7f63a3f1ec1e0245b500f9b565c5aca.wav",
+      "preset": "upload:burrwood-oak-canopy--14f52e0c2d967e6ac8902e537ee519e5e9058a39f340bb8cd1b8394e3a10740e.wav",
       "x": 36,
       "y": 50,
       "radius": 24,
-      "volume": 0.35
+      "volume": 0.32
     },
     {
       "id": "s7",
       "name": "Birds in the branches 142",
-      "preset": "upload:burrwood-thrushes-and-leaves--d5314f18ad0e6c165be011fccb2e99c8b7f63a3f1ec1e0245b500f9b565c5aca.wav",
+      "preset": "upload:burrwood-oak-canopy--14f52e0c2d967e6ac8902e537ee519e5e9058a39f340bb8cd1b8394e3a10740e.wav",
       "x": 142,
       "y": 108,
       "radius": 24,
-      "volume": 0.35
+      "volume": 0.32
     },
     {
       "id": "s8",
       "name": "Birds in the branches 107",
-      "preset": "upload:burrwood-thrushes-and-leaves--d5314f18ad0e6c165be011fccb2e99c8b7f63a3f1ec1e0245b500f9b565c5aca.wav",
+      "preset": "upload:burrwood-oak-canopy--14f52e0c2d967e6ac8902e537ee519e5e9058a39f340bb8cd1b8394e3a10740e.wav",
       "x": 107,
       "y": 71,
       "radius": 24,
-      "volume": 0.35
+      "volume": 0.32
     },
     {
       "id": "s9",
       "name": "Birds in the branches 156",
-      "preset": "upload:burrwood-thrushes-and-leaves--d5314f18ad0e6c165be011fccb2e99c8b7f63a3f1ec1e0245b500f9b565c5aca.wav",
+      "preset": "upload:burrwood-oak-canopy--14f52e0c2d967e6ac8902e537ee519e5e9058a39f340bb8cd1b8394e3a10740e.wav",
       "x": 156,
       "y": 15,
       "radius": 24,
-      "volume": 0.35
+      "volume": 0.32
     },
     {
       "id": "s10",
       "name": "Birds in the branches 17",
-      "preset": "upload:burrwood-thrushes-and-leaves--d5314f18ad0e6c165be011fccb2e99c8b7f63a3f1ec1e0245b500f9b565c5aca.wav",
+      "preset": "upload:burrwood-oak-canopy--14f52e0c2d967e6ac8902e537ee519e5e9058a39f340bb8cd1b8394e3a10740e.wav",
       "x": 17,
       "y": 143,
       "radius": 24,
-      "volume": 0.35
+      "volume": 0.32
     },
     {
       "id": "s11",
       "name": "Nest 25",
-      "preset": "upload:burrwood-wind-and-sailcloth--bfdc581771158a5a2c182f22f0aa986d609e2b68bbabbbfa6274849c21fdaa48.wav",
+      "preset": "upload:burrwood-glider-canvas--daed176f3bb233624f1618b5c95101986f44d06a70a1044897cc21da65085641.wav",
       "x": 25,
       "y": 232,
       "radius": 23,
-      "volume": 0.39
+      "volume": 0.36
     },
     {
       "id": "s12",
       "name": "Nest 87",
-      "preset": "upload:burrwood-wind-and-sailcloth--bfdc581771158a5a2c182f22f0aa986d609e2b68bbabbbfa6274849c21fdaa48.wav",
+      "preset": "upload:burrwood-glider-canvas--daed176f3bb233624f1618b5c95101986f44d06a70a1044897cc21da65085641.wav",
       "x": 87,
       "y": 224,
       "radius": 23,
-      "volume": 0.39
+      "volume": 0.36
     },
     {
       "id": "s13",
       "name": "Nest 146",
-      "preset": "upload:burrwood-thrushes-and-leaves--d5314f18ad0e6c165be011fccb2e99c8b7f63a3f1ec1e0245b500f9b565c5aca.wav",
+      "preset": "upload:burrwood-oak-canopy--14f52e0c2d967e6ac8902e537ee519e5e9058a39f340bb8cd1b8394e3a10740e.wav",
       "x": 146,
       "y": 186,
       "radius": 22,
-      "volume": 0.33
+      "volume": 0.32
     },
     {
       "id": "s14",
       "name": "Nest 144",
-      "preset": "upload:burrwood-thrushes-and-leaves--d5314f18ad0e6c165be011fccb2e99c8b7f63a3f1ec1e0245b500f9b565c5aca.wav",
+      "preset": "upload:burrwood-oak-canopy--14f52e0c2d967e6ac8902e537ee519e5e9058a39f340bb8cd1b8394e3a10740e.wav",
       "x": 144,
       "y": 236,
       "radius": 22,
-      "volume": 0.33
+      "volume": 0.32
     },
     {
       "id": "s15",
       "name": "Seep 37",
-      "preset": "upload:burrwood-underground-wells--afce38653a6ef070cb2af338514e9baf10b39668c6217c554cefe3f15fe74901.wav",
+      "preset": "upload:burrwood-limestone-spring--e161a6ec768c234516ecfd741e065eb8344fca73d680213a200effa58399906e.wav",
       "x": 37,
       "y": 340,
       "radius": 18,
-      "volume": 0.46
+      "volume": 0.38
     },
     {
       "id": "s16",
       "name": "Seep 103",
-      "preset": "upload:burrwood-underground-wells--afce38653a6ef070cb2af338514e9baf10b39668c6217c554cefe3f15fe74901.wav",
+      "preset": "upload:burrwood-limestone-spring--e161a6ec768c234516ecfd741e065eb8344fca73d680213a200effa58399906e.wav",
       "x": 103,
       "y": 276,
       "radius": 18,
-      "volume": 0.46
+      "volume": 0.38
     },
     {
       "id": "s17",
       "name": "Seep 144",
-      "preset": "upload:burrwood-underground-wells--afce38653a6ef070cb2af338514e9baf10b39668c6217c554cefe3f15fe74901.wav",
+      "preset": "upload:burrwood-limestone-spring--e161a6ec768c234516ecfd741e065eb8344fca73d680213a200effa58399906e.wav",
       "x": 144,
       "y": 340,
       "radius": 18,
-      "volume": 0.46
+      "volume": 0.38
     },
     {
       "id": "s18",
       "name": "Spring 19",
-      "preset": "upload:burrwood-underground-wells--afce38653a6ef070cb2af338514e9baf10b39668c6217c554cefe3f15fe74901.wav",
+      "preset": "upload:burrwood-limestone-spring--e161a6ec768c234516ecfd741e065eb8344fca73d680213a200effa58399906e.wav",
       "x": 19,
       "y": 393,
       "radius": 19,
-      "volume": 0.49
+      "volume": 0.38
     },
     {
       "id": "s19",
       "name": "Spring 51",
-      "preset": "upload:burrwood-underground-wells--afce38653a6ef070cb2af338514e9baf10b39668c6217c554cefe3f15fe74901.wav",
+      "preset": "upload:burrwood-limestone-spring--e161a6ec768c234516ecfd741e065eb8344fca73d680213a200effa58399906e.wav",
       "x": 51,
       "y": 377,
       "radius": 19,
-      "volume": 0.49
+      "volume": 0.38
     },
     {
       "id": "s20",
       "name": "Spring 83",
-      "preset": "upload:burrwood-underground-wells--afce38653a6ef070cb2af338514e9baf10b39668c6217c554cefe3f15fe74901.wav",
+      "preset": "upload:burrwood-limestone-spring--e161a6ec768c234516ecfd741e065eb8344fca73d680213a200effa58399906e.wav",
       "x": 83,
       "y": 393,
       "radius": 19,
-      "volume": 0.49
+      "volume": 0.38
     },
     {
       "id": "s21",
       "name": "Trout Run",
-      "preset": "upload:burrwood-pebble-creek--65f575c4f27c52043ceb56ad1be84ffe15bea30b94f5066faf52aa832bd74c60.wav",
+      "preset": "upload:burrwood-shallow-brook--9e8cd7139296c5dfbeac139039455a71c120454149eb7b3998391b539e4fd3f0.wav",
       "x": 140,
       "y": 389,
       "radius": 16,
-      "volume": 0.41
+      "volume": 0.36
     },
     {
       "id": "s22",
       "name": "Old oak",
-      "preset": "upload:burrwood-thrushes-and-leaves--d5314f18ad0e6c165be011fccb2e99c8b7f63a3f1ec1e0245b500f9b565c5aca.wav",
+      "preset": "upload:burrwood-oak-canopy--14f52e0c2d967e6ac8902e537ee519e5e9058a39f340bb8cd1b8394e3a10740e.wav",
       "x": 137,
       "y": 376,
       "radius": 18,
-      "volume": 0.34
+      "volume": 0.32
     },
     {
       "id": "s23",
       "name": "Oak Hall",
-      "preset": "upload:burrwood-oak-hearth--7519a6bd194814c6dbb01f530cea3433cb3aad0384173f30e7b2c187f676209e.wav",
+      "preset": "upload:burrwood-wood-embers--d8ff0d6040bd7cbb58ea866ce81f0aa98215bf00d76a133a89a1d32cb40c5e16.wav",
       "x": 22,
       "y": 436,
       "radius": 16,
-      "volume": 0.4
+      "volume": 0.34
     },
     {
       "id": "s24",
-      "name": "The Root Cellar",
-      "preset": "upload:burrwood-oak-hearth--7519a6bd194814c6dbb01f530cea3433cb3aad0384173f30e7b2c187f676209e.wav",
-      "x": 79,
-      "y": 436,
-      "radius": 16,
-      "volume": 0.4
+      "name": "Root Cellar well",
+      "preset": "upload:burrwood-limestone-spring--e161a6ec768c234516ecfd741e065eb8344fca73d680213a200effa58399906e.wav",
+      "x": 85,
+      "y": 442,
+      "radius": 14,
+      "volume": 0.31
     },
     {
       "id": "s25",
-      "name": "Rye Bakery",
-      "preset": "upload:burrwood-oak-hearth--7519a6bd194814c6dbb01f530cea3433cb3aad0384173f30e7b2c187f676209e.wav",
-      "x": 136,
-      "y": 436,
+      "name": "Rye Bakery oven",
+      "preset": "upload:burrwood-wood-embers--d8ff0d6040bd7cbb58ea866ce81f0aa98215bf00d76a133a89a1d32cb40c5e16.wav",
+      "x": 137,
+      "y": 433,
       "radius": 16,
       "volume": 0.4
     },
     {
       "id": "s26",
-      "name": "Pike’s Workshop",
-      "preset": "upload:burrwood-oak-hearth--7519a6bd194814c6dbb01f530cea3433cb3aad0384173f30e7b2c187f676209e.wav",
-      "x": 22,
-      "y": 476,
-      "radius": 16,
-      "volume": 0.4
+      "name": "Pike’s workbench",
+      "preset": "upload:burrwood-timber-gears--72f461740784796816be1d3fcced697689822c41778659b7413b28c0d540228e.wav",
+      "x": 27,
+      "y": 475,
+      "radius": 15,
+      "volume": 0.27
     },
     {
       "id": "s27",
-      "name": "Feather Archive",
-      "preset": "upload:burrwood-oak-hearth--7519a6bd194814c6dbb01f530cea3433cb3aad0384173f30e7b2c187f676209e.wav",
-      "x": 79,
-      "y": 476,
-      "radius": 16,
-      "volume": 0.4
+      "name": "Feather Archive reading desks",
+      "preset": "upload:burrwood-sorting-room--5a56476edb69caf88b6ec5f1b4ba1c12090f0c655ac3d6a8af0cd2334a6f6b95.wav",
+      "x": 84,
+      "y": 479,
+      "radius": 15,
+      "volume": 0.34
     },
     {
       "id": "s28",
-      "name": "The Dry Sock Inn",
-      "preset": "upload:burrwood-oak-hearth--7519a6bd194814c6dbb01f530cea3433cb3aad0384173f30e7b2c187f676209e.wav",
-      "x": 136,
-      "y": 476,
-      "radius": 16,
-      "volume": 0.4
+      "name": "Dry Sock Inn fireplace",
+      "preset": "upload:burrwood-wood-embers--d8ff0d6040bd7cbb58ea866ce81f0aa98215bf00d76a133a89a1d32cb40c5e16.wav",
+      "x": 142,
+      "y": 474,
+      "radius": 14,
+      "volume": 0.38
     },
     {
       "id": "s29",
       "name": "Sailcloth",
-      "preset": "upload:burrwood-wind-and-sailcloth--bfdc581771158a5a2c182f22f0aa986d609e2b68bbabbbfa6274849c21fdaa48.wav",
+      "preset": "upload:burrwood-glider-canvas--daed176f3bb233624f1618b5c95101986f44d06a70a1044897cc21da65085641.wav",
       "x": 38,
       "y": 542,
       "radius": 22,
-      "volume": 0.45
+      "volume": 0.36
     },
     {
       "id": "s30",
       "name": "Mere reeds",
-      "preset": "upload:burrwood-thrushes-and-leaves--d5314f18ad0e6c165be011fccb2e99c8b7f63a3f1ec1e0245b500f9b565c5aca.wav",
+      "preset": "upload:burrwood-reed-beds--366c3d3b134f4d62875250291e9a6a7a7ccb376f73a3a8b3386203a0121eef34.wav",
       "x": 85,
       "y": 540,
       "radius": 18,
-      "volume": 0.3
+      "volume": 0.36
     },
     {
       "id": "s31",
-      "name": "Pup calls",
-      "preset": "upload:burrwood-bat-nursery--ec34583bdc653ce3b12e6d7016556268b23f6d10959904a2815d89c228ef9ec3.wav",
+      "name": "Bat nursery",
+      "preset": "upload:burrwood-roost-wings--4d833354a93aaebbbb516b97968bb9b6ade427e515971f4a5106e4b1dec6b66a.wav",
       "x": 86,
       "y": 596,
-      "radius": 22,
-      "volume": 0.45
+      "radius": 19,
+      "volume": 0.34
     },
     {
       "id": "s32",
       "name": "Alder thicket",
-      "preset": "upload:burrwood-thrushes-and-leaves--d5314f18ad0e6c165be011fccb2e99c8b7f63a3f1ec1e0245b500f9b565c5aca.wav",
+      "preset": "upload:burrwood-oak-canopy--14f52e0c2d967e6ac8902e537ee519e5e9058a39f340bb8cd1b8394e3a10740e.wav",
       "x": 49,
       "y": 516,
       "radius": 20,
-      "volume": 0.35
+      "volume": 0.32
     },
     {
       "id": "s33",
       "name": "Sheet of water",
-      "preset": "upload:burrwood-seven-falls--be92cf1c1695989fd32ec4ffe3a5003d65af3c28be613e0a9f2512a99afe43c4.wav",
+      "preset": "upload:burrwood-falls-basin--f732d1e56ab661479c9c501eee1d5cdc42b7d256c31fc7e599830cb8d0419251.wav",
       "x": 132,
       "y": 538,
       "radius": 24,
-      "volume": 0.59
+      "volume": 0.51
     },
     {
       "id": "s34",
       "name": "Lotus pool",
-      "preset": "upload:burrwood-pebble-creek--65f575c4f27c52043ceb56ad1be84ffe15bea30b94f5066faf52aa832bd74c60.wav",
+      "preset": "upload:burrwood-shallow-brook--9e8cd7139296c5dfbeac139039455a71c120454149eb7b3998391b539e4fd3f0.wav",
       "x": 95,
       "y": 551,
-      "radius": 20,
-      "volume": 0.36
+      "radius": 14,
+      "volume": 0.28
     },
     {
       "id": "s36",
@@ -7874,20 +7874,317 @@
     {
       "id": "s37",
       "name": "The old waterwheel",
-      "preset": "upload:burrwood-old-waterwheel--d94a24082fe8360e0149147b6237efd53a75d95e25e75c366c05e21d7d5032e6.wav",
-      "radius": 18,
-      "volume": 0.4,
+      "preset": "upload:burrwood-mill-paddles--6c40ebea417b13176aa914625469793828b12fb89e69a0085e38acdb90040712.wav",
+      "radius": 23,
+      "volume": 0.38,
       "x": 128,
       "y": 822
     },
     {
       "id": "s35",
       "name": "Long Table fire",
-      "preset": "upload:burrwood-oak-hearth--7519a6bd194814c6dbb01f530cea3433cb3aad0384173f30e7b2c187f676209e.wav",
+      "preset": "upload:burrwood-wood-embers--d8ff0d6040bd7cbb58ea866ce81f0aa98215bf00d76a133a89a1d32cb40c5e16.wav",
       "x": 43,
       "y": 752,
-      "radius": 14,
+      "radius": 19,
+      "volume": 0.4
+    },
+    {
+      "id": "briarberry-campfire",
+      "name": "Briarberry campfire",
+      "preset": "upload:burrwood-wood-embers--d8ff0d6040bd7cbb58ea866ce81f0aa98215bf00d76a133a89a1d32cb40c5e16.wav",
+      "x": 28,
+      "y": 34,
+      "radius": 9,
+      "volume": 0.4
+    },
+    {
+      "id": "north-grove-campfire",
+      "name": "North grove campfire",
+      "preset": "upload:burrwood-wood-embers--d8ff0d6040bd7cbb58ea866ce81f0aa98215bf00d76a133a89a1d32cb40c5e16.wav",
+      "x": 58,
+      "y": 15,
+      "radius": 9,
+      "volume": 0.4
+    },
+    {
+      "id": "heron-glade-campfire",
+      "name": "Heron glade campfire",
+      "preset": "upload:burrwood-wood-embers--d8ff0d6040bd7cbb58ea866ce81f0aa98215bf00d76a133a89a1d32cb40c5e16.wav",
+      "x": 121,
+      "y": 61,
+      "radius": 9,
+      "volume": 0.4
+    },
+    {
+      "id": "west-bank-campfire",
+      "name": "West bank campfire",
+      "preset": "upload:burrwood-wood-embers--d8ff0d6040bd7cbb58ea866ce81f0aa98215bf00d76a133a89a1d32cb40c5e16.wav",
+      "x": 13,
+      "y": 134,
+      "radius": 9,
+      "volume": 0.4
+    },
+    {
+      "id": "kingfisher-woods-campfire",
+      "name": "Kingfisher woods campfire",
+      "preset": "upload:burrwood-wood-embers--d8ff0d6040bd7cbb58ea866ce81f0aa98215bf00d76a133a89a1d32cb40c5e16.wav",
+      "x": 145,
+      "y": 97,
+      "radius": 9,
+      "volume": 0.4
+    },
+    {
+      "id": "lake-clearing-campfire",
+      "name": "Lake clearing campfire",
+      "preset": "upload:burrwood-wood-embers--d8ff0d6040bd7cbb58ea866ce81f0aa98215bf00d76a133a89a1d32cb40c5e16.wav",
+      "x": 94,
+      "y": 81,
+      "radius": 9,
+      "volume": 0.4
+    },
+    {
+      "id": "autumn-grove-campfire",
+      "name": "Autumn grove campfire",
+      "preset": "upload:burrwood-wood-embers--d8ff0d6040bd7cbb58ea866ce81f0aa98215bf00d76a133a89a1d32cb40c5e16.wav",
+      "x": 130,
+      "y": 132,
+      "radius": 9,
+      "volume": 0.4
+    },
+    {
+      "id": "toothmark-wheel",
+      "name": "Toothmark waterwheel",
+      "preset": "upload:burrwood-mill-paddles--6c40ebea417b13176aa914625469793828b12fb89e69a0085e38acdb90040712.wav",
+      "x": 22,
+      "y": 117,
+      "radius": 16,
       "volume": 0.47
+    },
+    {
+      "id": "stump-post",
+      "name": "Post office shutters",
+      "preset": "upload:burrwood-sorting-room--5a56476edb69caf88b6ec5f1b4ba1c12090f0c655ac3d6a8af0cd2334a6f6b95.wav",
+      "x": 86,
+      "y": 114,
+      "radius": 9,
+      "volume": 0.24
+    },
+    {
+      "id": "stump-pond",
+      "name": "Stump Pond reeds",
+      "preset": "upload:burrwood-reed-beds--366c3d3b134f4d62875250291e9a6a7a7ccb376f73a3a8b3386203a0121eef34.wav",
+      "x": 104,
+      "y": 85,
+      "radius": 14,
+      "volume": 0.32
+    },
+    {
+      "id": "heron-pool",
+      "name": "Heron Steps lily pond",
+      "preset": "upload:burrwood-reed-beds--366c3d3b134f4d62875250291e9a6a7a7ccb376f73a3a8b3386203a0121eef34.wav",
+      "x": 110,
+      "y": 21,
+      "radius": 17,
+      "volume": 0.32
+    },
+    {
+      "id": "west-reeds",
+      "name": "West bank reeds",
+      "preset": "upload:burrwood-reed-beds--366c3d3b134f4d62875250291e9a6a7a7ccb376f73a3a8b3386203a0121eef34.wav",
+      "x": 68,
+      "y": 121,
+      "radius": 10,
+      "volume": 0.29
+    },
+    {
+      "id": "heron-robin",
+      "name": "Heron Steps woodland",
+      "preset": "upload:burrwood-oak-canopy--14f52e0c2d967e6ac8902e537ee519e5e9058a39f340bb8cd1b8394e3a10740e.wav",
+      "x": 126,
+      "y": 43,
+      "radius": 20,
+      "volume": 0.31
+    },
+    {
+      "id": "rookery-air",
+      "name": "Rookery upper branches",
+      "preset": "upload:burrwood-oak-canopy--14f52e0c2d967e6ac8902e537ee519e5e9058a39f340bb8cd1b8394e3a10740e.wav",
+      "x": 25,
+      "y": 186,
+      "radius": 23,
+      "volume": 0.32
+    },
+    {
+      "id": "kite-mail",
+      "name": "Kite Crossing air mail",
+      "preset": "upload:burrwood-glider-canvas--daed176f3bb233624f1618b5c95101986f44d06a70a1044897cc21da65085641.wav",
+      "x": 105,
+      "y": 182,
+      "radius": 21,
+      "volume": 0.29
+    },
+    {
+      "id": "moleworks-mechanism",
+      "name": "Moleworks manifold",
+      "preset": "upload:burrwood-timber-gears--72f461740784796816be1d3fcced697689822c41778659b7413b28c0d540228e.wav",
+      "x": 23,
+      "y": 280,
+      "radius": 17,
+      "volume": 0.23
+    },
+    {
+      "id": "spore-hollow",
+      "name": "Spore Warrens hollow",
+      "preset": "upload:burrwood-limestone-spring--e161a6ec768c234516ecfd741e065eb8344fca73d680213a200effa58399906e.wav",
+      "x": 142,
+      "y": 286,
+      "radius": 23,
+      "volume": 0.31
+    },
+    {
+      "id": "millrace",
+      "name": "Workshop millrace",
+      "preset": "upload:burrwood-mill-paddles--6c40ebea417b13176aa914625469793828b12fb89e69a0085e38acdb90040712.wav",
+      "x": 46,
+      "y": 478,
+      "radius": 12,
+      "volume": 0.31
+    },
+    {
+      "id": "night-school",
+      "name": "Night School parcels",
+      "preset": "upload:burrwood-sorting-room--5a56476edb69caf88b6ec5f1b4ba1c12090f0c655ac3d6a8af0cd2334a6f6b95.wav",
+      "x": 122,
+      "y": 490,
+      "radius": 7,
+      "volume": 0.35
+    },
+    {
+      "id": "wash-house",
+      "name": "Wash House water",
+      "preset": "upload:burrwood-shallow-brook--9e8cd7139296c5dfbeac139039455a71c120454149eb7b3998391b539e4fd3f0.wav",
+      "x": 164,
+      "y": 490,
+      "radius": 7,
+      "volume": 0.31
+    },
+    {
+      "id": "copperroot",
+      "name": "Copperroot deep gauge",
+      "preset": "upload:burrwood-timber-gears--72f461740784796816be1d3fcced697689822c41778659b7413b28c0d540228e.wav",
+      "x": 43,
+      "y": 646,
+      "radius": 27,
+      "volume": 0.29
+    },
+    {
+      "id": "copper-lift",
+      "name": "Copperroot lift",
+      "preset": "upload:burrwood-glider-canvas--daed176f3bb233624f1618b5c95101986f44d06a70a1044897cc21da65085641.wav",
+      "x": 12,
+      "y": 649,
+      "radius": 16,
+      "volume": 0.22
+    },
+    {
+      "id": "glowcap",
+      "name": "Glowcap Basin seep",
+      "preset": "upload:burrwood-limestone-spring--e161a6ec768c234516ecfd741e065eb8344fca73d680213a200effa58399906e.wav",
+      "x": 124,
+      "y": 650,
+      "radius": 30,
+      "volume": 0.36
+    },
+    {
+      "id": "quartz",
+      "name": "Quartz Choir prism pool",
+      "preset": "upload:burrwood-crystal-drops--d8540b20621c09f714e7f167c0bf953609d05cebbc683922995ac4d0defb0777.wav",
+      "x": 108,
+      "y": 718,
+      "radius": 23,
+      "volume": 0.42
+    },
+    {
+      "id": "quartz-east",
+      "name": "Quartz Choir east gallery",
+      "preset": "upload:burrwood-crystal-drops--d8540b20621c09f714e7f167c0bf953609d05cebbc683922995ac4d0defb0777.wav",
+      "x": 143,
+      "y": 691,
+      "radius": 22,
+      "volume": 0.31
+    },
+    {
+      "id": "furnace",
+      "name": "Western furnace",
+      "preset": "upload:burrwood-kiln-draught--7403589a6e38b16ff5542df9a3d233e2986deecc355f2e65f92a8555f2157db3.wav",
+      "x": 18,
+      "y": 704,
+      "radius": 27,
+      "volume": 0.48
+    },
+    {
+      "id": "kiln-embers",
+      "name": "Kiln embers",
+      "preset": "upload:burrwood-wood-embers--d8ff0d6040bd7cbb58ea866ce81f0aa98215bf00d76a133a89a1d32cb40c5e16.wav",
+      "x": 57,
+      "y": 701,
+      "radius": 19,
+      "volume": 0.32
+    },
+    {
+      "id": "lantern-court",
+      "name": "Lantern court moths",
+      "preset": "upload:burrwood-roost-wings--4d833354a93aaebbbb516b97968bb9b6ade427e515971f4a5106e4b1dec6b66a.wav",
+      "x": 143,
+      "y": 765,
+      "radius": 26,
+      "volume": 0.35
+    },
+    {
+      "id": "glasshouse",
+      "name": "Glasshouse stair lanterns",
+      "preset": "upload:burrwood-roost-wings--4d833354a93aaebbbb516b97968bb9b6ade427e515971f4a5106e4b1dec6b66a.wav",
+      "x": 103,
+      "y": 769,
+      "radius": 16,
+      "volume": 0.26
+    },
+    {
+      "id": "dispatch",
+      "name": "Sealed dispatch",
+      "preset": "upload:burrwood-sorting-room--5a56476edb69caf88b6ec5f1b4ba1c12090f0c655ac3d6a8af0cd2334a6f6b95.wav",
+      "x": 48,
+      "y": 824,
+      "radius": 30,
+      "volume": 0.37
+    },
+    {
+      "id": "spillway",
+      "name": "Dewmill spillway",
+      "preset": "upload:burrwood-shallow-brook--9e8cd7139296c5dfbeac139039455a71c120454149eb7b3998391b539e4fd3f0.wav",
+      "x": 104,
+      "y": 835,
+      "radius": 18,
+      "volume": 0.29
+    },
+    {
+      "id": "amethyst",
+      "name": "Amethyst Choir stalls",
+      "preset": "upload:burrwood-crystal-drops--d8540b20621c09f714e7f167c0bf953609d05cebbc683922995ac4d0defb0777.wav",
+      "x": 43,
+      "y": 881,
+      "radius": 29,
+      "volume": 0.41
+    },
+    {
+      "id": "letter-oaks",
+      "name": "Letterwood oak branches",
+      "preset": "upload:burrwood-oak-canopy--14f52e0c2d967e6ac8902e537ee519e5e9058a39f340bb8cd1b8394e3a10740e.wav",
+      "x": 106,
+      "y": 889,
+      "radius": 20,
+      "volume": 0.24
     },
     {
       "id": "cinder-ash-run",

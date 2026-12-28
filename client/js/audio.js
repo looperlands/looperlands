@@ -385,17 +385,10 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
         },
 
         getSound: function (name) {
-            if (!this.sounds[name]) {
-                return null;
-            }
-            var sound = _.detect(this.sounds[name], function (sound) {
-                return sound.ended || sound.paused;
-            });
-            if (sound && sound.ended) {
-                sound.currentTime = 0;
-            } else {
-                sound = this.sounds[name][0];
-            }
+            const sound = this.sounds[name]?.find(channel => channel.ended || channel.paused);
+            if (!sound) return null;
+            // Disabling audio can leave a channel paused partway through its last effect.
+            if (sound.currentTime > 0) sound.currentTime = 0;
             return sound;
         },
 

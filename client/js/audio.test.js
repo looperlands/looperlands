@@ -383,7 +383,7 @@ test.each([true, false])('repeating sounds vary subtly on each play (Web Audio: 
     const {manager, sandbox} = setup({safari});
     sandbox.Math = Object.create(Math);
     sandbox.Math.random = jest.fn().mockReturnValueOnce(0).mockReturnValueOnce(1);
-    const sound = safari ? manager.soundEffects.hit1 : manager.getSound('hit1');
+    const sound = safari ? manager.soundEffects.hit1 : manager.sounds.hit1[0];
     if (safari) sound.play.mockReturnValueOnce(21).mockReturnValueOnce(22);
     manager.playSound('hit1');
     if (safari) expect(sound.rate).toHaveBeenLastCalledWith(0.92, 21);
@@ -393,11 +393,46 @@ test.each([true, false])('repeating sounds vary subtly on each play (Web Audio: 
     }
     manager.playSound(6); // hit1, as sent by the server
     if (safari) expect(sound.rate).toHaveBeenLastCalledWith(1.08, 22);
-    else expect(sound.playbackRate).toBe(1.08);
+    else {
+        expect(manager.sounds.hit1[1].playbackRate).toBe(1.08);
+        expect(sound.playbackRate).toBe(0.92);
+    }
     manager.playSound('achievement');
     expect(sandbox.Math.random).toHaveBeenCalledTimes(2);
     if (safari) expect(manager.soundEffects.achievement.rate).not.toHaveBeenCalled();
-    else expect(manager.getSound('achievement').playbackRate).toBe(1);
+    else expect(manager.sounds.achievement[0].playbackRate).toBe(1);
+});
+
+test('rapid HTML effects overlap up to the channel limit and reuse finished channels', () => {
+    const {manager} = setup({safari: false});
+    const channels = manager.sounds.loot;
+    manager.setVolumes({sound: .5});
+    for (let i = 0; i <= channels.length; i++) manager.playSound('loot');
+    for (const channel of channels) {
+        expect(channel.play).toHaveBeenCalledTimes(1);
+        expect(channel.volume).toBeCloseTo(.045);
+    }
+
+    const finished = channels[2];
+    finished.ended = true;
+    finished.currentTime = finished.duration;
+    manager.playSound('loot');
+    expect(finished.currentTime).toBe(0);
+    expect(finished.play).toHaveBeenCalledTimes(2);
+});
+
+test('a new HTML effect starts at the beginning after audio was disabled mid-play', () => {
+    const {manager} = setup({safari: false});
+    manager.playSound('chest');
+    const sound = manager.sounds.chest[0];
+    sound.currentTime = .2;
+    manager.disable();
+    manager.playSound('chest');
+    expect(sound.play).toHaveBeenCalledTimes(1);
+    manager.enable();
+    manager.playSound('chest');
+    expect(sound.currentTime).toBe(0);
+    expect(sound.play).toHaveBeenCalledTimes(2);
 });
 
 test('disabling audio stops current effects and prevents playback until enabled again', () => {

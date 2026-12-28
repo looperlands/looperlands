@@ -650,10 +650,12 @@ test('road lanterns keep villagers visible at their scheduled stops', () => {
     }
 });
 
+const campfires = placedFx.filter(row => row.effect === 'fire/campfire');
+const hearths = placedFx.filter(row => ['dry-sock-hearth', 'rye-bread-oven', 'long-table-fire'].includes(row.id));
+
 test('Burrwood lights match the campfire placement and existing crystal crowns', () => {
-    const fires = placedFx.filter(row => row.effect === 'fire/campfire');
-    expect(fires).toHaveLength(7);
-    for (const fire of fires) {
+    expect(campfires).toHaveLength(7);
+    for (const fire of campfires) {
         expect(fire.hazard).toBeNull();
         expect(fire.y < 110 || fire.y > 125).toBe(true);
         expect(walls.has(tile(fire.x, fire.y))).toBe(false);
@@ -709,14 +711,13 @@ test('the five rare crystal voices are reachable without combat or quest gates, 
 
 test('each indoor flame is decorative, visible and lit at its wick or firebox', () => {
     const {validate} = require('../../shared/js/placedfxconfig');
-    const fires = placedFx.filter(row => ['dry-sock-hearth', 'rye-bread-oven', 'long-table-fire'].includes(row.id));
-    expect(fires).toHaveLength(3);
-    require('../../server/js/localfxassets').validateSprites(path.resolve(__dirname, '../..'), fires);
-    for (const fire of fires) {
+    expect(hearths).toHaveLength(3);
+    require('../../server/js/localfxassets').validateSprites(path.resolve(__dirname, '../..'), hearths);
+    for (const fire of hearths) {
         expect(fire.sprite).toMatchObject({renderAbove: true, frames: 30, fps: 15});
-        expect(fire.sprite.image).toBe(fires[0].sprite.image);
+        expect(fire.sprite.image).toBe(hearths[0].sprite.image);
     }
-    const flames = fires.concat(placedFx.filter(row => row.effect === 'fire/candle' && ((row.y >= 420 && row.y < 500) || row.y >= 732)));
+    const flames = hearths.concat(placedFx.filter(row => row.effect === 'fire/candle' && ((row.y >= 420 && row.y < 500) || row.y >= 732)));
     validate(flames, client);
     const anchors = flames.map(row => ({
         effect: row.sprite ? row.id : row.effect,
@@ -771,9 +772,20 @@ test('Burrwood scenes, locations and story cues use dedicated audio', () => {
             }
         }
     }
-    for (const {preset} of ambientSounds) {
-        expect(preset).toMatch(/^upload:burrwood-/);
-        expect(fs.statSync(path.join(root, 'ambient', preset.slice('upload:'.length))).size).toBeGreaterThan(0);
+    for (const {preset} of ambientSounds) expect(preset).toMatch(/^upload:burrwood-/);
+    require('../../client/js/ambientconfig').validate(ambientSounds, client);
+    require('../../server/js/localambientassets').validateReferences(path.resolve(__dirname, '../..'), ambientSounds);
+});
+
+test('every Burrwood scene has local ambience and each visible fire has a matching source', () => {
+    const silent = client.scenes.filter(s => !ambientSounds.some(({x, y, volume}) =>
+        volume > 0 && x >= s.x && x < s.x + s.w && y >= s.y && y < s.y + s.h));
+    expect(silent.map(s => s.name)).toEqual([]);
+
+    for (const {x, y} of [...campfires, ...hearths]) {
+        expect(ambientSounds.filter(sound => sound.x === x && sound.y === y)).toEqual([
+            expect.objectContaining({preset: expect.stringMatching(/^upload:burrwood-wood-embers--/)})
+        ]);
     }
 });
 
