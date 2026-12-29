@@ -21,6 +21,63 @@
         return new Float32Array(sites.flatMap(site => [...site, 0, 0, 0]));
     }
 
+    // Pairs of open water boxes [left, top, right, bottom] in map tiles.
+    // The narrow channels need clearance for both splashes, including the spray.
+    // Order matches troutSite in burrwood-jump.wgsl.
+    function troutRuns() {
+        return [
+            // Stump Square, either side of the bridge
+            {a:[76.5,123.8,78.8,124.15], b:[80.4,123.6,81.85,124.15], height:21, period:4.2, next:.35},
+            {a:[94.4,126.85,97.5,128.05], b:[91,126.85,92.4,128.05], height:25, period:4.2, next:2.4},
+            // Kingfisher Reach and Toothmark Dam
+            {a:[132,84.6,136,86.5], b:[138,84.6,141,86.5], height:30, period:3.8, next:.4},
+            {a:[17.8,122.4,20.8,124.5], b:[12.8,121.8,14.8,124.5], height:27, period:4, next:.7},
+            // Trout Run west, The Siphon, Trout Run east
+            {a:[131.6,395.5,132.05,397.2], b:[133.25,393.6,133.8,394.65], height:29, period:3.9, next:.26},
+            {a:[47.1,389.7,48.65,390.6], b:[41,389.8,42.8,390.65], height:22, period:4.1, next:.38},
+            {a:[139.85,393.1,140.9,393.95], b:[143.15,390.45,144.7,391.2], height:26, period:3.9, next:2.15},
+            // Seven Falls, above and below the boardwalk
+            {a:[125,539.6,130.3,540.8], b:[131.4,539.6,137.8,540.8], height:38, period:3.8, next:.29},
+            {a:[130.8,548.35,131.65,550.4], b:[126.5,548.35,128.15,550.4], height:29, period:3.8, next:2.22}
+        ];
+    }
+
+    function planLeap(run, random) {
+        // Shift the whole jump along the pool. Stay at least a quarter of
+        // the range away from the previous spot, even on a repeated roll.
+        run.position = run.position == null ? random() : (run.position + .25 + .5 * random()) % 1;
+        const point = ([left, top, right, bottom]) => [
+            Math.round(16 * (left + (right - left) * run.position)),
+            Math.round(16 * (top + (bottom - top) * random()))
+        ];
+        const [from, to] = random() < .5 ? [run.a, run.b] : [run.b, run.a];
+        const height = run.height * (.8 + .35 * random());
+        // Fixed gravity gives taller leaps a little more time in the air.
+        const duration = Math.sqrt(height / 34);
+        const launch = run.next + 1.2 * random();
+        run.next += run.period;
+        return {start: point(from), end: point(to), height, duration, launch};
+    }
+
+    // Choose once per leap, retaining the same pixel coordinates for the
+    // fish, its two wakes and the wave simulation between physics updates.
+    function packTrout(runs, previous, time, records, hits, random = Math.random) {
+        hits.length = 0;
+        for (let i = 0; i < runs.length; i++) {
+            const run = runs[i];
+            // The nose breaks the water just before launch. The previous
+            // wake has faded by the time we need to prepare the next leap.
+            if (!run.flight || time >= run.next - .25) {
+                run.flight = planLeap(run, random);
+                const {start, end, height, duration, launch} = run.flight;
+                records.set([...start, ...end, height, duration, launch, 0], i * 8);
+            }
+            const {start, end, launch, duration} = run.flight;
+            if (previous < launch && time >= launch) hits.push([...start, .84, 2.5]);
+            if (previous < launch + duration && time >= launch + duration) hits.push([...end, 1.12, 3.1]);
+        }
+    }
+
     // Match WaterSurfaces.Field precedence. Only a later wet span can
     // replace a current. Dry gaps retain the enclosing flow for pixels
     // exposed by diagonal deck cutouts and the painted waterfall pool.
@@ -121,7 +178,7 @@
         models.set(trees);
         models.set(plants, trees.length + pendulums.length);
         return {width, height, surface, wet, terrain, models, posts, pendulums, treeCount: trees.length / 4, village,
-            birds: songbirds(), ferns, replaces, casterOffsets};
+            birds: songbirds(), trout: troutRuns(), ferns, replaces, casterOffsets};
     }
 
     // Integrate an underdamped pendulum at each hinge. The light and the
@@ -202,5 +259,5 @@
         }
     }
 
-    self.BurrwoodLandscape = {plan: landscapeMap, swingLamps, packSteps};
+    self.BurrwoodLandscape = {plan: landscapeMap, swingLamps, packSteps, packTrout};
 })();

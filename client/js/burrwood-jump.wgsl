@@ -1,3 +1,14 @@
+fn troutSite(w:vec2f) -> u32 {
+    let tile=w/16.;
+    var site=0u;
+    if(tile.y>535. && tile.y<552.){site=select(7u,8u,tile.y>544.);}
+    else if(tile.y>385. && tile.y<398.){site=select(5u,select(4u,6u,tile.x>137.),tile.x>100.);}
+    else if(tile.y>118. && tile.y<130.){site=select(3u,select(0u,1u,tile.x>86.),tile.x>60.);}
+    else if(tile.y>81. && tile.y<89.){site=2u;}
+    else {return 9u;}
+    return site;
+}
+
 // Local coordinates follow the spine, nose to the right. Arch the back in
 // flight and beat the forked tail more strongly as the fish breaks the surface.
 fn troutScales(q:vec2f, u:f32) -> vec4f {
@@ -51,12 +62,12 @@ fn troutSplash(base:vec3f, d:vec2f, age:f32, tint:vec3f) -> vec3f {
     let foam=vec3f(.84,1.,1.)*tint;
     let blue=vec3f(.149,.768,.892)*tint;
     let radius=length(d*vec2f(1.,2.8));
-    let gap=radius-21.*sqrt(age);
+    let gap=radius-17.*sqrt(age);
     let shimmer=sin(d.x*.41+d.y*.92+age*7.);
     let fade=1.-smoothstep(.24,.88,age);
     var c=base;
     if(abs(gap)<1.76 && shimmer> -.68){c=mix(c,foam,fade*.84);}
-    if(abs(gap+5.)<1.28 && shimmer>.12){c=mix(c,blue,fade*.8);}
+    if(abs(gap+4.)<1.28 && shimmer>.12){c=mix(c,blue,fade*.8);}
     if(age>.49){return c;}
     let burst=sin(age*6.4);
     if(abs(d.x)<burst*10. && abs(d.y)<1.2+burst*1.5){
@@ -82,25 +93,24 @@ fn troutJump(w:vec2f, base:vec3f) -> vec3f {
     if(s.flags.y>.5){return base;}
     let site=troutSite(w);
     if(site>=9u){return base;}
-    let path=troutRuns[site]*16.;
-    let a=round(path.xy);
-    let b=round(path.zw);
+    let leap=s.trout[site];
+    let age=s.clock.x-leap.launch;
+    if(age< -.22 || age>leap.duration+.89){return base;}
+    let a=leap.path.xy;
+    let b=leap.path.zw;
     if(w.x<min(a.x,b.x)-25. || w.x>max(a.x,b.x)+25.){return base;}
-    let timing=troutTiming[site];
-    let age=(s.clock.x+timing.z-timing.w+.22)%timing.z-.22;
-    if(age>timing.y+.89){return base;}
     let tint=mix(vec3f(.68,.77,.99),vec3f(1.),s.clock.z);
-    let u=age/timing.y;
+    let u=age/leap.duration;
     var c=base;
     if(u> -.16 && u<1.16){
         let surface=mix(a,b,u);
-        let height=4.*timing.x*u*(1.-u);
+        let height=4.*leap.height*u*(1.-u);
         let shadow=(w-surface-vec2f(0.,2.))*vec2f(.38,1.);
         c*=1.-.52*disc(shadow,3.2)*(1.-smoothstep(0.,.16,abs(u-.5)-.5));
         let d=w-round(surface-vec2f(0.,height));
         if(dot(d,d)<18.*18. && w.y<=surface.y+2.){
             // Tangent of the parabola keeps the head up at takeoff, down on entry.
-            let dir=normalize(vec2f(abs(b.x-a.x),b.y-a.y+4.*timing.x*(2.*u-1.)));
+            let dir=normalize(vec2f(abs(b.x-a.x),b.y-a.y+4.*leap.height*(2.*u-1.)));
             let v=vec2f(d.x*sign(b.x-a.x),d.y);
             let q=vec2f(dot(v,dir),dot(v,vec2f(-dir.y,dir.x)));
             let fish=troutScales(q,u);
@@ -109,5 +119,5 @@ fn troutJump(w:vec2f, base:vec3f) -> vec3f {
         }
     }
     c=troutSplash(c,w-a,age,tint);
-    return troutSplash(c,w-b,age-timing.y,tint);
+    return troutSplash(c,w-b,age-leap.duration,tint);
 }
