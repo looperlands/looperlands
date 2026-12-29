@@ -8,15 +8,24 @@ vm.runInNewContext(fs.readFileSync(require.resolve('./mapassets'), 'utf8'), {
 
 function landscape(mapId = 'main') {
     // Use the native sheet layout with just the pixels used in the test.
-    const columns = mapId === 'burrwood' ? 64 : 20;
-    const tileset = {width: columns * 16, height: mapId === 'burrwood' ? 3312 : 2608};
+    const columns = {burrwood:64, taikotown:294}[mapId] || 20;
+    const tileset = {width: columns * 16, height: {burrwood:3312, taikotown:688}[mapId] || 2608};
     const rgba = new Uint8ClampedArray(tileset.width * tileset.height * 4);
-    const read = jest.fn(() => ({data: rgba}));
+    let left = 0, top = 0;
+    const read = jest.fn((x, y, width, height) => {
+        if (width === tileset.width) return {data: rgba};
+        const data = new Uint8ClampedArray(width * height * 4);
+        for (let row = 0; row < height; row++) {
+            const start = ((top + row) * tileset.width + left) * 4;
+            data.set(rgba.subarray(start, start + width * 4), row * width * 4);
+        }
+        return {data};
+    });
     const paint = jest.fn();
     class OffscreenCanvas {
         constructor(width, height) {Object.assign(this, {width, height});}
         getContext() {
-            return {drawImage() {}, getImageData: read, putImageData: paint,
+            return {drawImage(sheet, x, y) {left = x; top = y;}, getImageData: read, putImageData: paint,
                 createImageData: (width, height) => ({width, height, data: new Uint8ClampedArray(4 * width * height)})};
         }
     }
@@ -69,6 +78,36 @@ test.each(['main','fhf'])('%s shares its material crop with the GPU, without pai
     expect(original.groundAt(8,1,true)).toBe(crop.groundAt(8,1,true));
     expect(read).toHaveBeenCalledTimes(1);
     expect(materials(0,0,{mapId:'m88n',width:16,data:[]})).toBeUndefined();
+});
+
+test('Taiko Town grass extends into the blocked border and shows through park tree cutouts', () => {
+    const {draw, stamp, read} = landscape('taikotown');
+    stamp(0, 0, 606);
+    stamp(1, 0, 606);
+    stamp(1, 0, 12059, 75, 43, x => x >= 5);
+    stamp(2, 0, 607);
+    const {groundAt} = draw();
+    expect(groundAt(8, 8, false)).toBe(true);
+    expect(groundAt(20, 8, false)).toBe(true);
+    expect(groundAt(21, 8, false)).toBe(false);
+    expect(groundAt(32, 8, false)).toBe(false);
+    expect(groundAt(32, 8, true)).toBe(true);
+    expect(read).toHaveBeenCalledTimes(1); // Only the overlay on grass.
+});
+
+test('Taiko Town keeps the HQ logo and hotel sign clear while the exposed roof catches snow', () => {
+    const {draw, materials, stamp, pixel, slope} = landscape('taikotown');
+    stamp(0, 0, 1983, 133, 154);
+    pixel(1983, 6, 6, 232, 24, 153);
+    stamp(1, 0, 6039, 0, 0, x => x > 4);
+    slope(0, 0, 32, 16);
+    const {alpha} = draw();
+    expect(alpha(6, 6)).toBe(0);
+    expect(alpha(9, 6)).toBeGreaterThan(0);
+    expect(alpha(18, 6)).toBeGreaterThan(0);
+    expect(alpha(24, 6)).toBe(0);
+    const {data, top, width} = materials(0, 0);
+    expect(data[(6 - top) * width + 6]).toBe(3);
 });
 
 test('Burrwood snow follows exposed soil through blocked roots, path blends and shrub cutouts', () => {
@@ -224,13 +263,40 @@ test('Burrwood keeps snow on roof turf and the top of a wheel, off the door and 
     expect(alpha(33, 8)).toBeGreaterThan(0);
 });
 
-test('snow caps the clubhouse and Oak Hall without blanketing the dormers', () => {
-    const {draw, slope, stamp} = landscape('burrwood');
-    stamp(0, 0, 5236); // clubhouse roof
-    stamp(1, 0, 9434); // Oak Hall crown
-    slope(0, 0, 32, 16);
+test('the workshop shingles cover ferns but leave the gable and exposed leaves bare', () => {
+    const {draw, materials, slope, stamp} = landscape('burrwood');
+    stamp(0, 0, 1903); // fern behind the right tool bay at (39, 109)
+    stamp(0, 0, 9902, 120, 75, x => x >= 2);
+    slope(0, 0, 16, 16);
     const {alpha} = draw();
-    for (const x of [8, 24]) {
+    const {data, top, width} = materials(0, 0);
+    const material = (x, y) => data[(y - top) * width + x];
+    expect(material(0, 6)).toBe(3);
+    expect(alpha(0, 6)).toBe(0);
+    expect(material(3, 10)).toBe(0);
+    expect(alpha(3, 10)).toBeGreaterThan(0);
+    expect(alpha(3, 12)).toBe(0);
+    expect(alpha(14, 12)).toBeGreaterThan(0);
+});
+
+test('snow stays on the upper edge of the Burrwood gate above the envelope', () => {
+    const {draw, slope, stamp} = landscape();
+    stamp(0, 0, 3242);
+    slope(0, 0, 16, 16);
+    const {alpha} = draw();
+    expect(alpha(8, 0)).toBeGreaterThan(0);
+    expect(alpha(8, 5)).toBe(0);
+    expect(alpha(8, 14)).toBe(0);
+});
+
+test('snow caps the halls, Owl Post, bunting, oil can and flags without blanketing their fronts', () => {
+    const {draw, slope, stamp} = landscape('burrwood');
+    const caps = [5236, 9434, 9154, 9272, 9409, 10393, 10657];
+    for (const [col, id] of caps.entries()) stamp(col, 0, id);
+    slope(0, 0, 16 * caps.length, 16);
+    const {alpha} = draw();
+    for (const col of caps.keys()) {
+        const x = col * 16 + 8;
         expect(alpha(x, 0)).toBeGreaterThan(0);
         expect(alpha(x, 7)).toBe(0);
     }

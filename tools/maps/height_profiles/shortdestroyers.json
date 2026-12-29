@@ -1,5 +1,12 @@
 {
   "bodies": [
+    {"name": "East-facing streetlamp", "bounds": [96, 0, 128, 64], "front": 63, "slope": 1, "depth": 3, "raisedAbove": 28, "trunk": [6, 10], "cutouts": [[16, 32, 32, 48]]},
+    {"name": "West-facing streetlamp", "bounds": [128, 0, 160, 64], "front": 63, "slope": 1, "depth": 3, "raisedAbove": 28, "trunk": [22, 26], "cutouts": [[0, 32, 16, 48]]},
+    {"name": "Chain-link fence rail", "bounds": [224, 48, 240, 80], "front": 31, "slope": 1, "depth": 1, "cutouts": [[0, 8, 16, 32]]},
+    {"name": "Chain-link fence end rails", "bounds": [160, 64, 192, 96], "front": 31, "slope": 1, "depth": 1, "cutouts": [[0, 8, 32, 32]]},
+    {"name": "Damaged chain-link fence rail", "bounds": [160, 96, 208, 128], "front": 31, "slope": 1, "depth": 1, "cutouts": [[0, 8, 48, 32]]},
+    {"name": "West-facing wreck", "bounds": [672, 416, 736, 462], "front": 25, "slope": 0.4, "depth": 9},
+    {"name": "East-facing wreck", "bounds": [800, 416, 864, 463], "front": 25, "slope": 0.4, "depth": 9},
     {"name": "Large canopy", "bounds": [290, 50, 351, 127], "front": 0, "slope": 0, "depth": 36, "shape": "round-crown", "crownBottom": 57, "trunk": [26, 37]},
     {"name": "Medium canopy", "bounds": [361, 64, 409, 126], "front": 0, "slope": 0, "depth": 28, "shape": "round-crown", "crownBottom": 45, "trunk": [20, 29]},
     {"name": "Small canopy", "bounds": [421, 83, 459, 126], "front": 0, "slope": 0, "depth": 18, "shape": "round-crown", "crownBottom": 31, "trunk": [16, 23]},

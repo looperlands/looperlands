@@ -44,6 +44,29 @@ test('light travels under an elevated plank and is blocked on its way up to a ra
     expect(sample(field, fire, 72, 24)).toBeGreaterThan(200);
 });
 
+test('a ray at tower height hits the correct elevated or solid column', () => {
+    function roofShadow(x, z, raised) {
+        const width = 64, height = 280;
+        const field = {x: 0, y: 0, width, height, maxHeight: 210,
+            ground: new Uint8Array(width * height), face: new Uint8Array(width * height)};
+        const light = {x: 24, y: 12};
+        field.face[12 * width + 24] = 197; // The emitter sits two pixels above this ledge.
+        field.face[52 * width + 24] = 199;
+        const atlas = {width: 16, height: 16, data: new Uint8Array(16 * 16 * 4)};
+        atlas.data.set([Math.min(255, 3 * z) - Number(raised), z, 252, 255]);
+        place(field, readProxyTile(atlas, 1, field.maxHeight), x, 232 - z);
+        const rgba = new Uint8ClampedArray(width * 64 * 4);
+        makeMask(field, sourcePosition(field, light), 100, {x: 0, y: 0, right: width, bottom: 64}, rgba);
+        return rgba[(52 * width + 24) * 4 + 3];
+    }
+
+    // At two pixels per bit, Z=199 used to alias Z=6 in the next column.
+    expect(roofShadow(26, 6, true)).toBe(0);
+    expect(roofShadow(24, 199, true)).toBe(255);
+    expect(roofShadow(24, 190, false)).toBe(0);
+    expect(roofShadow(24, 204, false)).toBe(255);
+});
+
 function mockCanvas(putImageData = jest.fn()) {
     const previousCanvas = global.OffscreenCanvas;
     global.OffscreenCanvas = class {

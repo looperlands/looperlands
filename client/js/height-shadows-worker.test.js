@@ -56,6 +56,38 @@ function mask(scene, left, top, width, height, x) {
     return result.data.filter((_, i) => i % 4 === 3);
 }
 
+test('a tall roof projects into view from outside the usual terrain window across camera cache boundaries', () => {
+    const scene = {x: 0, y: 0, width: 64, height: 64, id: 1};
+    const atlas = {width: 32, height: 16, data: new Uint8Array(32 * 16 * 4)};
+    for (let i = 0; i < atlas.width * atlas.height; i++) {
+        // The first tile is a raised eave, the second is a solid tower.
+        atlas.data.set([i % 32 < 16 ? 254 : 255, 224, 255, 255], i * 4);
+    }
+    const data = [];
+    data[12 * scene.width + 32] = 1;
+    data[12 * scene.width + 35] = 2;
+    const previousCanvas = global.OffscreenCanvas;
+    global.OffscreenCanvas = class {
+        getContext() { return {drawImage() {}, getImageData: () => atlas}; }
+    };
+    try {
+        const normal = new Pass({width: scene.width, data: []}, atlas).terrain(47, 412, 56, 24, scene);
+        expect([normal.width, normal.height]).toEqual([56 + 2 * 330 + 48, 24 + 2 * 82 + 160 + 48]);
+        const pass = new Pass({width: scene.width, data, profile: {maxHeight: 224}}, atlas);
+        const before = pass.terrain(47, 412, 56, 24, scene);
+        const after = pass.terrain(48, 412, 56, 24, scene);
+        const shadow = (terrain, left) => mask(terrain, left, 412, 56, 24, 2)[8 * 56 + 72 - left];
+        expect(shadow(before, 47)).toBeGreaterThan(50);
+        expect(shadow(after, 48)).toBe(shadow(before, 47));
+        // The roof is far north of the camera but the tower still intersects the sunward edge of the field.
+        const south = pass.terrain(544, 528, 56, 24, scene);
+        expect(south.ground[(416 - south.y) * south.width + 560 - south.x]).toBe(224);
+    } finally {
+        if (previousCanvas) global.OffscreenCanvas = previousCanvas;
+        else delete global.OffscreenCanvas;
+    }
+});
+
 test('a tall body casts onto lower receivers and the filtered result stays fixed when scrolling', () => {
     const scene = field(400, 120);
     for (let y = 10; y < 90; y++) scene.ground.fill(40, y * 400 + 165, y * 400 + 178);

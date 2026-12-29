@@ -8,7 +8,7 @@ function renderer() {
     const code = name => fs.readFileSync(require.resolve('./' + name), 'utf8');
     const helpers = vm.runInContext(code('renderer-webworker') + '\n({lightIntersectsView, glowSourcesForTiles, animatedGlow, ' +
         'updateAnimatedLightSource, emitterRadius, playerLantern});', sandbox);
-    for (const script of ['gpu-actors-batch', 'gpu-light-worker', 'living-world-worker']) vm.runInContext(code(script), sandbox);
+    for (const script of ['gpu-actors-batch', 'height-shadows-worker', 'gpu-light-worker', 'living-world-worker']) vm.runInContext(code(script), sandbox);
     const pass = {setPipeline() {}, setBindGroup() {}, draw: jest.fn(), dispatchWorkgroups: jest.fn(), end() {}};
     const pipeline = () => ({getBindGroupLayout() {}});
     const texture = source => ({createView: () => source, destroy() {}});
@@ -23,7 +23,7 @@ function renderer() {
                 (writes[buffer.label || 'scene'] ??= []).push({offset, data: Array.from(data)});
             }}
         },
-        encoder: {clearBuffer() {}, beginComputePass: () => pass, beginRenderPass: () => pass}
+        encoder: {clearBuffer: jest.fn(), beginComputePass: () => pass, beginRenderPass: () => pass}
     };
     const scene = {x: 0, y: 0, width: 8, height: 6, id: 1};
     const view = {cameraX: 0, cameraY: 0, entityData: [], parallaxTime: 123};
@@ -104,11 +104,44 @@ test('Main snow reuses a padded material texture while the camera scrolls, then 
     draw();
     expect(gpu.device.queue.writeTexture).toHaveBeenCalledTimes(1);
     expect(gpu.device.queue.writeTexture.mock.calls[0].slice(1)).toEqual([data, {bytesPerRow:192}, [192,176]]);
-    expect(writes.scene.at(-1).data.slice(-4)).toEqual([4,16,1,0]);
+    expect(writes.scene.at(-1).data.slice(-4)).toEqual([4,16,1,160]);
     frame.mapId = 'burrwood';
     frame.snowMaterials = undefined;
     draw();
-    expect(writes.scene.at(-1).data.slice(-4)).toEqual([0,0,0,0]);
+    expect(writes.scene.at(-1).data.slice(-4)).toEqual([0,0,0,160]);
+});
+
+test('only maps with tall roofs expand the GPU field and offscreen caster window', () => {
+    const {frame, input, gpu, writes, draw} = renderer();
+    Object.assign(frame.view, {cameraX: 480, cameraY: 480, snowDepth: 1});
+    Object.assign(input.shadowScene, {width: 96, height: 96});
+    const data = [];
+    data[10 * 96 + 30] = 1; // 320 pixels north of the camera
+    data[30 * 96 + 3] = 2; // 432 pixels west of the camera
+    data[30 * 96 + 30] = 3;
+    const normal = {mapId: frame.mapId, width: 96, data};
+    const fieldBytes = (rise, side = 64, bottom = 64) => 16 * (1 + (gpu.width + 64 + side) * (gpu.height + 64 + rise + bottom));
+    input.bodyMap = normal;
+    draw();
+    expect(writes.casters.at(-1).data).toEqual([480, 480, 3, 0]);
+    expect(gpu.encoder.clearBuffer).toHaveBeenLastCalledWith(expect.objectContaining({size: fieldBytes(160)}), 0, fieldBytes(160));
+    input.bodyMap = {...normal, profile: {maxHeight: 224}};
+    frame.sky = {x: 2.05, y: -.5, strength: .3};
+    draw();
+    expect(writes.casters.at(-1).data).toEqual([480, 160, 1, 0, 48, 480, 2, 0, 480, 480, 3, 0]);
+    expect(writes.scene.at(-1).data.at(-1)).toBe(224);
+    // At low sun a visible roof projects 459 pixels sideways and 336 down.
+    const bytes = fieldBytes(224, 462, 114);
+    expect(gpu.encoder.clearBuffer).toHaveBeenLastCalledWith(expect.objectContaining({size: bytes}), 0, bytes);
+    expect(writes.scene.at(-1).data.slice(-16, -12)).toEqual([654, 498, 462, 64]);
+    frame.sky.x = -2.05;
+    draw();
+    expect(writes.scene.at(-1).data.slice(-16, -12)).toEqual([654, 498, 64, 64]);
+    input.bodyMap = normal;
+    draw();
+    expect(writes.casters.at(-1).data).toEqual([480, 480, 3, 0]);
+    expect(writes.scene.at(-1).data.at(-1)).toBe(160);
+    expect(gpu.encoder.clearBuffer).toHaveBeenLastCalledWith(expect.anything(), 0, fieldBytes(160));
 });
 
 test('retains authored map stacks across pixel scrolls, refreshing when the map changes or shadows toggle', () => {
@@ -225,13 +258,17 @@ test('Burrwood keeps its snow mask when the night palette changes and the camera
     frame.view.snowDepth = .75;
     draw();
     const overlay = {createView: jest.fn()};
-    frame.nightOpacity = 1;
+    frame.nightOpacity = .5;
     frame.nightGarden = {overlay, ox: -32, oy: -32};
     frame.view.cameraX = 1.3;
     draw();
     expect(writes.casters).toHaveLength(1);
     expect(gpu.device.queue.writeTexture).toHaveBeenCalledTimes(1);
-    expect(writes.scene.at(-1).data.slice(-4)).toEqual([1,16,1,0]);
-    expect(writes.scene.at(-1).data.slice(23,26)).toEqual([.75,33,32]);
+    expect(writes.scene.at(-1).data.slice(-4)).toEqual([1,16,1,160]);
+    // Night plants cover drifts according to their opacity, independent of depth.
+    expect(writes.scene.at(-1).data.slice(20,26)).toEqual([.75,1,0,.5,33,32]);
     expect(overlay.createView).toHaveBeenCalledTimes(1);
+    frame.view.snowDepth = 0;
+    draw();
+    expect(writes.scene.at(-1).data[23]).toBe(0);
 });

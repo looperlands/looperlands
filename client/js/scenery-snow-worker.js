@@ -10,6 +10,8 @@
     // Main's tilesheet, in native artwork pixels. These details share a single
     // shadow body with the roof behind them. Every placement uses the same art.
     function mainSurface(id, x, y, red, green) {
+        // Keep the envelope and the glowing passage below the arch clear.
+        if (x < 48 && y >= 2592 && y < 2656) return y < 2604 ? rimOnly : upright;
         if (x < 32 && y >= 113 && y < 162) {
             // Canvas slopes away from the central seam to the open front flap.
             const ridge = Math.abs(x - 15);
@@ -138,7 +140,11 @@
         [0, 880, 272, 1056], [272, 880, 320, 944],                // glider and windsock
         [304, 1280, 416, 1408], [704, 1280, 752, 1328],          // basket and thread rack
         [752, 1296, 896, 1408], [304, 2352, 512, 2528],          // clubhouse and Oak Hall rooflines
-        [992, 2304, 1024, 2368], [256, 2352, 304, 2400]           // road lamp and trail map
+        [0, 2256, 64, 2352],                                      // Owl Post
+        [704, 2304, 992, 2352], [0, 2352, 176, 2400],             // Kite Crossing rails and bunting
+        [992, 2304, 1024, 2368], [256, 2352, 304, 2400],          // road lamp and trail map
+        [384, 2592, 416, 2624],                                  // workshop oil can
+        [512, 2656, 544, 2688]                                    // River Road flags
     ];
 
     function burrwoodSurface(id, x, y, red, green, blue) {
@@ -162,6 +168,14 @@
             const row = y - (firstHouse ? 112 : 208);
             if (dx ** 2 + Math.max(0, 47 - row) ** 2 <= 16 ** 2 ||
                 (dx - 31) ** 2 + Math.max(0, 50 - row) ** 2 <= 9 ** 2) return upright;
+        }
+        // Pike's extended roof covers ferns behind the shingles. Opaque
+        // shingles replace their mask, down to the sloping tool bay eaves.
+        if (x >= 512 && x < 768 && y >= 2432 && y < 2544) {
+            let eaves = 2478;
+            if (x < 560) eaves = 2470 + (560 - x) / 3;
+            if (x >= 704) eaves = 2468 + (x - 704) / 3;
+            return y < eaves ? natural : upright;
         }
         // The mill and workshop have long vertical fronts below their eaves.
         if (x >= 384 && x < 496 && y >= 496 && y < 624 &&
@@ -189,9 +203,63 @@
         return -1;
     }
 
+    // Opaque props sit in front of the roof plane. Some are separate tiles
+    // and others share a tile with the roof, down to its original palette.
+    const taikoDetails = [
+        [2528, 304, 2592, 368], [2352, 448, 2432, 496], [2320, 608, 2432, 672], // signs
+        [3792, 5344, 4144, 5728],                                               // rooftop figures
+        [3442, 32, 3553, 125, (r, g) => g < 60],                               // Taiko HQ logo
+        [3164, 391, 3263, 439, r => r === 0 || r >= 160],                      // glass tower trusses
+        [3130, 460, 3232, 510, r => r === 0 || r >= 160],
+        [3953, 888, 4019, 905, r => r < 100],                                  // aerials
+        [1822, 83, 1876, 125, (r, g) => g < 90],
+        [1684, 90, 1786, 110, (r, g) => g < 90],                               // ventilation units
+        [4178, 1104, 4288, 1126, r => r < 115],
+        [3185, 1275, 3289, 1305, (r, g, x, y) => 2 * (x - 3273) <= 1305 - y], // hospital roof access
+        [3342, 1286, 3367, 1307, (r, g) => r > g + 60]                          // helipad
+    ];
+
+    // Grass continues through Taiko Town's blocked border. Sample overlays
+    // as needed to keep their cutouts without reading the whole 4704×6048 sheet.
+    function taikoMaterials(tileset) {
+        const grass = 606;
+        const tiles = new Map([[grass, new Int8Array(256).fill(soil)]]);
+        const details = new Map();
+        for (const detail of taikoDetails) {
+            const [left, top, right, bottom] = detail;
+            for (let y = top >> 4; y * 16 < bottom; y++) {
+                for (let x = left >> 4; x * 16 < right; x++) {
+                    details.set(y * (tileset.width / 16) + x + 1, detail);
+                }
+            }
+        }
+        const reader = new OffscreenCanvas(16, 16).getContext('2d', {willReadFrequently: true});
+        reader.globalCompositeOperation = 'copy';
+        return (id, stack) => {
+            if (tiles.has(id)) return tiles.get(id);
+            const detail = details.get(id);
+            if (!detail && !(Array.isArray(stack) && stack.includes(grass))) return;
+            const left = (id - 1) * 16 % tileset.width, top = Math.floor((id - 1) * 16 / tileset.width) * 16;
+            reader.drawImage(tileset, left, top, 16, 16, 0, 0, 16, 16);
+            const {data} = reader.getImageData(0, 0, 16, 16);
+            const tile = new Int8Array(256);
+            for (let i = 0; i < 256; i++) {
+                const p = i * 4;
+                if (data[p + 3] < 176) tile[i] = -1;
+                else if (detail) {
+                    const [l,t,r,b,match] = detail, x = left + i % 16, y = top + (i >> 4);
+                    if (x >= l && x < r && y >= t && y < b && (!match || match(data[p], data[p+1], x, y))) tile[i] = upright;
+                }
+            }
+            tiles.set(id, tile);
+            return tile;
+        };
+    }
+
     // Decode the sheet once and cache only the stencils for tiles actually used.
     function tileMaterials(tileset, mapId, trim) {
         if (!tileset?.width || !tileset.height) return;
+        if (mapId === 'taikotown') return taikoMaterials(tileset);
         // The first 105 rows share Main's material layout, including the alternate Looporia arch.
         const classic = ['fhf', 'wk', 'crimsonspace', 'kbb'].includes(mapId);
         const burrwood = mapId === 'burrwood';
@@ -235,7 +303,7 @@
             const stack = map.data[row * map.width + col];
             if (!stack) continue;
             for (const id of Array.isArray(stack) ? stack : [stack]) {
-                const tile = stamps(id);
+                const tile = stamps(id, stack);
                 if (!tile) continue;
                 for (let dy = 0; dy < 16 && y + dy < height; dy++) {
                     const p = (y + dy) * width + x;

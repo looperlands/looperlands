@@ -4,7 +4,7 @@
     else root.PointShadows = factory();
 })(typeof self !== 'undefined' ? self : null, function () {
     const spacing = 4, blockShift = 4, blockSize = 1 << blockShift;
-    const voxel = 2, words = 3; // two native pixels per height bit, up to Z=160
+    const voxel = 2; // Two native pixels per height bit.
     const unmeasured = -1; // Zero is a measured, empty block.
 
     function sourcePosition(field, light) {
@@ -63,6 +63,8 @@
         const x = Math.floor((left - field.x) / voxel), y = Math.floor((top - field.y) / voxel);
         const width = Math.ceil((right - field.x) / voxel) - x + 1, height = Math.ceil((bottom - field.y) / voxel) - y + 1;
         const ceiling = Math.max(source.z, highestReceiver) + 1;
+        // Include the ceiling itself. A fourth word starts at Z=192 on tall roofs.
+        const words = Math.floor(ceiling / (voxel * 32)) + 1;
         let bits;
         for (let p = 0; p < field.raised.length; p++) {
             const {stamp, x: px, y: py, flip} = field.raised[p], elevated = stamp.elevated;
@@ -87,7 +89,7 @@
                 }
             }
         }
-        if (bits) return {x, y, width, bits};
+        if (bits) return {x, y, width, words, bits};
     }
 
     function blocked(field, raised, source, rx, ry, rz, penumbra, index, blocks) {
@@ -136,7 +138,8 @@
             if (raised && remaining > (rz ? 4 : 1)) {
                 const cell = ((row >> 1) - raised.y) * raised.width + (col >> 1) - raised.x;
                 const level = Math.max(0, Math.round(z) >> 1);
-                if (raised.bits[cell * words + (level >> 5)] & (1 << (level & 31))) hit = 1;
+                const word = level >> 5;
+                if (word < raised.words && (raised.bits[cell * raised.words + word] & (1 << (level & 31)))) hit = 1;
             }
             if (hit > shade) {
                 shade = hit;
@@ -151,7 +154,7 @@
 
     function highestReceiver(frame, bounds) {
         const {field, terrain} = frame, stride = Math.ceil(field.width / blockSize);
-        if (!terrain.face) return 160;
+        if (!terrain.face) return terrain.maxHeight ?? field.maxHeight ?? 160;
         const peaks = terrain.receiverBlocks ??= new Int16Array(stride * Math.ceil(field.height / blockSize)).fill(unmeasured);
         let highest = 0;
         const left = Math.max(0, bounds.x - field.x) >> blockShift;
@@ -262,13 +265,14 @@
             right: Math.min(bounds.right, Math.ceil(right + pad)), bottom: Math.min(bounds.bottom, Math.ceil(bottom + pad))};
     }
 
-    function makeMask(field, source, radius, bounds, output, blocks) {
+    function makeMask(field, source, radius, bounds, output, blocks, highest = 0) {
         const w = bounds.right - bounds.x, h = bounds.bottom - bounds.y;
         const stride = Math.ceil(w / spacing) + 1, rows = Math.ceil(h / spacing) + 1;
         const samples = new Uint8Array(stride * rows);
         const penumbra = new Uint8Array(samples.length);
         const receivers = new Uint8Array(samples.length);
-        let highest = 0;
+        // A thin receiver between samples can still need a native-pixel ray.
+        // Keep the full light's measured peak when tracing a smaller patch.
         for (let row = 0, i = 0; row < rows; row++) {
             const y = Math.min(bounds.bottom - 1, bounds.y + row * spacing) - field.y;
             for (let col = 0; col < stride; col++, i++) {
@@ -398,7 +402,7 @@
             const dw = Math.max(0, dirty.right - dirty.x), dh = Math.max(0, dirty.bottom - dirty.y);
             let visible = entry.visible;
             if (dw * dh >= width * height * .72 || !stable) {
-                visible = makeMask(field, source, radius, bounds, entry.image.data, blocks);
+                visible = makeMask(field, source, radius, bounds, entry.image.data, blocks, highest);
                 if (visible) entry.context.putImageData(entry.image, 0, 0);
                 else entry.image.data.fill(0);
             } else if (dw > 0 && dh > 0) {
@@ -409,7 +413,7 @@
                     bottom: Math.min(bottom, aligned(dirty.bottom + halo + spacing, y))};
                 const stride = patch.right - patch.x, size = stride * (patch.bottom - patch.y) * 4;
                 if (!this.patch || this.patch.length < size) this.patch = new Uint8ClampedArray(size);
-                const hasShadow = makeMask(field, source, radius, patch, this.patch, blocks);
+                const hasShadow = makeMask(field, source, radius, patch, this.patch, blocks, highest);
                 for (let row = dirty.y; row < dirty.bottom; row++) {
                     const from = ((row - patch.y) * stride + dirty.x - patch.x) * 4;
                     const dst = ((row - y) * width + dirty.x - x) * 4;

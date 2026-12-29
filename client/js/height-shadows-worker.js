@@ -4,11 +4,16 @@
     else root.HeightShadows = factory();
 })(typeof self !== 'undefined' ? self : null, function () {
     const tileSize = 16;
-    const maxHeight = 160;
+    const defaultHeight = 160;
     const maxReach = 2.05;
     const maxNorthReach = .5;
-    const marginX = Math.ceil(maxHeight * maxReach) + 2;
-    const marginY = Math.ceil(maxHeight * maxNorthReach) + 2;
+    // Both renderers must include artwork that can project into view at the lowest sun angle.
+    function terrainMargins(profile) {
+        const peak = profile?.maxHeight;
+        const maxHeight = Number.isInteger(peak) ? Math.min(255, Math.max(defaultHeight, peak)) : defaultHeight;
+        return {maxHeight, marginX: Math.ceil(maxHeight * maxReach) + 2, marginY: Math.ceil(maxHeight * maxNorthReach) + 2};
+    }
+    const actorMargins = terrainMargins();
     const cacheStep = 48;
     const coverageTile = 16; // A filter reaches at most one neighbouring tile in each axis.
     const feather = 2, cloudFeather = 6; // native pixels on either side of a silhouette
@@ -23,6 +28,7 @@
     const lowAnimals = new Set(['rat', 'snake'].flatMap(name => [name, name + '_silhouette']));
     function casterClip(width, height) {
         // Both visible receivers and offscreen artwork project down to their footprint.
+        const {marginX, marginY, maxHeight} = actorMargins;
         return {left: -marginX, right: width + marginX, top: -marginY - maxHeight, bottom: height + marginY + maxHeight};
     }
 
@@ -52,7 +58,7 @@
     }
 
     function bodyHeight(rise, front, slope) {
-        return Math.min(maxHeight, Math.max(0, Math.round(Math.min(rise, front) + Math.max(0, rise - front) * slope)));
+        return Math.min(defaultHeight, Math.max(0, Math.round(Math.min(rise, front) + Math.max(0, rise - front) * slope)));
     }
 
     // Screen y + height is the ground coordinate beneath the receiver. Extrude
@@ -61,7 +67,7 @@
         let groundTop = Infinity, groundBottom = -Infinity, peakHeight = 0;
         // Adjacent raised pixels at the same elevation/depth form a horizontal
         // strip. Keep the strips separate from solids that extend to the ground.
-        const elevated = raised ? {levels: [], top: Infinity, bottom: -Infinity, minZ: maxHeight} : null;
+        const elevated = raised ? {levels: [], top: Infinity, bottom: -Infinity, minZ: Infinity} : null;
         for (let i = 0; i < face.length; i++) {
             if (!face[i]) continue;
             peakHeight = Math.max(peakHeight, face[i], supports?.[i] || 0);
@@ -162,7 +168,7 @@
             // to its outline is a radius; use the diameter for torso height.
             // Whiskers, toes and one-pixel tails stay one pixel above the floor.
             for (let i = 0; i < face.length; i++) {
-                if (face[i]) face[i] = Math.min(maxHeight, 2 * face[i] - 1);
+                if (face[i]) face[i] = Math.min(defaultHeight, 2 * face[i] - 1);
             }
             return project(face, width, 2);
         }
@@ -172,7 +178,7 @@
             slope: .7, depth: Math.max(1, Math.min(8, Math.round((right - left + 1) * .12)))});
     }
 
-    function readProxyTile(atlas, id) {
+    function readProxyTile(atlas, id, maxHeight = defaultHeight) {
         const columns = atlas.width / tileSize;
         const left = (id - 1) % columns * tileSize;
         const top = Math.floor((id - 1) / columns) * tileSize;
@@ -241,6 +247,7 @@
     // the lower one. No material is assumed between a raised strip and earth.
     function projectRaised(field, light, buffers, left, top, mask, border) {
         if (!field.raised?.length) return;
+        const maxHeight = field.maxHeight ?? defaultHeight;
         const cache = buffers.raised ??= {heights: new Uint8Array(field.ground.length), rasters: new WeakMap(),
             dx: new Int16Array(maxHeight + 1), dy: new Int16Array(maxHeight + 1)};
         // A change smaller than half a native pixel at maximum height can reuse
@@ -360,7 +367,7 @@
     // Store the blocker's integer height and distance along the ray together. Reading
     // either a ground or a raised receiver then needs only its footprint lookup.
     function shade(field, left, top, mask, light, buffers = shadowBuffers(field, mask), compositor) {
-        const {face, ground, width, height} = field;
+        const {face, ground, width, height, maxHeight = defaultHeight} = field;
         const {horizon, coverage} = buffers;
         const clouds = light.cloudField;
         const border = clouds ? cloudFeather : feather;
@@ -564,6 +571,7 @@
     class Pass {
         constructor(map, proxyAtlas) {
             this.map = map;
+            this.margins = terrainMargins(map?.profile);
             this.tiles = new Map();
             this.sprites = new WeakMap();
             this.canopyPixels = [];
@@ -619,7 +627,7 @@
         }
 
         tile(id) {
-            if (!this.tiles.has(id)) this.tiles.set(id, readProxyTile(this.atlas, id));
+            if (!this.tiles.has(id)) this.tiles.set(id, readProxyTile(this.atlas, id, this.margins.maxHeight));
             return this.tiles.get(id);
         }
 
@@ -649,6 +657,7 @@
         }
 
         terrain(left, top, width, height, scene) {
+            const {marginX, marginY, maxHeight} = this.margins;
             const padX = this.map ? marginX : tileSize * 2, padY = this.map ? marginY : tileSize * 2;
             const x = Math.floor(left / cacheStep) * cacheStep - padX;
             const y = Math.floor(top / cacheStep) * cacheStep - padY;
@@ -656,7 +665,7 @@
             const cached = this.staticField;
             if (cached && cached.x === x && cached.y === y && cached.width === stride && cached.height === rows && cached.sceneId === scene.id) return cached;
             const length = stride * rows;
-            const field = {x, y, width: stride, height: rows, sceneId: scene.id, casterHeight: 0, receiverHeight: 0,
+            const field = {x, y, width: stride, height: rows, sceneId: scene.id, maxHeight, casterHeight: 0, receiverHeight: 0,
                 face: new Uint8Array(length), ground: new Uint8Array(length)};
             if (!this.map) { this.staticField = field; return field; }
             // Include artwork just above the field whose elevated surface projects into it.
@@ -793,5 +802,5 @@
             return frame.heldField;
         }
     }
-    return {Pass, skyLight, coveredSunStrength, casterClip, casterDraw, bodyHeight, makeStamp, makeActorStamp, readProxyTile, place, shade};
+    return {Pass, skyLight, coveredSunStrength, terrainMargins, casterClip, casterDraw, bodyHeight, makeStamp, makeActorStamp, readProxyTile, place, shade};
 });
