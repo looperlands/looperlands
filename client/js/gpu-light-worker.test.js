@@ -8,13 +8,16 @@ function renderer() {
     const code = name => fs.readFileSync(require.resolve('./' + name), 'utf8');
     const helpers = vm.runInContext(code('renderer-webworker') + '\n({lightIntersectsView, glowSourcesForTiles, animatedGlow, ' +
         'updateAnimatedLightSource, emitterRadius, playerLantern});', sandbox);
-    for (const script of ['gpu-actors-batch', 'height-shadows-worker', 'gpu-light-worker', 'living-world-worker']) vm.runInContext(code(script), sandbox);
+    for (const script of ['gpu-actors-batch', 'height-shadows-worker', 'burrwood-wind-worker', 'gpu-light-worker', 'living-world-worker']) {
+        vm.runInContext(code(script), sandbox);
+    }
     const pass = {setPipeline() {}, setBindGroup() {}, draw: jest.fn(), dispatchWorkgroups: jest.fn(), end() {}};
     const pipeline = () => ({getBindGroupLayout() {}});
     const texture = source => ({createView: () => source, destroy() {}});
     const writes = {};
     const gpu = {
-        width: 128, height: 96, texture, image: texture, white: texture(), rect: jest.fn(), flush: jest.fn(texture), layers: new Map(),
+        width: 128, height: 96, texture, image: texture, white: texture(), rect: jest.fn(), draw: jest.fn(),
+        flush: jest.fn(texture), layers: new Map(),
         device: {
             createComputePipeline: pipeline, createRenderPipeline: pipeline, createBindGroup: jest.fn(),
             createBuffer: descriptor => ({...descriptor, destroy() {}}), createSampler() {},
@@ -31,8 +34,70 @@ function renderer() {
     const input = {lights: [], helpers, sprites: {}, tileLights: [], shadowScene: scene, proxyAtlas: {}, extensions: self.RendererExtensions,
         bodyMap: {mapId: 'burrwood', width: 8, data: [1, [7, 9], 0, 0, 0, 0, 0, 0]}};
     const light = new self.GpuLight(gpu);
-    return {frame, input, gpu, pass, writes, draw: target => light.draw(frame, {}, input, target)};
+    return {frame, input, gpu, pass, writes, draw: target => light.draw(frame, {}, input, target), self};
 }
+
+test('only active daylight transmits canopy sunlight and the gust clock can stop independently', () => {
+    const {frame, input, writes, draw, self} = renderer();
+    frame.sunlit = true;
+    frame.sunlight = .8;
+    frame.shadowScene = frame.scene;
+    frame.sky = {sun:true, strength:.3, x:1.6, y:-.4};
+    frame.breeze = new self.BurrwoodWind(frame.view,{wind:-.5});
+    input.shadowProfiles = new Map([[7,{crown:true}]]);
+    const sample = () => {
+        draw();
+        return writes.scene.at(-1).data.slice(-24,-16);
+    };
+    const morning = sample();
+    expect(morning[0]).toBeCloseTo(.8);
+    expect(morning[4]).toBeLessThan(0);
+    expect(morning[7]).toBeCloseTo(.123);
+    expect(writes.casters[0].data).toEqual([0,0,1,0,16,0,7,2,16,0,9,0]);
+    frame.view.reducedMotion = true;
+    frame.sky.x = 0;
+    const noon = sample();
+    expect(noon[0]).toEqual(morning[0]);
+    expect(noon[3]).toBeGreaterThan(morning[3]);
+    expect(noon.slice(4)).toEqual([0,0,0,0]);
+    frame.view.reducedMotion = false;
+    frame.weather = {storm:1};
+    expect(sample()).toEqual(Array(8).fill(0));
+    frame.weather = undefined;
+    frame.sky.sun = false;
+    expect(sample()).toEqual(Array(8).fill(0));
+    frame.sky.sun = true;
+    frame.sunlit = false;
+    expect(sample()).toEqual(Array(8).fill(0));
+});
+
+test('sun casts the current body poses without borrowing gear, labels or a neighbouring sprite', () => {
+    const {frame, input, gpu, writes, draw} = renderer();
+    frame.sunlit = true;
+    frame.sunlight = 1;
+    frame.shadowScene = frame.scene;
+    frame.sky = {sun:true, strength:.33, x:0, y:-.2};
+    input.sprites.hero = {image:{id:'sheet'}};
+    input.sprites.axe = {image:{id:'axe'}};
+    const body = {spriteName:'hero', shadowBody:'scenery', shadowSx:0, sx:32, sy:16, sW:16, sH:16,
+        dx:0, dy:0, dW:32, dH:32};
+    const other = {spriteName:'axe'};
+    const actor = {translateX:64, translateY:32, depthY:32, drawData:[other,body]};
+    frame.view.entityData = [actor, {...actor, scaleX:-1}, {...actor, globalAlpha:.25},
+        {...actor, drawData:[{...body,shadowBody:'player'}]}];
+    draw();
+    expect(gpu.draw.mock.calls).toEqual([
+        ['sunPoses',input.sprites.hero.image,32,16,16,16,0,0,16,16],
+        ['sunPoses',input.sprites.hero.image,32,16,16,16,32,0,-16,16]
+    ]);
+    expect(gpu.flush).toHaveBeenCalledTimes(1);
+    expect(writes.casters.at(-1).data).toEqual([32,16,-2,32,16,16,-18,32,32,16,-1,32]);
+    expect(writes.scene.at(-1).data.slice(-8,-4)).toEqual([32,16,16,16]);
+    frame.sky.sun = false;
+    draw();
+    expect(gpu.flush).toHaveBeenCalledTimes(1);
+    expect(writes.scene.at(-1).data.slice(-8,-4)).toEqual([0,16,16,16]);
+});
 
 test('visible materials use the native unlit layers, shoreline and projected faces independently of shadows', () => {
     const {frame, input, gpu, writes, draw} = renderer();

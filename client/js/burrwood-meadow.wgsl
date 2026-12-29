@@ -217,7 +217,8 @@ fn meadowTufts(w:vec2f, turf:vec3f, autumn:bool) -> vec3f {
     let up = -local.y;
     if (up < -1. || up > height+1.) {return turf;}
     let anchor = w-local;
-    let wind = sin(anchor.x*.047+anchor.y*.025-s.clock.x*2.35) + .43*sin(anchor.x*.12+s.clock.x*.89);
+    var wind = sin(anchor.x*.047+anchor.y*.025-s.clock.x*2.35) + .43*sin(anchor.x*.12+s.clock.x*.89);
+    if (s.breeze.z>=0.) { wind=s.breeze.x*gustAt(anchor,s.breeze); }
     let px = local.x - round(up*(wind*.173 + pressed*sign(foot.x)*.59));
     let spread = abs(px);
     var c = turf;

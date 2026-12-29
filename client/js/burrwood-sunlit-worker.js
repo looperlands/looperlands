@@ -1,12 +1,14 @@
 // Filtered woodland light. Bake the canopy once at native resolution, then
 // move its shadow and scattering gently in map space as the leaves sway.
 (function (root, factory) {
-    if (typeof module === 'object' && module.exports) module.exports = () => factory(require('./burrwood-light-worker'));
+    if (typeof module === 'object' && module.exports) module.exports = () =>
+        factory(require('./burrwood-light-worker'), require('./burrwood-surface-map').BurrwoodSurfaceMap);
     else {
         if (!root.BurrwoodLight) importScripts('burrwood-light-worker.js');
-        root.RendererExtensions.register('burrwood-sunlit', factory(root.BurrwoodLight));
+        if (!root.BurrwoodSurfaceMap) importScripts('burrwood-surface-map.js');
+        root.RendererExtensions.register('burrwood-sunlit', factory(root.BurrwoodLight, root.BurrwoodSurfaceMap));
     }
-})(typeof self !== 'undefined' ? self : null, function (light) {
+})(typeof self !== 'undefined' ? self : null, function (light, surfaces) {
     const {sin, cos, floor, round, max, min} = Math;
     const size = 384;
     const clamp = n => min(1, max(0, n));
@@ -65,10 +67,71 @@
         return (1 - light.nightOpacity(view.daylight)) * view.sunlight * view.clearSky;
     }
 
+    // The lower half of a building may be in the ground batch while the
+    // upper half is drawn over players. Neither half should get ground tint.
+    const walls = new WeakMap();
+    function wallBands(tiles, tileset) {
+        const rows = new Map();
+        for (const {tileid, cellid, gridW} of tiles) {
+            const runs = surfaces.facadeRuns(tileset, tileid);
+            if (!runs) continue;
+            const left = (cellid % gridW) * 16, top = floor(cellid / gridW) * 16;
+            for (const {y, start, end} of runs) {
+                if (!rows.has(top + y)) rows.set(top + y, []);
+                rows.get(top + y).push({left: left + start, right: left + end});
+            }
+        }
+        // Adjacent rows of a straight wall need only one set of GPU quads.
+        const bands = [];
+        for (const top of [...rows.keys()].sort((a, b) => a - b)) {
+            const spans = rows.get(top).sort((a, b) => a.left - b.left);
+            const last = bands.at(-1);
+            if (last?.bottom === top && spans.length === last.spans.length && spans.every((span, i) =>
+                span.left === last.spans[i].left && span.right === last.spans[i].right)) {
+                last.bottom++;
+            } else bands.push({top, bottom: top + 1, spans});
+        }
+        walls.set(tiles, bands);
+        return bands;
+    }
+
+    function clipGroundLight(ctx, view, image) {
+        if (image && image !== '/img/parallax/burrwood-dapple.png') return;
+        const {tiles, tileset} = view.sources || {};
+        if (!tiles?.length || !tileset) return;
+        const bands = walls.get(tiles) || wallBands(tiles, tileset);
+        if (!bands.length) return;
+        // The parallax image can move by fractions of a pixel. Its cutouts
+        // stay on the same whole pixels as the terrain in both renderers.
+        const x = -round(-view.cameraX), y = -round(-view.cameraY);
+        const {width, height} = ctx.canvas;
+        const right = x + width, bottom = y + height;
+        let start = y;
+        ctx.beginPath();
+        for (const band of bands) {
+            if (band.bottom <= y) continue;
+            if (band.top >= bottom) break;
+            if (band.top > start) ctx.rect(0, start - y, width, band.top - start);
+            const h = band.bottom - band.top;
+            let left = x;
+            for (const wall of band.spans) {
+                if (wall.left >= right) break;
+                if (wall.left > left) ctx.rect(left - x, band.top - y, wall.left - left, h);
+                left = max(left, wall.right);
+            }
+            if (left < right) ctx.rect(left - x, band.top - y, right - left, h);
+            start = band.bottom;
+        }
+        // An explicit zero-height span also clips a fully covered GPU batch.
+        ctx.rect(0, start - y, width, max(0, bottom - start));
+        ctx.clip();
+    }
+
     function drawGround(ctx, settings, view) {
         const intensity = sunlight(settings, view);
         if (!intensity) return;
         const t = view.reducedMotion ? 0 : view.parallaxTime / 1000;
+        clipGroundLight(ctx, view);
         const {x, y, w, h, sway} = project(ctx, view, t);
         field ||= bake();
         ctx.globalAlpha = intensity;
@@ -138,5 +201,5 @@
             }
         }
     }
-    return {layer: 'foreground', drawGround, draw};
+    return {layer: 'foreground', mapId: 'burrwood', clipGroundLight, drawGround, draw};
 });

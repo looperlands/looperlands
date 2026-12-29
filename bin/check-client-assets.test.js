@@ -138,7 +138,8 @@ test('production validates the native renderer worker chain and keeps the text a
     write('js/scenery-snow-worker.js');
     for (const helper of ['burrwood-wildlife-worker.js', 'burrwood-surface-map.js','burrwood-simulation-worker.js',
         'burrwood-flock-worker.js','burrwood-window-worker.js','burrwood-waves-worker.js','burrwood-weather-worker.js',
-        'burrwood-shrubs-worker.js']) {
+        'burrwood-shrubs-worker.js', 'burrwood-wind-worker.js', 'burrwood-fauna-worker.js',
+        'burrwood-canopy-worker.js', 'burrwood-trees.js']) {
         write('js/' + helper, fs.readFileSync(path.join(scripts, helper)));
     }
     write('js/burrwood-light-worker.js');
@@ -160,7 +161,7 @@ test('production validates and keeps the shaders fetched by the Burrwood rendere
     const scripts = path.join(__dirname, '../client/js');
     const worker = 'burrwood-webgpu-worker.js';
     write('js/' + worker, fs.readFileSync(path.join(scripts, worker)));
-    for (const dependency of ['burrwood-trees.js', 'burrwood-landscape.js', 'watersurfaces.js', 'burrwood-light-worker.js']) {
+    for (const dependency of ['burrwood-trees.js', 'burrwood-landscape.js', 'burrwood-wind-worker.js', 'watersurfaces.js', 'burrwood-light-worker.js']) {
         write('js/' + dependency);
     }
     const shaders = fs.readdirSync(scripts).filter(name => /^burrwood-.*\.wgsl$/.test(name));

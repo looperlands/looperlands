@@ -9,6 +9,7 @@ function setup() {
         RendererExtensions: {register(id, extension) {provider = extension;}},
         addEventListener(type, fn) {receive = data => fn({data});},
         postMessage: jest.fn(),
+        BurrwoodWind: {wgsl:''},
         BurrwoodLandscape: {plan: () => ({width: 172, replaces: tile => tile.tileid === 120})}
     };
     const device = {

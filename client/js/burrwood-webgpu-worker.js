@@ -2,6 +2,7 @@
 // Both backends keep their own game entities, lighting and presentation passes.
 (() => {
     importScripts('burrwood-trees.js', 'burrwood-landscape.js');
+    if (!self.BurrwoodWind) importScripts('burrwood-wind-worker.js');
     if (!self.WaterSurfaces) importScripts('watersurfaces.js');
     if (!self.BurrwoodLight) importScripts('burrwood-light-worker.js');
     const count = 16384;
@@ -87,7 +88,8 @@
             return response.text();
         }));
         if (visit !== current) return;
-        const module = device.createShaderModule({label: 'Burrwood | Landscape', code: shaders.join('\n')});
+        const module = device.createShaderModule({label: 'Burrwood | Landscape',
+            code: [self.BurrwoodWind.wgsl, ...shaders].join('\n')});
         const info = await module.getCompilationInfo();
         if (visit !== current) return;
         const errors = info.messages.filter(m => m.type === 'error');
@@ -163,9 +165,9 @@
             this.time = 0;
             this.age = 100;
             this.resources = [];
-            this.uniforms = new Float32Array(32 + 8 * 4 + 4);
+            this.uniforms = new Float32Array(92);
             this.footprints = this.uniforms.subarray(32, 64);
-            this.night = this.uniforms.subarray(64);
+            this.night = this.uniforms.subarray(64,68);
         }
 
         clear() {
@@ -196,6 +198,8 @@
                 ...(gpu && {resolve: view => this.resolveGround(view), halo: this.halo.texture,
                     roadMaterials: source => this.roadMaterials(source)}),
                 trout: {code: p.trout, time: 0},
+                treeSites: mask.models.subarray(0, mask.treeCount * 4),
+                branches: this.uniforms.subarray(72,88),
                 ocean: true, puddles: true, lights: [], handledSteps: new Set(), replaces: mask.replaces,
                 setNightLighting: (field, opacity, overlay) => {
                     try {this.setNightLighting(field, opacity, overlay);} catch (error) {stop(error);}
@@ -353,7 +357,14 @@
             this.step(view, data);
             self.BurrwoodLandscape.packSteps(mask, view.footsteps, this.footprints, this.layers.handledSteps);
             const suspended = view.simulation?.focus === 'all' || view.simulation?.focus === 'lanterns';
-            self.BurrwoodLandscape.swingLamps(mask, this.uniforms, view.lightEmittingTiles?.[9344], this.layers.lights, suspended);
+            const outside = view.simulation && view.scene.weatherExposure === 'outdoor';
+            const breeze = this.layers.breeze = outside ? new self.BurrwoodWind(view,view.weather) : undefined;
+            this.layers.branches.fill(0);
+            this.layers.directSun = 0;
+            this.uniforms[70] = -1;
+            if (suspended || view.simulation?.focus === 'foliage') breeze?.write(this.uniforms,68);
+            self.BurrwoodLandscape.swingLamps(mask, this.uniforms, view.lightEmittingTiles?.[9344], this.layers.lights, suspended,
+                suspended ? breeze : undefined);
             this.layers.casterOffsets = suspended ? mask.casterOffsets : undefined;
             if (mask.pendulums.length) {
                 this.device.queue.writeBuffer(this.modelBuffer, mask.pendulums.byteOffset, mask.pendulums);
@@ -363,6 +374,7 @@
 
         renderLandscape() {
             const {p, device, groups, phase, width, height} = this;
+            this.uniforms[88] = this.layers.directSun;
             device.queue.writeBuffer(this.params, 0, this.uniforms);
             const commands = this.gpu?.encoder ?? device.createCommandEncoder();
             const pass = commands.beginComputePass();

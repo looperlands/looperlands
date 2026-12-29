@@ -30,7 +30,7 @@ async function open(id, session, path = '/gpu/', query = {}) {
 }
 
 test('each link starts a fresh local session on open ground in its own Burrwood scene', async () => {
-    const destinations = {falls: 206, mere: 205, heron: 2, square: 4, clubhouse: 599, windows: 599, toothmark: 3, orchard: 975, grove: 405, trail: 12,
+    const destinations = {falls: 206, cascade: 206, mere: 205, heron: 2, square: 4, clubhouse: 599, windows: 599, toothmark: 3, orchard: 975, grove: 405, trail: 12,
         shrubs: 4, bracken: 5, woodland: 4, brook: 2, dock: 2, jetty: 2, kite: 7, pads: 205, dam: 3, lamps: 4, campfire: 2, autumn: 5, pier: 206};
     for (const [index, id] of [undefined, ...Object.keys(destinations)].entries()) {
         const sessionId = 'local-' + index;
@@ -55,6 +55,8 @@ test('each link starts a fresh local session on open ground in its own Burrwood 
 test.each([
     ['square', {}, 'rain', 'all','0'],
     ['square', {simulation:'birds'}, 'day','birds','0'],
+    ['square', {simulation:'fauna'}, 'day','fauna','0'],
+    ['square', {simulation:'light'}, 'day','light','0'],
     ['square', {simulation:'birds',sky:'night'}, 'night','birds','0'],
     ['toothmark', {simulation:'waves'}, 'day','waves','0'],
     ['shrubs', {simulation:'foliage'}, 'day','foliage','0'],

@@ -718,10 +718,11 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                         // Airborne actors keep their contact shadow on the tile, including under point lights.
                         const castsBodyShadow = !motion && !a && !entity.isDead &&
                             (entity instanceof Character ? hasContactShadow : Types.isChest(entity.kind) && sprite.hasShadow !== false);
+                        const shadowBody = entity === this.game.player ? 'player' : entity instanceof Player ? 'remotePlayer' : 'scenery';
                         entityData.drawData.push({
                             "id": sprite.id,
                             "spriteName": sprite.name,
-                            ...(castsBodyShadow ? {shadowBody: entity === this.game.player ? 'player' : 'scenery'} : {}),
+                            ...(castsBodyShadow ? {shadowBody} : {}),
                             // Breathing changes the visible frame while the standing body keeps its footprint.
                             ...(castsBodyShadow && entity instanceof Player && anim.name?.startsWith('idle') ? {shadowSx: 0} : {}),
                             "sx": x,

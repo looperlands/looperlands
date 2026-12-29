@@ -2,7 +2,8 @@
 (function (root) {
     'use strict';
     importScripts('burrwood-weather-worker.js', 'burrwood-flock-worker.js',
-        'burrwood-waves-worker.js', 'burrwood-window-worker.js', 'burrwood-shrubs-worker.js');
+        'burrwood-waves-worker.js', 'burrwood-window-worker.js', 'burrwood-shrubs-worker.js',
+        'burrwood-fauna-worker.js', 'burrwood-canopy-worker.js');
 
     // Atlas regions, one per object, in the same 16px grid as the materials.
     // Open frames and signs cast just their painted outlines. Compact props
@@ -15,6 +16,11 @@
     }
     prop(62,144,2,4,true); // Oak road lantern
     const lanterns = new Map(profiles);
+    for (const [left, top, width] of [[56,1,5],[0,7,55]]) {
+        for (let y=top; y<top+6; y++) for (let x=left; x<left+width; x++) {
+            profiles.set(y*64+x+1, {crown:true});
+        }
+    }
     prop(16,147,3,3,true); // map board
     prop(3,22,3,3,true);   // signpost
     prop(6,22,3,3,true);   // ladder
@@ -35,10 +41,19 @@
             this.gpu = gpu;
         }
 
-        terrain({view,scene}, {simulation}, definitions) {
+        terrain(frame, {simulation}, definitions, inputs) {
+            const {view,scene} = frame;
+            this.leaves = undefined;
             if (scene?.weatherExposure !== 'outdoor') return;
+            frame.sunlit = simulation.focus === 'all' || simulation.focus === 'light';
+            if (frame.sunlit && inputs?.landscape) inputs.landscape.directSun = frame.sunlight || 0;
+            frame.breeze = inputs?.landscape?.breeze ?? new root.BurrwoodWind(view,frame.weather);
+            if (simulation.focus === 'light') return {profiles};
             if (simulation.focus === 'lanterns') return {profiles:lanterns};
             if (simulation.focus !== 'all' && simulation.focus !== 'foliage') return;
+            frame.wind = frame.breeze;
+            this.leaves = this.canopy ??= new root.BurrwoodCanopy(this.gpu);
+            this.leaves.update(frame,inputs);
             this.shrubs ??= new root.BurrwoodShrubs(this.gpu);
             const stamps = this.shrubs.update(view, definitions.get('background')?.tiles);
             return {stamps, profiles, heights:this.shrubs.sheet?.heights};
@@ -48,6 +63,7 @@
             const {focus} = packet.simulation;
             const outside = frame.scene?.weatherExposure === 'outdoor';
             const all = focus === 'all';
+            this.fauna = outside && (all || focus === 'fauna') ? this.animals ??= new root.BurrwoodFauna(this.gpu) : undefined;
             this.flocking = outside && (all || focus === 'birds');
             if (this.flocking) this.flock ??= new root.BurrwoodFlock(this.gpu);
             if (outside && (all || focus === 'weather')) {
@@ -75,6 +91,8 @@
             this.waves?.destroy();
             this.weather?.destroy();
             this.flock?.destroy();
+            this.animals?.destroy();
+            this.canopy?.destroy();
             this.gpu.releaseLayer('simulation');
         }
     }

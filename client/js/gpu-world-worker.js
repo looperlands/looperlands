@@ -12,7 +12,8 @@
             device.lost.then(info => fail(new Error(info.message || 'WebGPU device lost')));
             device.addEventListener('uncapturederror', event => fail(event.error));
             try {
-                importScripts('gpu-batch-worker.js', 'gpu-actors-worker.js', 'gpu-terrain-worker.js', 'gpu-light-worker.js');
+                importScripts('gpu-batch-worker.js', 'gpu-actors-worker.js', 'gpu-terrain-worker.js',
+                    'burrwood-wind-worker.js', 'gpu-light-worker.js');
                 return new GpuWorld(new self.GpuBatch(device, canvas));
             } catch (error) {
                 device.destroy();
@@ -45,7 +46,7 @@
             if (packet.surfaceMode === 1 && packet.simulation && frame.mapId === 'burrwood') {
                 if (!self.BurrwoodSimulation) importScripts('burrwood-simulation-worker.js');
                 simulation = this.simulation ??= new self.BurrwoodSimulation(gpu);
-                const scenery = simulation.terrain(frame, packet, inputs.terrainDefinitions);
+                const scenery = simulation.terrain(frame, packet, inputs.terrainDefinitions, inputs);
                 inputs.stamps = scenery?.stamps;
                 inputs.shadowProfiles = scenery?.profiles;
                 inputs.shadowHeights = scenery?.heights;
@@ -60,12 +61,14 @@
             frame.persistentTracks = !!surfaces && packet.surfaceMode === 1;
             if (!frame.persistentTracks) simulation = undefined;
             simulation?.prepare(frame, packet);
+            simulation?.fauna?.draw(frame);
             const foreground = this.actors.draw(frame, packet, inputs,
                 request && new self.GpuActorBatch(gpu, 'uiForeground'));
-            if (frame.persistentTracks) this.surfaces.wildlife?.draw(frame, inputs.landscape, simulation?.flocking);
+            if (frame.persistentTracks) this.surfaces.wildlife?.draw(frame, inputs.landscape, simulation?.flocking, !!simulation?.fauna);
             gpu.flush('actors');
             gpu.flush('above');
             if (simulation?.flocking) simulation.flock.draw(frame);
+            simulation?.leaves?.draw(frame);
             this.light.draw(frame, packet, inputs, surfaces ? 'surfaceSource' : 'lit');
             if (surfaces) this.surfaces.draw(frame, packet, inputs);
             simulation?.composite(frame, packet, inputs);

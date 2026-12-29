@@ -5,7 +5,7 @@
     const actorOnly = {maxHeight: 160};
     const glowLayers = 16, glowSize = 128;
     const maxFields = 4;
-    const sceneFloats = 52 + maxFields * 8;
+    const sceneFloats = 60 + maxFields * 8;
     const sceneShader = `
 struct SurfaceLight { bounds: vec4f, falloff: vec4f }
 struct Scene {
@@ -19,6 +19,8 @@ struct Scene {
     bounds: vec4f,
     magma: vec4f,
     surfaces: array<SurfaceLight, ${maxFields}>,
+    sunlight: vec4f,        // direct irradiance and colour of the scattering light
+    wind: vec4f,
     fieldSize: vec2f, fieldOrigin: vec2f,
     playerRect: vec4f, playerCrop: vec4f,
     snowPatch: vec3f, maxRise: f32,
@@ -45,6 +47,7 @@ struct Cell { face: atomic<u32>, solid: atomic<u32>, player: atomic<u32>, shade:
 @group(0) @binding(5) var above: texture_2d<f32>;
 @group(0) @binding(6) var playerSheet: texture_2d<f32>;
 @group(0) @binding(7) var silhouettes: texture_2d<f32>;
+@group(0) @binding(8) var poses: texture_2d<f32>;
 
 @compute @workgroup_size(16, 16)
 fn project(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_id) local: vec3u) {
@@ -59,7 +62,8 @@ fn project(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_id) lo
     var caster = 0;
     var thickness = 0;
     var inset = 0;
-    let shaped = tile.z > 0 && tile.w != 0;
+    let crown = tile.z > 0 && tile.w == 2;
+    let shaped = tile.z > 0 && tile.w != 0 && !crown;
     if (tile.z > 0) {
         p -= vec2i(scene.camera);
         let id = indexOf(p);
@@ -87,7 +91,7 @@ fn project(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_id) lo
         } else if (tile.w == 1) {
             // A thin hanging object must leave the space under its arm open.
             thickness = 0;
-        } else if (tile.w > 1) {
+        } else if (tile.w > 2) {
             let width = f32(tile.w >> 8);
             let u = (f32((tile.w & 255) + pixel.x)+.5)*2./width - 1.;
             let radius = sqrt(max(0.,1.-u*u));
@@ -106,6 +110,10 @@ fn project(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_id) lo
             if (any(uv < vec2f(0.)) || any(uv >= vec2f(1.))) { return; }
             let texel = vec2i(floor(scene.playerCrop.xy + uv * scene.playerCrop.zw));
             if (textureLoad(playerSheet, texel, 0).a < .68) { return; }
+        } else if (tile.z < -1) {
+            let address = -2 - tile.z;
+            let origin = vec2i(address & 65535, address >> 16);
+            if (textureLoad(poses,origin + pixel,0).a < .68) { return; }
         } else if (max(textureLoad(actors, p, 0).a, textureLoad(above, p, 0).a) < .68) { return; }
         let rise = tile.w - p.y;
         if (rise < 1) { return; }
@@ -117,6 +125,9 @@ fn project(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_id) lo
     }
     let foot = p + vec2i(0, z);
     let shadow = projected(p + vec2i(0, caster-inset), caster);
+    // Keep the material of the highest blocker with its height, including
+    // where a trunk or an actor and a crown project to the same pixel.
+    let blocker = u32(caster)*4u + select(0u, 1u, crown && raised) + select(0u, 2u, tile.z <= 0);
     for (var y = 0; y <= max(depth,thickness); y++) {
         let delta = vec2i(0, y);
         let id = indexOf(foot - delta);
@@ -128,7 +139,7 @@ fn project(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_id) lo
         }
         if (y > thickness || caster == 0) { continue; }
         let occlusion = indexOf(shadow - delta);
-        if (occlusion > 0u) { atomicMax(&field[occlusion].shade, u32(caster)); }
+        if (occlusion > 0u) { atomicMax(&field[occlusion].shade, blocker); }
     }
 }`;
 
@@ -448,7 +459,8 @@ fn obstruction(p: vec2i) -> f32 {
 fn occlusion(p: vec2i) -> f32 {
     let z = i32(at(p).face);
     let receiver = projected(p + vec2i(0, z), z);
-    let gap = f32(i32(at(receiver).shade) - z);
+    let blocker = at(receiver).shade;
+    let gap = f32(i32(blocker >> 2u) - z);
     let fade = min(1., abs(gap) / 90.);
     let clearance = gap - select(0., 3.5, z > 0);
     var amount = (1. - .28 * fade) * clamp(clearance / (4. + 8. * fade), 0., 1.);
@@ -467,7 +479,10 @@ fn shadow(p: vec2i, cloud: f32) -> f32 {
         let y = vec2i(0, 1);
         let cross = occlusion(p + x) + occlusion(p - x) + occlusion(p + y) + occlusion(p - y);
         let corners = occlusion(p + x + y) + occlusion(p - x + y) + occlusion(p + x - y) + occlusion(p - x - y);
-        a = (4.*a + 2.*cross + corners) / 16.;
+        let soft = (4.*a + 2.*cross + corners) / 16.;
+        // Shadows stay sharper near an animated body than under tall trees.
+        let body = scene.sunlight.x > 0. && (at(p).shade & 2u) != 0u;
+        a = mix(soft, a, select(0., .44, body));
     }
     return min(1., 1.32 * scene.sky.z * a) * (1. - .68 * cloud);
 }
@@ -476,6 +491,42 @@ fn skylight(p: vec2f) -> f32 {
     let light = .52 + .26 * sin(axis * .043 + sin(p.y * .024))
         + .16 * sin(axis * .084 - .4) + .13 * sin(axis * .151 + 1.);
     return clamp(mix(light.x, light.y, smoothstep(-.8, .8, scene.sky.x)), 0., 1.) - .5;
+}
+${root.BurrwoodWind.wgsl}
+// Interpolate between native pixel clusters. Use a single world-space
+// aperture pattern for both the light on the path and the air above it.
+fn aperture(pos: vec2f) -> f32 {
+    let cell = vec2u(vec2i(floor(pos)));
+    let f = smoothstep(vec2f(0.), vec2f(1.), fract(pos));
+    let a = mix(grainAt(cell), grainAt(cell + vec2u(1,0)), f.x);
+    let b = mix(grainAt(cell + vec2u(0,1)),grainAt(cell + vec2u(1,1)), f.x);
+    return mix(a,b,f.y);
+}
+fn canopyLight(p: vec2i, world: vec2f) -> vec2f {
+    // Sample along the viewing ray, projecting each height back onto the
+    // shadow field. A roof, post or rock never acts as a translucent crown.
+    let descent = vec2f(-scene.sky.x,1. - scene.sky.y);
+    var veil = 0.;
+    for (var h = 3; h <= 28; h += 5) {
+        let blocker = at(p + vec2i(round(descent * f32(h)))).shade;
+        if ((blocker & 1u) != 0u && (blocker >> 2u) > u32(h)) {
+            veil += 1. - f32(h) * .014;
+        }
+    }
+    let under = (at(p).shade & 1u) != 0u;
+    if (!under && veil == 0.) { return vec2f(0.); }
+    let axis = normalize(descent);
+    let crosswind = vec2f(axis.y,-axis.x);
+    let crown = world - descent * 42.;
+    let sway = scene.wind.xy * gustAt(crown,scene.wind) * 2.4;
+    let leaves = crown - sway;
+    let gap = aperture(leaves / vec2f(11.,6.)) * .69 + aperture(leaves / vec2f(4.,3.)) * .31;
+    let pool = select(0., smoothstep(.54,.77,gap), under);
+    // Broader openings send a column of light in the same direction as
+    // the cast. The shallow depth attenuation prevents long hard stripes.
+    let band = vec2f(dot(leaves,crosswind)/12.,dot(leaves,axis)/61.);
+    let shaft = smoothstep(.47,.86,aperture(band)) * veil * .22;
+    return vec2f(pool, shaft);
 }
 fn tone(source: vec3f) -> vec3f {
     var rgb = max(source, vec3f(0.));
@@ -517,7 +568,10 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
     color *= 1. + opening * skyLight * vec3f(.56, .42, .24);
     color += gold * (.35 * sun + .05 * moon) * atmosphere * max(0., opening) * ink;
     let air = mix(sky * .56, gold, sun);
-    color = mix(color, air * ink, .23 * skyLight * distanceFade);
+    // Keep atmospheric depth at the far edge. Direct sun already contributes
+    // light shafts, so opaque foreground colours need much less sky tint.
+    let haze = mix(.23, .037, scene.sunlight.x);
+    color = mix(color, air * ink, haze * skyLight * distanceFade);
     color *= 1. - .12 * atmosphere * dot(pos, pos);
 
     let surface = 1. - light.a;
@@ -549,7 +603,12 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
     let limit = (min(peak, .82) + excess / (1. + 1.45 * excess))
         * (1. - .115 * sun * smoothstep(.35, .8, value));
     color *= mix(limit / max(.001, peak), 1., light.a);
-    return vec4f(tone(color) * art.a, art.a);
+    let mapped = tone(color);
+    // Separate sunlit midtones while keeping dark ink and bright foam.
+    let chroma = mapped - dot(mapped,luma);
+    let contrast = (mapped-.405)*mapped*(1.-mapped);
+    let daylight = mapped + .095*chroma + .34*contrast;
+    return vec4f(clamp(mix(mapped,daylight,scene.sunlight.x),vec3f(0.),vec3f(1.))*art.a,art.a);
 }
 
 @fragment fn fragment(@builtin(position) pos: vec4f) -> @location(0) vec4f {
@@ -593,11 +652,21 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
     let light = (ambient + lamp - ambient * lamp) * weight;
     let factor = 1. - light.a + light.rgb;
     let adjacent = clamp(p + vec2i(i32(round(clamp(scene.sky.x, -1., 1.))), -1), vec2i(0), vec2i(scene.size)-1);
-    let opening = skylight(pos.xy + scene.camera);
+    var opening = skylight(world);
+    let direct = scene.sunlight.x * (1. - .94 * cover);
+    var canopySun = vec2f(0.);
+    if (direct > .001 && scene.snow.y > 0.) {
+        // Let the changing sun angle move the broad pools. Local details
+        // come from the projected canopy, never from camera coordinates.
+        opening = mix(opening, .22 * skylight(world + scene.sky.xy * 48.), direct);
+        if (at(p).face < 8u && canopy.a < .99 && skyActor.a < .99) {
+            canopySun = canopyLight(p,world) * direct;
+        }
+    }
     let uv = pos.xy / scene.size;
     let indirect = textureLoad(bounce, p, 0);
     let spill = vec4f(indirect.rgb * indirect.rgb, indirect.a);
-    var paint = vec4f(.047, .084, .205, 1.) * shadow(p, cover);
+    var paint = vec4f(.047, .084, .205, 1.) * (shadow(p, cover) * (1. - .72 * canopySun.x));
     var highPaint = paint;
     if (scene.snow.x > 0.) {
         let z = i32(at(p).face);
@@ -615,7 +684,10 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
     let front = over(skyActor, vec4f(canopy.rgb * (1.-highPaint.a) + highPaint.rgb * canopy.a, canopy.a));
     let nearBase = over(textureLoad(actors, adjacent, 0), textureLoad(ground, adjacent, 0));
     let nearFront = over(textureLoad(above, adjacent, 0), textureLoad(high, adjacent, 0));
-    let litBase = shade(base, nearBase.rgb, factor, opening, spill, uv);
+    var litBase = shade(base, nearBase.rgb, factor, opening, spill, uv);
+    let sunbeam = .084 * canopySun.x + .112 * canopySun.y;
+    litBase = vec4f(litBase.rgb + (litBase.a - litBase.rgb) * scene.sunlight.yzw *
+        sunbeam * (1. - .76 * actor.a) * smoothstep(.02,.24,dot(base.rgb,luma)), litBase.a);
     let river = litBase.rgb + clamp(magma.rgb, vec3f(0.), vec3f(1.)) * (litBase.a - litBase.rgb);
     let art = over(shade(front, nearFront.rgb, factor, opening, spill, uv), vec4f(river,litBase.a));
     // The second pass in area-emission-worker uses color dodge on solid
@@ -649,7 +721,7 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
         const endX = Math.min(scene.x + scene.width, Math.ceil((left + width + padX) / 16));
         const endY = Math.min(scene.y + scene.height, Math.ceil((top + height + padY) / 16));
         const tiles = [];
-        // The last word is zero for authored depth, one for a thin silhouette,
+        // The last word is zero for authored depth, one for a thin silhouette, two for a crown,
         // a packed width/offset for rounded props, or a negative atlas address.
         function append(x,y,id) {
             const profile = input.shadowProfiles?.get(id);
@@ -658,7 +730,7 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
             if (shift?.gid === id) moving.push({index:tiles.length, left:x*16, motion:shift.motion});
             let shape = 0;
             if (stamp?.gid === id && stamp.shadowY !== undefined) shape = -1 - ((stamp.shadowY << 16) | stamp.x);
-            else if (profile) shape = profile.thin ? 1 : (profile.width << 8) | profile.offset;
+            else if (profile) shape = profile.crown ? 2 : profile.thin ? 1 : (profile.width << 8) | profile.offset;
             tiles.push(x*16, y*16, id, shape);
         }
         for (let y = startY; y < endY; y++) {
@@ -673,8 +745,13 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
         return new Int32Array(tiles);
     }
 
-    function actorTiles(frame, sprites, width, height) {
+    function actorTiles(frame, sprites, gpu, sun) {
+        const {width, height} = gpu;
         const commands = [];
+        // Pack the animated NPC body crops into one native-resolution atlas.
+        // A 16px slot edge prevents a workgroup picking up pixels from the
+        // next pose. A crowded view can still use the shared actor layer.
+        let u = 0, v = 0, row = 0;
         let playerBody;
         const {scale, view, lightOptions} = frame;
         for (const actor of view.entityData) {
@@ -691,16 +768,38 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
             const left = Math.floor(Math.min(x, x + w)), top = Math.floor(Math.min(y, y + h));
             const right = Math.min(width, Math.ceil(Math.max(x, x + w)));
             const bottom = Math.min(Math.ceil(Math.max(y, y + h)), Math.round((actor.depthY ?? actor.translateY / scale + 16) - view.cameraY));
-            if (player) {
+            const startX = Math.max(0, left), startY = Math.max(0, top);
+            if (startX >= right || startY >= Math.min(height,bottom)) continue;
+            let slotWidth = 0;
+            if (player || sun) {
                 const sprite = sprites[draw.spriteName];
                 if (!sprite?.image || sprite.groundAnchorPending || actor.globalAlpha < .68) continue;
-                playerBody = {image: sprite.image, rect: [x, y, w, h], crop: [draw.shadowSx ?? draw.sx, draw.sy, draw.sW, draw.sH]};
+                if (player) {
+                    playerBody = {image: sprite.image, rect: [x, y, w, h],
+                        crop: [sun ? draw.sx : draw.shadowSx ?? draw.sx, draw.sy, draw.sW, draw.sH]};
+                } else {
+                    const sw = Math.ceil((Math.max(x, x + w) - left)/16)*16;
+                    const sh = Math.ceil((Math.max(y, y + h) - top)/16)*16;
+                    if (u + sw > width) { u = 0; v += row; row = 0; }
+                    if (sw <= width && v + sh <= height) {
+                        gpu.draw('sunPoses', sprite.image, draw.sx, draw.sy, draw.sW, draw.sH,
+                            u + x - left, v + y - top, w, h);
+                        row = Math.max(row, sh);
+                        slotWidth = sw;
+                    }
+                }
             }
-            for (let sy = Math.max(0, top); sy < Math.min(bottom, height); sy += 16) {
-                for (let sx = Math.max(0, left); sx < right; sx += 16) commands.push(sx, sy, player ? -1 : 0, bottom);
+            for (let sy = slotWidth ? top : startY; sy < Math.min(bottom, height); sy += 16) {
+                for (let sx = slotWidth ? left : startX; sx < right; sx += 16) {
+                    const source = slotWidth ? -2 - (((v + sy - top) << 16) | (u + sx - left)) : player ? -1 : 0;
+                    commands.push(sx, sy, source, bottom);
+                }
             }
+            u += slotWidth;
         }
-        return {tiles: new Int32Array(commands), playerBody};
+        if (!sun && gpu.layers.has('sunPoses')) gpu.releaseLayer('sunPoses');
+        const poses = row || v ? gpu.flush('sunPoses') : gpu.white;
+        return {tiles: new Int32Array(commands), playerBody, poses};
     }
 
     function ambient(frame) {
@@ -888,7 +987,7 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
             encoder.clearBuffer(this.field, 0, fieldSize);
         }
 
-        project(map, input, x, y, {tiles: actors, playerBody}, margins) {
+        project(map, input, x, y, {tiles: actors, playerBody, poses}, margins) {
             const {gpu} = this, {width, height, device, encoder} = gpu;
             const {proxyAtlas, shadowScene: scene} = input;
             const left = Math.floor(x / 48) * 48, top = Math.floor(y / 48) * 48;
@@ -923,7 +1022,7 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
             pass.setBindGroup(0, group(device, this.projection, [{buffer: this.scene}, {buffer: this.field}, {buffer: this.casters},
                 (map ? gpu.image(proxyAtlas) : gpu.white).createView(), gpu.texture('actors').createView(), gpu.texture('above').createView(),
                 (playerBody ? gpu.image(playerBody.image) : gpu.white).createView(),
-                (input.shadowHeights || gpu.white).createView()]));
+                (input.shadowHeights || gpu.white).createView(), poses.createView()]));
             pass.dispatchWorkgroups(count);
             pass.end();
         }
@@ -989,7 +1088,14 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
                 const field = surface.fields[i];
                 uniforms.set([field.x, field.y, field.x + field.w, field.y + field.h, field.radius, field.intensity], 36 + i * 8);
             }
-            const actors = actorTiles(frame, input.sprites, width, height);
+            const sunlight = frame.sunlit && atmosphere && sky.sun && skyShadow && frame.lightOptions?.dynamicLights !== false
+                ? (frame.sunlight || 0) * (1 - (weather?.storm || 0)) : 0;
+            if (sunlight > 0) {
+                const low = Math.min(1, Math.abs(sky.x) / 1.65);
+                uniforms.set([sunlight, 1, .91 - .21 * low, .66 - .29 * low], sceneFloats - 24);
+                if (!view.reducedMotion && !frame.lightOptions?.reducedMotion) frame.breeze?.write(uniforms, sceneFloats - 20);
+            }
+            const actors = actorTiles(frame, input.sprites, gpu, sunlight > 0);
             if (actors.playerBody) {
                 uniforms.set(actors.playerBody.rect, sceneFloats - 12);
                 uniforms.set(actors.playerBody.crop, sceneFloats - 8);

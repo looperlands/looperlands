@@ -43,6 +43,44 @@ const gpu = {
 };
 const materials = new self.BurrwoodSurfaceMap(gpu);
 const atlas = materials.atlas(sheet);
+
+test('ground light reaches the street and transparent corners but skips the Stump Square walls', () => {
+    const map = require('../maps/world_client_burrwood.json');
+    let sunlit;
+    const RendererExtensions = {register: (_, extension) => {sunlit = extension;}};
+    vm.runInNewContext(fs.readFileSync(require.resolve('./burrwood-sunlit-worker'), 'utf8'), {
+        self: {...self, RendererExtensions, BurrwoodLight: require('./burrwood-light-worker')}
+    });
+    const tiles = [];
+    for (let y = 114; y <= 116; y++) for (let x = 69; x <= 79; x++) {
+        const cellid = y * map.width + x;
+        for (const gid of [map.data[cellid]].flat()) {
+            tiles.push({tileid: gid - 1, cellid, gridW: map.width});
+        }
+    }
+    const sources = {tiles: tiles.reverse(), tileset: sheet};
+    for (const cameraX of [66, 72]) {
+        const ctx = {canvas: {width: 320, height: 224}, beginPath() {}, rect: jest.fn(), clip() {}};
+        const view = {sources, cameraX: cameraX * 16 + .3, cameraY: 113 * 16 - .2};
+        sunlit.clipGroundLight(ctx, view, '/img/parallax/burrwood-dapple.png');
+        const covered = (x, y, dx = 8, dy = 8) => ctx.rect.mock.calls.some(([left, top, w, h]) => {
+            const u = (x - cameraX) * 16 + dx, v = (y - 113) * 16 + dy;
+            return u >= left && u < left + w && v >= top && v < top + h;
+        });
+        expect(covered(74, 114)).toBe(false);
+        // The doorstep ends halfway through the tile. The next pixel is street.
+        expect(covered(74, 115, 8, 7)).toBe(false);
+        expect(covered(74, 115, 8, 8)).toBe(true);
+        expect(covered(74, 116)).toBe(true);
+        expect(covered(78, 114, 6)).toBe(false);
+        expect(covered(78, 114, 7)).toBe(true);
+        expect(covered(79, 114)).toBe(true);
+        ctx.rect.mockClear();
+        sunlit.clipGroundLight(ctx, view, '/img/parallax/mist.png');
+        expect(ctx.rect).not.toHaveBeenCalled();
+    }
+});
+
 function pixel(x, y) {
     const i = (y * atlas.width + x) * 4;
     const [material, luma, detail, alpha] = atlas.pixels.subarray(i, i + 4);

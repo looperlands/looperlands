@@ -4,7 +4,8 @@ const fs = require('node:fs');
 function setup() {
     const effect = function () {this.destroy=jest.fn(); this.draw=jest.fn(()=>true); this.update=jest.fn(()=>'field');};
     const self = {BurrwoodWindowLight:effect, BurrwoodFlock:effect, BurrwoodWaves:effect, BurrwoodWeather:effect,
-        BurrwoodShrubs:class {update(view,tiles) {return tiles;}}};
+        BurrwoodShrubs:class {update(view,tiles) {return tiles;}},
+        BurrwoodWind:class {}, BurrwoodFauna:effect, BurrwoodCanopy:effect};
     vm.runInNewContext(fs.readFileSync(require.resolve('./burrwood-simulation-worker'),'utf8'),{self,importScripts(){}});
     const gpu = {texture:name=>name,swapTargets:jest.fn(),releaseLayer:jest.fn()};
     const simulation = new self.BurrwoodSimulation(gpu);
@@ -32,8 +33,25 @@ test('only the outdoor foliage and combined comparisons replace the original shr
     expect(all.profiles.get(9344)).toEqual({thin:true}); // hanging glass
     expect(all.profiles.get(1985)).toEqual({width:64,offset:0});
     expect(all.profiles.get(1988)).toEqual({width:64,offset:48});
-    expect(all.profiles.has(121)).toBe(false); // tree crown
+    expect(all.profiles.get(121)).toEqual({crown:true});
+    expect(terrain('light').profiles.get(449)).toEqual({crown:true});
+    expect(terrain('light').stamps).toBeUndefined();
     expect(terrain('weather')).toBeUndefined();
+});
+
+test('only active outdoor walks simulate wildlife and a map change releases the shared instance', () => {
+    const {simulation,draw} = setup();
+    draw('fauna');
+    const fauna = simulation.fauna;
+    expect(fauna).toBeDefined();
+    draw('birds');
+    expect(simulation.fauna).toBeUndefined();
+    draw('all');
+    expect(simulation.fauna).toBe(fauna);
+    draw('all',599);
+    expect(simulation.fauna).toBeUndefined();
+    simulation.destroy();
+    expect(fauna.destroy).toHaveBeenCalledTimes(1);
 });
 
 test('isolation keeps the wetness field and birds independent of the full-screen effects', () => {

@@ -31,6 +31,21 @@ const part = (spriteName, attrs) => ({spriteName,sx:16,sy:8,sW:16,sH:16,dx:-4,dy
 const image = () => ({width:64,height:64});
 const entity = (...drawData) => ({translateX:262,translateY:94,depthY:99,drawData});
 
+test('native canopy lighting replaces the legacy sunlight overlay on both layers, without mutating the comparison', async () => {
+    const {extensions,frame,draw} = await scene();
+    const drawGround = jest.fn(), foreground = jest.fn();
+    extensions.register('burrwood-sunlit',{layer:'foreground',drawGround,draw:foreground});
+    frame.extensions['burrwood-sunlit'] = {};
+    frame.sunlit = true;
+    draw();
+    expect(drawGround).not.toHaveBeenCalled();
+    expect(foreground).not.toHaveBeenCalled();
+    frame.sunlit = false;
+    draw();
+    expect(drawGround).toHaveBeenCalledTimes(1);
+    expect(foreground).toHaveBeenCalledTimes(1);
+});
+
 test('piano audience plaques measure loaded glyphs, constrain long titles and survive repeated frames', async () => {
     const {gpu,extensions,draw,frame,view} = await scene();
     vm.runInNewContext(read('piano-audience-worker.js'),{self:{RendererExtensions:extensions}});
