@@ -1673,6 +1673,31 @@ test('all native maps get live surfaces and only the local Burrwood comparison c
     expect(draw('main')).not.toHaveProperty('surfacePointer');
 });
 
+test('simulation and water click inputs stay confined to the active native Burrwood comparison', () => {
+    const {renderer} = frameRenderer();
+    renderer.webgpu = {ready:true, enabled:true};
+    renderer.simulation = {focus:'waves',clearing:false};
+    renderer.livingSplash = [410,132,7];
+    function draw(mapId = 'burrwood') {
+        renderer.game.map.mapId = mapId;
+        renderer.renderFrame();
+        return renderer.worker.postMessage.mock.lastCall[0];
+    }
+    expect(draw()).not.toHaveProperty('simulation');
+    renderer.game.compareRenderers = true;
+    expect(draw()).toMatchObject({simulation:renderer.simulation,livingSplash:renderer.livingSplash});
+    expect(draw('main')).not.toHaveProperty('simulation');
+    renderer.surfaceMode = 3;
+    expect(draw()).not.toHaveProperty('simulation');
+    renderer.surfaceMode = 1;
+    renderer.webgpu.enabled = false;
+    expect(draw()).not.toHaveProperty('livingSplash');
+    renderer.webgpu.enabled = true;
+    renderer.simulation = null;
+    expect(draw()).not.toHaveProperty('simulation');
+    expect(draw()).not.toHaveProperty('livingSplash');
+});
+
 test('surface ripples follow the visible world cursor in art pixels and skip UI, captures and restricted input', () => {
     const {renderer} = frameRenderer();
     const {game} = renderer;

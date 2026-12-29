@@ -136,9 +136,12 @@ test('production validates the native renderer worker chain and keeps the text a
     write('js/mobhealthbar-worker.js');
     write('js/hitfeel-worker.js');
     write('js/scenery-snow-worker.js');
-    for (const helper of ['burrwood-wildlife-worker.js', 'burrwood-surface-map.js']) {
+    for (const helper of ['burrwood-wildlife-worker.js', 'burrwood-surface-map.js','burrwood-simulation-worker.js',
+        'burrwood-flock-worker.js','burrwood-window-worker.js','burrwood-waves-worker.js','burrwood-weather-worker.js',
+        'burrwood-shrubs-worker.js']) {
         write('js/' + helper, fs.readFileSync(path.join(scripts, helper)));
     }
+    write('js/burrwood-light-worker.js');
     const missing = check('--prune-js');
     expect(missing.status).not.toBe(0);
     expect(missing.stderr).toContain('js/' + water);

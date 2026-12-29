@@ -177,7 +177,7 @@ struct TreeVertex {
 @vertex fn woodlandVertex(@builtin(instance_index) index:u32,@builtin(vertex_index) n:u32) -> TreeVertex {
     let model=woodland[index];
     let origin=model.xy-s.viewport.zw;
-    let lamp=model.z==0.;
+    let lamp=model.z<=0.;
     // For ferns the last component selects the original sprite in the strip.
     let height=select(model.w,32.,model.z==32.);
     let span=select(vec2f(model.z+24.,height+20.),vec2f(36.,32.),lamp);
@@ -204,7 +204,7 @@ fn gardenArt(w:vec2f, art:vec4f, shade:vec3f, reflectance:f32) -> vec4f {
 
 @fragment fn trunks(input:TreeVertex) -> @location(0) vec4f {
     let local=floor(input.position.xy)+s.viewport.zw-input.model.xy;
-    if(input.model.z==0.){return vec4f(0.);}
+    if(input.model.z<=0.){return vec4f(0.);}
     let w=local+input.model.xy;
     if(input.model.z==32.){
         let plant=bankPlant(local,input.model.xy,input.model.w);
@@ -252,6 +252,12 @@ fn roadLantern(local:vec2f, angle:f32) -> vec4f {
 
 @fragment fn crowns(input:TreeVertex) -> @location(0) vec4f {
     let local=floor(input.position.xy)+s.viewport.zw-input.model.xy;
+    // Keep the glass, mullions and copper hood together on the pixel grid.
+    // Only the links between the fixed hinge and the hood may flex.
+    if(input.model.z<0.){
+        let shift=round(input.model.w*smoothstep(0.,5.,local.y));
+        return roadLantern(local-vec2f(shift,0.),0.);
+    }
     if(input.model.z==0.){return roadLantern(local,input.model.w);}
     let foliage=tree(local,input.model,true);
     let tips=smoothstep(.55,1.,max(foliage.r,foliage.g));

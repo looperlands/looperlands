@@ -1082,7 +1082,7 @@ function renderFrame(packet) {
             inputs.landscape = rendererExtensions?.terrainLayers?.(frameExtensions, {
                 ...view, viewportWidth: viewport.width, viewportHeight: viewport.height, scene, tileset: inputs.tileset,
                 tileAppearance: inputs.tileAppearance, lightEmittingTiles, terrainPadding, footsteps: frameExtensions?.footsteps,
-                sky: frameSky, weather: frameWeather, gpu: nativeWorld.gpu
+                sky: frameSky, weather: frameWeather, gpu: nativeWorld.gpu, simulation: packet.simulation
             });
             const pending = nativeWorld.draw(frame, packet, inputs, photoRequest);
             if (comparison) reportArtwork(!!inputs.landscape);

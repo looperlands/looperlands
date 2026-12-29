@@ -119,6 +119,13 @@
     stamp(48, 202, 16, 5, rgb => ember.has(rgb) ? lava : stone);
     floor(13041, 8, wood);
 
+    function encode(data, i, id, response) {
+        data[i+1] = (54 * data[i] + 183 * data[i+1] + 19 * data[i+2] + 128) >> 8;
+        data[i] = id;
+        data[i+2] = response;
+        data[i+3] = 255;
+    }
+
     function classify(tileset, height) {
         const context = new OffscreenCanvas(width, height).getContext('2d', {willReadFrequently: true});
         context.imageSmoothingEnabled = false;
@@ -137,17 +144,19 @@
                 const r = data[i], g = data[i + 1], b = data[i + 2];
                 const sample = rule?.sample ?? neutral;
                 const id = typeof sample === 'number' ? sample : sample((r << 16) | (g << 8) | b, r, g, b, rule.bottom - y);
-                data[i] = id;
-                data[i + 1] = (54 * r + 183 * g + 19 * b + 128) >> 8;
-                data[i + 2] = id === wood || id === stone ? (rule.upright ? 255 : 0) :
+                const response = id === wood || id === stone ? (rule.upright ? 255 : 0) :
                     rule?.slope && (id === leaves || id === plant || id === cloth) ? (rule.bottom - y) * rule.slope : 0;
-                data[i + 3] = 255;
+                encode(data, i, id, response);
             }
         }
         return data;
     }
 
     root.BurrwoodSurfaceMap = class {
+        static plantStamp(data, index, bend) {
+            encode(data, index, plant, bend);
+        }
+
         // A whole facade shares the same waterline even when its roof and
         // walls are split across high and ground, or reused in another scene.
         facadeRise(id) {

@@ -73,14 +73,14 @@
             }
         }
 
-        draw({mapId, view, captureOnly}) {
+        draw({mapId, view, captureOnly, localWeather}) {
             const {gpu} = this;
             const now = view.parallaxTime;
             const enabled = !view.reducedMotion && view.footstepsEnabled !== false;
             const reset = !enabled || mapId !== this.mapId || view.sceneId !== this.sceneId || now < this.time;
             if (reset) this.muddyUntil = 0;
             // Soil can still take an impression just after the puddles dry up.
-            if (enabled && (view.rain > 0 || view.groundWeather?.wet > 0)) this.muddyUntil = now + 12000;
+            if (enabled && (localWeather || view.rain > 0 || view.groundWeather?.wet > 0)) this.muddyUntil = now + 12000;
             const soft = now < this.muddyUntil || view.snowDepth > 0 || view.groundWeather?.snow > 0;
             if (reset || !soft) {
                 this.strides.clear();

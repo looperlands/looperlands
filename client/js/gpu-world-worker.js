@@ -31,6 +31,8 @@
             const gpu = this.gpu;
             gpu.begin(inputs.width, inputs.height, frame.scale);
             if (this.surfaces && this.surfaces.mapId !== frame.mapId) {
+                this.simulation?.destroy();
+                this.simulation = null;
                 this.surfaces.destroy();
                 this.surfaces = null;
             }
@@ -38,6 +40,15 @@
                 if (!self.GpuSurfaces) importScripts('gpu-surfaces-worker.js');
                 this.surfaces ??= new self.GpuSurfaces(gpu, frame.mapId);
                 inputs.surfaceMap = this.surfaces.map;
+            }
+            let trial;
+            if (packet.surfaceMode === 1 && packet.simulation && frame.mapId === 'burrwood') {
+                if (!self.BurrwoodSimulation) importScripts('burrwood-simulation-worker.js');
+                trial = this.simulation ??= new self.BurrwoodSimulation(gpu);
+                const scenery = trial.terrain(frame, packet, inputs.terrainDefinitions);
+                inputs.stamps = scenery?.stamps;
+                inputs.shadowProfiles = scenery?.profiles;
+                inputs.shadowHeights = scenery?.heights;
             }
             inputs.tileLights = this.terrain.draw(frame, packet, inputs);
             gpu.flush('ground');
@@ -47,13 +58,17 @@
             // worlds derive theirs from visible art and the lighting height field.
             const surfaces = packet.surfaceMode && (!inputs.surfaceMap || frame.surfaceGround);
             frame.persistentTracks = !!surfaces && packet.surfaceMode === 1;
+            if (!frame.persistentTracks) trial = undefined;
+            trial?.prepare(frame, packet);
             const foreground = this.actors.draw(frame, packet, inputs,
                 request && new self.GpuActorBatch(gpu, 'uiForeground'));
-            if (surfaces && packet.surfaceMode === 1) this.surfaces.wildlife?.draw(frame, inputs.landscape);
+            if (frame.persistentTracks) this.surfaces.wildlife?.draw(frame, inputs.landscape, trial?.flocking);
             gpu.flush('actors');
+            if (trial?.flocking) trial.flock.draw(frame,inputs);
             gpu.flush('above');
             this.light.draw(frame, packet, inputs, surfaces ? 'surfaceSource' : 'lit');
             if (surfaces) this.surfaces.draw(frame, packet, inputs);
+            trial?.composite(frame, packet, inputs);
             if (inputs.landscape) {
                 gpu.draw('halo', inputs.landscape.halo, 0, 0, gpu.width, gpu.height, 0, 0, gpu.width, gpu.height);
                 gpu.flush('halo', gpu.texture('lit'), true, gpu.screenPipeline);

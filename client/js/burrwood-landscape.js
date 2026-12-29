@@ -51,7 +51,7 @@
         const surface = waterMap(map);
         const wet = cell => surface[cell * 4] === 1;
         const {trees, remove} = self.BurrwoodTrees.find(map);
-        const plants = [], posts = [], movingTiles = new Map();
+        const plants = [], posts = [], movingTiles = new Map(), casterOffsets = new Map();
         const ferns = {first: 1903, columns: 12, rows: 2};
         const quarters = [[0, 0], [1, 1], [width, 64], [width + 1, 65]];
         // A fern can bend only if the entire painted stamp is exposed.
@@ -92,7 +92,12 @@
                 terrain[cell * 2] = id;
             }
             // The ring is on the lower edge of the fixed wooden arm.
-            if (id === 9344) posts.push({x: x * 16 + 7, y: y * 16 - 1, angle: 0, speed: 0});
+            if (id === 9344) {
+                const post = {x: x * 16 + 7, y: y * 16 - 1, angle: 0, speed: 0, offset:0};
+                posts.push(post);
+                casterOffsets.set(cell, {gid:id, motion:post});
+                casterOffsets.set(cell+width, {gid:id+64, motion:post});
+            }
             if (id >= ferns.first && id < ferns.first + ferns.columns && (id - ferns.first) % 2 === 0) fern(id, cell, x, y);
         }
         map.data.forEach((value, cell) => {
@@ -116,39 +121,62 @@
         models.set(trees);
         models.set(plants, trees.length + pendulums.length);
         return {width, height, surface, wet, terrain, models, posts, pendulums, treeCount: trees.length / 4, village,
-            birds: songbirds(), ferns, replaces};
+            birds: songbirds(), ferns, replaces, casterOffsets};
     }
 
     // Integrate an underdamped pendulum at each hinge. The light and the
     // lantern glass share the exact same transform, even between tile redraws.
-    function swingLamps(mask, scene, light, lights) {
+    function swingLamps(mask, scene, light, lights, suspended = false) {
         const [width, height, left, top, px, py, vx, vy, time, dt, , storm] = scene;
         lights.length = 0;
         for (let i = 0; i < mask.posts.length; i++) {
             const post = mask.posts[i], {x, y} = post;
             const phase = x * .027 + y * .003;
-            const wind = (.038 + storm * .022) * Math.sin(time * 1.17 + phase) +
-                .005 * Math.sin(time * 1.92 - phase);
-            const brush = Math.max(0, 1 - Math.hypot(x - px, y + 38 - py) / 47);
-            const nudge = Math.max(-1, Math.min(1, (vx + vy * .4) / 88)) * brush;
+            const gust = .5 + .5*Math.sin(time*.49 + phase*1.73);
+            const wind = suspended ?
+                (.018 + .032*gust + .024*storm)*Math.sin(time*1.32 + phase) + .008*Math.sin(time*2.15-phase) :
+                (.038 + storm * .022) * Math.sin(time * 1.17 + phase) + .005 * Math.sin(time * 1.92 - phase);
+            const distance = Math.hypot(x - px, y + 38 - py);
+            const brush = Math.max(0, 1 - distance / (suspended ? 36 : 47));
+            const side = Math.max(-1,Math.min(1,(x-px)/12));
+            const push = suspended ? vx + Math.abs(vy)*side*.85 : vx + vy*.4;
+            const nudge = Math.max(-1, Math.min(1, push / 88)) * brush;
             if (scene[25]) {
                 post.angle = post.speed = 0;
-            } else if (scene[22]) {
+            } else if (scene[22] || post.suspended !== suspended) {
                 post.angle = wind;
                 post.speed = 0;
+            } else if (suspended) {
+                // A passing player displaces the lantern briefly. Substeps
+                // keep the same small return swing at lower frame rates.
+                const steps = Math.ceil(dt*120);
+                for (let j=0; j<steps; j++) {
+                    post.speed += ((wind+nudge*.145-post.angle)*30 - post.speed*4.4)*dt/steps;
+                    post.angle += post.speed*dt/steps;
+                }
             } else {
                 post.speed += ((wind + nudge * .045 - post.angle) * 18 - post.speed * 5.2) * dt;
                 post.angle += post.speed * dt;
             }
-            const angle = Math.max(-.08, Math.min(.08, post.angle));
+            const limit = suspended ? .132 : .08;
+            const angle = Math.max(-limit, Math.min(limit, post.angle));
+            const arm = suspended ? 15 : 14;
+            const shift = arm*Math.sin(angle);
+            // Hysteresis stops a bright pane rapidly alternating between two
+            // adjacent pixels when the wind is just at the rounding threshold.
+            if (!suspended || scene[25]) post.offset = 0;
+            else if (scene[22] || post.suspended !== suspended || Math.abs(shift-post.offset)>.58) {
+                post.offset = Math.round(shift);
+            }
+            post.suspended = suspended;
             const j = i * 4;
             mask.pendulums[j] = x;
             mask.pendulums[j + 1] = y;
-            mask.pendulums[j + 2] = 0;
-            mask.pendulums[j + 3] = angle;
+            mask.pendulums[j + 2] = suspended ? -1 : 0;
+            mask.pendulums[j + 3] = suspended ? post.offset : angle;
             if (!light || x < left - 100 || x > left + width + 100 || y < top - 120 || y > top + height + 100) continue;
             const power = scene[25] ? 1 : 1 + .015 * Math.sin(3 * time + phase) + .006 * Math.sin(7 * time);
-            lights.push({...light, x: x + 14 * Math.sin(angle), y: y + 14 * Math.cos(angle),
+            lights.push({...light, x: x + shift, y: y + arm * Math.cos(angle),
                 intensity: light.intensity * power, glow: {...light.glow, offsetY: 0}});
         }
     }

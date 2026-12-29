@@ -44,6 +44,7 @@ struct Cell { face: atomic<u32>, solid: atomic<u32>, player: atomic<u32>, shade:
 @group(0) @binding(4) var actors: texture_2d<f32>;
 @group(0) @binding(5) var above: texture_2d<f32>;
 @group(0) @binding(6) var playerSheet: texture_2d<f32>;
+@group(0) @binding(7) var silhouettes: texture_2d<f32>;
 
 @compute @workgroup_size(16, 16)
 fn project(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_id) local: vec3u) {
@@ -55,19 +56,46 @@ fn project(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_id) lo
     var raised = false;
     var player = false;
     var peak = 0;
+    var caster = 0;
+    var thickness = 0;
+    var inset = 0;
+    let shaped = tile.z > 0 && tile.w != 0;
     if (tile.z > 0) {
         p -= vec2i(scene.camera);
         let id = indexOf(p);
         let columns = i32(textureDimensions(atlas).x) / 16;
         let origin = 16 * vec2i((tile.z - 1) % columns, (tile.z - 1) / columns);
         let encoded = vec4i(round(textureLoad(atlas, origin + pixel, 0) * 255.));
-        if (encoded.a == 0 || encoded.g == 0) { return; }
-        z = encoded.g;
+        z = select(0,encoded.g,encoded.a>0);
+        if (z == 0 && tile.w >= 0) { return; }
         depth = 255 - encoded.b;
         let marker = encoded.r - min(255, 3 * z);
         raised = marker == -1;
         peak = min(i32(scene.maxRise), z + max(0, marker));
-        if (id > 0u) { atomicMax(&field[id].face, u32(z)); }
+        caster = z;
+        thickness = depth;
+        if (tile.w < 0) {
+            // A live silhouette can extend past its original artwork. It
+            // replaces the receiver and cast, never the light-blocking volume.
+            let address = -1 - tile.w;
+            let uv = vec2i(address & 65535, address >> 16) + pixel;
+            let shape = vec4i(round(textureLoad(silhouettes,uv,0)*255.));
+            caster = shape.g;
+            if (z==0 && caster==0) { return; }
+            if (z==0) { depth = 0; raised = true; }
+            thickness = select(0,255-shape.b,caster>0);
+        } else if (tile.w == 1) {
+            // A thin hanging object must leave the space under its arm open.
+            thickness = 0;
+        } else if (tile.w > 1) {
+            let width = f32(tile.w >> 8);
+            let u = (f32((tile.w & 255) + pixel.x)+.5)*2./width - 1.;
+            let radius = sqrt(max(0.,1.-u*u));
+            let extent = f32(depth)*.32;
+            inset = i32(round(extent*(1.-radius)));
+            thickness = i32(round(extent*radius));
+        }
+        if (id > 0u) { atomicMax(&field[id].face, u32(caster)); }
         if (scene.snow.y == 0.) { return; }
     } else {
         if (any(p < vec2i(0)) || any(p >= vec2i(scene.size))) { return; }
@@ -84,18 +112,23 @@ fn project(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_id) lo
         z = min(rise, 12) + max(0, rise-12)*7/10;
         depth = 3;
         peak = z;
+        caster = z;
+        thickness = depth;
     }
     let foot = p + vec2i(0, z);
-    let shadow = projected(foot, z);
-    for (var y = 0; y <= depth; y++) {
+    let shadow = projected(p + vec2i(0, caster-inset), caster);
+    for (var y = 0; y <= max(depth,thickness); y++) {
         let delta = vec2i(0, y);
         let id = indexOf(foot - delta);
-        if (!raised && id > 0u) {
+        if (!raised && id > 0u && y <= depth) {
             if (player) { atomicMax(&field[id].player, u32(peak)); }
-            else { atomicMax(&field[id].solid, u32(peak)); }
+            // The low bit enables the old volume-based contact shadow.
+            // A shaped object gets contact from its painted silhouette instead.
+            else { atomicMax(&field[id].solid, u32(peak)*2u + select(1u,0u,shaped)); }
         }
+        if (y > thickness || caster == 0) { continue; }
         let occlusion = indexOf(shadow - delta);
-        if (occlusion > 0u) { atomicMax(&field[occlusion].shade, u32(z)); }
+        if (occlusion > 0u) { atomicMax(&field[occlusion].shade, u32(caster)); }
     }
 }`;
 
@@ -148,11 +181,11 @@ fn visibility(source: vec2f, pixel: vec2f, settings: vec4f) -> f32 {
     let count = clamp(ceil(max(abs(ray.x), abs(ray.y)) * .45), 1., 24.);
     // Keep scenery occlusion independent of the player's ground shadow.
     var shadow = vec2f(0.);
-    var inside = f32(at(vec2i(origin.xy)).solid) >= z;
+    var inside = f32(at(vec2i(origin.xy)).solid >> 1u) >= z;
     for (var i = 1.; i < count; i += 1.) {
         let pt = origin + ray * (i / count);
         let block = at(vec2i(floor(pt.xy)));
-        let top = vec2f(f32(block.solid), f32(select(block.player, 0u, settings.w > 0.)));
+        let top = vec2f(f32(block.solid >> 1u), f32(select(block.player, 0u, settings.w > 0.)));
         if (inside && max(top.x, top.y) >= pt.z - .5) { continue; }
         inside = false;
         shadow = max(shadow, (top - pt.z - .75) / (1.2 + .05 * (count - i)));
@@ -409,7 +442,8 @@ fn frost(p: vec2i, z: i32, surface: i32) -> vec4f {
 
 fn obstruction(p: vec2i) -> f32 {
     let c = at(p);
-    return smoothstep(0., 10., f32(max(c.solid, c.player)));
+    let contact = select(0u, c.solid >> 1u, (c.solid & 1u) != 0u);
+    return smoothstep(0., 10., f32(max(contact, c.player)));
 }
 fn occlusion(p: vec2i) -> f32 {
     let z = i32(at(p).face);
@@ -608,20 +642,32 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
 
     // Only the commands in a padded window cross to the device. Cache that
     // window in world coordinates and append moving characters each frame.
-    function terrainTiles(map, scene, left, top, width, height, {marginX, marginY, maxHeight}) {
+    function terrainTiles(map, scene, left, top, width, height, {marginX, marginY, maxHeight}, input, moving) {
         const padX = Math.ceil(marginX / 16) * 16, padY = Math.ceil(marginY / 16) * 16;
         const startX = Math.max(scene.x, Math.floor((left - padX) / 16));
         const startY = Math.max(scene.y, Math.floor((top - padY - maxHeight) / 16));
         const endX = Math.min(scene.x + scene.width, Math.ceil((left + width + padX) / 16));
         const endY = Math.min(scene.y + scene.height, Math.ceil((top + height + padY) / 16));
         const tiles = [];
+        // The last word is zero for authored depth, one for a thin silhouette,
+        // a packed width/offset for rounded props, or a negative atlas address.
+        function append(x,y,id) {
+            const profile = input.shadowProfiles?.get(id);
+            const stamp = input.shadowHeights && input.stamps?.get(y*map.width+x);
+            const shift = input.landscape?.casterOffsets?.get(y*map.width+x);
+            if (shift?.gid === id) moving.push({index:tiles.length, left:x*16, motion:shift.motion});
+            let shape = 0;
+            if (stamp?.gid === id && stamp.shadowY !== undefined) shape = -1 - ((stamp.shadowY << 16) | stamp.x);
+            else if (profile) shape = profile.thin ? 1 : (profile.width << 8) | profile.offset;
+            tiles.push(x*16, y*16, id, shape);
+        }
         for (let y = startY; y < endY; y++) {
             for (let x = startX; x < endX; x++) {
                 const cell = map.data[y * map.width + x];
                 if (!cell) continue;
                 if (Array.isArray(cell)) {
-                    for (const id of cell) if (id > 0) tiles.push(x * 16, y * 16, id, 0);
-                } else tiles.push(x * 16, y * 16, cell, 0);
+                    for (const id of cell) if (id > 0) append(x,y,id);
+                } else append(x,y,cell);
             }
         }
         return new Int32Array(tiles);
@@ -847,22 +893,37 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
             const {proxyAtlas, shadowScene: scene} = input;
             const left = Math.floor(x / 48) * 48, top = Math.floor(y / 48) * 48;
             const key = [left, top, width, height, margins.maxHeight, scene?.x, scene?.y, scene?.width, scene?.height].join(',');
-            const changed = this.map !== map || this.key !== key;
+            const offsets = input.landscape?.casterOffsets;
+            const changed = this.map !== map || this.key !== key || this.stamps !== input.stamps ||
+                this.shadowProfiles !== input.shadowProfiles || this.offsets !== offsets;
             if (changed) {
                 this.key = key;
                 this.map = map;
-                this.tiles = map ? terrainTiles(map, scene, left, top, width + 48, height + 48, margins) : new Int32Array();
+                this.stamps = input.stamps;
+                this.shadowProfiles = input.shadowProfiles;
+                this.offsets = offsets;
+                this.moving = [];
+                this.tiles = map ? terrainTiles(map, scene, left, top, width + 48, height + 48, margins, input, this.moving) : new Int32Array();
             }
             const count = (this.tiles.length + actors.length) / 4;
             if (!count) return;
             const resized = this.reserve('casters', this.tiles.byteLength + Math.max(4096, actors.byteLength));
+            // Only the two suspended tiles move. Leave the post and the
+            // rest of the terrain cached when the lantern crosses a pixel.
+            for (const {index,left,motion} of this.moving) {
+                const position = left + motion.offset;
+                if (position === this.tiles[index]) continue;
+                this.tiles[index] = position;
+                if (!resized && !changed) device.queue.writeBuffer(this.casters,index*4,this.tiles.subarray(index,index+1));
+            }
             if ((resized || changed) && this.tiles.length) device.queue.writeBuffer(this.casters, 0, this.tiles);
             if (actors.length) device.queue.writeBuffer(this.casters, this.tiles.byteLength, actors);
             const pass = encoder.beginComputePass({label: 'Project shadow casters'});
             pass.setPipeline(this.projection);
             pass.setBindGroup(0, group(device, this.projection, [{buffer: this.scene}, {buffer: this.field}, {buffer: this.casters},
                 (map ? gpu.image(proxyAtlas) : gpu.white).createView(), gpu.texture('actors').createView(), gpu.texture('above').createView(),
-                (playerBody ? gpu.image(playerBody.image) : gpu.white).createView()]));
+                (playerBody ? gpu.image(playerBody.image) : gpu.white).createView(),
+                (input.shadowHeights || gpu.white).createView()]));
             pass.dispatchWorkgroups(count);
             pass.end();
         }

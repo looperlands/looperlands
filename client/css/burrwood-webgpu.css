@@ -20,6 +20,15 @@ body.started #burrwood-gpu { display:flex }
 #burrwood-gpu .gpu-fold { font-size:20px; color:#d5b698; min-width:30px; justify-content:center; padding:0 5px }
 #burrwood-gpu .gpu-gem { width:8px;height:8px;background:currentColor; transform:rotate(45deg); box-shadow:0 0 8px currentColor }
 #burrwood-gpu .gpu-power[aria-pressed=true] { color:#69f6db }
+#burrwood-gpu .gpu-world { min-width:8.1em; justify-content:center }
+#burrwood-gpu .gpu-world[aria-pressed=true] { color:#9af7df; background:#173535; border-color:#467770 }
+#burrwood-gpu.world-preview .gpu-art { display:none }
+#burrwood-gpu.world-preview .gpu-controls { flex-wrap:wrap; justify-content:center }
+#burrwood-gpu.world-preview:not(.collapsed) { width:max-content }
+@media (max-width:1070px) {
+    #burrwood-gpu.world-preview .gpu-rate { display:none }
+    #burrwood-gpu.world-preview select { padding:0 3px }
+}
 #burrwood-gpu .gpu-rate { margin-right:6px; font-size:14px; color:#b5a6bf; min-width:48px }
 #burrwood-gpu .gpu-cast { color:#251516; border-color:#ffdb78; background:linear-gradient(#ffdf87,#f6a14c); text-shadow:none }
 #burrwood-gpu .gpu-cast span { font:18px serif }

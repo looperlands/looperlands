@@ -1514,6 +1514,9 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                     type: "render", renderData, combatFeedback, captureOnly,
                     ...(webgpu ? {backend: 'webgpu', gpuOverlay: this.gpuOverlay} : {}),
                     ...(surfaceMode ? {surfaceMode, surfacePointer} : {}),
+                    ...(compareSurfaces && surfaceMode === 1 && this.simulation && {
+                        simulation:this.simulation, livingSplash:this.livingSplash
+                    }),
                     enhancedLighting,
                     player: {x: player?.x ?? 0, y: player?.y ?? 0},
                     serverTime: this.game.serverTime,

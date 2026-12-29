@@ -151,14 +151,14 @@
             this.sheet = null;
         }
 
-        draw({mapId, view, scene, weather, lightOptions}, landscape) {
+        draw({mapId, view, scene, weather, lightOptions}, landscape, flocking = false) {
             if (mapId !== 'burrwood' || scene?.weatherExposure !== 'outdoor' ||
                 view.ambienceEnabled === false || lightOptions?.ambience === false ||
                 view.storm > .05 || view.rain > .5 || weather?.snow > .3) return;
             const gpu = this.gpu, ox = Math.round(-view.cameraX), oy = Math.round(-view.cameraY);
             const time = view.reducedMotion ? 0 : view.parallaxTime / 1000;
             const day = view.daylight >= .5;
-            if (day) for (let i = 0; i < (landscape ? finches.length : this.flock.length); i++) {
+            if (day && !flocking) for (let i = 0; i < (landscape ? finches.length : this.flock.length); i++) {
                 const bird = this.flock[i], x = bird.x + ox, y = bird.y + oy;
                 if (x < -60 || y < -60 || x > gpu.width + 60 || y > gpu.height + 60) continue;
                 this.sheet ??= atlas(gpu.device);

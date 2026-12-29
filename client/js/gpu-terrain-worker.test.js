@@ -76,6 +76,72 @@ test('the material pass retains unmodified stamp IDs and reprojects facade rows 
     expect(projections()).toHaveLength(2);
 });
 
+test('walking through a shrub opens the fronds and retains the lamp, front leaves and matching material masks', async () => {
+    const {input, gpu, draw, view, sandbox, base, writes} = await scene({garden:false});
+    sandbox.importScripts('burrwood-surface-map.js','burrwood-shrubs-worker.js');
+    input.tileset = gpu.allocate('art',1024,3312);
+    input.surfaceMap = new sandbox.self.BurrwoodSurfaceMap(gpu);
+    input.surfaceMap.atlas = () => gpu.texture('materials');
+    const plant = new sandbox.self.BurrwoodShrubs(gpu);
+    const tile = (gid,x,y) => ({tileid:gid-1,setW:64,cellid:y*8+x,gridW:8});
+    base.tiles = [tile(4,2,2),tile(1497,2,2),tile(1498,3,2)];
+    input.terrainDefinitions.get('high').tiles = [tile(1433,2,1),tile(1434,3,1),tile(9343,3,1)];
+    const step = (x,dt) => {
+        view.player = {x,y:32};
+        view.parallaxTime += dt;
+        input.stamps = plant.update(view,base.tiles);
+        gpu.draw.mockClear();
+        draw();
+        return gpu.draw.mock.calls;
+    };
+    const pieces = (calls, layer) => calls.filter(([name])=>name===layer);
+    const rest = step(0,0);
+    const front = pieces(rest,'highTiles');
+    expect(front.map(([,source])=>source.label)).toEqual(['Burrwood fronds','Burrwood fronds','art']);
+    expect(front[0].slice(4,10)).toEqual([16,16,32,32,16,16]);
+    const rear = pieces(rest,'backgroundTiles')[1];
+    expect(rear.slice(4,10)).toEqual([16,32,32,16,16,32]);
+    expect(pieces(step(0,16),'backgroundTiles')).toHaveLength(0);
+    const inside = step(48,120);
+    const bent = pieces(inside,'backgroundTiles')[1];
+    expect(bent[2]).not.toBe(rear[2]);
+    expect(pieces(inside,'surfaceGround')[1].slice(2)).toEqual(bent.slice(2));
+    expect(pieces(inside,'surfaceHigh')[0].slice(2)).toEqual(pieces(inside,'highTiles')[0].slice(2));
+    const art = writes['Burrwood fronds'], material = writes['Burrwood frond materials'];
+    let leaves = 0, shadow = 0;
+    for (let i=0; i<art.length; i+=4) {
+        if (art[i+3]===255) {
+            if (material[i]===6 && material[i+3]===255) leaves++;
+        } else if (art[i+3]) shadow++;
+    }
+    expect(leaves).toBe(art.filter((alpha,i)=>i%4===3 && alpha===255).length);
+    expect(leaves).toBeGreaterThan(0);
+    expect(shadow).toBeGreaterThan(0);
+    expect(material.filter((value,i)=>i%4===3 && value>0)).toHaveLength(leaves);
+    // Both layers cast from the same world location. A transparent gap
+    // between stems must stay open in the height field, including mid-stride.
+    const heights = writes['Burrwood frond heights'];
+    const stride = rear[1].width*4;
+    let mismatches = 0;
+    for (let i=0; i<art.length; i+=4) {
+        const row = Math.floor(i/stride)%48;
+        if (row>=32) continue;
+        const opaque = art[i+3]===255 || (row>=16 && art[i+16*stride+3]===255);
+        if (opaque !== (heights[i+1]>0)) mismatches++;
+    }
+    expect(mismatches).toBe(0);
+    for (let i=0; i<10; i++) step(0,60);
+    expect(input.stamps.get(18).x).toBe(rear[2]);
+    view.reducedMotion = true;
+    expect(pieces(step(48,100),'highTiles')).toHaveLength(0);
+    // The acorn match can still hide a whole shrub using its authored GIDs.
+    input.tileAppearance = [tile(1497,2,2),tile(1498,3,2),tile(1433,2,1),tile(1434,3,1)]
+        .map(t=>({x:t.cellid%8,y:Math.floor(t.cellid/8),from:t.tileid+1,to:120}));
+    expect(step(48,100).some(([,source])=>source.label.startsWith('Burrwood frond'))).toBe(false);
+    plant.destroy();
+    expect(rear[1].destroy).toHaveBeenCalledTimes(1);
+});
+
 test('rain mirrors the current building, lamp and actor textures and keeps ripples in world space', async () => {
     const {gpu,view,frame,packet,input,sandbox} = await scene({garden:false});
     sandbox.importScripts('gpu-surfaces-worker.js');

@@ -1,12 +1,14 @@
 // Local playtest tools. The badge follows the backend that actually presented.
 define(function () {
     const places = {
-        square: 'Stump Square', lamps: 'Village lights', campfire: 'Campfire', autumn: 'Autumn fire',
+        square: 'Stump Square', toothmark: 'Dam spillway', windows: 'Clubhouse windows', clubhouse: 'The Long Table',
+        shrubs: 'Village shrubs', bracken: 'Autumn shrubs',
+        lamps: 'Village lights', campfire: 'Campfire', autumn: 'Autumn fire',
         woodland: 'Woodland', heron: 'The Heron Steps', jetty: 'Heron jetty',
         dam: 'Pike’s Dam', dock: 'The docks', brook: 'Brook', kite: 'Kite field', pads: 'Lily pads',
         mere: 'Sundew Mere', falls: 'Seven Falls', pier: 'Falls pier', trail: 'Trout Run', orchard: 'Cinder Orchard', grove: 'Glowcap Basin'
     };
-    const skies = {day: 12, dawn: 6.25, dusk: 17.5, night: 21.5, rain: 14, rainnight: 21.5, storm: 20, snow: 11};
+    const skies = {day: 12, dawn: 6.25, dusk: 17.5, night: 21.5, rain: 14, rainnight: 21.5, clearing: 15, storm: 20, snow: 11};
     const surfaceModes = ['Surfaces off', 'Surfaces on', 'Materials', 'Normals'];
     const followModes = ['smooth', 'ahead'];
     const materials = {
@@ -25,6 +27,7 @@ define(function () {
     function start(game, query) {
         const {webgpu: comparison, worker} = game.renderer;
         const surfaces = query.get('surfaces') === '1';
+        const world = query.has('simulation');
         const landscape = game.worldFx.burrwoodGPU;
         const state = {enabled: !comparison.error && query.get('art') !== 'original', cast: 0, elements: 0};
         landscape.preview = state;
@@ -36,6 +39,7 @@ define(function () {
         const root = document.createElement('section');
         root.id = 'burrwood-gpu';
         if (surfaces) root.className = 'surface-preview';
+        if (world) root.className = 'world-preview';
         root.setAttribute('aria-label', 'Burrwood renderer comparison');
         root.innerHTML = `
             <div class="gpu-controls">
@@ -43,6 +47,16 @@ define(function () {
                 <span class="gpu-gem"></span><span class="gpu-name">Loading</span><kbd>G</kbd>
               </button>
               <span class="gpu-rate" title="Live frame rate and mean worker time"></span>
+              ${world ? `<button class="gpu-world" aria-keyshortcuts="V" title="Compare with the current game without moving (V)">
+                <span class="gpu-variant"></span><kbd>V</kbd>
+              </button>
+              <select class="gpu-isolate" aria-label="Simulation to compare">
+                <option value="all">All effects</option><option value="weather">Weather only</option>
+                <option value="foliage">Foliage &amp; shadows</option>
+                <option value="lanterns">Lanterns only</option>
+                <option value="waves">Waves only</option><option value="light">Window light only</option>
+                <option value="birds">Birds only</option>
+              </select>` : ''}
               ${surfaces ? `<button class="gpu-surfaces" aria-keyshortcuts="Y">
                 <span class="gpu-surface-label"></span><kbd>Y</kbd>
               </button>
@@ -74,6 +88,31 @@ define(function () {
         const power = get('power'), sky = get('sky'), spot = get('spot'), fold = get('fold');
         const test = get('test'), notice = get('notice'), art = get('art');
         const surface = get('surfaces'), legend = get('legend'), camera = get('camera');
+        const toggle = get('world'), isolate = get('isolate');
+        let baseline = query.get('baseline') === '1';
+        function applySimulation() {
+            game.renderer.simulation = baseline ? null : {focus:isolate.value, clearing:sky.value === 'clearing'};
+            game.renderer.livingSplash = null;
+        }
+        if (world) {
+            test.title = 'Measure the current game and the selected simulation on the same WebGPU renderer';
+            isolate.value = query.get('simulation');
+            if (!isolate.value) isolate.value = 'all';
+            sky.add(new Option('After rain', 'clearing'));
+            sky.add(new Option('Night rain', 'rainnight'));
+            toggle.onclick = () => {baseline = !baseline; applySimulation(); refresh();};
+            isolate.onchange = () => {isolate.blur(); baseline = false; applySimulation(); refresh();};
+            let serial = 0;
+            document.getElementById('canvas').addEventListener('pointerdown', event => {
+                const {renderer} = game;
+                if (!renderer.simulation || root.hidden || event.button !== 0 || !game.started) return;
+                const box = renderer.canvas.getBoundingClientRect();
+                if (!box.width || !box.height) return;
+                const x = (event.clientX - box.left) * renderer.canvas.width / box.width;
+                const y = (event.clientY - box.top) * renderer.canvas.height / box.height;
+                renderer.livingSplash = [renderer.camera.x + x / renderer.scale,renderer.camera.y + y / renderer.scale,++serial];
+            },true);
+        }
         const cameraHelp = camera?.title;
         let mobileLayout, pausedReason;
         function showCameraStatus() {
@@ -120,6 +159,10 @@ define(function () {
         function choices(params) {
             params.set('sky', sky.value);
             params.set('art', art.value);
+            if (world) {
+                params.set('simulation',isolate.value);
+                params.set('baseline',baseline ? '1' : '0');
+            }
             if (surfaces) {
                 params.set('mode', game.renderer.surfaceMode);
                 params.set('wide', camera.value === 'wide' ? '1' : '0');
@@ -128,7 +171,11 @@ define(function () {
             }
             return params;
         }
-        spot.onchange = () => location.assign((surfaces ? '/surfaces/' : '/native/') + spot.value + '?' + choices(new URLSearchParams()));
+        spot.onchange = () => {
+            const params = choices(new URLSearchParams());
+            if (world && isolate.value === 'all') params.delete('sky');
+            location.assign((world ? '/world/' : surfaces ? '/surfaces/' : '/native/') + spot.value + '?' + params);
+        };
         function refresh() {
             choices(query);
             history.replaceState(history.state, '', '?' + query);
@@ -138,6 +185,7 @@ define(function () {
             show();
         }
         function weather() {
+            if (world) applySimulation();
             game.localPreviewHour = skies[sky.value];
             game.localPreviewWeather = sky.value === 'rainnight' ? 'rain' :
                 ['rain', 'storm', 'snow'].includes(sky.value) ? sky.value : 'clear';
@@ -151,6 +199,11 @@ define(function () {
         function show() {
             const {backend, error} = comparison;
             const native = backend === 'webgpu';
+            if (world) {
+                toggle.disabled = isolate.disabled = !native || !!error || !!run;
+                toggle.setAttribute('aria-pressed',String(!baseline && native));
+                get('variant').textContent = native ? baseline ? 'Current' : 'Simulation' : 'WebGPU only';
+            }
             get('name').textContent = native ? 'WebGPU' : backend ? original(backend) : 'Loading';
             power.setAttribute('aria-pressed', String(native));
             power.disabled = !comparison.ready || !!run || !backend;
@@ -164,7 +217,7 @@ define(function () {
                     'Move the cursor over water or wet ground for ripples. Press Y to cycle surfaces, materials, normals and off.';
                 legend.hidden = surface.disabled || mode !== 2;
             }
-            test.disabled = !comparison.ready || !backend || state.enabled !== activeArt;
+            test.disabled = !comparison.ready || !backend || state.enabled !== activeArt || (world && !native);
             sky.disabled = spot.disabled = !!run;
             art.disabled = !!run || !!error || !!landscapeError;
             test.textContent = run ? 'Stop' : 'Benchmark';
@@ -173,24 +226,32 @@ define(function () {
             else if (state.enabled && activeArt === false) message('Original art while the main landscape loads or is unavailable here.');
         }
         function end() {
-            if (run) comparison.enabled = run.initial && !comparison.error;
+            if (run && world) {
+                baseline = run.initial;
+                applySimulation();
+            } else if (run) comparison.enabled = run.initial && !comparison.error;
             run = null;
             message('');
             show();
         }
         function measure(backend, samples) {
-            if (!run || run.native !== (backend === 'webgpu')) return;
+            if (!run || (world ? backend !== 'webgpu' : run.second !== (backend === 'webgpu'))) return;
+            const name = world ? run.second ? 'Simulation' : 'Current' : run.second ? 'WebGPU' : original(backend);
             run.start ??= samples[0][0];
             const elapsed = samples.at(-1)[0] - run.start;
             const data = samples.filter(([t]) => t - run.start >= 1000);
             run.frames.push(...data);
-            message('Keep still for matching views · ' + (run.native ? 'WebGPU' : 'Original') +
+            message('Keep still for matching views · ' + name +
                 ' · ' + (elapsed < 1000 ? 'Warming up' : Math.max(0, Math.ceil(5 - elapsed / 1000)) + ' s'));
             if (elapsed < 5000 || run.frames.length < 2) return;
-            const row = [run.native ? 'WebGPU' : original(backend), ...metrics(run.frames)];
-            if (!run.native) {
-                run = {initial: run.initial, native: true, frames: [], row};
-                comparison.enabled = true;
+            const row = [name, ...metrics(run.frames)];
+            if (!run.second) {
+                run = {initial: run.initial, second: true, frames: [], row};
+                if (world) {
+                    baseline = false;
+                    applySimulation();
+                    show();
+                } else comparison.enabled = true;
                 return;
             }
             const rows = [run.row, row];
@@ -201,7 +262,7 @@ define(function () {
                 const tr = table.insertRow();
                 values.forEach(value => {tr.insertCell().textContent = value;});
             }
-            message('Times in ms · 4 seconds per renderer · 60 FPS cap');
+            message('Times in ms · 4 seconds per pass · 60 FPS cap');
             const close = document.createElement('button');
             close.textContent = 'Close';
             close.onclick = () => message('');
@@ -210,8 +271,11 @@ define(function () {
         }
         test.onclick = () => {
             if (run) return end();
-            run = {initial: comparison.enabled, native: false, frames: []};
-            comparison.enabled = false;
+            run = {initial: world ? baseline : comparison.enabled, second: false, frames: []};
+            if (world) {
+                baseline = true;
+                applySimulation();
+            } else comparison.enabled = false;
             show();
         };
         art.onchange = () => {
@@ -232,7 +296,7 @@ define(function () {
         }
         root.addEventListener('click', event => event.target.closest('button')?.blur());
         document.addEventListener('keydown', event => {
-            const control = event.code === 'KeyG' ? power : event.code === 'KeyY' ? surface :
+            const control = event.code === 'KeyV' ? toggle : event.code === 'KeyG' ? power : event.code === 'KeyY' ? surface :
                 event.code === 'KeyL' && !game.renderer.mobile ? camera : null;
             if (!control || control.disabled || root.hidden || event.altKey || event.ctrlKey || event.metaKey ||
                 event.defaultPrevented || !game.started || event.target.closest('textarea,input,button,select,[contenteditable="true"]') ||

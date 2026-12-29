@@ -36,8 +36,19 @@
             const light = lights && !replaced && lightEmittingTiles?.[gid];
             if (light) lights.push({...light, x: left + 8, y: top + 8});
             const dx = left - x0, dy = top - y0;
-            if (dx <= -size || dy <= -size || dx >= gpu.width || dy >= gpu.height) continue;
             const override = variants.size && variants.get(appearanceKey(x, y, gid));
+            // A replacement may extend beyond its anchor tile. Queue it at the
+            // original depth in both atlases, beneath any later props or roofs.
+            const stamp = !override && input.stamps?.get(cellid);
+            if (stamp?.gid === gid) {
+                const top = dy + stamp.offset;
+                if (dx > -size && dx < gpu.width && top > -stamp.height && top < gpu.height) {
+                    gpu.draw(layer, input.facades ? stamp.material : stamp.art, stamp.x, stamp.y, size, stamp.height,
+                        dx, top, size, stamp.height);
+                }
+                continue;
+            }
+            if (dx <= -size || dy <= -size || dx >= gpu.width || dy >= gpu.height) continue;
             const setH = tile.setH ?? sheet.height / size;
             const id = override?.to > 0 && override.to <= setW * setH ? override.to - 1 : tile.tileid;
             const sx = tileOffset(id % setW, setW, tile.slideOffsetX);
@@ -80,14 +91,14 @@
             const scene = input.bakedShadowMask && input.shadowScene;
             const bounds = scene && [scene.x, scene.y, scene.width, scene.height].join(',');
             if (prior?.texture === texture && prior.entries === entries && prior.x === x && prior.y === y &&
-                prior.mask === input.bakedShadowMask && prior.bounds === bounds &&
+                prior.mask === input.bakedShadowMask && prior.bounds === bounds && prior.stamps === input.stamps &&
                 prior.replaces === input.landscape?.replaces && prior.emitters === input.lightEmittingTiles && prior.variants === this.variants) {
                 return prior;
             }
             const lights = [];
             tiles(gpu, id + 'Tiles', input, entries, x, y, this.variants, lights);
             gpu.flush(id + 'Tiles', texture);
-            const result = {texture, entries, x, y, lights, replaces: input.landscape?.replaces,
+            const result = {texture, entries, x, y, lights, replaces: input.landscape?.replaces, stamps: input.stamps,
                 emitters: input.lightEmittingTiles, variants: this.variants, mask: input.bakedShadowMask, bounds};
             this.layers.set(id, result);
             return result;
@@ -149,7 +160,7 @@
                         const surfaceMap = input.surfaceMap, atlas = surfaceMap.atlas(input.tileset);
                         if (cached.atlas !== atlas) {
                             cached.facades = [];
-                            tiles(gpu, name, {tileset:atlas, surfaceMap, facades:cached.facades}, entries, x, y, this.variants);
+                            tiles(gpu, name, {tileset:atlas, surfaceMap, facades:cached.facades, stamps:input.stamps}, entries, x, y, this.variants);
                             cached.material = gpu.flush(name);
                             if (id === 'background' && landscape?.roadMaterials) {
                                 cached.material = landscape.roadMaterials(cached.material);
