@@ -126,6 +126,27 @@ test('production validates and keeps the side-effect import of the postcard GIF 
     expect(fs.existsSync(path.join(fixture, 'js/unused.js'))).toBe(false);
 });
 
+test('production validates and keeps the shaders fetched by the Burrwood renderer', () => {
+    const scripts = path.join(__dirname, '../client/js');
+    const worker = 'burrwood-webgpu-worker.js';
+    write('js/' + worker, fs.readFileSync(path.join(scripts, worker)));
+    for (const dependency of ['burrwood-trees.js', 'burrwood-landscape.js', 'watersurfaces.js', 'burrwood-light-worker.js']) {
+        write('js/' + dependency);
+    }
+    const shaders = fs.readdirSync(scripts).filter(name => /^burrwood-.*\.wgsl$/.test(name));
+    const missing = 'burrwood-river.wgsl';
+    for (const shader of shaders) if (shader !== missing) write('js/' + shader);
+    write('js/unused.wgsl');
+    const result = check('--prune-js');
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('js/' + missing);
+    expect(fs.existsSync(path.join(fixture, 'js/unused.wgsl'))).toBe(true);
+
+    write('js/' + missing);
+    expect(check('--prune-js').status).toBe(0);
+    expect(fs.readdirSync(path.join(fixture, 'js')).filter(name => name.endsWith('.wgsl')).sort()).toEqual(shaders.sort());
+});
+
 test('production rejects missing worker scripts before deleting anything', () => {
     write('js/taiko-band-worker.js', "importScripts('band-art.js');");
     write('js/unused.js');

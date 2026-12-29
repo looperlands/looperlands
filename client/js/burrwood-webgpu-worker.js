@@ -5,19 +5,28 @@
     if (!self.WaterSurfaces) importScripts('watersurfaces.js');
     if (!self.BurrwoodLight) importScripts('burrwood-light-worker.js');
     const count = 16384;
-    let engine, failed, mask;
+    let engine, visit, mask;
     const report = state => self.postMessage({type: 'burrwoodGPU', ...state});
+    function release() {
+        const device = visit?.device;
+        visit = null;
+        engine?.clear();
+        engine = mask = null;
+        device?.destroy();
+    }
     function stop(error) {
-        if (failed) return;
-        failed = true;
+        if (!visit) return;
+        release();
         console.warn('Burrwood WebGPU', error);
         report({phase: 'failed', reason: error?.message?.slice(0, 115) || 'WebGPU unavailable'});
-        engine?.destroy();
-        engine = null;
     }
     self.addEventListener('message', ({data}) => {
+        if (data.type === 'burrwoodGPURelease') return release();
         if (data.type !== 'burrwoodGPULandscape') return;
-        try {mask = self.BurrwoodLandscape.plan(data);} catch (error) {stop(error);}
+        // A map change can race device creation and compilation.
+        const current = visit = {};
+        const fail = error => {if (visit === current) stop(error);};
+        prepare(current, data, fail).catch(fail);
     });
 
     // Keep the structural trim. Mark blue corners as river, distinct from
@@ -53,21 +62,30 @@
         }
     }
 
-    async function prepare() {
-        const adapter = await navigator.gpu?.requestAdapter({powerPreference: 'high-performance'});
-        if (!adapter) throw new Error('No WebGPU device. Try Chrome with hardware acceleration');
+    async function prepare(current, data, fail) {
+        const adapter = await navigator.gpu?.requestAdapter();
+        if (visit !== current) return;
+        if (!adapter || adapter.info?.isFallbackAdapter) throw new Error('WebGPU hardware acceleration unavailable');
         const device = await adapter.requestDevice();
-        device.addEventListener('uncapturederror', event => stop(event.error));
-        device.lost.then(info => stop(new Error('GPU lost: ' + info.message)));
-        const modules = ['webgpu', 'meadow', 'river', 'trees', 'botany', 'mycelium', 'falls', 'jump',
-            'birds', 'steps', 'puddles', 'landscape'];
-        const shaders = await Promise.all(modules.map(async name => {
-            const response = await fetch('burrwood-' + name + '.wgsl');
-            if (!response.ok) throw new Error('Could not load the ' + name + ' shader');
+        if (visit !== current) {device.destroy(); return;}
+        current.device = device;
+        device.addEventListener('uncapturederror', event => fail(event.error));
+        device.lost.then(info => fail(new Error('GPU lost: ' + info.message)));
+        // Literal worker-relative URLs let the production build validate the full shader set.
+        const shaderFiles = [
+            'burrwood-webgpu.wgsl', 'burrwood-meadow.wgsl', 'burrwood-river.wgsl', 'burrwood-trees.wgsl',
+            'burrwood-botany.wgsl', 'burrwood-mycelium.wgsl', 'burrwood-falls.wgsl', 'burrwood-jump.wgsl',
+            'burrwood-birds.wgsl', 'burrwood-steps.wgsl', 'burrwood-puddles.wgsl', 'burrwood-landscape.wgsl'
+        ];
+        const shaders = await Promise.all(shaderFiles.map(async file => {
+            const response = await fetch(file);
+            if (!response.ok) throw new Error('Could not load shader ' + file);
             return response.text();
         }));
+        if (visit !== current) return;
         const module = device.createShaderModule({label: 'Burrwood | Landscape', code: shaders.join('\n')});
         const info = await module.getCompilationInfo();
+        if (visit !== current) return;
         const errors = info.messages.filter(m => m.type === 'error');
         if (errors.length) throw new Error(errors.map(e => e.lineNum + ': ' + e.message).join(' / '));
         const format = navigator.gpu.getPreferredCanvasFormat();
@@ -88,7 +106,8 @@
             draw('landscape'), draw('trunks', format, 'woodlandVertex', over), draw('crowns', format, 'woodlandVertex', over),
             compute('forage'), draw('songbird', format, 'birdVertex', over)
         ]);
-        if (failed) {device.destroy(); return;}
+        if (visit !== current) return;
+        mask = self.BurrwoodLandscape.plan(data);
         const name = [adapter.info?.vendor, adapter.info?.architecture].filter(Boolean).join(' ') || 'WebGPU';
         engine = new Garden(device, format, {waves, swarm, terrain, light, sparks, blur, finish, landscape, trunks, crowns, forage, birds}, name);
     }
@@ -144,11 +163,6 @@
             for (const target of [this.base, this.halo, this.land, this.plants, this.trunks, this.crowns]) target?.context.unconfigure();
         }
 
-        destroy() {
-            this.clear();
-            this.device.destroy();
-        }
-
         resize(width, height, tileset, padding) {
             this.clear();
             const {device, format, p} = this;
@@ -165,9 +179,11 @@
             this.trunks = surface(device, format, width, height, 'premultiplied');
             this.crowns = surface(device, format, width, height, 'premultiplied');
             this.layers = {ground: this.land.canvas, plants: this.plants.canvas, trunks: this.trunks.canvas, canopy: this.crowns.canvas,
-                ocean: true, lights: [], handledSteps: new Set(), replaces: mask.replaces,
-                setNightLighting: (field, opacity, overlay) => this.setNightLighting(field, opacity, overlay),
-                render: () => {try {this.renderLandscape();} catch (error) {stop(error);}},
+                ocean: true, puddles: true, lights: [], handledSteps: new Set(), replaces: mask.replaces,
+                setNightLighting: (field, opacity, overlay) => {
+                    try {this.setNightLighting(field, opacity, overlay);} catch (error) {stop(error);}
+                },
+                render: () => {try {engine?.renderLandscape();} catch (error) {stop(error);}},
                 replacesEffect: id => /^trout[0-5]$/.test(id)};
             const buffer = (size, usage = GPUBufferUsage.STORAGE) => {
                 const b = device.createBuffer({size, usage});
@@ -284,8 +300,12 @@
         landscape(data, view) {
             this.ready = false;
             if (!data.enabled || !mask || view.mapId !== 'burrwood' || !view.player) return;
+            // Temporary scenery (e.g. Tumble's cleared pitch) takes precedence over generated tiles.
+            if (view.tileAppearance.some(({x, y, from}) => mask.replaces({tileid: from - 1, cellid: y * mask.width + x}))) return;
             const {viewportWidth: width, viewportHeight: height} = view;
             if (!width || !height) return;
+            // The atlas clips small, centred rooms so neighbouring interiors stay hidden.
+            if (width > view.scene.width * 16 || height > view.scene.height * 16) return;
             if (width !== this.width || height !== this.height || mask !== this.mask) this.resize(width, height, view.tileset, view.terrainPadding);
             this.step(view, data);
             self.BurrwoodLandscape.packSteps(mask, view.footsteps, this.footprints, this.layers.handledSteps);
@@ -306,7 +326,9 @@
             pass.dispatchWorkgroups(Math.ceil(width / 8), Math.ceil(height / 8));
             pass.setPipeline(p.swarm);
             pass.setBindGroup(0, this.swarm);
-            pass.dispatchWorkgroups(count / 128);
+            // Only the local Starfall demo uses particles beyond the 48 ambient motes.
+            this.sparks.instances = this.age > 7 ? 48 : count;
+            pass.dispatchWorkgroups(Math.ceil(this.sparks.instances / 128));
             pass.setPipeline(p.forage);
             pass.setBindGroup(0, this.forage);
             pass.dispatchWorkgroups(Math.ceil(this.birds.instances / 32));
@@ -337,8 +359,8 @@
             if (!this.announced) {
                 this.announced = true;
                 device.queue.onSubmittedWorkDone().then(() => {
-                    if (!failed) report({phase: 'active', adapter: this.name, trees: this.treeCount});
-                }).catch(stop);
+                    if (engine === this) report({phase: 'active', adapter: this.name, trees: this.treeCount});
+                }).catch(error => {if (engine === this) stop(error);});
             }
         }
 
@@ -362,5 +384,4 @@
             try {engine?.shine(ctx, data, view);} catch (error) {stop(error);}
         }
     });
-    prepare().catch(stop);
 })();

@@ -9,10 +9,13 @@ vm.runInNewContext(fs.readFileSync(require.resolve('./living-world-effects'), 'u
 vm.runInNewContext(fs.readFileSync(require.resolve('./lunarmotion'), 'utf8'), {
     Types, define: (_, factory) => { lunarMotion = factory(); },
 });
-function setup() {
-    let WorldFx;
+function setup(navigator = {}) {
+    let WorldFx, BurrwoodWebGPU;
+    vm.runInNewContext(fs.readFileSync(require.resolve('./burrwood-webgpu'), 'utf8'), {
+        navigator, define: factory => { BurrwoodWebGPU = factory(); },
+    });
     vm.runInNewContext(fs.readFileSync(require.resolve('./worldfx'), 'utf8'), {
-        define: (_, factory) => { WorldFx = factory(Config, lunarMotion, LivingWorldEffects); }, console, Types,
+        define: (_, factory) => { WorldFx = factory(Config, lunarMotion, LivingWorldEffects, BurrwoodWebGPU); }, console, Types,
     });
     const settings = {getReducedMotion: () => false};
     const player = {id: 1, x: 160, y: 320}, item = {id: 2};
@@ -26,6 +29,53 @@ function setup() {
 test('only the six approved effects are enabled by default', () => {
     expect(Object.keys(setup().fx.flags)).toEqual(['stage', 'loot', 'fireflies', 'leaves', 'heat', 'ambience']);
     expect(Object.values(setup().fx.flags).every(Boolean)).toBe(true);
+});
+
+test('ordinary Burrwood visits send one landscape, keep live weather, and release it on travel', () => {
+    const {fx, game, renderer, settings} = setup({gpu: {}});
+    renderer.worker = {postMessage: jest.fn()};
+    settings.getReducedMotion = () => true;
+    const render = () => fx.render(renderer, 1000);
+    render();
+    expect(renderer.worker.postMessage).not.toHaveBeenCalled();
+    game.mapId = 'burrwood';
+    const river = {x: 4, y: 7, width: 3, rows: [[0, 3]], flow: 'east'};
+    game.map = {mapId: 'burrwood', width: 172, height: 1000, data: [1], high: [],
+        renderedWater: {wet: [{...river, edges: 'omitted'}]},
+        scenes: {4: {x: 56, y: 80, width: 60, height: 80}, 405: {x: 86, y: 620, width: 86, height: 56}}};
+    render();
+    expect(renderer.worker.postMessage).not.toHaveBeenCalled();
+    game.map.isLoaded = true;
+    render();
+    render();
+    expect(renderer.registerExtension).toHaveBeenCalledWith('burrwood-webgpu-worker.js');
+    expect(renderer.worker.postMessage).toHaveBeenCalledTimes(1);
+    expect(renderer.worker.postMessage).toHaveBeenCalledWith(expect.objectContaining({
+        type: 'burrwoodGPULandscape', data: game.map.data, channels: [river],
+        village: [64, 112, 108, 124], basin: game.map.scenes[405]
+    }));
+    expect(renderer.setExtensionData).toHaveBeenCalledWith('burrwood-webgpu', expect.objectContaining({enabled: true, cast: 0}));
+    expect(renderer.setExtensionData).toHaveBeenCalledWith('living-ground',
+        expect.objectContaining({mapId: 'burrwood', snowCover: true, puddles: true}));
+    expect(fx.livingWorld.previewing).toBeFalsy();
+    const burrwood = game.map;
+    const unsupported = setup();
+    unsupported.game.map = burrwood;
+    unsupported.game.mapId = 'burrwood';
+    unsupported.fx.render(unsupported.renderer, 1000);
+    expect(unsupported.renderer.registerExtension).not.toHaveBeenCalledWith('burrwood-webgpu-worker.js');
+    game.map = {mapId: 'main'};
+    game.mapId = 'main';
+    render();
+    render();
+    expect(renderer.setExtensionData).toHaveBeenCalledWith('burrwood-webgpu', null);
+    expect(renderer.worker.postMessage).toHaveBeenCalledTimes(2);
+    game.map = burrwood;
+    game.mapId = 'burrwood';
+    render();
+    expect(renderer.worker.postMessage.mock.calls.map(([message]) => message.type)).toEqual([
+        'burrwoodGPULandscape', 'burrwoodGPURelease', 'burrwoodGPULandscape'
+    ]);
 });
 
 test('the preview selects the new scene on the first world draw even with the clock paused', () => {

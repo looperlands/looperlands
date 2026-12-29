@@ -67,6 +67,10 @@ function checkScript(file, documentDir) {
     for (const dependency of source.matchAll(/\bloadImg\s*\(\s*(["'])([^"']+)\1\s*\)/g)) {
         checkAsset(dependency[2], path.dirname(file));
     }
+    // Workers can fetch a list of shader URLs in parallel, relative to their own script.
+    for (const shader of source.matchAll(/(["'])([^"'\s]+\.wgsl)\1/g)) {
+        checkAsset(shader[2], path.dirname(file));
+    }
     // Literal import() URLs resolve from their script, not the document.
     // Computed imports (for example map/game names) remain runtime checks.
     for (const dependency of source.matchAll(/\bimport\s*\(\s*(["'])([^"']+)\1\s*\)/g)) {

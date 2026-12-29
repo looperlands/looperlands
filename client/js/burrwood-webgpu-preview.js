@@ -11,6 +11,7 @@ define(function () {
         game.localPreviewHour = 12;
         renderer.previewEnhancedLighting = true;
         const state = {enabled: true, cast: 0, target: null, aim: null, elements: 0};
+        game.worldFx.burrwoodGPU.preview = state;
         const root = document.createElement('section');
         root.id = 'burrwood-gpu';
         root.setAttribute('aria-label', 'Burrwood graphics playtest');
@@ -41,12 +42,11 @@ define(function () {
         const get = name => root.querySelector('.gpu-' + name);
         const power = get('power'), cast = get('cast'), spot = get('spot'), sky = get('sky');
         const fold = get('fold'), rate = get('rate'), palette = get('palette');
-        let status, registered, currentMap, lastScene;
+        let status, currentMap, lastScene;
         sky.value = ['grove', 'orchard', 'lamps', 'kite'].includes(query.get('spot')) ? 'night' : 'day';
         if (query.get('spot') === 'orchard') state.elements = 1;
         if (query.get('spot') === 'mere') state.elements = 2;
         palette.value = String(state.elements);
-        const sync = () => renderer.setExtensionData('burrwood-webgpu', state);
         if (query.get('landscape') === '1') Object.assign(places, {
             woodland: 'Stump Woods', brook: 'Heron Brook', pads: 'Lily Pond'
         });
@@ -93,7 +93,6 @@ define(function () {
         }
         power.onclick = () => {
             state.enabled = !state.enabled;
-            sync();
             if (currentMap) updateWeather();
             updateStatus();
         };
@@ -101,7 +100,6 @@ define(function () {
             if (cast.disabled || !game.player || game.player.isDead) return;
             state.target = point || {x: game.player.x + 8, y: game.player.y + 11};
             state.cast++;
-            sync();
         }
         cast.onclick = () => strike();
         for (const kind of ['pointerdown', 'mousedown', 'click', 'mousemove', 'touchstart', 'touchend', 'keydown']) {
@@ -139,25 +137,8 @@ define(function () {
         measure();
         function follow() {
             if (game.started && game.map?.isLoaded && game.player) {
-                if (!registered) {
-                    registered = true;
-                    // Register last so we receive the garden, moving river and terrain props.
-                    renderer.registerExtension('burrwood-webgpu-worker.js');
-                    sync();
-                }
                 const scene = game.getViewScene()?.id;
                 if (game.map !== currentMap || scene !== lastScene) {
-                    if (currentMap !== game.map && game.map.mapId === 'burrwood') {
-                        const {width, height, renderedWater, data, high} = game.map;
-                        // Keep the ordered runs so narrow currents can override a larger lake.
-                        const channels = renderedWater.wet.map(({x, y, width, rows, flow}) => ({x, y, width, rows, flow}));
-                        const {x, y, width: w, height: h} = game.map.scenes[4];
-                        // The square's middle street runs between the two wooded approaches.
-                        const village = [x + 8, y + 32, x + w - 8, y + h - 36];
-                        const basin = game.map.scenes[405];
-                        worker.postMessage({type: 'burrwoodGPULandscape', width, height, data, high, channels,
-                            village, basin: {x: basin.x, y: basin.y, width: basin.width, height: basin.height}});
-                    }
                     currentMap = game.map;
                     lastScene = scene;
                     updateWeather();

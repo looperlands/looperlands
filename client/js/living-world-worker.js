@@ -481,7 +481,7 @@
         if (state.foliage) foliage(ctx, view, t);
         const ground = view.groundWeather;
         if (!ground || !view.sources.walkable) return;
-        if (state.puddles && ground.wet > 0) {
+        if (state.puddles && ground.wet > 0 && !view.sources.terrainLayers?.puddles) {
             ground.pools = poolField(view, state.cottage, ground.wet);
             puddles(ctx, view, t, ground.pools, state.splashes && view.rain);
         }

@@ -1043,7 +1043,7 @@ function renderFrame(packet) {
     const shadows = prepareEnvironment(frame, packet);
     if (activeCompositor) frame.material = rendererExtensions?.material?.(frame.extensions, view, frame.mapId);
     if (activeCompositor || !requireWebGL2) {
-        prepareTerrain(view);
+        prepareTerrain(view, scene);
         const overlays = drawWorldLayers(packet.renderData, frame, shadows);
         presentFrame(frame, shadows, overlays, packet.player, packet.combatFeedback);
     }
@@ -1149,7 +1149,7 @@ function prepareEnvironment(frame, packet) {
     return {skyOptions, inspect, shadowSurface, shadowScene};
 }
 
-function prepareTerrain(view) {
+function prepareTerrain(view, scene) {
     frameReadsTerrain = rendererExtensions?.readsTerrain?.(frameExtensions) === true;
     // WebKit can defer decoding each crop of an ImageBitmap until the night
     // palette reads its pixels. Rasterize the sheet once for pixel-reading maps.
@@ -1166,7 +1166,7 @@ function prepareTerrain(view) {
         frameTileAppearanceKey = appearanceKey;
     }
     const viewport = {...view, viewportWidth: canvases.background.width, viewportHeight: canvases.background.height};
-    frameTerrainLayers = rendererExtensions?.terrainLayers?.(frameExtensions, {...viewport, tileset, lightEmittingTiles, terrainPadding,
+    frameTerrainLayers = rendererExtensions?.terrainLayers?.(frameExtensions, {...viewport, scene, tileset, tileAppearance, lightEmittingTiles, terrainPadding,
         footsteps: frameExtensions?.footsteps});
     if (frameTerrainLayers?.lights) tileLights.push(...frameTerrainLayers.lights);
     frameCutouts = rendererExtensions?.terrainCutouts?.(frameExtensions, viewport) || [];
