@@ -71,17 +71,18 @@ test('the surface preview opens at Stump Square on a rainy night', async () => {
     expect(JSON.parse(request.mock.calls[1][1].body)).toMatchObject({mapId: 'burrwood', x: 86, y: 117});
     const url = new URL(res.redirect.mock.calls[0][1], base);
     expect(Object.fromEntries(url.searchParams)).toMatchObject({
-        spot: 'square', art: 'main', renderer: 'webgpu', sky: 'rainnight', surfaces: '1', mode: '1', wide: '0'
+        spot: 'square', art: 'main', renderer: 'webgpu', sky: 'rainnight', surfaces: '1', mode: '1', wide: '0', camera: 'smooth'
     });
-    expect(url.searchParams.has('camera')).toBe(false);
 });
 
 test.each([
+    [{camera: 'standard'}, 'standard', '0'],
+    [{camera: 'standard', wide: '1'}, 'standard', '0'],
     [{camera: 'ahead'}, 'ahead', '0'],
     [{camera: 'smooth'}, 'smooth', '0'],
     [{camera: 'smooth', wide: '1'}, 'smooth', '0'],
-    [{camera: 'unknown'}, null, '0'],
-    [{zoom: 'motion'}, null, '0'],
+    [{camera: 'unknown'}, 'smooth', '0'],
+    [{zoom: 'motion'}, 'smooth', '0'],
     [{zoom: 'motion', wide: '1'}, null, '1'],
     [{wide: '1'}, null, '1']
 ])('the camera preview chooses one mode for %j', async (query, camera, wide) => {

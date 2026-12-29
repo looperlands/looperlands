@@ -279,7 +279,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 // landscape even when the phone now uses the 480px canvas.
                 const landscape = this.viewportHeight && window.innerWidth > window.innerHeight;
                 if (this.mobile && (this.wideView || landscape)) this.scale = 1;
-                if (!this.mobile && this.previewWide) this.scale--;
+                if (!this.mobile && this.cameraMode === 'wide') this.scale--;
                 // Fit more tiles in the same canvas when drawing smaller sprites.
                 this.gridZoom = displayScale / this.scale;
     

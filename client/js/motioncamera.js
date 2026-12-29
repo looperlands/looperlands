@@ -1,5 +1,5 @@
-// Fixed-scale follow modes for the Burrwood camera comparison. Coordinates
-// are world pixels. The regular camera still owns projection and bounds.
+// Follow the player at a fixed scale. Coordinates are world pixels.
+// The regular camera still owns projection and bounds.
 define(function () {
     'use strict';
 
@@ -27,28 +27,7 @@ define(function () {
             this.mode = mode;
         }
 
-        reset() {
-            this.time = undefined;
-        }
-
-        follow(game) {
-            const camera = game.renderer.camera;
-            const before = game.mouse && game.getMouseGridPosition();
-            camera.follow(this.focus(game));
-            // The camera can glide across a tile under a stationary cursor.
-            if (before) {
-                const after = game.getMouseGridPosition();
-                if (before.x !== after.x || before.y !== after.y) game.movecursor();
-            }
-        }
-
-        focus(game) {
-            const {player, currentTime} = game;
-            if (!player || game.renderer.mobile || game.map.mapId !== 'burrwood' ||
-                game.app.settings.getReducedMotion() || player.isDead) {
-                this.reset();
-                return player;
-            }
+        focus(player, currentTime) {
             const scene = player.getScene();
             const dt = currentTime - this.time;
             const {x, y} = player;
@@ -87,7 +66,8 @@ define(function () {
             const dy = this.y.position - y + this.y.lead;
             const distance = Math.hypot(dx, dy);
             const factor = distance < .04 ? 0 : Math.min(1, maxOffset / distance);
-            this.point = {x: x + dx * factor, y: y + dy * factor};
+            this.point.x = x + dx * factor;
+            this.point.y = y + dy * factor;
             return this.point;
         }
     }

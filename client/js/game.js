@@ -1,11 +1,11 @@
 define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animation', 'sprite', 'tile',
         'warrior', 'gameclient', 'audio', 'updater', 'transition', 'combatfeedback', 'toolimpactfeedback',
         'item', 'mob', 'npc', 'player', 'character', 'chest', 'mobs', 'exceptions', 'fieldeffect', 'config', 'float', 'projectile', 'tileactions',
-        'worldambience', 'worldscenery', 'conversationhold', 'worldfx', 'pixelfx', 'worldtime-worker', 'pickupfeedback', 'combatprototype', 'maptransition', 'scriptedsequenceplayer', 'ufochase', 'turtlesurfer', 'beachwaves', 'pinball', 'nexuspiano', 'taiko-band', 'dartsfeedback', 'darts-room-sound', 'pinball-room-audio', 'cabinet-audio', 'bowling-spectator', '../../shared/js/tilevisibility', 'skipping-stone', 'midway', 'woodland-access', '../../shared/js/gametypes', '../../shared/js/altnames'],
+        'worldambience', 'worldscenery', 'conversationhold', 'worldfx', 'pixelfx', 'worldtime-worker', 'pickupfeedback', 'combatprototype', 'maptransition', 'scriptedsequenceplayer', 'ufochase', 'turtlesurfer', 'beachwaves', 'pinball', 'nexuspiano', 'taiko-band', 'dartsfeedback', 'darts-room-sound', 'pinball-room-audio', 'cabinet-audio', 'bowling-spectator', '../../shared/js/tilevisibility', 'skipping-stone', 'midway', 'woodland-access', 'motioncamera', '../../shared/js/gametypes', '../../shared/js/altnames'],
 
     function (FootstepFeedback, InfoManager, BubbleManager, Renderer, Mapx, Animation, Sprite, AnimatedTile,
               Warrior, GameClient, AudioManager, Updater, Transition, CombatFeedback, ToolImpactFeedback,
-              Item, Mob, Npc, Player, Character, Chest, Mobs, Exceptions, Fieldeffect, Config, Float, Projectile, TileActions, WorldAmbience, WorldScenery, ConversationHold, WorldFx, PixelFx, WorldTime, PickupFeedback, CombatPrototype, MapTransition, SequencePlayer, UfoChase, TurtleSurfer, BeachWaves, Pinball, NexusPiano, TaikoBand, DartsFeedback, playDartsRoomSound, PinballRoomAudio, CabinetAudio, BowlingSpectator, TileVisibility, SkippingStone, Midway, WoodlandAccess) {
+              Item, Mob, Npc, Player, Character, Chest, Mobs, Exceptions, Fieldeffect, Config, Float, Projectile, TileActions, WorldAmbience, WorldScenery, ConversationHold, WorldFx, PixelFx, WorldTime, PickupFeedback, CombatPrototype, MapTransition, SequencePlayer, UfoChase, TurtleSurfer, BeachWaves, Pinball, NexusPiano, TaikoBand, DartsFeedback, playDartsRoomSound, PinballRoomAudio, CabinetAudio, BowlingSpectator, TileVisibility, SkippingStone, Midway, WoodlandAccess, MotionCamera) {
         const mainFish = [
             'pennyfin', 'lilyperch', 'millpondkoi', 'bottlefin',
             'brookdarter', 'copperbarbel', 'glasspike',
@@ -6955,6 +6955,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
             },
 
             focusPlayer: function () {
+                this.motionCamera = null;
                 this.renderer.camera.lookAt(this.player);
             },
 
@@ -7355,6 +7356,50 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 return this.app.settings.getCenteredCamera();
             },
 
+            updateCamera: function () {
+                if (this.arcadeSession?.updateView) {
+                    this.motionCamera = null;
+                    this.arcadeSession.updateView(this.currentTime);
+                    return;
+                }
+                if (this.penguinCrossing?.active) {
+                    this.motionCamera = null;
+                    this.penguinCrossing.updateView();
+                    return;
+                }
+                if (this.scriptedSequence?.cameraActive) {
+                    this.motionCamera = null;
+                    return;
+                }
+                const {renderer, player} = this;
+                const focus = this.band?.stageFocus();
+                if (focus || !this.canUseCenteredCamera()) {
+                    this.motionCamera = null;
+                    if (focus) renderer.camera.follow(focus);
+                    return;
+                }
+
+                const mode = renderer.cameraMode ?? 'smooth';
+                if (this.map?.mapId !== 'burrwood' || renderer.mobile || !player || player.isDead ||
+                    (mode !== 'smooth' && mode !== 'ahead') || this.app.settings.getReducedMotion()) {
+                    this.motionCamera = null;
+                    renderer.camera.follow(player);
+                    return;
+                }
+
+                if (this.motionCamera?.mode !== mode) this.motionCamera = new MotionCamera(mode);
+                const point = this.motionCamera.focus(player, this.currentTime);
+                // Easing can carry another tile under a stationary cursor after the player stops.
+                const {camera} = renderer;
+                const {x, y} = camera;
+                camera.follow(point);
+                if (this.mouse && (camera.x !== x || camera.y !== y)) {
+                    const before = this.mouseTileAt(x, y);
+                    const after = this.mouseTileAt(camera.x, camera.y);
+                    if (before.x !== after.x || before.y !== after.y) this.movecursor();
+                }
+            },
+
             tick: function () {
                 this.currentTime = new Date().getTime();
 
@@ -7369,16 +7414,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     this.objectiveGuide?.update();
                     this.touchListener?.updateControls();
                     this.turtleSurfer?.render();
-                    if (this.arcadeSession?.updateView) this.arcadeSession.updateView(this.currentTime);
-                    else if (this.penguinCrossing?.active) this.penguinCrossing.updateView();
-                    else if (!this.scriptedSequence?.cameraActive) {
-                        const focus = this.band?.stageFocus();
-                        if (focus || this.canUseCenteredCamera()) {
-                            const motion = this.renderer.previewMotion;
-                            if (motion && !focus) motion.follow(this);
-                            else this.renderer.camera.follow(focus || this.player);
-                        }
-                    }
+                    this.updateCamera();
                     // Measure from the last scan, after the camera and scene have settled.
                     const camera = this.renderer.camera, area = this.visibleTileArea;
                     if (camera && (!area || area.map !== this.map || area.tileset !== this.renderer.tileset ||
@@ -9230,18 +9266,21 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.client.sendHello(this.player);
             },
 
+            mouseTileAt: function (cameraX, cameraY) {
+                const {scale, tilesize} = this.renderer;
+                // Include the fractional camera offset before snapping to the grid.
+                return {
+                    x: Math.floor((this.mouse.x / scale + cameraX) / tilesize),
+                    y: Math.floor((this.mouse.y / scale + cameraY) / tilesize)
+                };
+            },
+
             /**
              * Converts the current mouse position on the screen to world grid coordinates.
              * @returns {Object} An object containing x and y properties.
              */
             getMouseGridPosition: function () {
-                var c = this.renderer.camera,
-                    s = this.renderer.scale,
-                    ts = this.renderer.tilesize,
-                    // Camera easing leaves an offset within the current tile.
-                    // Convert through its full pixel position before snapping to the grid.
-                    x = Math.floor((this.mouse.x / s + c.x) / ts),
-                    y = Math.floor((this.mouse.y / s + c.y) / ts);
+                const c = this.renderer.camera;
 
                 // A hovering saucer can be a full tile above its targetable ground position.
                 for (const [actor, pose] of this.worldFx?.motion || []) {
@@ -9253,7 +9292,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         return {x: actor.gridX, y: actor.gridY};
                     }
                 }
-                return {x: x, y: y};
+                return this.mouseTileAt(c.x, c.y);
             },
 
             /**

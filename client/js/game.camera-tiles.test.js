@@ -72,8 +72,7 @@ function setup(centered = false, {sceneBounded = false} = {}) {
     function pan() {
         sequence.packet({type: 'step', runId: 'one', step: {type: 'camera', x: 90, y: 80, seconds: 2}});
     }
-    return {game, camera, sequence, map, scenes, frame, pan, Band: modules['taiko-band'], viewport: sandbox.window,
-        MotionCamera: modules.motioncamera};
+    return {game, camera, sequence, map, scenes, frame, pan, Band: modules['taiko-band'], viewport: sandbox.window};
 }
 
 function expectTerrainAt(frame, map, x, y) {
@@ -99,7 +98,7 @@ test.each([
     const size = {...renderer.canvas};
     expect(camera.isVisiblePosition(80, 50)).toBe(false);
 
-    renderer.previewWide = true;
+    renderer.cameraMode = 'wide';
     renderer.rescale();
     const wide = frame(1200);
     expect(renderer.scale).toBe(scale);
@@ -110,7 +109,7 @@ test.each([
     game.mouse = renderer.getCanvasPosition(80 * 16 + 8, 50 * 16 + 8);
     expect(game.getMouseGridPosition()).toEqual({x: 80, y: 50});
 
-    renderer.previewWide = false;
+    renderer.cameraMode = 'standard';
     renderer.rescale();
     frame(1300);
     expect(renderer.canvas).toEqual(size);
@@ -118,12 +117,12 @@ test.each([
     expect(camera.isVisiblePosition(80, 50)).toBe(false);
 });
 
-test.each(['smooth', 'ahead'])('%s keeps the view at normal scale, respects bounds and picks the right tile while panning', mode => {
-    const {game, camera, map, frame, viewport, MotionCamera} = setup(true);
+test.each([undefined, 'smooth', 'ahead'])('camera mode %s keeps the view at normal scale, respects bounds and picks the right tile while panning', mode => {
+    const {game, camera, map, frame, viewport} = setup(true);
     const {renderer, player} = game;
     Object.assign(viewport, {innerWidth: 1200, innerHeight: 720});
     Object.assign(renderer, {canvas: {}, forecanvas: {}, backcanvas: {}, background: {},
-        upscaledRendering: true, previewMotion: new MotionCamera(mode)});
+        upscaledRendering: true, cameraMode: mode});
     map.mapId = 'burrwood';
     game.app = {settings: {getReducedMotion: () => false}};
     game.mouse = {x: 720, y: 224};
@@ -139,8 +138,8 @@ test.each(['smooth', 'ahead'])('%s keeps the view at normal scale, respects boun
     for (let i = 1; i <= 80; i++) move(1100 + i * 16, 480 + i * 2, 480);
     expect(camera).toMatchObject({gridW: 30, gridH: 14});
     expect(renderer.canvas).toMatchObject({width: 960, height: 448});
-    if (mode === 'smooth') expect(camera.x).toBeLessThan(400);
-    else expect(camera.x).toBeGreaterThan(400);
+    if (mode === 'ahead') expect(camera.x).toBeGreaterThan(400);
+    else expect(camera.x).toBeLessThan(400);
     expect(game.movecursor).toHaveBeenCalled();
     game.mouse = renderer.getCanvasPosition(45 * 16 + 8, 30 * 16 + 8);
     expect(game.getMouseGridPosition()).toEqual({x: 45, y: 30});
@@ -149,6 +148,45 @@ test.each(['smooth', 'ahead'])('%s keeps the view at normal scale, respects boun
     expect(camera).toMatchObject({x: 0, y: 0});
     move(2900, 139 * 16, 119 * 16);
     expect(camera).toMatchObject({x: 110 * 16, y: 106 * 16});
+});
+
+test.each([
+    ['reduced motion', g => {g.app.settings.getReducedMotion = () => true;}],
+    ['mobile', g => {g.renderer.mobile = true;}],
+    ['another map', g => {g.map.mapId = 'main';}],
+    ['death', g => {g.player.isDead = true;}],
+    ['standard preview', g => {g.renderer.cameraMode = 'standard';}],
+    ['wide preview', g => {g.renderer.cameraMode = 'wide';}]
+])('%s restores immediate tracking after a smooth Burrwood walk', (_, change) => {
+    const {game, camera, map, frame} = setup(true);
+    map.mapId = 'burrwood';
+    game.app = {settings: {getReducedMotion: () => false}};
+    frame(1100);
+    game.player.x += 3;
+    frame(1116);
+    expect(camera.x).toBeGreaterThan(0);
+    expect(camera.x).toBeLessThan(3);
+    change(game);
+    game.player.x += 3;
+    frame(1132);
+    expect(camera.x).toBe(6);
+});
+
+test('switching off centered tracking stops the glide and resuming it starts from the player', () => {
+    const {game, camera, map, frame} = setup(true);
+    map.mapId = 'burrwood';
+    game.app = {settings: {getReducedMotion: () => false}};
+    frame(1100);
+    game.player.x += 3;
+    frame(1116);
+    const x = camera.x;
+    game.canUseCenteredCamera = () => false;
+    game.player.x += 3;
+    frame(1132);
+    expect(camera.x).toBe(x);
+    game.canUseCenteredCamera = () => true;
+    frame(1148);
+    expect(camera.x).toBe(6);
 });
 
 test.each([1162, 840])('the Taiko runway keeps performers and spectator in frame at %i px, then releases the camera', width => {

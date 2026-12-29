@@ -6,15 +6,10 @@ vm.runInNewContext(fs.readFileSync(require.resolve('./motioncamera'), 'utf8'), {
 
 function track(mode = 'smooth') {
     const motion = new MotionCamera(mode);
-    const game = {
-        renderer: {mobile: false}, map: {mapId:'burrwood'},
-        player: {getScene: () => game.scene, isAttacking: () => false},
-        app: {settings: {getReducedMotion: () => false}}
-    };
+    const game = {player: {getScene: () => game.scene, isAttacking: () => false}};
     function point(ms, x, y = 0) {
-        game.currentTime = ms;
         Object.assign(game.player, {x, y});
-        const focus = motion.focus(game);
+        const focus = motion.focus(game.player, ms);
         return [focus.x, focus.y];
     }
     point(0, 0);
@@ -70,11 +65,7 @@ test('look ahead gives up its lead during an attack', () => {
 });
 
 test.each([
-    ['reduced motion', g => {g.app.settings.getReducedMotion = () => true;}],
-    ['mobile', g => {g.renderer.mobile = true;}],
     ['scene change', g => {g.scene = {};}],
-    ['other map', g => {g.map.mapId = 'main';}],
-    ['death', g => {g.player.isDead = true;}],
     ['respawn', g => {g.player = {...g.player};}]
 ])('%s clears the follow history', (_, change) => {
     const {game, point} = track('ahead');

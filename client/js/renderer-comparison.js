@@ -1,5 +1,5 @@
 // Local playtest tools. The badge follows the backend that actually presented.
-define(['motioncamera'], function (MotionCamera) {
+define(function () {
     const places = {
         square: 'Stump Square', lamps: 'Village lights', campfire: 'Campfire', autumn: 'Autumn fire',
         woodland: 'Woodland', heron: 'The Heron Steps', jetty: 'Heron jetty',
@@ -77,7 +77,7 @@ define(['motioncamera'], function (MotionCamera) {
         const cameraHelp = camera?.title;
         let mobileLayout, pausedReason;
         function showCameraStatus() {
-            const reason = !game.renderer.previewMotion ? '' :
+            const reason = !followModes.includes(game.renderer.cameraMode) ? '' :
                 game.app.settings.getReducedMotion() ? 'Reduced motion is on.' :
                 !game.canUseCenteredCamera() ? 'Centered camera is off.' : '';
             if (reason === pausedReason) return;
@@ -90,21 +90,16 @@ define(['motioncamera'], function (MotionCamera) {
         function applyCamera() {
             const {renderer} = game;
             mobileLayout = renderer.mobile;
-            const mode = root.hidden || mobileLayout ? 'standard' : camera.value;
-            if (!followModes.includes(mode)) renderer.previewMotion = null;
-            else if (renderer.previewMotion?.mode !== mode) renderer.previewMotion = new MotionCamera(mode);
+            const wasWide = renderer.cameraMode === 'wide';
+            renderer.cameraMode = root.hidden || mobileLayout ? undefined : camera.value;
             showCameraStatus();
-            const wide = mode === 'wide';
-            if (!!renderer.previewWide !== wide) {
-                renderer.previewWide = wide;
-                game.app.resizeUi();
-            }
+            if (wasWide !== (renderer.cameraMode === 'wide')) game.app.resizeUi();
         }
         if (surfaces) {
             game.renderer.surfaceMode = ['0', '2', '3'].includes(query.get('mode')) ? Number(query.get('mode')) : 1;
             sky.add(new Option('Night rain', 'rainnight'));
-            const mode = query.get('camera');
-            camera.value = followModes.includes(mode) ? mode : query.get('wide') === '1' ? 'wide' : 'standard';
+            camera.value = query.get('camera');
+            if (!camera.value) camera.value = query.get('wide') === '1' ? 'wide' : 'smooth';
             applyCamera();
             camera.onchange = () => {
                 camera.blur();
@@ -128,7 +123,7 @@ define(['motioncamera'], function (MotionCamera) {
             if (surfaces) {
                 params.set('mode', game.renderer.surfaceMode);
                 params.set('wide', camera.value === 'wide' ? '1' : '0');
-                if (followModes.includes(camera.value)) params.set('camera', camera.value);
+                if (camera.value !== 'wide') params.set('camera', camera.value);
                 else params.delete('camera');
             }
             return params;

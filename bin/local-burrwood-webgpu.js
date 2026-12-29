@@ -53,7 +53,8 @@ server.app.get(['/gpu/', '/gpu/:id', '/native/', '/native/:id', '/surfaces/', '/
         });
         const session = await response.json();
         if (!response.ok || !session.sessionId) throw new Error(session.error || 'Missing playtest session');
-        const camera = ['smooth', 'ahead'].includes(req.query.camera) ? req.query.camera : null;
+        const camera = ['standard', 'smooth', 'ahead'].includes(req.query.camera) ? req.query.camera :
+            req.query.wide === '1' ? 'wide' : 'smooth';
         const params = new URLSearchParams({
             sessionId: session.sessionId, stops: Object.keys(spots).join(','),
             spot, previewClock: '1', weather: 'clear',
@@ -63,8 +64,8 @@ server.app.get(['/gpu/', '/gpu/:id', '/native/', '/native/:id', '/surfaces/', '/
             } : {burrwoodGPU: '1', landscape: '1', renderer: 'webgl2'}),
             ...(surfaces && {
                 surfaces: '1', mode: ['0', '2', '3'].includes(req.query.mode) ? req.query.mode : '1',
-                wide: req.query.wide === '1' && !camera ? '1' : '0',
-                ...(camera && {camera})
+                wide: camera === 'wide' ? '1' : '0',
+                ...(camera !== 'wide' && {camera})
             })
         });
         res.redirect(303, '/?' + params);
