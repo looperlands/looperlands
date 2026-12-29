@@ -739,7 +739,9 @@
             drawCrystalGlints(ctx, data.crystals, view, animate);
         },
         draw(ctx, data, view) {
-            if (!ground) return;
+            // A previous Canvas frame can leave a cached night mask. WebGPU
+            // applies it in the compositor and treats this pass as emitted light.
+            if (!ground || view.sources?.maskInCompositor) return;
             const { patch, opacity, snowDepth = 0 } = ground;
             // The alternate palette is pre-shaded. Settled snow is painted on
             // top, so keep more of the sky tint and lanterns as it builds up.
