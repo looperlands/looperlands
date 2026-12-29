@@ -110,14 +110,19 @@ fn settle(@builtin(global_invocation_id) id: vec3u) {
             }
             this.clearing = clearing;
             this.raining = rain > 0;
-            const dt = Math.min(60,now-this.time);
+            const dt = this.history ? Math.min(60,now-this.time) : 0;
             this.time = now;
             if (rain) {
                 // Start a newly selected shower partway through its first puddles.
                 this.rain += (this.history ? dt : 3.2)*rain;
                 this.dryStart = this.drying;
             } else {
-                if (!this.history && !this.soak) return;
+                // The world clock can arrive after the first dry frame. Seed
+                // from recent rain only until local shelter and drainage take over.
+                if (!this.history && !this.soak) {
+                    this.soak = Math.min(1, Math.max(0, view.groundWeather?.wet || 0));
+                    if (!this.soak) return;
+                }
                 this.rainStart = this.rain;
                 this.drying += dt*(.45+.91*(view.daylight ?? 1));
                 if (this.drying - this.dryStart > 100) {

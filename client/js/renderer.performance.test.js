@@ -1673,29 +1673,73 @@ test('all native maps get live surfaces and only the local Burrwood comparison c
     expect(draw('main')).not.toHaveProperty('surfacePointer');
 });
 
-test('simulation and water click inputs stay confined to the active native Burrwood comparison', () => {
+test('ordinary Burrwood uses all simulations and only a local comparison can isolate or disable them', () => {
     const {renderer} = frameRenderer();
     renderer.webgpu = {ready:true, enabled:true};
-    renderer.simulation = {focus:'waves',clearing:false};
-    renderer.livingSplash = [410,132,7];
     function draw(mapId = 'burrwood') {
         renderer.game.map.mapId = mapId;
         renderer.renderFrame();
         return renderer.worker.postMessage.mock.lastCall[0];
     }
+    expect(draw()).toMatchObject({backend:'webgpu',simulation:{focus:'all'}});
+    expect(draw('main')).not.toHaveProperty('simulation');
+    renderer.simulation = {focus:'weather',clearing:true};
+    expect(draw().simulation).toEqual({focus:'all'});
+    renderer.webgpu.ready = false;
     expect(draw()).not.toHaveProperty('simulation');
+    renderer.webgpu.ready = true;
+    renderer.webgpu.enabled = false;
+    expect(draw()).not.toHaveProperty('simulation');
+    renderer.webgpu.enabled = true;
     renderer.game.compareRenderers = true;
-    expect(draw()).toMatchObject({simulation:renderer.simulation,livingSplash:renderer.livingSplash});
+    expect(draw().simulation).toEqual(renderer.simulation);
     expect(draw('main')).not.toHaveProperty('simulation');
     renderer.surfaceMode = 3;
     expect(draw()).not.toHaveProperty('simulation');
     renderer.surfaceMode = 1;
-    renderer.webgpu.enabled = false;
-    expect(draw()).not.toHaveProperty('livingSplash');
-    renderer.webgpu.enabled = true;
     renderer.simulation = null;
     expect(draw()).not.toHaveProperty('simulation');
-    expect(draw()).not.toHaveProperty('livingSplash');
+});
+
+test('water taps use the live camera once without a hover cursor and cannot leak through a disabled frame', () => {
+    const {renderer} = frameRenderer();
+    const {game} = renderer;
+    game.map.mapId = 'burrwood';
+    Object.assign(game, {started:true, mouse:{x:306,y:183}, cursors:{}, getMouseGridPosition:()=>({x:6,y:3})});
+    renderer.webgpu = {ready:true, enabled:true};
+    renderer.mobile = true;
+    Object.assign(renderer.camera, {x:308,y:71});
+    game.app.settings.getCursor = () => false;
+    function draw(captureOnly = false) {
+        renderer.drawWorldFrame(captureOnly);
+        return renderer.worker.postMessage.mock.lastCall[0];
+    }
+    renderer.queueSurfaceClick();
+    renderer.camera.x += 16;
+    const tap = draw();
+    expect(tap.surfacePointer).toBeNull();
+    expect(tap.surfaceClick.slice(0,2)).toEqual([410,132]);
+    expect(draw()).not.toHaveProperty('surfaceClick');
+    renderer.queueSurfaceClick();
+    expect(draw(true)).not.toHaveProperty('surfaceClick');
+    expect(draw()).not.toHaveProperty('surfaceClick');
+    renderer.queueSurfaceClick();
+    game.app.settings.getReducedMotion = () => true;
+    expect(draw()).not.toHaveProperty('surfaceClick');
+    game.app.settings.getReducedMotion = () => false;
+    expect(draw()).not.toHaveProperty('surfaceClick');
+    renderer.queueSurfaceClick();
+    renderer.webgpu.enabled = false;
+    expect(draw()).not.toHaveProperty('surfaceClick');
+    renderer.webgpu.enabled = true;
+    expect(draw()).not.toHaveProperty('surfaceClick');
+    game.compareRenderers = true;
+    renderer.simulation = {focus:'waves'};
+    renderer.queueSurfaceClick();
+    expect(draw().surfaceClick[2]).not.toBe(tap.surfaceClick[2]);
+    renderer.simulation = null;
+    renderer.queueSurfaceClick();
+    expect(draw()).not.toHaveProperty('surfaceClick');
 });
 
 test('surface ripples follow the visible world cursor in art pixels and skip UI, captures and restricted input', () => {

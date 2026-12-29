@@ -171,7 +171,7 @@ fn troutStrike(w:vec2f,t:f32,dt:f32) -> f32 {
         }
 
         collect(view, packet, x, y, now) {
-            const click = packet.livingSplash;
+            const click = packet.surfaceClick;
             if (click && click[2] !== this.click) {
                 this.click = click[2];
                 this.pending.unshift([click[0],click[1],1.32,3.8]);

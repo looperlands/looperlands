@@ -67,7 +67,7 @@ test('one click between updates creates just one impact, even on a slow frame wi
     inputs.landscape = {trout};
     view.rain = .6;
     draw(0);
-    packet.livingSplash = [290,1950,1];
+    packet.surfaceClick = [290,1950,1];
     draw(4);
     trout.time = .73;
     draw(52);
@@ -79,7 +79,7 @@ test('one click between updates creates just one impact, even on a slow frame wi
     expect(steps[1].values[11]).toBeCloseTo(.05);
     expect(steps[2].values[11]).toBe(0);
     expect(steps[1].values.slice(12,14)).toEqual([290,1950]);
-    packet.livingSplash[2]++;
+    packet.surfaceClick[2]++;
     draw(69);
     expect(steps.at(-1).layout[6]).toBe(1);
 });

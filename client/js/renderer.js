@@ -5,6 +5,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
         // Map art uses 16px tiles; fade idle enemy labels between four and eight tiles.
         const MOB_NAME_FADE_START = 64;
         const MOB_NAME_FADE_END = 128;
+        const BURRWOOD_EFFECTS = {focus: 'all'};
         const CONTRAST_HP_COLORS = {
             green: '#a3ffdb', forestgreen: '#98efab', greenyellow: '#ccff77', yellow: '#ffef86',
             orange: '#ffbe6b', orangered: '#ff956e', red: '#ff787c', black: '#ffc0cb'
@@ -1389,6 +1390,14 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 }
             },
 
+            queueSurfaceClick: function() {
+                if (!this.webgpu?.ready || !this.webgpu.enabled || this.game.map.mapId !== 'burrwood') return;
+                // Use the camera at the instant of the click or tap, before follow can move it.
+                const {mouse} = this.game;
+                this.surfaceClickId = (this.surfaceClickId ?? 0) + 1;
+                this.surfaceClick = [this.camera.x + mouse.x / this.scale, this.camera.y + mouse.y / this.scale, this.surfaceClickId];
+            },
+
             drawWorldFrame: function(captureOnly = false) {
     
                 const field = this.game.map?.renderedWater;
@@ -1501,22 +1510,26 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 const ambience = this.game.worldAmbience.getRenderState();
                 // All native worlds use the live pass. Only the local Burrwood
                 // comparison can select the material and normal maps or bypass it.
-                const compareSurfaces = this.game.compareRenderers && this.game.map.mapId === 'burrwood';
+                const burrwood = this.game.map.mapId === 'burrwood';
+                const compareSurfaces = this.game.compareRenderers && burrwood;
                 const surfaceMode = webgpu && (compareSurfaces ? this.surfaceMode ?? 1 : 1);
+                const simulation = burrwood && surfaceMode === 1 && (compareSurfaces ? this.simulation : BURRWOOD_EFFECTS);
                 if (surfaceMode === 1) {
                     // Match FootstepFeedback's setting for the short-lived prints.
                     drawEntitiesData.footstepsEnabled = !drawEntitiesData.reducedMotion && this.game.app.settings.getCombatEffectsEnabled();
                 }
-                const surfacePointer = surfaceMode === 1 && worldCursor && !captureOnly && !player?.isDead &&
-                    drawEntitiesData.ambienceEnabled && !drawEntitiesData.reducedMotion
+                const surfaceInput = surfaceMode === 1 && worldInput && !captureOnly && !player?.isDead &&
+                    drawEntitiesData.ambienceEnabled && !drawEntitiesData.reducedMotion;
+                const surfacePointer = surfaceInput && worldCursor
                     ? [this.game.mouse.x / this.scale, this.game.mouse.y / this.scale] : null;
+                const surfaceClick = surfaceInput && (simulation?.focus === 'all' || simulation?.focus === 'waves') && this.surfaceClick;
+                this.surfaceClick = null;
                 this.worker.postMessage({
                     type: "render", renderData, combatFeedback, captureOnly,
                     ...(webgpu ? {backend: 'webgpu', gpuOverlay: this.gpuOverlay} : {}),
                     ...(surfaceMode ? {surfaceMode, surfacePointer} : {}),
-                    ...(compareSurfaces && surfaceMode === 1 && this.simulation && {
-                        simulation:this.simulation, livingSplash:this.livingSplash
-                    }),
+                    ...(simulation && {simulation}),
+                    ...(surfaceClick && {surfaceClick}),
                     enhancedLighting,
                     player: {x: player?.x ?? 0, y: player?.y ?? 0},
                     serverTime: this.game.serverTime,

@@ -47,7 +47,7 @@ define(function () {
                 <span class="gpu-gem"></span><span class="gpu-name">Loading</span><kbd>G</kbd>
               </button>
               <span class="gpu-rate" title="Live frame rate and mean worker time"></span>
-              ${world ? `<button class="gpu-world" aria-keyshortcuts="V" title="Compare with the current game without moving (V)">
+              ${world ? `<button class="gpu-world" aria-keyshortcuts="V" title="Toggle the selected effects without moving (V)">
                 <span class="gpu-variant"></span><kbd>V</kbd>
               </button>
               <select class="gpu-isolate" aria-label="Simulation to compare">
@@ -92,26 +92,16 @@ define(function () {
         let baseline = query.get('baseline') === '1';
         function applySimulation() {
             game.renderer.simulation = baseline ? null : {focus:isolate.value, clearing:sky.value === 'clearing'};
-            game.renderer.livingSplash = null;
+            game.renderer.surfaceClick = null;
         }
         if (world) {
-            test.title = 'Measure the current game and the selected simulation on the same WebGPU renderer';
+            test.title = 'Measure WebGPU with and without the selected effects';
             isolate.value = query.get('simulation');
             if (!isolate.value) isolate.value = 'all';
             sky.add(new Option('After rain', 'clearing'));
             sky.add(new Option('Night rain', 'rainnight'));
             toggle.onclick = () => {baseline = !baseline; applySimulation(); refresh();};
             isolate.onchange = () => {isolate.blur(); baseline = false; applySimulation(); refresh();};
-            let serial = 0;
-            document.getElementById('canvas').addEventListener('pointerdown', event => {
-                const {renderer} = game;
-                if (!renderer.simulation || root.hidden || event.button !== 0 || !game.started) return;
-                const box = renderer.canvas.getBoundingClientRect();
-                if (!box.width || !box.height) return;
-                const x = (event.clientX - box.left) * renderer.canvas.width / box.width;
-                const y = (event.clientY - box.top) * renderer.canvas.height / box.height;
-                renderer.livingSplash = [renderer.camera.x + x / renderer.scale,renderer.camera.y + y / renderer.scale,++serial];
-            },true);
         }
         const cameraHelp = camera?.title;
         let mobileLayout, pausedReason;
@@ -202,7 +192,7 @@ define(function () {
             if (world) {
                 toggle.disabled = isolate.disabled = !native || !!error || !!run;
                 toggle.setAttribute('aria-pressed',String(!baseline && native));
-                get('variant').textContent = native ? baseline ? 'Current' : 'Simulation' : 'WebGPU only';
+                get('variant').textContent = native ? baseline ? 'Baseline' : 'Effects on' : 'WebGPU only';
             }
             get('name').textContent = native ? 'WebGPU' : backend ? original(backend) : 'Loading';
             power.setAttribute('aria-pressed', String(native));
@@ -236,7 +226,7 @@ define(function () {
         }
         function measure(backend, samples) {
             if (!run || (world ? backend !== 'webgpu' : run.second !== (backend === 'webgpu'))) return;
-            const name = world ? run.second ? 'Simulation' : 'Current' : run.second ? 'WebGPU' : original(backend);
+            const name = world ? run.second ? 'Effects on' : 'Baseline' : run.second ? 'WebGPU' : original(backend);
             run.start ??= samples[0][0];
             const elapsed = samples.at(-1)[0] - run.start;
             const data = samples.filter(([t]) => t - run.start >= 1000);

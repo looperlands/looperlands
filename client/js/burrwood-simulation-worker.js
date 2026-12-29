@@ -1,4 +1,4 @@
-// Only the local, in-game comparison requests these simulations.
+// Regular Burrwood play uses all effects. The local comparison can isolate each one.
 (function (root) {
     'use strict';
     importScripts('burrwood-weather-worker.js', 'burrwood-flock-worker.js',

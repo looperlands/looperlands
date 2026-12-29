@@ -61,6 +61,26 @@ test('blocked neighboring tile keeps the mouse destination at the clicked edge',
     expect(game.makePlayerGoTo).toHaveBeenCalledWith(39, 25);
 });
 
+test('a pointer tap reaches blocked water while locked input and keyboard targets do not', () => {
+    const {game} = setup();
+    const splash = jest.fn();
+    game.renderer.queueSurfaceClick = splash;
+    game.getMouseGridPosition = () => ({x:24,y:26});
+    game.hoveringCollidingTile = true;
+    game.scriptedSequence = {locked:true};
+    game.click();
+    expect(splash).not.toHaveBeenCalled();
+    game.scriptedSequence.locked = false;
+    game.click();
+    expect(splash).toHaveBeenCalledTimes(1);
+    expect(game.makePlayerGoTo).not.toHaveBeenCalled();
+    game.hoveringCollidingTile = false;
+    game.lastClick = undefined;
+    game.click({x:26,y:26,keyboard:true});
+    expect(game.makePlayerGoTo).toHaveBeenCalledWith(26,26);
+    expect(splash).toHaveBeenCalledTimes(1);
+});
+
 test('solid scenery accepts a nearby inspection without walking into the obstacle', () => {
     const {game} = setup();
     game.hoveringCollidingTile = true;

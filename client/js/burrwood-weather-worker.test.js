@@ -52,6 +52,25 @@ test('rain starts after dry play, pools track world coordinates and dry after th
     expect(second.destroy).toHaveBeenCalledTimes(1);
 });
 
+test('ordinary play restores wet soil even when the clock arrives after the first frame', () => {
+    const {weather,frame,update} = setup();
+    frame.view.groundWeather = {wet:0};
+    expect(update(0)).toBeUndefined();
+    frame.view.groundWeather = {wet:.6};
+    expect(update(1200)).toBeTruthy();
+    expect(weather.levels[1]).toBe(1);
+    expect(weather.levels[2]).toBeCloseTo(.6);
+    const initial = weather.history;
+    frame.view.groundWeather.wet = .4;
+    update(2400);
+    expect(weather.history).toBe(initial);
+    expect(weather.levels[1]).toBeGreaterThan(1);
+    expect(weather.levels[2]).toBeCloseTo(.6);
+    frame.scene.id = 3;
+    expect(update(3000)).toBeTruthy();
+    expect(weather.levels[2]).toBeCloseTo(.4);
+});
+
 test('direct after-rain visits start wet while snow, a scene transfer and a stopped clock cannot replay a shower', () => {
     const {weather,frame,update} = setup();
     expect(update(0,0,true)).toBeTruthy();

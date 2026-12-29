@@ -10120,7 +10120,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 }
 
                 this.app.hideChat();
-                if (pos === undefined) {
+                const pointerClick = pos === undefined;
+                if (pointerClick) {
                     if (this.map?.photoWallTile && WorldScenery.inspectPhoto(this)) return;
                     pos = this.getMouseGridPosition();
                 }
@@ -10165,6 +10166,9 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     && (!this.hoveringPlateauTile || pos.keyboard)
                     && !hoveringPanel
                     && !(this.doorCheck)) {
+
+                    // A water tile can reject movement and still take a ripple.
+                    if (pointerClick) this.renderer?.queueSurfaceClick?.();
 
                     // A swimmer or item can occupy the same tile as our float.
                     if (this.player.isFishing) {
