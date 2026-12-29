@@ -7373,7 +7373,11 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     else if (this.penguinCrossing?.active) this.penguinCrossing.updateView();
                     else if (!this.scriptedSequence?.cameraActive) {
                         const focus = this.band?.stageFocus();
-                        if (focus || this.canUseCenteredCamera()) this.renderer.camera.follow(focus || this.player);
+                        if (focus || this.canUseCenteredCamera()) {
+                            const motion = this.renderer.previewMotion;
+                            if (motion && !focus) motion.follow(this);
+                            else this.renderer.camera.follow(focus || this.player);
+                        }
                     }
                     // Measure from the last scan, after the camera and scene have settled.
                     const camera = this.renderer.camera, area = this.visibleTileArea;

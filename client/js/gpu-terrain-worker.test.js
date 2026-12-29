@@ -51,6 +51,95 @@ async function scene({garden = true} = {}) {
     return {sandbox,gpu,view,frame,bank,base,input,packet,pass,writes,draw:() => terrain.draw(frame,packet,input)};
 }
 
+test('the material pass retains unmodified stamp IDs and reprojects facade rows with camera movement', async () => {
+    const {input, gpu, draw, view, sandbox, bank, frame} = await scene({garden:false});
+    sandbox.importScripts('burrwood-surface-map.js');
+    input.tileset = gpu.allocate('art',1024,3312);
+    const atlas = gpu.allocate('materials',1024,3312);
+    input.surfaceMap = new sandbox.self.BurrwoodSurfaceMap(gpu);
+    input.surfaceMap.atlas = () => atlas;
+    input.landscape = {replaces:()=>true,render(){},roadMaterials:jest.fn(x=>x)};
+    Object.assign(bank,{tileid:10070,setW:64,colorShift:{colorDifference:{r:200,g:100,b:55},progress:1}});
+    const projections = () => gpu.draw.mock.calls.filter(([name])=>name==='surfaceGround');
+    draw();
+    expect(projections()).toEqual([['surfaceGround',atlas,352,2512,16,16,16,16,16,16,undefined]]);
+    expect(frame.surfaceFacades).toEqual([{dx:16,dy:16,rise:16}]);
+    draw();
+    expect(projections()).toHaveLength(1);
+    view.cameraX = 12;
+    draw();
+    expect(projections().at(-1)[6]).toBe(4);
+    expect(input.landscape.roadMaterials).toHaveBeenCalledTimes(2);
+    delete input.surfaceMap;
+    view.cameraX++;
+    draw();
+    expect(projections()).toHaveLength(2);
+});
+
+test('rain mirrors the current building, lamp and actor textures and keeps ripples in world space', async () => {
+    const {gpu,view,frame,packet,input,sandbox} = await scene({garden:false});
+    sandbox.importScripts('burrwood-surfaces-worker.js');
+    const surfaces = new sandbox.self.BurrwoodSurfaces(gpu);
+    packet.surfaceMode = 1;
+    packet.surfacePointer = [22,30];
+    Object.assign(frame,{mapId:'burrwood',surfaceGround:gpu.texture('surfaceGround'),
+        surfaceFacades:[{dx:24,dy:16,rise:16}]});
+    view.rain = 1;
+    view.cameraX = 12;
+    view.entityData = [{photoActor:{id:5,x:40},depthY:56, drawData:[{shadowBody:'scenery'}]}];
+    const lamp = {x:90, y:24};
+    input.landscape = {lights:[lamp]};
+    const reflections = () => gpu.draw.mock.calls.filter(([name])=>name==='surfaceMirror');
+    const draw = () => {
+        gpu.draw.mockClear();
+        view.parallaxTime += 125;
+        surfaces.draw(frame,packet,input);
+    };
+    draw();
+    const [building,glass,body] = reflections();
+    expect(building[1]).toBe(gpu.texture('surfaceSource'));
+    expect(building.slice(6,10)).toEqual([24,40,16,-8]);
+    expect(body[1]).toBe(gpu.texture('actors'));
+    expect(body[7]+body[9]).toBe(56);
+    lamp.x += 1;
+    view.entityData[0].photoActor.x += 4;
+    packet.surfacePointer = [25,31];
+    draw();
+    expect(reflections()[1][6]).toBe(glass[6]+1);
+    expect(reflections()[2][6]).toBe(body[6]+4);
+    view.cameraX++;
+    draw();
+    expect(surfaces.waves).toHaveLength(1);
+    expect(surfaces.waves[0]).toMatchObject({x:37,y:31});
+    view.reducedMotion = true;
+    draw();
+    expect(surfaces.waves).toHaveLength(0);
+    view.rain = 0;
+    draw();
+    expect(reflections()).toEqual([]);
+});
+
+test('relief reads the terrain before actors and supplies the same normal texture to lighting and inspection', async () => {
+    const {gpu,view,frame,packet,input,sandbox} = await scene({garden:false});
+    sandbox.importScripts('burrwood-surfaces-worker.js');
+    gpu.device.createBindGroup = jest.fn(({entries}) => entries);
+    const surfaces = new sandbox.self.BurrwoodSurfaces(gpu);
+    frame.surfaceGround = gpu.texture('surfaceGround');
+    frame.surfaceHigh = gpu.texture('surfaceHigh');
+    view.rain = 1;
+    for (const mode of [1,3]) {
+        gpu.device.createBindGroup.mockClear();
+        gpu.draw.mockClear();
+        surfaces.draw(frame,{...packet,surfaceMode:mode},input);
+        const [relief,light] = gpu.device.createBindGroup.mock.calls.map(([group])=>group.entries.map(e=>e.resource.label));
+        expect(relief).toEqual(expect.arrayContaining(['surfaceGround','surfaceHigh','ground','high']));
+        expect(relief).not.toContain('actors');
+        expect(relief).not.toContain('illumination');
+        expect(light).toEqual(expect.arrayContaining(['surfaceNormals','actors','illumination','surfaceSource']));
+        if (mode === 3) expect(gpu.draw).not.toHaveBeenCalled();
+    }
+});
+
 async function batchScene() {
     const {sandbox,gpu,pass,writes} = await scene({garden:false});
     sandbox.GPUShaderStage = {};

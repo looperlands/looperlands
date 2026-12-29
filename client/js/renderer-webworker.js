@@ -1166,6 +1166,11 @@ function prepareEnvironment(frame, packet, native, viewport) {
             if (!self.createWeatherHistory) importScripts('weather-history-worker.js');
             weatherHistory ||= self.createWeatherHistory(self.SceneWeather.sample);
             view.groundWeather = weatherHistory(packet.mapId, config, frameWeather, weatherTime, view.parallaxTime, view.sceneId);
+            // A fixed comparison starts at the selected conditions. A seasonal
+            // frame during login must not leave snow on the rainy comparison.
+            if (comparison && packet.previewWeather && config.mode === 'fixed') {
+                view.groundWeather = {wet: frameWeather.rain > 0 ? 1 : 0, snow: frameWeather.snow > 0 ? 1 : 0};
+            }
             if (packet.extensions?.['living-ground']?.snowCover) view.snowDepth = view.groundWeather.snow;
             view.weatherBounds = frameWeatherScene;
         }

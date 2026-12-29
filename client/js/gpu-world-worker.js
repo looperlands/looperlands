@@ -30,15 +30,28 @@
         draw(frame, packet, inputs, request) {
             const gpu = this.gpu;
             gpu.begin(inputs.width, inputs.height, frame.scale);
+            // The local comparison owns the experiment. No shader compilation,
+            // atlas reads or additional textures for ordinary sessions.
+            if (packet.surfaceMode && frame.mapId === 'burrwood') {
+                if (!self.BurrwoodSurfaces) importScripts('burrwood-surfaces-worker.js');
+                this.surfaces ??= new self.BurrwoodSurfaces(gpu);
+                inputs.surfaceMap = this.surfaces.map;
+            } else if (this.surfaces && frame.mapId !== 'burrwood') {
+                this.surfaces.destroy();
+                this.surfaces = null;
+            }
             inputs.tileLights = this.terrain.draw(frame, packet, inputs);
             gpu.flush('ground');
             inputs.landscape?.resolve(frame.view);
             gpu.flush('high');
             const foreground = this.actors.draw(frame, packet, inputs,
                 request && new self.GpuActorBatch(gpu, 'uiForeground'));
+            const surfaces = packet.surfaceMode && this.surfaces && frame.surfaceGround;
+            if (surfaces && packet.surfaceMode === 1) this.surfaces.wildlife.draw(frame, inputs.landscape);
             gpu.flush('actors');
             gpu.flush('above');
-            this.light.draw(frame, packet, inputs);
+            this.light.draw(frame, packet, inputs, surfaces ? 'surfaceSource' : 'lit');
+            if (surfaces) this.surfaces.draw(frame, packet, inputs);
             if (inputs.landscape) {
                 gpu.draw('halo', inputs.landscape.halo, 0, 0, gpu.width, gpu.height, 0, 0, gpu.width, gpu.height);
                 gpu.flush('halo', gpu.texture('lit'), true, gpu.screenPipeline);

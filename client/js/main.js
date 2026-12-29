@@ -212,12 +212,20 @@ define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation', 'object
                 if (compareRenderers || gpuPreview) {
                     // Local sessions are single-use. A reload needs a fresh character at the same stop.
                     const spot = preview.get('spot') || '';
-                    const restart = (compareRenderers ? '/native/' : '/gpu/') + (/^[a-z]+$/.test(spot) ? spot : '');
+                    const surfaces = compareRenderers && preview.get('surfaces') === '1';
+                    const restart = (surfaces ? '/surfaces/' : compareRenderers ? '/native/' : '/gpu/') +
+                        (/^[a-z]+$/.test(spot) ? spot : '');
+                    const settings = new URLSearchParams({sky: preview.get('sky') || '', art: preview.get('art') || ''});
+                    if (surfaces) {
+                        settings.set('mode', preview.get('mode') || '1');
+                        settings.set('wide', preview.get('wide') || '0');
+                        if (preview.has('camera')) settings.set('camera', preview.get('camera'));
+                    }
+                    const url = compareRenderers ? restart + '?' + settings : restart;
                     if (error.response?.status === 404 && performance.getEntriesByType('navigation')[0]?.type === 'reload') {
-                        const settings = new URLSearchParams({sky: preview.get('sky') || '', art: preview.get('art') || ''});
-                        window.location.replace(compareRenderers ? restart + '?' + settings : restart);
+                        window.location.replace(url);
                     } else {
-                        $("#welcomeMessage").empty().append($('<a>').attr('href', restart).text('Restart the Burrwood playtest'));
+                        $("#welcomeMessage").empty().append($('<a>').attr('href', url).text('Restart the Burrwood playtest'));
                     }
                     return;
                 }

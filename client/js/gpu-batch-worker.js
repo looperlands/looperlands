@@ -139,6 +139,13 @@
             return texture;
         }
 
+        releaseLayer(name) {
+            this.targets.get(name)?.destroy();
+            this.targets.delete(name);
+            this.layers.get(name)?.buffer?.destroy();
+            this.layers.delete(name);
+        }
+
         image(source) {
             if (source instanceof GPUTexture) return source;
             let texture = this.images.get(source);

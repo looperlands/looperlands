@@ -807,7 +807,7 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
             return this.snow;
         }
 
-        draw(frame, packet, input) {
+        draw(frame, packet, input, target = 'lit') {
             const {gpu} = this;
             const {device, width, height, encoder} = gpu;
             const {view, sky, weather} = frame;
@@ -864,7 +864,7 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
                 gpu.quads += lampCount;
             }
             lights.end();
-            const world = output('Lit world', [texture('lit')]);
+            const world = output('Lit world', [texture(target)]);
             world.setPipeline(this.composite);
             world.setBindGroup(0, group(device, this.composite, [...buffers, ...['ground', 'actors', 'high', 'above'].map(texture),
                 ...targets, this.cloudField(cloud).createView(), this.bilinear, texture('snow'),

@@ -17,7 +17,7 @@ function setup(centered = false, {sceneBounded = false} = {}) {
     };
     modules.sequencecaptions = class {clear() {} tick() {} destroy() {}};
     vm.createContext(sandbox);
-    for (const name of ['lib/class', 'area', 'camera', 'tile', 'map', 'renderer', 'scriptedsequenceplayer', 'taiko-band', 'game']) {
+    for (const name of ['lib/class', 'area', 'camera', 'motioncamera', 'tile', 'map', 'renderer', 'scriptedsequenceplayer', 'taiko-band', 'game']) {
         vm.runInContext(fs.readFileSync(require.resolve(`./${name}`), 'utf8'), sandbox);
         modules[name] = modules.current;
     }
@@ -72,7 +72,8 @@ function setup(centered = false, {sceneBounded = false} = {}) {
     function pan() {
         sequence.packet({type: 'step', runId: 'one', step: {type: 'camera', x: 90, y: 80, seconds: 2}});
     }
-    return {game, camera, sequence, map, scenes, frame, pan, Band: modules['taiko-band'], viewport: sandbox.window};
+    return {game, camera, sequence, map, scenes, frame, pan, Band: modules['taiko-band'], viewport: sandbox.window,
+        MotionCamera: modules.motioncamera};
 }
 
 function expectTerrainAt(frame, map, x, y) {
@@ -83,6 +84,72 @@ function expectTerrainAt(frame, map, x, y) {
 
 beforeEach(() => { jest.useFakeTimers(); jest.setSystemTime(1000); });
 afterEach(() => jest.useRealTimers());
+
+test.each([
+    [1280, 720, 1, 60, 28],
+    [1920, 1080, 2, 45, 21],
+])('the optional wide preview shows clickable distant terrain on the same canvas at %i px', (width, height, scale, columns, rows) => {
+    const {game, camera, map, frame, viewport} = setup(true);
+    const {renderer} = game;
+    Object.assign(viewport, {innerWidth: width, innerHeight: height});
+    Object.assign(renderer, {canvas: {}, forecanvas: {}, backcanvas: {}, context: {}, foreground: {}, background: {}, upscaledRendering: true});
+    Object.assign(game.player, {x: 60 * 16, y: 50 * 16, gridX: 60, gridY: 50});
+    renderer.rescale();
+    frame(1100);
+    const size = {...renderer.canvas};
+    expect(camera.isVisiblePosition(80, 50)).toBe(false);
+
+    renderer.previewWide = true;
+    renderer.rescale();
+    const wide = frame(1200);
+    expect(renderer.scale).toBe(scale);
+    expect(renderer.canvas).toEqual(size);
+    expect(camera).toMatchObject({gridW: columns, gridH: rows});
+    expect(camera.isVisiblePosition(80, 50)).toBe(true);
+    expectTerrainAt(wide, map, 80, 50);
+    game.mouse = renderer.getCanvasPosition(80 * 16 + 8, 50 * 16 + 8);
+    expect(game.getMouseGridPosition()).toEqual({x: 80, y: 50});
+
+    renderer.previewWide = false;
+    renderer.rescale();
+    frame(1300);
+    expect(renderer.canvas).toEqual(size);
+    expect(camera).toMatchObject({gridW: 30, gridH: 14});
+    expect(camera.isVisiblePosition(80, 50)).toBe(false);
+});
+
+test.each(['smooth', 'ahead'])('%s keeps the view at normal scale, respects bounds and picks the right tile while panning', mode => {
+    const {game, camera, map, frame, viewport, MotionCamera} = setup(true);
+    const {renderer, player} = game;
+    Object.assign(viewport, {innerWidth: 1200, innerHeight: 720});
+    Object.assign(renderer, {canvas: {}, forecanvas: {}, backcanvas: {}, background: {},
+        upscaledRendering: true, previewMotion: new MotionCamera(mode)});
+    map.mapId = 'burrwood';
+    game.app = {settings: {getReducedMotion: () => false}};
+    game.mouse = {x: 720, y: 224};
+    game.movecursor = jest.fn();
+    player.isAttacking = () => false;
+    renderer.rescale();
+    camera.setBoundingBox(0, 0, map.width, map.height);
+    const move = (time, x, y) => {
+        Object.assign(player, {x, y, gridX: Math.floor(x / 16), gridY: Math.floor(y / 16)});
+        return frame(time);
+    };
+    move(1100, 480, 480);
+    for (let i = 1; i <= 80; i++) move(1100 + i * 16, 480 + i * 2, 480);
+    expect(camera).toMatchObject({gridW: 30, gridH: 14});
+    expect(renderer.canvas).toMatchObject({width: 960, height: 448});
+    if (mode === 'smooth') expect(camera.x).toBeLessThan(400);
+    else expect(camera.x).toBeGreaterThan(400);
+    expect(game.movecursor).toHaveBeenCalled();
+    game.mouse = renderer.getCanvasPosition(45 * 16 + 8, 30 * 16 + 8);
+    expect(game.getMouseGridPosition()).toEqual({x: 45, y: 30});
+    expectTerrainAt(move(2396, 642, 480), map, 45, 30);
+    move(2600, 0, 0);
+    expect(camera).toMatchObject({x: 0, y: 0});
+    move(2900, 139 * 16, 119 * 16);
+    expect(camera).toMatchObject({x: 110 * 16, y: 106 * 16});
+});
 
 test.each([1162, 840])('the Taiko runway keeps performers and spectator in frame at %i px, then releases the camera', width => {
     const {game, camera, map, frame, pan, Band, viewport} = setup(true);

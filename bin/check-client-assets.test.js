@@ -136,6 +136,10 @@ test('production validates the native renderer worker chain and keeps the text a
     write('js/mobhealthbar-worker.js');
     write('js/hitfeel-worker.js');
     write('js/scenery-snow-worker.js');
+    for (const helper of ['burrwood-surfaces-worker.js', 'burrwood-tracks-worker.js',
+        'burrwood-wildlife-worker.js', 'burrwood-surface-map.js']) {
+        write('js/' + helper, fs.readFileSync(path.join(scripts, helper)));
+    }
     const missing = check('--prune-js');
     expect(missing.status).not.toBe(0);
     expect(missing.stderr).toContain('js/' + water);
@@ -144,7 +148,7 @@ test('production validates the native renderer worker chain and keeps the text a
     write('js/' + water, fs.readFileSync(path.join(scripts, water)));
     write(font);
     expect(check('--prune-js').status).toBe(0);
-    for (const helper of ['gpu-actors-batch.js', 'gpu-actors-font.js']) {
+    for (const helper of ['gpu-actors-batch.js', 'gpu-actors-font.js', 'burrwood-surface-map.js']) {
         expect(fs.existsSync(path.join(fixture, 'js', helper))).toBe(true);
     }
     expect(check().status).toBe(0);

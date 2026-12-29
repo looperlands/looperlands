@@ -100,6 +100,19 @@ describe('native WebGPU world renderer', () => {
         return {worker, gpu, original, packet};
     }
 
+    test('the comparison shows the selected weather immediately even after a snowy login', async () => {
+        const {worker, gpu, packet} = preview(true);
+        await Promise.resolve();
+        const scene = {...packet.scene, weatherExposure:'outdoor', weather:require('./sceneenvironment').defaults.weather};
+        const render = previewWeather => {
+            worker.send({...packet, mapId:'burrwood', scene, previewWeather});
+            return gpu.draw.mock.lastCall[0].view.groundWeather;
+        };
+        expect(render('snow')).toMatchObject({wet:0,snow:1});
+        expect(render('rain')).toMatchObject({wet:1,snow:0});
+        expect(render('clear')).toMatchObject({wet:0,snow:0});
+    });
+
     test('a temporary Canvas preview reuses the device requested at startup', async () => {
         const {worker, gpu, packet, original} = preview();
         expect(worker.sandbox.self.GpuWorld.open).toHaveBeenCalledTimes(1);
@@ -1633,6 +1646,26 @@ function frameRenderer() {
     });
     return {renderer, settings, advance: () => {offset++;}};
 }
+
+test('only an opted-in Burrwood comparison sends surface input to the native renderer', () => {
+    const {renderer} = frameRenderer();
+    renderer.webgpu = {ready:true, enabled:true};
+    renderer.surfaceMode = 1;
+    function draw(mapId) {
+        renderer.game.map.mapId = mapId;
+        renderer.renderFrame();
+        return renderer.worker.postMessage.mock.lastCall[0];
+    }
+    expect(draw('burrwood')).not.toHaveProperty('surfaceMode');
+    renderer.game.compareRenderers = true;
+    expect(draw('main')).not.toHaveProperty('surfacePointer');
+    expect(draw('burrwood')).toMatchObject({backend:'webgpu',surfaceMode:1});
+    renderer.surfaceMode = 0;
+    expect(draw('burrwood')).not.toHaveProperty('surfaceMode');
+    renderer.surfaceMode = 2;
+    renderer.webgpu.enabled = false;
+    expect(draw('burrwood')).not.toHaveProperty('surfaceMode');
+});
 
 test('ordinary frames follow GPU readiness across maps and only a preview can pin Canvas', () => {
     const {renderer} = frameRenderer();

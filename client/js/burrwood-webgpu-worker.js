@@ -114,7 +114,7 @@
         mask = self.BurrwoodLandscape.plan(data);
         const infoDevice = adapter?.info ?? device.adapterInfo;
         const name = [infoDevice?.vendor, infoDevice?.architecture].filter(Boolean).join(' ') || 'WebGPU';
-        engine = new Garden(device, format, {waves, swarm, terrain, light, sparks, blur, finish, landscape, trunks, crowns, forage, birds}, name);
+        engine = new Garden(device, format, {module, waves, swarm, terrain, light, sparks, blur, finish, landscape, trunks, crowns, forage, birds}, name);
     }
 
     function surface(device, format, width, height, alphaMode = 'opaque', gpu) {
@@ -192,7 +192,8 @@
             this.crowns = make('premultiplied');
             const image = target => target.texture || target.canvas;
             this.layers = {ground: image(this.land), plants: image(this.plants), trunks: image(this.trunks), canopy: image(this.crowns),
-                ...(gpu && {resolve: view => this.resolveGround(view), halo: this.halo.texture}),
+                ...(gpu && {resolve: view => this.resolveGround(view), halo: this.halo.texture,
+                    roadMaterials: source => this.roadMaterials(source)}),
                 ocean: true, puddles: true, lights: [], handledSteps: new Set(), replaces: mask.replaces,
                 setNightLighting: (field, opacity, overlay) => {
                     try {this.setNightLighting(field, opacity, overlay);} catch (error) {stop(error);}
@@ -270,6 +271,18 @@
             this.birds = {pipeline: p.birds, group: bind(device, p.birds, {0: params, 13: flock, 14: lights}), instances: mask.birds.length / 8};
             this.blur = bind(device, p.blur, {7: this.radiance});
             this.finish = bind(device, p.finish, {0: params, 7: this.radiance, 8: this.diffuse});
+        }
+
+        roadMaterials(source) {
+            const {gpu, device, p} = this;
+            p.roadMaterials ??= device.createRenderPipeline({layout:'auto',
+                vertex:{module:p.module, entryPoint:'full'},
+                fragment:{module:p.module, entryPoint:'roadMaterials', targets:[{format:'rgba8unorm'}]}});
+            const target = gpu.texture('surfaceRoads');
+            const group = bind(device,p.roadMaterials,{0:{buffer:this.params},1:source.createView()});
+            render(gpu.encoder,target.createView(),p.roadMaterials,group);
+            gpu.draws++;
+            return target;
         }
 
         setNightLighting(field, opacity, overlay) {

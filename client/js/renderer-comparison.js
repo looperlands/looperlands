@@ -1,11 +1,18 @@
 // Local playtest tools. The badge follows the backend that actually presented.
-define(function () {
+define(['motioncamera'], function (MotionCamera) {
     const places = {
-        square: 'Stump Square', lamps: 'Village lights', campfire: 'Campfire', woodland: 'Woodland', heron: 'The Heron Steps',
+        square: 'Stump Square', lamps: 'Village lights', campfire: 'Campfire', autumn: 'Autumn fire',
+        woodland: 'Woodland', heron: 'The Heron Steps', jetty: 'Heron jetty',
         dam: 'Pike’s Dam', dock: 'The docks', brook: 'Brook', kite: 'Kite field', pads: 'Lily pads',
-        mere: 'Sundew Mere', falls: 'Seven Falls', trail: 'Trout Run', orchard: 'Cinder Orchard', grove: 'Glowcap Basin'
+        mere: 'Sundew Mere', falls: 'Seven Falls', pier: 'Falls pier', trail: 'Trout Run', orchard: 'Cinder Orchard', grove: 'Glowcap Basin'
     };
-    const skies = {day: 12, dawn: 6.25, dusk: 17.5, night: 21.5, rain: 14, storm: 20, snow: 11};
+    const skies = {day: 12, dawn: 6.25, dusk: 17.5, night: 21.5, rain: 14, rainnight: 21.5, storm: 20, snow: 11};
+    const surfaceModes = ['Surfaces off', 'Surfaces on', 'Materials', 'Normals'];
+    const followModes = ['smooth', 'ahead'];
+    const materials = {
+        Grass:'#80bd58', Dirt:'#ca8a53', Stone:'#969fbc', Wood:'#ad5f33', Leaves:'#218461', Plants:'#9fe85d',
+        Metal:'#b5e9f2', Glass:'#ffe281', Cloth:'#d9689a', Water:'#289adf', Bark:'#693e31', Lava:'#ff6638'
+    };
     const original = backend => backend === 'webgl2' ? 'Original · WebGL2' : 'Original · 2D';
     function metrics(samples) {
         const times = samples.map(s => s[1]).sort((a,b) => a - b);
@@ -17,6 +24,7 @@ define(function () {
 
     function start(game, query) {
         const {webgpu: comparison, worker} = game.renderer;
+        const surfaces = query.get('surfaces') === '1';
         const landscape = game.worldFx.burrwoodGPU;
         const state = {enabled: !comparison.error && query.get('art') !== 'original', cast: 0, elements: 0};
         landscape.preview = state;
@@ -27,6 +35,7 @@ define(function () {
         document.head.append(style);
         const root = document.createElement('section');
         root.id = 'burrwood-gpu';
+        if (surfaces) root.className = 'surface-preview';
         root.setAttribute('aria-label', 'Burrwood renderer comparison');
         root.innerHTML = `
             <div class="gpu-controls">
@@ -34,6 +43,16 @@ define(function () {
                 <span class="gpu-gem"></span><span class="gpu-name">Loading</span><kbd>G</kbd>
               </button>
               <span class="gpu-rate" title="Live frame rate and mean worker time"></span>
+              ${surfaces ? `<button class="gpu-surfaces" aria-keyshortcuts="Y">
+                <span class="gpu-surface-label"></span><kbd>Y</kbd>
+              </button>
+              <select class="gpu-camera" aria-label="Camera" aria-keyshortcuts="L"
+                title="Press L to cycle camera modes. Smooth follow eases into movement. Look ahead shows more of the path.">
+                <option value="standard">Standard</option>
+                <option value="smooth">Smooth follow</option>
+                <option value="ahead">Look ahead</option>
+                <option value="wide">Wide view</option>
+              </select><kbd class="gpu-camera-key">L</kbd>` : ''}
               <select class="gpu-art" aria-label="Artwork on both renderers">
                 <option value="main">Main artwork</option><option value="original">Original art</option>
               </select>
@@ -45,26 +64,88 @@ define(function () {
               </select>
               <button class="gpu-test">Benchmark</button>
               <div class="gpu-notice" role="status" hidden></div>
+              ${surfaces ? `<div class="gpu-legend" aria-label="Surface materials" hidden>
+                ${Object.entries(materials).map(([name, color]) => `<span style="--swatch:${color}">${name}</span>`).join('')}
+              </div>` : ''}
             </div>
             <button class="gpu-fold" aria-expanded="true" aria-label="Collapse controls">−</button>`;
         document.body.append(root);
         const get = name => root.querySelector('.gpu-' + name);
         const power = get('power'), sky = get('sky'), spot = get('spot'), fold = get('fold');
         const test = get('test'), notice = get('notice'), art = get('art');
+        const surface = get('surfaces'), legend = get('legend'), camera = get('camera');
+        const cameraHelp = camera?.title;
+        let mobileLayout, pausedReason;
+        function showCameraStatus() {
+            const reason = !game.renderer.previewMotion ? '' :
+                game.app.settings.getReducedMotion() ? 'Reduced motion is on.' :
+                !game.canUseCenteredCamera() ? 'Centered camera is off.' : '';
+            if (reason === pausedReason) return;
+            pausedReason = reason;
+            camera.title = reason || cameraHelp;
+            for (const option of camera.options) {
+                if (followModes.includes(option.value)) option.label = option.text + (reason ? ' (paused)' : '');
+            }
+        }
+        function applyCamera() {
+            const {renderer} = game;
+            mobileLayout = renderer.mobile;
+            const mode = root.hidden || mobileLayout ? 'standard' : camera.value;
+            if (!followModes.includes(mode)) renderer.previewMotion = null;
+            else if (renderer.previewMotion?.mode !== mode) renderer.previewMotion = new MotionCamera(mode);
+            showCameraStatus();
+            const wide = mode === 'wide';
+            if (!!renderer.previewWide !== wide) {
+                renderer.previewWide = wide;
+                game.app.resizeUi();
+            }
+        }
+        if (surfaces) {
+            game.renderer.surfaceMode = ['0', '2', '3'].includes(query.get('mode')) ? Number(query.get('mode')) : 1;
+            sky.add(new Option('Night rain', 'rainnight'));
+            const mode = query.get('camera');
+            camera.value = followModes.includes(mode) ? mode : query.get('wide') === '1' ? 'wide' : 'standard';
+            applyCamera();
+            camera.onchange = () => {
+                camera.blur();
+                applyCamera();
+                refresh();
+            };
+            surface.onclick = () => {
+                game.renderer.surfaceMode = (game.renderer.surfaceMode + 1) % surfaceModes.length;
+                refresh();
+            };
+        }
         art.value = state.enabled ? 'main' : 'original';
         get('rate').style.minWidth = '124px';
         for (const [id, label] of Object.entries(places)) spot.add(new Option(label, id));
         spot.value = query.get('spot');
-        sky.value = Object.hasOwn(skies, query.get('sky')) ? query.get('sky') : ['lamps', 'campfire'].includes(spot.value) ? 'night' : 'day';
-        spot.onchange = () => location.assign('/native/' + spot.value + '?sky=' + sky.value + '&art=' + art.value);
-        function remember() {
-            query.set('sky', sky.value);
-            query.set('art', art.value);
+        sky.value = query.get('sky');
+        if (!sky.value) sky.value = ['lamps', 'campfire'].includes(spot.value) ? 'night' : 'day';
+        function choices(params) {
+            params.set('sky', sky.value);
+            params.set('art', art.value);
+            if (surfaces) {
+                params.set('mode', game.renderer.surfaceMode);
+                params.set('wide', camera.value === 'wide' ? '1' : '0');
+                if (followModes.includes(camera.value)) params.set('camera', camera.value);
+                else params.delete('camera');
+            }
+            return params;
+        }
+        spot.onchange = () => location.assign((surfaces ? '/surfaces/' : '/native/') + spot.value + '?' + choices(new URLSearchParams()));
+        function refresh() {
+            choices(query);
             history.replaceState(history.state, '', '?' + query);
+            live = [];
+            get('rate').textContent = '';
+            message('');
+            show();
         }
         function weather() {
             game.localPreviewHour = skies[sky.value];
-            game.localPreviewWeather = ['rain', 'storm', 'snow'].includes(sky.value) ? sky.value : 'clear';
+            game.localPreviewWeather = sky.value === 'rainnight' ? 'rain' :
+                ['rain', 'storm', 'snow'].includes(sky.value) ? sky.value : 'clear';
             if (game.started) game.app.updateClockDisplay();
         }
         let live = [], run, activeArt, landscapeError;
@@ -78,6 +159,16 @@ define(function () {
             get('name').textContent = native ? 'WebGPU' : backend ? original(backend) : 'Loading';
             power.setAttribute('aria-pressed', String(native));
             power.disabled = !comparison.ready || !!run || !backend;
+            if (surfaces) {
+                const mode = game.renderer.surfaceMode;
+                camera.disabled = !!run;
+                surface.disabled = !native || !!error || !!run;
+                surface.dataset.mode = mode;
+                get('surface-label').textContent = native && !error ? surfaceModes[mode] : 'WebGPU only';
+                surface.title = mode === 3 ? 'Colors show which way the surface faces at each pixel. Press Y to turn surfaces off.' :
+                    'Move the cursor over water or wet ground for ripples. Press Y to cycle surfaces, materials, normals and off.';
+                legend.hidden = surface.disabled || mode !== 2;
+            }
             test.disabled = !comparison.ready || !backend || state.enabled !== activeArt;
             sky.disabled = spot.disabled = !!run;
             art.disabled = !!run || !!error || !!landscapeError;
@@ -130,13 +221,11 @@ define(function () {
         };
         art.onchange = () => {
             state.enabled = art.value === 'main';
-            remember();
             art.blur();
-            message('');
-            show();
+            refresh();
         };
         weather();
-        sky.onchange = () => {message(''); weather(); remember(); sky.blur();};
+        sky.onchange = () => {weather(); sky.blur(); refresh();};
         power.onclick = () => {comparison.enabled = !comparison.enabled;};
         fold.onclick = () => {
             const closed = root.classList.toggle('collapsed');
@@ -148,12 +237,19 @@ define(function () {
         }
         root.addEventListener('click', event => event.target.closest('button')?.blur());
         document.addEventListener('keydown', event => {
-            if (event.code !== 'KeyG' || event.altKey || event.ctrlKey || event.metaKey ||
+            const control = event.code === 'KeyG' ? power : event.code === 'KeyY' ? surface :
+                event.code === 'KeyL' && !game.renderer.mobile ? camera : null;
+            if (!control || control.disabled || root.hidden || event.altKey || event.ctrlKey || event.metaKey ||
                 event.defaultPrevented || !game.started || event.target.closest('textarea,input,button,select,[contenteditable="true"]') ||
-                game.app.menuNavigation?.activePanel() || document.querySelector('#minigame.active')) return;
+                game.app.menuNavigation?.activePanel() || game.app.menuNavigation?.isSuspended() ||
+                document.querySelector('#dialogue-popup.active,#minigame.active')) return;
             event.stopImmediatePropagation();
             event.preventDefault();
-            if (!event.repeat) power.click();
+            if (event.repeat) return;
+            if (control === camera) {
+                camera.selectedIndex = (camera.selectedIndex + 1) % camera.length;
+                camera.onchange();
+            } else control.click();
         }, true);
         document.addEventListener('visibilitychange', () => {if (document.hidden && run) end();});
         worker.addEventListener('message', ({data}) => {
@@ -173,9 +269,10 @@ define(function () {
             if (data.type === 'rendered' && game.map?.mapId) {
                 const away = game.map.mapId !== 'burrwood';
                 if (away && run) end();
-                if (root.hidden !== away) {
+                if (root.hidden !== away || (surfaces && mobileLayout !== game.renderer.mobile)) {
                     root.hidden = away;
                     root.style.display = away ? 'none' : '';
+                    if (surfaces) applyCamera();
                 }
             }
             if (data.type === 'renderBackend') {
@@ -184,6 +281,7 @@ define(function () {
                 show();
             }
             if (data.type !== 'rendererSamples' || data.backend !== comparison.backend) return;
+            if (surfaces) showCameraStatus();
             live.push(...data.samples);
             live = live.slice(-60);
             const [fps, workerTime] = metrics(live);

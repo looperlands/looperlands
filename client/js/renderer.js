@@ -273,11 +273,15 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
             },
 
             rescale: function(factor) {
-                this.scale = this.getScaleFactor();
+                const displayScale = this.getScaleFactor();
+                this.scale = displayScale;
                 // Native fullscreen can reset page zoom. Keep a wide shot in
                 // landscape even when the phone now uses the 480px canvas.
                 const landscape = this.viewportHeight && window.innerWidth > window.innerHeight;
                 if (this.mobile && (this.wideView || landscape)) this.scale = 1;
+                if (!this.mobile && this.previewWide) this.scale--;
+                // Fit more tiles in the same canvas when drawing smaller sprites.
+                this.gridZoom = displayScale / this.scale;
     
                 this.createCamera();
     
@@ -1489,9 +1493,12 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 if (!captureOnly) this.drawDebugInfo();
                 const player = this.game.player;
                 const ambience = this.game.worldAmbience.getRenderState();
+                const surfaces = webgpu && this.game.compareRenderers && this.game.map.mapId === 'burrwood' && this.surfaceMode;
                 this.worker.postMessage({
                     type: "render", renderData, combatFeedback, captureOnly,
                     ...(webgpu ? {backend: 'webgpu', gpuOverlay: this.gpuOverlay} : {}),
+                    ...(surfaces ? {surfaceMode: surfaces, surfacePointer: worldInput && this.game.mouse
+                        ? [this.game.mouse.x / this.scale, this.game.mouse.y / this.scale] : null} : {}),
                     enhancedLighting,
                     player: {x: player?.x ?? 0, y: player?.y ?? 0},
                     serverTime: this.game.serverTime,
