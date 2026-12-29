@@ -100,6 +100,10 @@ Open **Map & world → Scenery shadows** in the Mapmaker Toolbox, or follow the 
 
 The Toolbox saves the editable source in `tools/maps/height_profiles/<tileset>.json` and bakes the corresponding images and catalog entry under `client/img/common/height-proxies/`. Commit these files together. The baker needs Python 3 with Pillow, which the local Toolbox image includes. Run `python3 tools/maps/generate_main_height_proxies.py --map <tileset> --check` to compare checked-in assets against the source artwork. [Profile sources](../tools/maps/height_profiles) · [Atlas generator](../tools/maps/generate_main_height_proxies.py)
 
+If a tilesheet packs unrelated artwork under an overhang, add `cutouts` to that body in the profile JSON. Each rectangle uses `[left, top, right, bottom]` in native pixels measured from the body's top-left corner, excluding the right and bottom edges. For example, the [east-facing streetlamp](../tools/maps/height_profiles/shortdestroyers.json) uses `"cutouts": [[16, 32, 32, 48]]` to keep a brick tile out of the lamp's height mask while preserving the height of the arm above it.
+
+For buildings like the [Taiko Town towers](../tools/maps/height_profiles/taikotown.json), choose **Flat-roof tower**. Select the walls and roof down to the foot of the front wall, leaving out the steps. Set the front height to the distance from the base to the eave in native pixels. The right wall recedes two pixels per column. The roof stays level so snow settles above the windows. Towers support heights up to 255 pixels. If a sheet exceeds 160 pixels of height, the baker records its measured peak in `maxHeight` so the renderer can extend shadow coverage for that map.
+
 Use the following commands at the repository root to regenerate all nonempty height profiles and the client catalog, then compare the atlas pixels, paint masks and catalog with their sources.
 
 ```sh

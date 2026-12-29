@@ -3,6 +3,7 @@
     {"name": "Cherry blossom", "bounds": [947, 998, 1118, 1216], "front": 0, "slope": 0, "depth": 92, "shape": "round-crown", "crownBottom": 149, "trunk": [83, 106]},
     {"name": "Plaza tree", "bounds": [3, 1047, 187, 1269], "front": 0, "slope": 0, "depth": 82, "shape": "round-crown", "crownBottom": 131, "trunk": [79, 109]},
     {"name": "Vermilion gate", "bounds": [464, 786, 608, 905], "front": 95, "slope": 0.42, "depth": 9, "raisedAbove": 47},
+    {"name": "Blue torii gate", "bounds": [576, 1136, 768, 1264], "front": 120, "slope": 0.4, "depth": 9, "raisedAbove": 54, "cutouts": [[0, 48, 16, 64], [160, 80, 192, 128]]},
     {"name": "Electronics stall", "bounds": [336, 1041, 480, 1199], "front": 64, "slope": 0.38, "depth": 16},
     {"name": "Produce stall", "bounds": [592, 919, 735, 1054], "front": 50, "slope": 0.42, "depth": 17},
     {"name": "Plaza statue", "bounds": [259, 1042, 315, 1184], "front": 124, "slope": 0.55, "depth": 10},

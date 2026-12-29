@@ -2,10 +2,10 @@
 // and occlusion never leave the device, including while the camera scrolls.
 (function (root) {
     const padding = 64;
-    const maxRise = 160;
+    const actorOnly = {maxHeight: 160};
     const glowLayers = 16, glowSize = 128;
     const maxFields = 4;
-    const sceneFloats = 48 + maxFields * 8;
+    const sceneFloats = 52 + maxFields * 8;
     const sceneShader = `
 struct SurfaceLight { bounds: vec4f, falloff: vec4f }
 struct Scene {
@@ -19,13 +19,14 @@ struct Scene {
     bounds: vec4f,
     magma: vec4f,
     surfaces: array<SurfaceLight, ${maxFields}>,
+    fieldSize: vec2f, fieldOrigin: vec2f,
     playerRect: vec4f, playerCrop: vec4f,
-    snowPatch: vec4f,
+    snowPatch: vec3f, maxRise: f32,
 }
 @group(0) @binding(0) var<uniform> scene: Scene;
 fn indexOf(p: vec2i) -> u32 {
-    let q = p + vec2i(${padding});
-    let size = vec2i(scene.size) + vec2i(${2 * padding}, ${2 * padding + maxRise});
+    let q = p + vec2i(scene.fieldOrigin);
+    let size = vec2i(scene.fieldSize);
     if (any(q < vec2i(0)) || any(q >= size)) { return 0u; }
     return u32(q.x + q.y * size.x) + 1u;
 }
@@ -65,7 +66,7 @@ fn project(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_id) lo
         depth = 255 - encoded.b;
         let marker = encoded.r - min(255, 3 * z);
         raised = marker == -1;
-        peak = min(${maxRise}, z + max(0, marker));
+        peak = min(i32(scene.maxRise), z + max(0, marker));
         if (id > 0u) { atomicMax(&field[id].face, u32(z)); }
         if (scene.snow.y == 0.) { return; }
     } else {
@@ -306,21 +307,19 @@ fn materialAt(p: vec2i) -> i32 {
     if (scene.snowPatch.z == 0.) { return 0; }
     return i32(round(textureLoad(snowSurface, p + vec2i(scene.snowPatch.xy), 0).r * 255.));
 }
-fn frost(p: vec2i) -> vec4f {
-    let z = i32(at(p).face);
+fn groundSnow(p: vec2i, surface: i32) -> vec4f {
+    let tile = (vec2i(scene.camera) + p) / 16;
+    // The shared drift mask already clips banks and planks to the artwork.
+    // Only unclassified ground needs the coarser water footprint.
+    if (surface == 0 && scene.snow.z > 0. && all(tile >= vec2i(0)) && all(tile < vec2i(textureDimensions(waterMask)))
+        && textureLoad(waterMask,tile,0).a > .5) { return vec4f(0.); }
+    return textureLoad(drifts,p,0);
+}
+fn frost(p: vec2i, z: i32, surface: i32) -> vec4f {
     // Material IDs come from scenery-snow-worker. Bare cliff faces collect
     // only a narrow rim where the exposed soil ends, even at zero elevation.
-    let surface = materialAt(p);
     if (surface == 3 || (surface == 7 && at(p - vec2i(0,2)).face > 0u)) { return vec4f(0.); }
     if (surface == 2 && materialAt(p - vec2i(0,2)) != 1) { return vec4f(0.); }
-    if (z == 0 && surface != 2) {
-        let tile = (vec2i(scene.camera) + p) / 16;
-        // The shared drift mask already clips banks and planks to the artwork.
-        // Only unclassified ground needs the coarser water footprint.
-        if (surface == 0 && scene.snow.z > 0. && all(tile >= vec2i(0)) && all(tile < vec2i(textureDimensions(waterMask)))
-            && textureLoad(waterMask,tile,0).a > .5) { return vec4f(0.); }
-        return textureLoad(drifts,p,0);
-    }
     let north = i32(at(p - vec2i(0,4)).face);
     let slope = 4 + z - north;
     let rim = north == 0 || slope > 4 || surface == 2 || surface == 4;
@@ -488,10 +487,10 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
         ambient += pool * (1. - ambient);
     }
     let lamp = textureLoad(lamps, p, 0);
-    // Snow restores the world lightmap, except where night-garden artwork
-    // already emits light. Only its opacity is needed, never another art pass.
-    var weight = scene.weather.y;
-    if (scene.snow.w > 0.) { weight *= 1. - scene.snow.w * textureLoad(garden, p + vec2i(scene.gardenOffset), 0).a; }
+    // The night garden sits above ground drifts and emits its own light.
+    var gardenCover = 0.;
+    if (scene.snow.w > 0.) { gardenCover = scene.snow.w * textureLoad(garden, p + vec2i(scene.gardenOffset), 0).a; }
+    let weight = scene.weather.y * (1. - gardenCover * scene.snow.x);
     let light = (ambient + lamp - ambient * lamp) * weight;
     let factor = 1. - light.a + light.rgb;
     let adjacent = clamp(p + vec2i(i32(round(clamp(scene.sky.x, -1., 1.))), -1), vec2i(0), vec2i(scene.size)-1);
@@ -500,9 +499,21 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
     let indirect = textureLoad(bounce, p, 0);
     let spill = vec4f(indirect.rgb * indirect.rgb, indirect.a);
     var paint = vec4f(.047, .084, .205, 1.) * shadow(p, cover);
-    if (scene.snow.x > 0.) { paint = over(paint, frost(p)); }
+    var highPaint = paint;
+    if (scene.snow.x > 0.) {
+        let z = i32(at(p).face);
+        let surface = materialAt(p);
+        // Ground drifts stay behind overhead artwork. Only raised scenery
+        // and painted cliff rims receive snow up front.
+        if (z > 0 || surface == 2) {
+            paint = over(paint, frost(p, z, surface));
+            highPaint = paint;
+        } else {
+            paint = over(paint, groundSnow(p, surface) * (1. - gardenCover));
+        }
+    }
     let base = over(actor, vec4f(terrain.rgb * (1.-paint.a) + paint.rgb * terrain.a, terrain.a));
-    let front = over(skyActor, vec4f(canopy.rgb * (1.-paint.a) + paint.rgb * canopy.a, canopy.a));
+    let front = over(skyActor, vec4f(canopy.rgb * (1.-highPaint.a) + highPaint.rgb * canopy.a, canopy.a));
     let nearBase = over(textureLoad(actors, adjacent, 0), textureLoad(ground, adjacent, 0));
     let nearFront = over(textureLoad(above, adjacent, 0), textureLoad(high, adjacent, 0));
     let litBase = shade(base, nearBase.rgb, factor, opening, spill, uv);
@@ -532,11 +543,12 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
 
     // Only the commands in a padded window cross to the device. Cache that
     // window in world coordinates and append moving characters each frame.
-    function terrainTiles(map, scene, left, top, width, height) {
-        const startX = Math.max(scene.x, Math.floor((left - 336) / 16));
-        const startY = Math.max(scene.y, Math.floor((top - 256) / 16));
-        const endX = Math.min(scene.x + scene.width, Math.ceil((left + width + 336) / 16));
-        const endY = Math.min(scene.y + scene.height, Math.ceil((top + height + 96) / 16));
+    function terrainTiles(map, scene, left, top, width, height, {marginX, marginY, maxHeight}) {
+        const padX = Math.ceil(marginX / 16) * 16, padY = Math.ceil(marginY / 16) * 16;
+        const startX = Math.max(scene.x, Math.floor((left - padX) / 16));
+        const startY = Math.max(scene.y, Math.floor((top - padY - maxHeight) / 16));
+        const endX = Math.min(scene.x + scene.width, Math.ceil((left + width + padX) / 16));
+        const endY = Math.min(scene.y + scene.height, Math.ceil((top + height + padY) / 16));
         const tiles = [];
         for (let y = startY; y < endY; y++) {
             for (let x = startX; x < endX; x++) {
@@ -745,21 +757,33 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
             return false;
         }
 
-        project(frame, input, x, y, {tiles: actors, playerBody}) {
-            const {gpu} = this, {width, height, device, encoder} = gpu;
-            const {bodyMap, proxyAtlas, shadowScene: scene} = input;
+        prepareField({maxHeight, marginX, marginY}, sky, uniforms) {
+            const {width, height, encoder} = this.gpu;
+            // A visible tower wall can receive shade far outside the viewport.
+            // Reserve the extra columns on the projected side only, keeping the
+            // allocation stable as the sun moves from east to west.
+            const tall = maxHeight > actorOnly.maxHeight;
+            const side = tall ? marginX : padding;
+            const stride = width + padding + side;
+            const rows = height + padding + maxHeight + (tall ? marginY : padding);
+            uniforms.set([stride, rows, sky?.x > 0 ? side : padding, padding], sceneFloats - 16);
+            uniforms[sceneFloats - 1] = maxHeight;
             // Keep the first field entry zero for clipped samples outside the viewport.
-            this.reserve('field', 16 * (1 + (width + 2 * padding) * (height + 2 * padding + maxRise)));
-            encoder.clearBuffer(this.field);
+            const fieldSize = 16 * (1 + stride * rows);
+            this.reserve('field', fieldSize);
+            encoder.clearBuffer(this.field, 0, fieldSize);
+        }
+
+        project(map, input, x, y, {tiles: actors, playerBody}, margins) {
+            const {gpu} = this, {width, height, device, encoder} = gpu;
+            const {proxyAtlas, shadowScene: scene} = input;
             const left = Math.floor(x / 48) * 48, top = Math.floor(y / 48) * 48;
-            const map = bodyMap && bodyMap.mapId === frame.mapId && proxyAtlas && sourceBounds(scene) &&
-                (frame.lightOptions?.shadows !== false || frame.view.snowDepth > 0) ? bodyMap : null;
-            const key = [left, top, width, height, scene?.x, scene?.y, scene?.width, scene?.height].join(',');
+            const key = [left, top, width, height, margins.maxHeight, scene?.x, scene?.y, scene?.width, scene?.height].join(',');
             const changed = this.map !== map || this.key !== key;
             if (changed) {
                 this.key = key;
                 this.map = map;
-                this.tiles = map ? terrainTiles(map, scene, left, top, width + 48, height + 48) : new Int32Array();
+                this.tiles = map ? terrainTiles(map, scene, left, top, width + 48, height + 48, margins) : new Int32Array();
             }
             const count = (this.tiles.length + actors.length) / 4;
             if (!count) return;
@@ -828,7 +852,7 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
                 .24 * (weather?.snow || 0) * (weather?.opacity ?? 1), (cloud?.x || 0) - x, (cloud?.y || 0) - y,
                 1 / (cloud?.step || 1), (cloud?.rain || 0) / 255,
                 Math.round((view.snowDepth || 0) * 16) / 16, +(frame.lightOptions?.shadows !== false),
-                +!!frame.waterMask, garden ? frame.nightOpacity * (view.snowDepth || 0) : 0,
+                +!!frame.waterMask, garden && view.snowDepth > 0 ? frame.nightOpacity : 0,
                 garden ? x - garden.ox : 0, garden ? y - garden.oy : 0, +!!surface.background, +!!surface.ground,
                 bounds?.left ?? x, bounds?.top ?? y, bounds?.right ?? x + width, bounds?.bottom ?? y + height]);
             if (surface.magma) uniforms.set(surface.magma.values, 32);
@@ -843,8 +867,13 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
             }
             const patch = frame.snowMaterials;
             if (patch) uniforms.set([x - patch.left, y - patch.top, 1], sceneFloats - 4);
+            const {bodyMap, proxyAtlas, shadowScene} = input;
+            const map = bodyMap && bodyMap.mapId === frame.mapId && proxyAtlas && sourceBounds(shadowScene) &&
+                (frame.lightOptions?.shadows !== false || view.snowDepth > 0) ? bodyMap : null;
+            const margins = map ? root.HeightShadows.terrainMargins(map.profile) : actorOnly;
+            this.prepareField(margins, sky, uniforms);
             device.queue.writeBuffer(this.scene, 0, uniforms);
-            this.project(frame, input, x, y, actors);
+            this.project(map, input, x, y, actors, margins);
             const quadData = lightQuads(frame, input, x, y, width, height, ambientColor[3], this.atlas);
             const lampCount = quadData.length / 24;
             const buffers = [{buffer: this.scene}, {buffer: this.field}];
