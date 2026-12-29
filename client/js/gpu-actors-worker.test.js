@@ -162,6 +162,39 @@ test('snow is uploaded on movement and the collision mask still excludes blocked
     expect(gpu.draw.mock.calls.at(-1)[1].label).toBe('Snow cover');
 });
 
+test('Burrwood supplies the GPU with the same rim, facade and ground masks across snow depths', async () => {
+    const {actor, frame, view, sandbox} = await scene();
+    frame.mapId = 'burrwood';
+    Object.assign(view, {cameraX:0, cameraY:0, snowDepth:1});
+    const tileset = {width:1024, height:640};
+    const pixels = new Uint8Array(tileset.width * tileset.height * 4).fill(255);
+    // At a transparent corner of the log we should still see snow on the soil.
+    pixels[496 * tileset.width * 4 + 3] = 0;
+    const read = jest.fn(() => ({data:pixels}));
+    sandbox.OffscreenCanvas = class {
+        getContext() {return {drawImage() {}, getImageData:read};}
+    };
+    const bodyMap = {mapId:'burrwood', width:4, data:[[2,1985], [2,2195], 36, 24]};
+    const inputs = {bodyMap, tileset, proxyAtlas:{}};
+    const groundAt = actor.snowGround(frame, inputs);
+    const crop = frame.snowMaterials;
+    const material = (x, y) => crop.data[(y - crop.top) * crop.width + x - crop.left];
+    expect(groundAt(0,0,false)).toBe(true);
+    expect(groundAt(5,8,true)).toBe(false);
+    expect(material(5,8)).toBe(7); // Only the top edge of the log receives snow.
+    expect(material(24,8)).toBe(3); // Workshop facade.
+    expect(groundAt(40,8,true)).toBe(false); // Channel.
+    expect(groundAt(56,8,false)).toBe(true);
+    view.snowDepth = .5;
+    view.cameraX = 1;
+    expect(actor.snowGround(frame, inputs)).toBe(groundAt);
+    expect(frame.snowMaterials).toBe(crop);
+    expect(read).toHaveBeenCalledTimes(1);
+    view.snowDepth = 0;
+    actor.snowGround(frame, inputs);
+    expect(frame.snowMaterials).toBeUndefined();
+});
+
 test('Lavaland basalt overrides dirt and maps without a profile keep snow on walkable cells', async () => {
     const {actor, frame, view, sandbox} = await scene();
     frame.mapId = 'main';

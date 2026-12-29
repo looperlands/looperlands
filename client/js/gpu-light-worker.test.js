@@ -181,24 +181,20 @@ test('light quads are scene clipped, preserve tile glow offsets and leave prelit
     expect(writes.scene[1].data[13]).toBeCloseTo(.88);
 });
 
-test('Sundew Mere uses the crossing and shore source tiles for snow, independently of the night palette', () => {
-    const {frame, input, writes, draw} = renderer();
-    const deck = [28, 12151], shore = [120, 36, 6004], lily = [120, 42, 1899];
-    input.bodyMap.data = [deck, shore, lily];
-    input.bodyMap.waterTrim = {first: 5828, last: 8953, overhangs: [[11137, 13248]]};
+test('Burrwood keeps its snow mask when the night palette changes and the camera moves', () => {
+    const {frame, gpu, writes, draw} = renderer();
+    const data = new Uint8Array(192 * 176);
+    frame.snowMaterials = {left:0, top:-16, width:192, height:176, data};
     frame.view.snowDepth = .75;
     draw();
-    expect(writes.casters[0].data).toEqual([
-        0, 0, 28, 1, 0, 0, 12151, 4,
-        16, 0, 120, 0, 16, 0, 36, 2, 16, 0, 6004, 3,
-        32, 0, 120, 0, 32, 0, 42, 2, 32, 0, 1899, 0
-    ]);
     const overlay = {createView: jest.fn()};
     frame.nightOpacity = 1;
     frame.nightGarden = {overlay, ox: -32, oy: -32};
     frame.view.cameraX = 1.3;
     draw();
     expect(writes.casters).toHaveLength(1);
+    expect(gpu.device.queue.writeTexture).toHaveBeenCalledTimes(1);
+    expect(writes.scene.at(-1).data.slice(-4)).toEqual([1,16,1,0]);
     expect(writes.scene.at(-1).data.slice(23,26)).toEqual([.75,33,32]);
     expect(overlay.createView).toHaveBeenCalledTimes(1);
 });

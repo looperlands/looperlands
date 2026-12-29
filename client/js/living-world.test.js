@@ -371,11 +371,15 @@ test('drift edges fade at individual pixels and stay anchored while the camera c
     expect(sample(16)).toEqual(before);
 });
 
-test('snow around dry obstacles never gives a blocked tile momentum or covers water', () => {
+test.each(['Canvas', 'WebGPU'])('%s keeps bank snow off the water and excludes blocked tiles from sliding', backend => {
     const ink = {createImageData: (w, h) => ({data: new Uint8ClampedArray(w * h * 4)}), putImageData: jest.fn()};
     class OffscreenCanvas {getContext() {return ink;}}
-    const {ground} = weatherPasses({}, {OffscreenCanvas});
+    const {ground, ctx} = weatherPasses({}, {OffscreenCanvas});
     const sources = ground(0).sources;
+    if (backend === 'WebGPU') {
+        sources.snow = ctx;
+        sources.uploadPixels = (width, height, data) => ({width, height, data});
+    }
     const bank = 8 * sources.walkable.columns + 14;
     sources.walkable.banks = new Set([bank]);
     // A one-pixel grass edge beside a raised rock shares a two-pixel snow grain.
@@ -384,7 +388,7 @@ test('snow around dry obstacles never gives a blocked tile momentum or covers wa
     const draw = () => ground(0, {groundWeather: {snow: 1}, sources}).groundWeather.covered;
     const covered = draw();
     const painted = () => {
-        const {data} = ink.putImageData.mock.lastCall[0];
+        const {data} = backend === 'WebGPU' ? ctx.drawImage.mock.lastCall[0] : ink.putImageData.mock.lastCall[0];
         let count = 0;
         for (let y = 8 * 16; y < 9 * 16; y++) for (let x = left; x < left + 32; x++) {
             if (data[(y * 33 * 16 + x) * 4 + 3]) {
