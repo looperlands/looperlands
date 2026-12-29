@@ -66,6 +66,17 @@ fn paverAt(w:vec2f) -> Paver {
     return Paver(side,second-first,seed,villageEdge(centre)<=(seed-.5)*2.1);
 }
 
+// The comparison's material map starts with the authored tiles. Update
+// only paved dirt pixels using the same stone boundaries as the street.
+@fragment fn roadMaterials(@builtin(position) pixel:vec4f) -> @location(0) vec4f {
+    let m = textureLoad(art,vec2i(pixel.xy),0);
+    let w = floor(pixel.xy)+s.viewport.zw;
+    if (round(m.r*255.)==2. && villageEdge(w)<4. && paverAt(w).paved) {
+        return vec4f(3./255.,m.g,0.,1.);
+    }
+    return m;
+}
+
 fn meadowPavers(w:vec2f, verge:f32, coarse:f32) -> vec3f {
     let stone = paverAt(w);
     if (!stone.paved) {return meadowTrail(w,verge,coarse);}

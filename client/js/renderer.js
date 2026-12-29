@@ -272,12 +272,21 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 if (this.mobile) this.rescale();
             },
 
+            getCameraMode: function() {
+                if (this.mobile) return 'standard';
+                return this.cameraMode ?? this.game.app?.settings?.getCameraMode?.() ?? 'smooth';
+            },
+
             rescale: function(factor) {
-                this.scale = this.getScaleFactor();
+                const displayScale = this.getScaleFactor();
+                this.scale = displayScale;
                 // Native fullscreen can reset page zoom. Keep a wide shot in
                 // landscape even when the phone now uses the 480px canvas.
                 const landscape = this.viewportHeight && window.innerWidth > window.innerHeight;
                 if (this.mobile && (this.wideView || landscape)) this.scale = 1;
+                if (this.getCameraMode() === 'wide') this.scale--;
+                // Fit more tiles in the same canvas when drawing smaller sprites.
+                this.gridZoom = displayScale / this.scale;
     
                 this.createCamera();
     
@@ -581,6 +590,9 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 const groundOffsetY = sprite?.groundOffsetY || 0;
                 // The worker verifies the sprite's fixed ground anchor separately from animated lift.
                 const motion = !pose && this.game.worldFx?.motion?.get(entity);
+                if (motion?.height || entity.surfPose || (entity.path && entity.path === entity.glidePath)) {
+                    entityData.skipFootprints = true;
+                }
                 const offsetY = groundOffsetY - (motion?.height || 0);
                 if (sprite?.groundAnchorSpriteName) {
                     entityData.bodySpriteName = sprite.groundAnchorSpriteName;
@@ -1479,19 +1491,29 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                     if (!this.gpuOverlay) this.context.restore();
                 }
                 // Overlay UI elements
-                if (this.cursorController.update(worldInput && !this.mobile && !this.tablet && this.game.app.settings.getCursor())) {
-                    let cursorData = this.drawCursor();
-                    renderData.push(cursorData);
-                }
+                const worldCursor = this.cursorController.update(worldInput && !this.mobile && !this.tablet && this.game.app.settings.getCursor());
+                if (worldCursor) renderData.push(this.drawCursor());
     
                 renderData.push(this.drawLights());
     
                 if (!captureOnly) this.drawDebugInfo();
                 const player = this.game.player;
                 const ambience = this.game.worldAmbience.getRenderState();
+                // All native worlds use the live pass. Only the local Burrwood
+                // comparison can select the material and normal maps or bypass it.
+                const compareSurfaces = this.game.compareRenderers && this.game.map.mapId === 'burrwood';
+                const surfaceMode = webgpu && (compareSurfaces ? this.surfaceMode ?? 1 : 1);
+                if (surfaceMode === 1) {
+                    // Match FootstepFeedback's setting for the short-lived prints.
+                    drawEntitiesData.footstepsEnabled = !drawEntitiesData.reducedMotion && this.game.app.settings.getCombatEffectsEnabled();
+                }
+                const surfacePointer = surfaceMode === 1 && worldCursor && !captureOnly && !player?.isDead &&
+                    drawEntitiesData.ambienceEnabled && !drawEntitiesData.reducedMotion
+                    ? [this.game.mouse.x / this.scale, this.game.mouse.y / this.scale] : null;
                 this.worker.postMessage({
                     type: "render", renderData, combatFeedback, captureOnly,
                     ...(webgpu ? {backend: 'webgpu', gpuOverlay: this.gpuOverlay} : {}),
+                    ...(surfaceMode ? {surfaceMode, surfacePointer} : {}),
                     enhancedLighting,
                     player: {x: player?.x ?? 0, y: player?.y ?? 0},
                     serverTime: this.game.serverTime,

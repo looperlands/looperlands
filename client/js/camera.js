@@ -14,7 +14,7 @@ define(function() {
         },
     
         rescale: function() {
-            var factor = this.renderer.mobile && this.renderer.scale !== 1 ? 1 : 2;
+            const factor = (this.renderer.mobile ? 1 : 2) * (this.renderer.gridZoom ?? 1);
         
             this.gridW = 15 * factor;
             // Render the last partial row too. The canvas clips it at the HUD.

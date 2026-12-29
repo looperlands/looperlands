@@ -105,7 +105,9 @@
             if (id === 9344 || id === 9408 || fallsPool(id) || (id === 12946 && terrain[tile.cellid * 2 + 1] === id)) return true;
             if (remove.has(id) || movingTiles.get(tile.cellid) === id || crossing(id) || meadow(id) || timber(id)) return true;
             if (caveFloor(id) && ground === id) return true;
-            return waterBase(id) && wet(tile.cellid);
+            // The river already draws its own crests. The painted ripple
+            // animates every copy in lockstep, exposing the tile grid.
+            return (waterBase(id) || id === 1679) && wet(tile.cellid);
         }
         // Tall objects share a pass above the player. Reserve the gap
         // between the trees and the low plants for the moving pendulums.

@@ -138,6 +138,10 @@
             const {extensions, terrainDefinitions, water, landscape} = inputs;
             // The terrain renderer already handled these sources in its ground pass.
             const data = {...frame.extensions, 'burrwood-night': null, 'burrwood-webgpu': null};
+            // The surface pass already draws the persistent snow prints.
+            if (frame.persistentTracks && data.footsteps) {
+                data.footsteps = data.footsteps.filter(step => step.surface !== 'snow');
+            }
             const terrain = terrainDefinitions?.get('background');
             // Keep ground decals out of the actor silhouette used by the
             // shadow pass. Heat and puddles need the animated ground, including

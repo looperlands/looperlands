@@ -1597,6 +1597,7 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
 
         closeSettings: function () {
             this.settings.resetCompanionHealing();
+            this.settings.resetCameraMode();
             document.getElementById('onScreenControls').checked = this.settings.getOnScreenControls();
             $('body').removeClass('settings');
             if (!this.game.player) {

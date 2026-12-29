@@ -30,15 +30,30 @@
         draw(frame, packet, inputs, request) {
             const gpu = this.gpu;
             gpu.begin(inputs.width, inputs.height, frame.scale);
+            if (this.surfaces && this.surfaces.mapId !== frame.mapId) {
+                this.surfaces.destroy();
+                this.surfaces = null;
+            }
+            if (packet.surfaceMode) {
+                if (!self.GpuSurfaces) importScripts('gpu-surfaces-worker.js');
+                this.surfaces ??= new self.GpuSurfaces(gpu, frame.mapId);
+                inputs.surfaceMap = this.surfaces.map;
+            }
             inputs.tileLights = this.terrain.draw(frame, packet, inputs);
             gpu.flush('ground');
             inputs.landscape?.resolve(frame.view);
             gpu.flush('high');
+            // Burrwood projects authored materials with the terrain. Other
+            // worlds derive theirs from visible art and the lighting height field.
+            const surfaces = packet.surfaceMode && (!inputs.surfaceMap || frame.surfaceGround);
+            frame.persistentTracks = !!surfaces && packet.surfaceMode === 1;
             const foreground = this.actors.draw(frame, packet, inputs,
                 request && new self.GpuActorBatch(gpu, 'uiForeground'));
+            if (surfaces && packet.surfaceMode === 1) this.surfaces.wildlife?.draw(frame, inputs.landscape);
             gpu.flush('actors');
             gpu.flush('above');
-            this.light.draw(frame, packet, inputs);
+            this.light.draw(frame, packet, inputs, surfaces ? 'surfaceSource' : 'lit');
+            if (surfaces) this.surfaces.draw(frame, packet, inputs);
             if (inputs.landscape) {
                 gpu.draw('halo', inputs.landscape.halo, 0, 0, gpu.width, gpu.height, 0, 0, gpu.width, gpu.height);
                 gpu.flush('halo', gpu.texture('lit'), true, gpu.screenPipeline);

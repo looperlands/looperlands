@@ -103,6 +103,23 @@ test.each([300, 600])('a %i px progression card opens at the top and keeps the f
     expect(document.activeElement).toBe(flip);
 });
 
+test('the gamepad cycles camera styles while the keyboard keeps native select behavior', () => {
+    const {nav, document, byId, element, press} = setup();
+    const panel = byId('settings');
+    const camera = Object.assign(element('cameraMode'), {
+        tagName: 'SELECT', selectedIndex: 3, options: ['smooth', 'standard', 'ahead', 'wide'], editable: true
+    });
+    const changed = jest.fn();
+    camera.addEventListener('change', changed);
+    panel.children = [camera];
+    document.body.classList.add('settings');
+    camera.focus();
+    expect(press('ArrowDown')).toBe(false);
+    nav.select(panel);
+    expect(camera.selectedIndex).toBe(0);
+    expect(changed).toHaveBeenCalledTimes(1);
+});
+
 test('directional selection, direct slot assignment and Back respect the inventory picker', () => {
     const {app, element, nav, document, byId, press} = setup();
     const bag = byId('inventory'), first = element('first'), potion = element('potion', 0, 60);

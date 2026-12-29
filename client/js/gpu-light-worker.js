@@ -220,10 +220,80 @@ struct Targets {
     return result;
 }`;
 
+    const terrainShader = lighting + `
+@group(0) @binding(2) var ground: texture_2d<f32>;
+@vertex fn vertex(@builtin(vertex_index) v: u32) -> @builtin(position) vec4f {
+    return vec4f(corner(v) * 2. - 1., 0, 1);
+}
+fn heatLevel(c: vec3f) -> f32 {
+    return smoothstep(.47, .83, c.r) * smoothstep(.24, .65, c.r - c.b);
+}
+fn wetTile(p: vec2i, mask: texture_2d<f32>) -> bool {
+    let world = vec2i(scene.camera) + p;
+    let tile = world / 16;
+    return scene.snow.z > 0. && all(world >= vec2i(0)) && all(tile < vec2i(textureDimensions(mask)))
+        && textureLoad(mask,tile,0).a > .5;
+}
+`;
+
+    // Other worlds share neither Burrwood's palette nor its atlas layout.
+    // Classify only visible, unlit scenery. The projection holds authored face
+    // heights separately from actor shadows, even with shadow casting disabled.
+    const materialShader = terrainShader + `
+@group(0) @binding(3) var high: texture_2d<f32>;
+@group(0) @binding(4) var waterMask: texture_2d<f32>;
+@group(0) @binding(5) var banks: texture_2d<f32>;
+@group(0) @binding(6) var groundMask: texture_2d<f32>;
+
+@fragment fn fragment(@builtin(position) pos: vec4f) -> @location(0) vec4f {
+    let p = vec2i(pos.xy);
+    let world = pos.xy + scene.camera;
+    let front = textureLoad(high,p,0);
+    let art = over(front,textureLoad(ground,p,0));
+    if (art.a < .5 || any(world < scene.bounds.xy) || any(world >= scene.bounds.zw)) { return vec4f(0.); }
+    let c = art.rgb / art.a;
+    let luma = dot(c,vec3f(.21,.72,.07));
+    let overhead = front.a > .48;
+    let z = f32(at(p).face);
+    if (!overhead && z == 0. && wetTile(p,waterMask) &&
+        (textureDimensions(banks).x == 1u || textureLoad(banks,p,0).a < .5)) {
+        return vec4f(10./255.,luma,0.,0.);
+    }
+    // Leave animated cutouts, molten rock and bright flames to their own passes.
+    if ((!overhead && textureDimensions(groundMask).x > 1u && textureLoad(groundMask,p,0).a < .5) ||
+        (scene.magma.w > 0. && heatLevel(c) >= .4) ||
+        (c.r > .81 && c.r-c.b > .43 && c.r > c.g)) { return vec4f(0.); }
+
+    // On maps without a height profile the upper layer is still a reliable
+    // silhouette. A green floor pixel alone never acquires a wind response.
+    let green = c.g > c.r * 1.04 && c.g > c.b * 1.06;
+    let rise = select(z,select(16.,28.,green),overhead && z == 0.);
+    let upright = rise > 0.;
+    var id = 3.;
+    var response = select(0.,1.,upright);
+    if (green) {
+        id = select(1.,select(6.,5.,rise >= 16.),upright);
+        response = min(1.,rise/26.);
+    } else if (c.r > c.b + .08 && c.g > c.b) {
+        let timber = upright || (c.r > c.g * 1.35 && c.r < .75);
+        id = select(2.,4.,timber);
+    } else if (!upright && (luma < .055 || c.b > c.r + .22)) {
+        // Avoid pooling rain on black voids and unmarked blue backdrops.
+        id = 0.;
+    }
+    // The reflection pass walks up in two-pixel steps. Give an unprofiled
+    // silhouette a foot on either row of its lower edge to anchor the mirror.
+    var height = rise;
+    if (overhead && z == 0. && p.y + 2 < i32(scene.size.y) && textureLoad(high,p + vec2i(0,2),0).a <= .48) {
+        height = 1.;
+    }
+    return vec4f(id/255.,luma,response,height/255.);
+}
+`;
+
     // Keep the original painted-space tone curve, directional rim and ambient
     // hue preservation from world-compositor-worker. All targets are premultiplied.
-    const compositeShader = lighting + `
-@group(0) @binding(2) var ground: texture_2d<f32>;
+    const compositeShader = terrainShader + `
 @group(0) @binding(3) var actors: texture_2d<f32>;
 @group(0) @binding(4) var high: texture_2d<f32>;
 @group(0) @binding(5) var above: texture_2d<f32>;
@@ -246,7 +316,7 @@ const luma = vec3f(.24, .65, .11);
 fn heat(p: vec2i) -> f32 {
     let q = clamp(p, vec2i(0), vec2i(scene.size)-1);
     let c = over(textureLoad(actors,q,0), textureLoad(ground,q,0));
-    return smoothstep(.47, .83, c.r) * smoothstep(.24, .65, c.r - c.b);
+    return heatLevel(c.rgb);
 }
 fn molten(pixel: vec2i) -> vec4f {
     let hot = heat(pixel);
@@ -308,11 +378,9 @@ fn materialAt(p: vec2i) -> i32 {
     return i32(round(textureLoad(snowSurface, p + vec2i(scene.snowPatch.xy), 0).r * 255.));
 }
 fn groundSnow(p: vec2i, surface: i32) -> vec4f {
-    let tile = (vec2i(scene.camera) + p) / 16;
     // The shared drift mask already clips banks and planks to the artwork.
     // Only unclassified ground needs the coarser water footprint.
-    if (surface == 0 && scene.snow.z > 0. && all(tile >= vec2i(0)) && all(tile < vec2i(textureDimensions(waterMask)))
-        && textureLoad(waterMask,tile,0).a > .5) { return vec4f(0.); }
+    if (surface == 0 && wetTile(p,waterMask)) { return vec4f(0.); }
     return textureLoad(drifts,p,0);
 }
 fn frost(p: vec2i, z: i32, surface: i32) -> vec4f {
@@ -450,9 +518,6 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
     return vec4f(tone(color) * art.a, art.a);
 }
 
-@vertex fn vertex(@builtin(vertex_index) v: u32) -> @builtin(position) vec4f {
-    return vec4f(corner(v) * 2. - 1., 0, 1);
-}
 @fragment fn fragment(@builtin(position) pos: vec4f) -> @location(0) vec4f {
     var p = vec2i(pos.xy);
     var magma = vec4f(0.);
@@ -728,20 +793,23 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
             entries: resources.map((resource, binding) => ({resource, binding}))});
     }
 
+    function renderPipeline(device, label, code, topology = 'triangle-list', targets = [{format: 'rgba8unorm'}]) {
+        const module = device.createShaderModule({label, code});
+        return device.createRenderPipeline({layout: 'auto', primitive: {topology},
+            vertex: {module, entryPoint: 'vertex'}, fragment: {module, entryPoint: 'fragment', targets}});
+    }
+
     class GpuLight {
         constructor(gpu) {
             this.gpu = gpu;
             const {device} = gpu;
-            const shader = (label, code) => device.createShaderModule({label, code});
             this.projection = device.createComputePipeline({label: 'Height projection', layout: 'auto',
-                compute: {module: shader('Height projection', projectShader), entryPoint: 'project'}});
-            const render = (module, topology, targets) => device.createRenderPipeline({layout: 'auto', primitive: {topology},
-                vertex: {module, entryPoint: 'vertex'}, fragment: {module, entryPoint: 'fragment', targets}});
+                compute: {module: device.createShaderModule({label: 'Height projection', code: projectShader}), entryPoint: 'project'}});
             const screen = {color: {srcFactor: 'one', dstFactor: 'one-minus-src'},
                 alpha: {srcFactor: 'one', dstFactor: 'one-minus-src-alpha'}};
-            this.light = render(shader('Light pools', lampShader), 'triangle-strip',
+            this.light = renderPipeline(device, 'Light pools', lampShader, 'triangle-strip',
                 [0, 1, 2].map(() => ({format: 'rgba8unorm', blend: screen})));
-            this.composite = render(shader('World palette', compositeShader), 'triangle-list', [{format: 'rgba8unorm'}]);
+            this.composite = renderPipeline(device, 'World palette', compositeShader);
             this.scene = device.createBuffer({size: sceneFloats * 4, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST});
             this.atlas = new GlowAtlas(device);
             this.bilinear = device.createSampler({minFilter: 'linear', magFilter: 'linear'});
@@ -831,7 +899,7 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
             return this.snow;
         }
 
-        draw(frame, packet, input) {
+        draw(frame, packet, input, target = 'lit') {
             const {gpu} = this;
             const {device, width, height, encoder} = gpu;
             const {view, sky, weather} = frame;
@@ -868,8 +936,9 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
             const patch = frame.snowMaterials;
             if (patch) uniforms.set([x - patch.left, y - patch.top, 1], sceneFloats - 4);
             const {bodyMap, proxyAtlas, shadowScene} = input;
+            const classify = target === 'surfaceSource' && frame.mapId !== 'burrwood';
             const map = bodyMap && bodyMap.mapId === frame.mapId && proxyAtlas && sourceBounds(shadowScene) &&
-                (frame.lightOptions?.shadows !== false || view.snowDepth > 0) ? bodyMap : null;
+                (classify || frame.lightOptions?.shadows !== false || view.snowDepth > 0) ? bodyMap : null;
             const margins = map ? root.HeightShadows.terrainMargins(map.profile) : actorOnly;
             this.prepareField(margins, sky, uniforms);
             device.queue.writeBuffer(this.scene, 0, uniforms);
@@ -893,17 +962,28 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
                 gpu.quads += lampCount;
             }
             lights.end();
-            const world = output('Lit world', [texture('lit')]);
-            world.setPipeline(this.composite);
-            world.setBindGroup(0, group(device, this.composite, [...buffers, ...['ground', 'actors', 'high', 'above'].map(texture),
-                ...targets, this.cloudField(cloud).createView(), this.bilinear, texture('snow'),
-                (frame.waterMask || gpu.white).createView(), (garden?.overlay || gpu.white).createView(),
-                (surface.background || gpu.white).createView(), (surface.ground || gpu.white).createView(),
-                (frame.groundMask || (surface.background && gpu.texture('backgroundTiles')) || gpu.white).createView(),
-                this.snowSurface(patch).createView()]));
-            world.draw(3);
-            gpu.draws++;
-            world.end();
+            const ground = texture('ground'), high = texture('high');
+            const water = (frame.waterMask || gpu.white).createView();
+            const mask = (frame.groundMask || (surface.background && gpu.texture('backgroundTiles')) || gpu.white).createView();
+            const fullscreen = (label, pipeline, destination, resources) => {
+                const pass = output(label, [destination]);
+                pass.setPipeline(pipeline);
+                pass.setBindGroup(0, group(device, pipeline, [...buffers, ground, ...resources]));
+                pass.draw(3);
+                gpu.draws++;
+                pass.end();
+            };
+            fullscreen('Lit world', this.composite, texture(target), [texture('actors'), high, texture('above'),
+                ...targets, this.cloudField(cloud).createView(), this.bilinear, texture('snow'), water,
+                (garden?.overlay || gpu.white).createView(), (surface.background || gpu.white).createView(),
+                (surface.ground || gpu.white).createView(), mask, this.snowSurface(patch).createView()]);
+            if (classify) {
+                this.materials ??= renderPipeline(device, 'Visible materials', materialShader);
+                const visible = gpu.texture('surfaceVisible');
+                fullscreen('Visible materials', this.materials, visible.createView(),
+                    [high, water, (frame.waterBanks || gpu.white).createView(), mask]);
+                frame.surfaceGround = frame.surfaceHigh = visible;
+            }
         }
     }
 

@@ -33,6 +33,19 @@ test('streams carry the authored current over still water and through the expose
     expect(plan.wet(30 * map.width + 88)).toBe(false);
 });
 
+test('the Heron jetty uses river crests instead of synchronised ripple tiles and keeps the lilies', () => {
+    const ripple = 54 * map.width + 157;
+    expect(map.data[ripple]).toContain(1679);
+    for (const slideOffsetX of [0, 16, 32, 48]) {
+        expect(plan.replaces({tileid: 1678, cellid: ripple, slideOffsetX})).toBe(true);
+    }
+    const lily = 57 * map.width + 152;
+    expect(map.data[lily].filter(id => !replaced(id, lily))).toContain(1902);
+    // Outside the simulated water, retain the original painted ripple.
+    const painted = 113 * map.width + 21;
+    expect(map.data[painted].filter(id => !replaced(id, painted))).toContain(1679);
+});
+
 test('every visible pool has its opaque water base removed, including The Siphon and the painted rows below Seven Falls', () => {
     const uncovered = [];
     let dark = 0;

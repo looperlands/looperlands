@@ -5,15 +5,19 @@ const spots = {
     dam: {x: 43, y: 118, checkpointId: 2},
     lamps: {x: 98, y: 118, checkpointId: 1},
     campfire: {x: 121, y: 63, checkpointId: 5},
+    autumn: {x: 131, y: 133, checkpointId: 3},
     woodland: {x: 87, y: 97, checkpointId: 1},
     brook: {x: 91, y: 10, checkpointId: 5},
     dock: {x: 146, y: 18, checkpointId: 5},
+    jetty: {x: 145, y: 60, checkpointId: 5},
     kite: {x: 85, y: 184, checkpointId: 7},
     pads: {x: 78, y: 519, checkpointId: 14},
     falls: {x: 132, y: 544, checkpointId: 15},
+    pier: {x: 134, y: 548, checkpointId: 15},
     mere: {x: 81, y: 533, checkpointId: 14},
     heron: {x: 130, y: 30, checkpointId: 5},
     square: {x: 86, y: 117, checkpointId: 1},
+    clubhouse: {x: 43, y: 762, checkpointId: 45},
     orchard: {x: 44, y: 951, checkpointId: 61},
     // Glowcap Basin shares the connected Copperroot checkpoint.
     grove: {x: 127, y: 630, checkpointId: 43},
@@ -28,10 +32,12 @@ const server = startWorldPreview({
 });
 const base = process.env.APP_URL;
 
-server.app.get(['/gpu/', '/gpu/:id', '/native/', '/native/:id'], async (req, res) => {
-    const native = req.path?.startsWith('/native/');
+server.app.get(['/gpu/', '/gpu/:id', '/native/', '/native/:id', '/surfaces/', '/surfaces/:id', '/play/', '/play/:id'], async (req, res) => {
+    const preview = req.path.split('/')[1];
+    const surfaces = preview === 'surfaces';
+    const native = surfaces || preview === 'native';
     res.set('Cache-Control', 'no-store');
-    const spot = req.params.id ?? (native ? 'square' : 'heron');
+    const spot = req.params.id ?? (preview === 'gpu' ? 'heron' : 'square');
     if (!Object.hasOwn(spots, spot)) return res.sendStatus(404);
     if (!server.worldsMap.burrwood.map?.isLoaded) return res.status(503).send('Burrwood is loading. Try again shortly.');
     try {
@@ -48,10 +54,23 @@ server.app.get(['/gpu/', '/gpu/:id', '/native/', '/native/:id'], async (req, res
         });
         const session = await response.json();
         if (!response.ok || !session.sessionId) throw new Error(session.error || 'Missing playtest session');
+        if (preview === 'play') {
+            return res.redirect(303, '/?' + new URLSearchParams({sessionId: session.sessionId}));
+        }
+        const camera = ['standard', 'smooth', 'ahead'].includes(req.query.camera) ? req.query.camera :
+            req.query.wide === '1' ? 'wide' : 'smooth';
         const params = new URLSearchParams({
             sessionId: session.sessionId, stops: Object.keys(spots).join(','),
             spot, previewClock: '1', weather: 'clear',
-            ...(native ? {renderer: 'webgpu', sky: req.query.sky || '', art: req.query.art === 'original' ? 'original' : 'main'} : {burrwoodGPU: '1', landscape: '1', renderer: 'webgl2'})
+            ...(native ? {
+                renderer: 'webgpu', sky: req.query.sky || (surfaces ? 'rainnight' : ''),
+                art: req.query.art === 'original' ? 'original' : 'main'
+            } : {burrwoodGPU: '1', landscape: '1', renderer: 'webgl2'}),
+            ...(surfaces && {
+                surfaces: '1', mode: ['0', '2', '3'].includes(req.query.mode) ? req.query.mode : '1',
+                wide: camera === 'wide' ? '1' : '0',
+                ...(camera !== 'wide' && {camera})
+            })
         });
         res.redirect(303, '/?' + params);
     } catch (error) {
@@ -60,4 +79,4 @@ server.app.get(['/gpu/', '/gpu/:id', '/native/', '/native/:id'], async (req, res
     }
 });
 
-console.log('Burrwood WebGPU playtest at ' + base + '/gpu/ and renderer comparison at ' + base + '/native/');
+console.log('Burrwood WebGPU playtest at ' + base + '/gpu/, renderer comparison at ' + base + '/native/ and surfaces at ' + base + '/surfaces/');

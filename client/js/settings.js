@@ -6,6 +6,13 @@ const COMBAT_VISUAL_SETTINGS = Object.freeze([
 
 const AUDIO_VOLUME_DEFAULTS = Object.freeze({music: 100, sound: 100, ambient: 100, piano: 100});
 
+const CAMERA_MODES = Object.freeze({
+    smooth: 'Softens starts and stops.',
+    standard: 'Follows each step immediately.',
+    ahead: 'Shows more of the path ahead.',
+    wide: 'Shows more of the map at once.'
+});
+
 function normalizeMovementSpeedLimit(value) {
     if (typeof value === 'string') value = value.trim() === '' ? undefined : Number(value);
     return Number.isFinite(value) ? Math.max(50, Math.min(100, Math.round(value / 5) * 5)) : 100;
@@ -91,6 +98,13 @@ class GameSettings {
         document.getElementById('streamMusicEnabled').checked = this.getStreamMusicEnabled();
         document.getElementById('showMusicPlayer').checked = this.getShowMusicPlayer();
         document.getElementById('centeredCamera').checked = this.getCenteredCamera();
+        const savedMode = localStorage.getItem('cameraMode');
+        this.cameraMode = Object.hasOwn(CAMERA_MODES, savedMode) ? savedMode : 'smooth';
+        this.resetCameraMode();
+        const updateCameraHint = () => this.updateCameraHint();
+        document.getElementById('cameraMode').addEventListener('change', updateCameraHint);
+        document.getElementById('centeredCamera').addEventListener('change', updateCameraHint);
+        this.reducedMotionQuery?.addEventListener?.('change', updateCameraHint);
         document.getElementById('animatedTiles').checked = this.getAnimatedTiles();
         document.getElementById('highlightTargetTiles').checked = this.getHighlightTargetTiles();
         document.getElementById('fullscreen').checked = this.getFullscreen();
@@ -240,6 +254,33 @@ class GameSettings {
 
     setCenteredCamera(enabled) {
         localStorage.setItem('centeredCamera', enabled ? 'true' : 'false');
+    }
+
+    getCameraMode() {
+        return this.cameraMode;
+    }
+
+    resetCameraMode() {
+        document.getElementById('cameraMode').value = this.cameraMode;
+        this.updateCameraHint();
+    }
+
+    updateCameraHint() {
+        const mode = document.getElementById('cameraMode').value;
+        let hint = CAMERA_MODES[mode];
+        if (mode === 'smooth' || mode === 'ahead') {
+            if (!document.getElementById('centeredCamera').checked) hint = 'Turn on Centered camera to use this style.';
+            else if (this.getReducedMotion()) hint = 'Reduced motion pauses this style.';
+        }
+        document.getElementById('cameraModeHint').textContent = hint;
+    }
+
+    setCameraMode(mode) {
+        if (mode === this.cameraMode || !Object.hasOwn(CAMERA_MODES, mode)) return;
+        const wasWide = this.cameraMode === 'wide';
+        localStorage.setItem('cameraMode', mode);
+        this.cameraMode = mode;
+        if (wasWide !== (mode === 'wide')) this.app.resizeUi();
     }
 
     getAnimatedTiles() {
@@ -434,6 +475,7 @@ class GameSettings {
         this.setMusicEnabled(document.getElementById('musicEnabled').checked);
         this.setStreamMusicEnabled(document.getElementById('streamMusicEnabled').checked);
         this.setCenteredCamera(document.getElementById('centeredCamera').checked);
+        if (savePreview && !this.app.game?.renderer?.mobile) this.setCameraMode(document.getElementById('cameraMode').value);
         this.setAnimatedTiles(document.getElementById('animatedTiles').checked);
         this.setHighlightTargetTiles(document.getElementById('highlightTargetTiles').checked);
         this.setCursor(document.getElementById('cursor').checked);

@@ -48,8 +48,14 @@
                 x >= shadowScene.x && x < shadowScene.x + shadowScene.width &&
                 y >= shadowScene.y && y < shadowScene.y + shadowScene.height &&
                 sy * bakedShadowMask.width < bakedShadowMask.height * sheet.width ? bakedShadowMask : undefined;
-            if (!replaced && sy < sheet.height) gpu.draw(layer, sheet, sx, sy, size, size, dx, dy, size, size,
-                tileOptions(override?.colorShift ?? tile.colorShift, mask));
+            if (!replaced && sy < sheet.height) {
+                gpu.draw(layer, sheet, sx, sy, size, size, dx, dy, size, size,
+                    input.facades ? undefined : tileOptions(override?.colorShift ?? tile.colorShift, mask));
+                if (input.facades) {
+                    const rise = input.surfaceMap.facadeRise(id);
+                    if (rise) input.facades.push({dx, dy, rise});
+                }
+            }
             if (!decoration || override) continue;
             const {tile: detail, turns, mirror} = decoration;
             gpu.draw(layer, sheet, detail % setW * size, Math.floor(detail / setW) * size, size, size,
@@ -116,10 +122,14 @@
 
             const lights = landscape?.lights?.slice() || [];
             const plane = (layer, texture) => gpu.draw(layer, texture, 0, 0, gpu.width, gpu.height, 0, 0, gpu.width, gpu.height);
+            // Parallax fills only the holes left by the complete terrain,
+            // including replacement floors absent from the tile atlas.
+            const cutoutLayers = input.cutouts?.length ? [] : null;
             // These are queued references. Their texture passes run after the
             // palette has supplied the night bake, before the queued draws flush.
             if (landscape) {
-                plane('ground', landscape.ground);
+                if (cutoutLayers) cutoutLayers.push(landscape.ground);
+                else plane('ground', landscape.ground);
                 plane('high', landscape.canopy);
             }
             let ground;
@@ -132,36 +142,53 @@
                     const entries = command.tiles ?? (definition?.revision === command.revision && definition?.tiles);
                     if (!entries) continue;
                     const cached = this.retainedLayer(input, id, entries, x, y);
+                    if (input.surfaceMap) {
+                        // Project the unlit source stamps in their original order,
+                        // even where a landscape shader replaced the visible art.
+                        const name = id === 'background' ? 'surfaceGround' : 'surfaceHigh';
+                        const surfaceMap = input.surfaceMap, atlas = surfaceMap.atlas(input.tileset);
+                        if (cached.atlas !== atlas) {
+                            cached.facades = [];
+                            tiles(gpu, name, {tileset:atlas, surfaceMap, facades:cached.facades}, entries, x, y, this.variants);
+                            cached.material = gpu.flush(name);
+                            if (id === 'background' && landscape?.roadMaterials) {
+                                cached.material = landscape.roadMaterials(cached.material);
+                            }
+                            cached.atlas = atlas;
+                        }
+                        frame[name] = cached.material;
+                        (frame.surfaceFacades ??= []).push(...cached.facades);
+                    }
                     if (id === 'background') ground = cached;
                     lights.push(...cached.lights);
                     const texture = this.palette.apply(frame, input, id, cached);
-                    if (id === 'background' && input.cutouts?.length) frame.groundMask = texture;
+                    if (id === 'background' && cutoutLayers) cutoutLayers.push(texture);
                     else plane(layer, texture);
                 } else {
                     if (command.terrainRevision != null && command.terrainRevision !== definition?.revision) continue;
                     const animated = command.tiles ?? definition?.animation;
                     if (!animated?.length) continue;
-                    if (id === 'background' && input.cutouts?.length) {
+                    if (id === 'background' && cutoutLayers) {
                         // Some maps put entire cliffs on the animation layer.
                         // Key those colours too, leaving underlying artwork intact.
                         const cached = this.retainedLayer(input, 'animation', animated, x, y);
                         lights.push(...cached.lights);
-                        const texture = this.palette.apply(frame, input, 'animation', cached);
-                        if (frame.groundMask) {
-                            plane('groundMask', frame.groundMask);
-                            plane('groundMask', texture);
-                            frame.groundMask = gpu.flush('groundMask');
-                        } else frame.groundMask = texture;
+                        cutoutLayers.push(this.palette.apply(frame, input, 'animation', cached));
                     } else tiles(gpu, layer, input, animated, x, y, this.variants, lights);
                 }
             }
 
-            // Lighting needs the same silhouette as the player sees before
-            // parallax fills the transparent pixels below the terrain.
-            if (frame.groundMask) plane('ground', frame.groundMask);
             if (landscape) {
                 if (ground && frame.nightOpacity) this.palette.lightLandscape(landscape, frame.nightOpacity);
                 landscape.render();
+            }
+            if (cutoutLayers?.length) {
+                if (cutoutLayers.length === 1) frame.groundMask = cutoutLayers[0];
+                else {
+                    for (const texture of cutoutLayers) plane('groundMask', texture);
+                    frame.groundMask = gpu.flush('groundMask');
+                }
+                plane('ground', frame.groundMask);
             }
             if (ground && this.water) {
                 const banks = terrainDefinitions.get('background')?.walkable?.bankTiles;

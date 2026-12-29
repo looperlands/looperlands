@@ -79,12 +79,12 @@ fn rainPool(w:vec2f, base:vec3f) -> vec3f {
     if(shade>.71){mirror=vec3f(.226,.312,.481);}
     let lunar=abs(x+round(site.z*.28));
     let silver=vec3f(.69,.814,.967);
-    if(lunar<3. && abs(p.y)<site.w*.82){mirror=mix(mirror,silver,.24);}
+    if(lunar<3. && abs(p.y)<site.w*.82){mirror=mix(mirror,silver,.19);}
     if(lunar<=2.+round(1.55*shimmer) && (p.y== -2. || p.y==0. || p.y==3.)){
-        mirror=mix(mirror,silver,.84-.53*s.clock.w);
+        mirror=mix(mirror,silver,.67-.42*s.clock.w);
     }
     if(abs(x-round(site.z*.53))<2. && abs(p.y)<4. && shimmer>-.12){
-        mirror=mix(mirror,vec3f(.804,.49,.263),.56);
+        mirror=mix(mirror,vec3f(.804,.49,.263),.45);
     }
     if(depth<.18 && p.y>0. && shade>.38){mirror=vec3f(.372,.51,.661);}
     mirror=mix(mirror,silver,ring*.92);

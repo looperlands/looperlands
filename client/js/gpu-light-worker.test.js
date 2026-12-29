@@ -18,12 +18,12 @@ function renderer() {
         device: {
             createComputePipeline: pipeline, createRenderPipeline: pipeline, createBindGroup: jest.fn(),
             createBuffer: descriptor => ({...descriptor, destroy() {}}), createSampler() {},
-            createTexture: texture, createShaderModule() {},
+            createTexture: texture, createShaderModule: jest.fn(),
             queue: {writeTexture: jest.fn(), writeBuffer(buffer, offset, data) {
                 (writes[buffer.label || 'scene'] ??= []).push({offset, data: Array.from(data)});
             }}
         },
-        encoder: {clearBuffer: jest.fn(), beginComputePass: () => pass, beginRenderPass: () => pass}
+        encoder: {clearBuffer: jest.fn(), beginComputePass: () => pass, beginRenderPass: jest.fn(() => pass)}
     };
     const scene = {x: 0, y: 0, width: 8, height: 6, id: 1};
     const view = {cameraX: 0, cameraY: 0, entityData: [], parallaxTime: 123};
@@ -31,8 +31,49 @@ function renderer() {
     const input = {lights: [], helpers, sprites: {}, tileLights: [], shadowScene: scene, proxyAtlas: {}, extensions: self.RendererExtensions,
         bodyMap: {mapId: 'burrwood', width: 8, data: [1, [7, 9], 0, 0, 0, 0, 0, 0]}};
     const light = new self.GpuLight(gpu);
-    return {frame, input, gpu, pass, writes, draw: () => light.draw(frame, {}, input)};
+    return {frame, input, gpu, pass, writes, draw: target => light.draw(frame, {}, input, target)};
 }
+
+test('visible materials use the native unlit layers, shoreline and projected faces independently of shadows', () => {
+    const {frame, input, gpu, writes, draw} = renderer();
+    frame.mapId = input.bodyMap.mapId = 'main';
+    frame.lightOptions.shadows = false;
+    frame.waterMask = gpu.texture('water');
+    frame.waterBanks = gpu.texture('banks');
+    frame.groundMask = gpu.texture('lava cutout');
+    draw('surfaceSource');
+    expect(writes.casters[0].data).toEqual([0,0,1,0,16,0,7,0,16,0,9,0]);
+    expect(writes.scene[0].data.slice(21,23)).toEqual([0,1]);
+    const groups = gpu.device.createBindGroup.mock.calls.map(([group]) => group.entries.map(entry => entry.resource));
+    const world = groups.at(-2), materials = groups.at(-1);
+    expect(materials.slice(0,2)).toEqual(world.slice(0,2));
+    expect(materials.slice(2)).toEqual(['ground','high','water','banks','lava cutout']);
+    expect(gpu.encoder.beginRenderPass.mock.calls.map(([pass]) => pass.colorAttachments[0].view))
+        .toEqual(['illumination','surfaceSource','surfaceVisible']);
+    expect(frame.surfaceHigh).toBe(frame.surfaceGround);
+    expect(frame.surfaceGround.createView()).toBe('surfaceVisible');
+    expect(gpu.device.queue.writeTexture).not.toHaveBeenCalled();
+});
+
+test('the fallback material pipeline is lazy, handles unprofiled maps and preserves the Burrwood layers', () => {
+    const {frame, input, gpu, draw} = renderer();
+    frame.surfaceGround = 'painted ground';
+    frame.surfaceHigh = 'painted high';
+    gpu.device.createShaderModule.mockClear();
+    draw('surfaceSource');
+    expect([frame.surfaceGround,frame.surfaceHigh]).toEqual(['painted ground','painted high']);
+    frame.mapId = 'unprofiled';
+    input.proxyAtlas = null;
+    draw();
+    expect(gpu.device.createShaderModule).not.toHaveBeenCalled();
+    draw('surfaceSource');
+    frame.view.cameraX = 12;
+    draw('surfaceSource');
+    expect(gpu.device.createShaderModule).toHaveBeenCalledTimes(1);
+    expect(gpu.device.createBindGroup.mock.calls.at(-1)[0].entries.slice(2).map(entry => entry.resource))
+        .toEqual(['ground','high',gpu.white.createView(),gpu.white.createView(),gpu.white.createView()]);
+    expect(frame.surfaceHigh.createView()).toBe('surfaceVisible');
+});
 
 test('Main lava uses the map cutout and the material clock, then clears both on a scene switch', () => {
     const {frame, input, gpu, writes, draw} = renderer();

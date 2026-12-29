@@ -24,16 +24,44 @@ body.started #burrwood-gpu { display:flex }
 #burrwood-gpu .gpu-cast { color:#251516; border-color:#ffdb78; background:linear-gradient(#ffdf87,#f6a14c); text-shadow:none }
 #burrwood-gpu .gpu-cast span { font:18px serif }
 #burrwood-gpu kbd { font:14px 'GraphicPixel',monospace; background:#fff1b173; padding:1px 3px; border:1px solid #915435; border-radius:3px }
-#burrwood-gpu .gpu-power kbd { border-color:#766879; background:#302837; color:#e7d6ca }
+#burrwood-gpu .gpu-power kbd,#burrwood-gpu .gpu-surfaces kbd,#burrwood-gpu .gpu-camera-key { border-color:#766879; background:#302837; color:#e7d6ca }
+#burrwood-gpu .gpu-surfaces { justify-content:center; min-width:8.5em }
+#burrwood-gpu .gpu-camera:has(option:checked:not([value="standard"])),
+#burrwood-gpu .gpu-surfaces:enabled[data-mode="1"] { color:#9af7df; background:#173535; border-color:#467770 }
+#burrwood-gpu .gpu-surfaces:enabled[data-mode="2"] { color:#ffe281; border-color:#d2a75a }
+#burrwood-gpu .gpu-surfaces:enabled[data-mode="3"] { color:#cdc0ff; border-color:#9182d4 }
+#burrwood-gpu .gpu-notice[hidden] + .gpu-legend:not([hidden]) {
+    display:flex; flex-wrap:wrap; justify-content:center; gap:5px 13px;
+    position:absolute; top:calc(100% + 5px); left:0; right:0; border-radius:5px;
+    padding:6px; background:#191324ed; font-size:14px;
+}
+#burrwood-gpu .gpu-notice:not([hidden]) + .gpu-legend { display:none }
+#burrwood-gpu .gpu-legend span::before {
+    content:""; display:inline-block; width:9px; height:9px; margin-right:4px;
+    background:var(--swatch); box-shadow:inset 0 0 0 1px #fff3;
+}
 #burrwood-gpu .gpu-notice { position:absolute; top:calc(100% + 6px); left:0; right:0; text-align:center;
     padding:8px; background:#191324ed; border-radius:5px; font-size:14px; white-space:normal }
 #burrwood-gpu.collapsed { left:auto; right:12px; transform:none; }
 #burrwood-gpu.collapsed .gpu-controls,#burrwood-gpu.collapsed .gpu-notice { display:none }
+@media (min-width:761px) {
+    #burrwood-gpu.surface-preview .gpu-controls button { padding:0 6px; gap:4px }
+    #burrwood-gpu.surface-preview select { padding:0 4px }
+}
+@media (max-width:1160px) {
+    #burrwood-gpu.surface-preview .gpu-rate { display:none }
+    #burrwood-gpu.surface-preview .gpu-controls { justify-content:center; flex-wrap:wrap }
+    #burrwood-gpu.surface-preview:not(.collapsed) { width:max-content }
+}
+@media (max-width:1000px) {
+    #burrwood-gpu .gpu-camera,#burrwood-gpu .gpu-camera-key { display:none }
+}
 @media (max-width:760px) {
     #burrwood-gpu { font-size:14px; top:4px; padding:2px }
     #burrwood-gpu .gpu-controls { gap:3px; justify-content:center; flex-wrap:wrap }
     #burrwood-gpu .gpu-rate,#burrwood-gpu kbd {display:none}
     #burrwood-gpu button,#burrwood-gpu select { padding:0 4px; height:30px }
+    #burrwood-gpu .gpu-surfaces { min-width:6em }
     #burrwood-gpu:not(.collapsed) { width:max-content }
 }
 @media (max-height:590px) {

@@ -217,6 +217,25 @@ test('Lavaland basalt overrides dirt and maps without a profile keep snow on wal
     expect(frame.snowMaterials).toBeUndefined();
 });
 
+test('persistent tracks replace temporary snow prints, preserving other step effects', async () => {
+    const {actor, extensions, view, frame, packet, gpu} = await scene();
+    extensions.register('footsteps', require('./footstep-renderer-worker'));
+    Object.assign(view, {cameraX:0, cameraY:0, groundWeather:{snowAt:()=>1}});
+    frame.extensions.footsteps = [
+        {x:38,y:56,surface:'snow',progress:.5,dx:1,dy:0},
+        {x:88,y:48,surface:'sand',progress:.5}
+    ];
+    const draw = persistentTracks => {
+        gpu.rect.mockClear();
+        actor.draw({...frame, persistentTracks}, packet, {extensions});
+        return gpu.rect.mock.calls.map(c=>c[1]);
+    };
+    const original = draw(false);
+    expect(original.some(x => x < 50)).toBe(true);
+    expect(draw(true)).toEqual([85,90]);
+    expect(draw(false)).toEqual(original);
+});
+
 test('landscape draws trunks above ground details and preserves unclaimed steps, with no second puddle pass', async () => {
     const {gpu,actor,extensions,view,packet,frame,sprites} = await scene();
     vm.runInNewContext(read('living-world-worker.js'),{self:{RendererExtensions:extensions}});

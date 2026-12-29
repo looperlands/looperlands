@@ -8,30 +8,30 @@ const catalog = {
     weapons: [{id: 'rod', nftId: 'rod', fishingRod: true}, {id: 'sword', nftId: 'sword'}]
 };
 
-let launch;
+let launch, paths;
 beforeAll(() => {
     jest.replaceProperty(process, 'env', {...process.env, APP_URL: base});
     jest.spyOn(console, 'log').mockImplementation(() => {});
     jest.spyOn(preview, 'startWorldPreview').mockReturnValue({
         worldsMap: {burrwood: {map: {isLoaded: true}}},
-        app: {get(routes, handler) { launch = handler; }}
+        app: {get(routes, handler) { paths = routes; launch = handler; }}
     });
     require('./local-burrwood-webgpu');
 });
 afterAll(() => jest.restoreAllMocks());
 
-async function open(id, session, path = '/gpu/', art) {
+async function open(id, session, path = '/gpu/', query = {}) {
     const res = {set: jest.fn(), sendStatus: jest.fn(), status: jest.fn().mockReturnThis(), send: jest.fn(), redirect: jest.fn()};
     const request = jest.spyOn(global, 'fetch').mockReset()
         .mockResolvedValueOnce(Response.json(catalog))
         .mockResolvedValueOnce(Response.json(session));
-    await launch({params: {id}, path, query: {sky: 'dusk', art}}, res);
+    await launch({params: {id}, path, query}, res);
     return {res, request};
 }
 
 test('each link starts a fresh local session on open ground in its own Burrwood scene', async () => {
-    const destinations = {falls: 206, mere: 205, heron: 2, square: 4, orchard: 975, grove: 405, trail: 12,
-        woodland: 4, brook: 2, dock: 2, kite: 7, pads: 205, dam: 3, lamps: 4, campfire: 2};
+    const destinations = {falls: 206, mere: 205, heron: 2, square: 4, clubhouse: 599, orchard: 975, grove: 405, trail: 12,
+        woodland: 4, brook: 2, dock: 2, jetty: 2, kite: 7, pads: 205, dam: 3, lamps: 4, campfire: 2, autumn: 5, pier: 206};
     for (const [index, id] of [undefined, ...Object.keys(destinations)].entries()) {
         const sessionId = 'local-' + index;
         const {res, request} = await open(id, {sessionId});
@@ -52,14 +52,60 @@ test('each link starts a fresh local session on open ground in its own Burrwood 
     }
 });
 
+test('ordinary clubhouse play uses saved gameplay defaults without any renderer or camera overrides', async () => {
+    expect(paths).toContain('/play/:id');
+    const {res, request} = await open('clubhouse', {sessionId: 'local'}, '/play/clubhouse', {camera:'wide',mode:'0'});
+    expect(JSON.parse(request.mock.calls[1][1].body)).toMatchObject({mapId:'burrwood',checkpointId:45,localDoorAccess:'allow-all'});
+    expect(res.redirect).toHaveBeenCalledWith(303, '/?sessionId=local');
+});
+
 test.each([[undefined, 'main'], ['original', 'original'], ['unknown', 'main']])('native comparison with art=%s selects %s', async (art, selected) => {
-    const {res} = await open('mere', {sessionId: 'native'}, '/native/mere', art);
+    const {res} = await open('mere', {sessionId: 'native'}, '/native/mere', {sky: 'dusk', art, surfaces: '1', camera: 'ahead'});
     const url = new URL(res.redirect.mock.calls[0][1], base);
     expect(Object.fromEntries(url.searchParams)).toMatchObject({
         sessionId: 'native', spot: 'mere', sky: 'dusk', previewClock: '1', renderer: 'webgpu', art: selected
     });
     expect(url.searchParams.has('burrwoodGPU')).toBe(false);
     expect(url.searchParams.has('landscape')).toBe(false);
+    expect(url.searchParams.has('surfaces')).toBe(false);
+    expect(url.searchParams.has('wide')).toBe(false);
+    expect(url.searchParams.has('camera')).toBe(false);
+});
+
+test('the surface preview opens at Stump Square on a rainy night', async () => {
+    expect(paths).toEqual(expect.arrayContaining(['/surfaces/', '/surfaces/:id']));
+    const {res, request} = await open(undefined, {sessionId: 'local'}, '/surfaces/');
+    expect(JSON.parse(request.mock.calls[1][1].body)).toMatchObject({mapId: 'burrwood', x: 86, y: 117});
+    const url = new URL(res.redirect.mock.calls[0][1], base);
+    expect(Object.fromEntries(url.searchParams)).toMatchObject({
+        spot: 'square', art: 'main', renderer: 'webgpu', sky: 'rainnight', surfaces: '1', mode: '1', wide: '0', camera: 'smooth'
+    });
+});
+
+test.each([
+    [{camera: 'standard'}, 'standard', '0'],
+    [{camera: 'standard', wide: '1'}, 'standard', '0'],
+    [{camera: 'ahead'}, 'ahead', '0'],
+    [{camera: 'smooth'}, 'smooth', '0'],
+    [{camera: 'smooth', wide: '1'}, 'smooth', '0'],
+    [{camera: 'unknown'}, 'smooth', '0'],
+    [{zoom: 'motion'}, 'smooth', '0'],
+    [{zoom: 'motion', wide: '1'}, null, '1'],
+    [{wide: '1'}, null, '1']
+])('the camera preview chooses one mode for %j', async (query, camera, wide) => {
+    const {res} = await open('jetty', {sessionId: 'local'}, '/surfaces/jetty', query);
+    const url = new URL(res.redirect.mock.calls[0][1], base);
+    expect(url.searchParams.has('zoom')).toBe(false);
+    expect(url.searchParams.get('camera')).toBe(camera);
+    expect(url.searchParams.get('wide')).toBe(wide);
+});
+
+test.each([['0', '0'], ['2', '2'], ['3', '3'], ['other', '1']])('a new surface stop with mode=%s selects %s', async (mode, expected) => {
+    const {res} = await open('mere', {sessionId: 'local'}, '/surfaces/mere', {sky: 'day', art: 'original', mode, wide: '1'});
+    const url = new URL(res.redirect.mock.calls[0][1], base);
+    expect(Object.fromEntries(url.searchParams)).toMatchObject({
+        spot: 'mere', art: 'original', sky: 'day', renderer: 'webgpu', surfaces: '1', mode: expected, wide: '1'
+    });
 });
 
 test.each(['missing', 'constructor'])('rejects %s without creating a session', async id => {
