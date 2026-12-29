@@ -46,6 +46,10 @@ server.app.get(['/gpu/', '/gpu/:id', '/native/', '/native/:id', '/surfaces/', '/
     res.set('Cache-Control', 'no-store');
     const spot = req.params.id ?? (preview === 'gpu' ? 'heron' : 'square');
     if (!Object.hasOwn(spots, spot)) return res.sendStatus(404);
+    // Regular sessions use the game clock. Start the square walks while
+    // the flocks are out, keeping night available for checking lanterns.
+    const dayWalk = preview === 'play' && (req.query.sky === 'day' ||
+        (!req.query.sky && (spot === 'square' || spot === 'shrubs')));
     if (!server.worldsMap.burrwood.map?.isLoaded) return res.status(503).send('Burrwood is loading. Try again shortly.');
     try {
         const catalog = await (await fetch(base + '/local/api/catalog')).json();
@@ -56,7 +60,7 @@ server.app.get(['/gpu/', '/gpu/:id', '/native/', '/native/:id', '/surfaces/', '/
             body: JSON.stringify({
                 ...catalog.defaults, mapId: 'burrwood', ...spots[spot],
                 nftId: avatar?.nftId ?? catalog.defaults.nftId, title: 'Scout', level: 50,
-                weaponId: weapon.id, weaponLevel: 50, timeOfDay: '21:30', localDoorAccess: 'allow-all'
+                weaponId: weapon.id, weaponLevel: 50, timeOfDay: dayWalk ? '12:00' : '21:30', localDoorAccess: 'allow-all'
             })
         });
         const session = await response.json();
@@ -76,7 +80,7 @@ server.app.get(['/gpu/', '/gpu/:id', '/native/', '/native/:id', '/surfaces/', '/
             ...(world && {
                 simulation: ['weather','waves','light','birds','foliage','lanterns'].includes(req.query.simulation) ? req.query.simulation : 'all',
                 baseline: req.query.baseline === '1' ? '1' : '0',
-                sky: req.query.sky || (spot === 'square' ? 'rain' : 'day')
+                sky: req.query.sky || (spot === 'square' && req.query.simulation !== 'birds' ? 'rain' : 'day')
             }),
             ...(surfaces && {
                 surfaces: '1', mode: ['0', '2', '3'].includes(req.query.mode) ? req.query.mode : '1',

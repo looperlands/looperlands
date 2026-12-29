@@ -16,13 +16,14 @@
         [94,8, 95,9, 96,8, 89,13, 90,12, 91,13, 99,5, 100,6, 101,5],
         [81,516, 82,515, 83,516, 75,522, 74,523, 73,522, 73,516, 74,515, 75,516],
         [134,31, 135,30, 136,31, 126,27, 127,26, 128,27, 128,34, 129,35, 130,34],
-        [124,63, 125,64, 126,63, 117,60, 118,61, 119,60, 115,66, 116,67, 117,65]
+        [124,63, 125,64, 126,63, 117,60, 118,61, 119,60, 115,66, 116,67, 117,65],
+        [104,117, 105,118, 106,117, 96,117, 97,116, 98,117, 111,117, 112,116, 113,117] // East road
     ];
     // Include the entire flight arc even when both perches are offscreen.
     const bounds = sites.map(row => {
         const x = row.filter((_,i)=>!(i%2)), y = row.filter((_,i)=>i%2);
         return {left:16*Math.min(...x)-8, right:16*Math.max(...x)+24,
-            top:16*Math.min(...y)-50, bottom:16*Math.max(...y)+24};
+            top:16*Math.min(...y)-60, bottom:16*Math.max(...y)+24};
     });
 
     // One immutable native-pixel strip. The resting pose and the peck
@@ -149,29 +150,37 @@ fn clearance(id: u32, site: u32) -> f32 {
         return;
     }
     let here = state[i].destination;
+    // Other families share this dispatch. Start the first outing only
+    // when this feeding patch is actually in sight.
+    let first = state[i].duration == 0.;
+    if (first) {
+        let home = state[i].sites[1] - scene.viewport.zw;
+        if (any(home < vec2f(0.)) || any(home >= scene.viewport.xy)) { return; }
+    }
     state[i].elapsed += scene.clock.y;
     let rest = state[i].elapsed - state[i].duration;
     if (rest < .32) { return; }
     let distanceHere = clearance(i,here);
     let seed = fract(f32(i)*.618 + .21);
+    let pause = select(18. + seed*19., 3. + seed*3., first);
     var next = here;
-    if (distanceHere < 0.) {
+    if (distanceHere >= 0. && here != 0u && rest > 4. + seed*3. && clearance(i,0u) > 8.) {
+        next = 0u;
+    } else if (distanceHere < 0. || rest > pause) {
         let left = (here + 1u) % 3u;
         let right = (here + 2u) % 3u;
         let a = clearance(i,left);
         let b = clearance(i,right);
-        if (max(a,b) > distanceHere + 9.) { next = select(right,left,a >= b); }
-    } else if (here != 0u && rest > 4. + seed*3. && clearance(i,0u) > 8.) {
-        next = 0u;
-    } else if (here == 0u && rest > 18. + seed*19. && clearance(i,1u) > 18.) {
-        next = 1u;
+        // A blocked landing must not strand the whole flock on one perch.
+        let required = select(12.,distanceHere + 9.,distanceHere < 0.);
+        if (max(a,b) > required) { next = select(right,left,a >= b); }
     }
     if (next != here) {
         state[i].origin = here;
         state[i].destination = next;
         state[i].elapsed = 0.;
         let path = state[i].sites[next*3u] - state[i].sites[here*3u];
-        state[i].duration = clamp(length(path)/144.,.66,1.58);
+        state[i].duration = clamp(length(path)/104.,.95,1.95);
     }
 }
 
@@ -188,38 +197,53 @@ struct Pose {
     let bird = flock[family];
     let a = bird.sites[bird.origin*3u + rank];
     let b = bird.sites[bird.destination*3u + rank];
-    let progress = clamp((bird.elapsed - .073*f32(rank))/max(.01,bird.duration),0.,1.);
+    let east = b.x > a.x;
+    let order = select(rank,2u-rank,east);
+    let progress = clamp((bird.elapsed - .075*f32(order))/max(.01,bird.duration),0.,1.);
     let flying = bird.origin != bird.destination && progress > 0. && progress < 1.;
     let arc = select(0.,4.*progress*(1.-progress),flying);
     let cycle = (t*(.86+seed*.29)+seed*6.)%6.;
     let hop = clamp(cycle/.2,0.,1.) - clamp((cycle-3.)/.2,0.,1.);
-    let ground = mix(a,b,smoothstep(0.,1.,progress));
-    // Open the formation on takeoff and gather again over the landing site.
-    let spread = f32(rank)-1.;
-    let offset = vec2f((hop-.5)*5.*(1.-arc),spread*arc*9.);
-    let feet = round(ground+offset) - scene.viewport.zw;
-    let lift = round((24.+seed*11.)*arc + 10.*hop*(1.-hop)*(1.-arc));
+    let travel = smoothstep(0.,1.,progress);
+    let ground = mix(a,b,travel) + vec2f((hop-.5)*5.*(1.-arc),0.);
+    // The leading bird leaves first. Its two companions fan out on
+    // either side, closing back onto their own feet as the arc ends.
+    let route = mix(bird.sites[bird.origin*3u+1u],bird.sites[bird.destination*3u+1u],travel);
+    let wing = select(-1.,1.,order==2u);
+    let formation = route + vec2f(select(-7.,12.,order==0u)*select(-1.,1.,east),
+                                  select(wing*13.,0.,order==0u));
+    let feet = round(mix(ground,formation,arc*arc*.85)) - scene.viewport.zw;
+    let lift = round((28.+seed*8.)*arc + 10.*hop*(1.-hop)*(1.-arc));
     let peck = (cycle>1.16 && cycle<1.36) || (cycle>1.58 && cycle<1.72);
     let beat = 3. + round(sin(t*(32.+seed*6.)+seed*9.));
     let pose = select(select(0.,1.,peck),select(beat,3.,progress>.69 && progress<.84),flying);
-    let facing = select(cycle<2.8 || cycle>5.6,b.x>a.x,flying);
+    let facing = select(cycle<2.8 || cycle>5.6,east,flying);
     let corner = vec2f(f32(n & 1u),f32(n >> 1u));
     let pixel = feet+vec2f(-8.,-12.-lift)+corner*vec2f(16.,13.+lift);
     let pos = pixel / scene.viewport.xy * vec2f(2.,-2.) + vec2f(-1.,1.);
     return Pose(vec4f(pos,0,1),feet,vec4f(lift,pose,f32((rank+family)%3u),select(-1.,1.,facing)));
 }
-@fragment fn fragment(p: Pose) -> @location(0) vec4f {
+struct Plumage {
+    @location(0) ground: vec4f,
+    @location(1) air: vec4f,
+}
+@fragment fn fragment(p: Pose) -> Plumage {
     let d = p.pos.xy-p.feet;
     let uv = floor(vec2f(8.+d.x*p.art.w,12.+d.y+p.art.x));
+    var paint: Plumage;
     if (uv.y<12.) {
         let feather = textureLoad(feathers,vec2i(uv+p.art.yz*vec2f(16,12)),0);
         if (feather.a > 0.) {
             let dusk = smoothstep(.5,.72,scene.clock.w);
-            return vec4f(feather.rgb*mix(vec3f(.82,.85,.98),vec3f(1.),dusk),1.);
+            let ink = vec4f(feather.rgb*mix(vec3f(.82,.85,.98),vec3f(1.),dusk),1.);
+            if (p.art.x > 12.) { paint.air = ink; }
+            else { paint.ground = ink; }
+            return paint;
         }
     }
     let opacity = select(0.,.32-.005*p.art.x,dot(d*d,vec2f(.048,.48))<1.);
-    return vec4f(vec3f(.09,.06,.15)*opacity,opacity);
+    paint.ground = vec4f(vec3f(.09,.06,.15)*opacity,opacity);
+    return paint;
 }
 `;
 
@@ -229,12 +253,13 @@ struct Pose {
             const {device} = gpu;
             const module = device.createShaderModule({label:'Burrwood flocks', code:shader});
             this.move = device.createComputePipeline({layout:'auto',compute:{module,entryPoint:'forage'}});
-            // Birds sit behind the actors already in the target. Existing
-            // canopy occlusion, lighting and weather then apply to both.
+            // Share the existing ground and airborne layers. Only a bird in
+            // full flight clears stalls and people. Shadows stay at its feet.
             const behind = {srcFactor:'one-minus-dst-alpha',dstFactor:'one'};
+            const layer = {format:'rgba8unorm',blend:{color:behind,alpha:behind}};
             this.paint = device.createRenderPipeline({layout:'auto',
                 primitive:{topology:'triangle-strip'},vertex:{module,entryPoint:'vertex'},
-                fragment:{module,entryPoint:'fragment',targets:[{format:'rgba8unorm',blend:{color:behind,alpha:behind}}]}});
+                fragment:{module,entryPoint:'fragment',targets:[layer,layer]}});
             const data = new Float32Array(sites.flatMap(row=>[...row.map((v,i)=>v*16+(i%2?11:8)),0,0,0,0]));
             this.groups = device.createBuffer({size:data.byteLength,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST});
             device.queue.writeBuffer(this.groups,0,data);
@@ -282,8 +307,10 @@ struct Pose {
             step.setBindGroup(0,this.compute);
             step.dispatchWorkgroups(Math.ceil(sites.length/32));
             step.end();
-            const pass = gpu.encoder.beginRenderPass({label:'Burrwood flock',colorAttachments:[{
-                view:gpu.texture('actors').createView(),loadOp:'load',storeOp:'store'}]});
+            const pass = gpu.encoder.beginRenderPass({label:'Burrwood flock',colorAttachments:[
+                {view:gpu.texture('actors').createView(),loadOp:'load',storeOp:'store'},
+                {view:gpu.texture('above').createView(),loadOp:'load',storeOp:'store'}
+            ]});
             pass.setPipeline(this.paint);
             pass.setBindGroup(0,this.render);
             pass.draw(4,sites.length*3);

@@ -101,7 +101,13 @@ define(function () {
             sky.add(new Option('After rain', 'clearing'));
             sky.add(new Option('Night rain', 'rainnight'));
             toggle.onclick = () => {baseline = !baseline; applySimulation(); refresh();};
-            isolate.onchange = () => {isolate.blur(); baseline = false; applySimulation(); refresh();};
+            isolate.onchange = () => {
+                isolate.blur();
+                baseline = false;
+                if (isolate.value === 'birds') sky.value = 'day';
+                weather();
+                refresh();
+            };
         }
         const cameraHelp = camera?.title;
         let mobileLayout, pausedReason;

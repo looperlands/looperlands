@@ -26,7 +26,7 @@ function fixture() {
         },
         encoder:{
             beginComputePass:()=>{passes.push('step');return step;},
-            beginRenderPass:({colorAttachments:[attachment]})=>{passes.push(attachment);return draw;}
+            beginRenderPass:({colorAttachments})=>{passes.push(colorAttachments);return draw;}
         }
     };
     const flock = new self.BurrwoodFlock(gpu);
@@ -58,10 +58,24 @@ test('every flock has three distinct safe sites in the same outdoor scene on the
     }
 });
 
-test('one GPU simulation step updates every family before a single draw behind the current actors', () => {
+test.each([[86,117],[102,119]])('a flock feeds within a short walk of the village start at %i,%i', (x,y) => {
+    const {uploads:[data]} = fixture();
+    const distances = [];
+    for (let i=0; i<data.length; i+=22) {
+        distances.push(Math.hypot(data[i]-x*16-8,data[i+1]-y*16-15));
+    }
+    // Outside the initial alarm radius and within four tiles.
+    expect(Math.min(...distances)).toBeGreaterThan(39);
+    expect(Math.min(...distances)).toBeLessThan(64);
+});
+
+test('one GPU step draws flocks into both populated layers without clearing existing actors', () => {
     const {render,passes,gpu,uploads,draw,step,view,allocated,flock} = fixture();
     render();
-    expect(passes).toEqual(['step',{view:'actors',loadOp:'load',storeOp:'store'}]);
+    expect(passes).toEqual(['step',[
+        {view:'actors',loadOp:'load',storeOp:'store'},
+        {view:'above',loadOp:'load',storeOp:'store'}
+    ]]);
     expect(step.dispatchWorkgroups).toHaveBeenCalledTimes(1);
     expect(draw.draw).toHaveBeenCalledWith(4,uploads[0].length/22*3);
     view.cameraX += 6;
