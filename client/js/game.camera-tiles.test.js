@@ -87,7 +87,7 @@ afterEach(() => jest.useRealTimers());
 test.each([
     [1280, 720, 1, 60, 28],
     [1920, 1080, 2, 45, 21],
-])('the optional wide preview shows clickable distant terrain on the same canvas at %i px', (width, height, scale, columns, rows) => {
+])('the saved wide camera shows clickable distant terrain on the same canvas at %i px', (width, height, scale, columns, rows) => {
     const {game, camera, map, frame, viewport} = setup(true);
     const {renderer} = game;
     Object.assign(viewport, {innerWidth: width, innerHeight: height});
@@ -98,7 +98,7 @@ test.each([
     const size = {...renderer.canvas};
     expect(camera.isVisiblePosition(80, 50)).toBe(false);
 
-    renderer.cameraMode = 'wide';
+    game.app = {settings: {getCameraMode: () => 'wide'}};
     renderer.rescale();
     const wide = frame(1200);
     expect(renderer.scale).toBe(scale);
@@ -109,7 +109,7 @@ test.each([
     game.mouse = renderer.getCanvasPosition(80 * 16 + 8, 50 * 16 + 8);
     expect(game.getMouseGridPosition()).toEqual({x: 80, y: 50});
 
-    renderer.cameraMode = 'standard';
+    game.app.settings.getCameraMode = () => 'standard';
     renderer.rescale();
     frame(1300);
     expect(renderer.canvas).toEqual(size);
@@ -117,14 +117,16 @@ test.each([
     expect(camera.isVisiblePosition(80, 50)).toBe(false);
 });
 
-test.each([undefined, 'smooth', 'ahead'])('camera mode %s keeps the view at normal scale, respects bounds and picks the right tile while panning', mode => {
+test.each([
+    ['burrwood', undefined], ['main', 'smooth'], ['duckville', 'ahead'], ['taikotown', 'smooth']
+])('%s camera mode %s keeps normal scale, respects bounds and picks the right tile while panning', (mapId, mode) => {
     const {game, camera, map, frame, viewport} = setup(true);
     const {renderer, player} = game;
     Object.assign(viewport, {innerWidth: 1200, innerHeight: 720});
     Object.assign(renderer, {canvas: {}, forecanvas: {}, backcanvas: {}, background: {},
-        upscaledRendering: true, cameraMode: mode});
-    map.mapId = 'burrwood';
-    game.app = {settings: {getReducedMotion: () => false}};
+        upscaledRendering: true});
+    map.mapId = mapId;
+    game.app = {settings: {getCameraMode: () => mode, getReducedMotion: () => false}};
     game.mouse = {x: 720, y: 224};
     game.movecursor = jest.fn();
     player.isAttacking = () => false;
@@ -153,7 +155,7 @@ test.each([undefined, 'smooth', 'ahead'])('camera mode %s keeps the view at norm
 test.each([
     ['reduced motion', g => {g.app.settings.getReducedMotion = () => true;}],
     ['mobile', g => {g.renderer.mobile = true;}],
-    ['another map', g => {g.map.mapId = 'main';}],
+    ['standard preference', g => {g.app.settings.getCameraMode = () => 'standard';}],
     ['death', g => {g.player.isDead = true;}],
     ['standard preview', g => {g.renderer.cameraMode = 'standard';}],
     ['wide preview', g => {g.renderer.cameraMode = 'wide';}]

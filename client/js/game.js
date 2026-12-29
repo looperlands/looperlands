@@ -6383,6 +6383,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.renderer.setExtensionData?.('darts', null);
                 this.dartsBoard = null;
                 this.mapId = mapId;
+                this.motionCamera = null;
                 this.tileStageRevisions = {};
                 this.combatFeedback.clear();
                 this.toolImpactFeedback.clear();
@@ -7379,8 +7380,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     return;
                 }
 
-                const mode = renderer.cameraMode ?? 'smooth';
-                if (this.map?.mapId !== 'burrwood' || renderer.mobile || !player || player.isDead ||
+                const mode = this.map?.mapId && renderer.getCameraMode();
+                if (!player || player.isDead ||
                     (mode !== 'smooth' && mode !== 'ahead') || this.app.settings.getReducedMotion()) {
                     this.motionCamera = null;
                     renderer.camera.follow(player);

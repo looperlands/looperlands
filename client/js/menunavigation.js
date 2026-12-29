@@ -232,8 +232,8 @@ define(function () {
         select(panel) {
             const items = available(panel), current = document.activeElement;
             if (!items.includes(current)) focus(items[0]);
-            else if (panel.id === 'christmas-postcard' && current.tagName === 'SELECT') {
-                // A cycles the lens options without opening a native picker that
+            else if ((panel.id === 'christmas-postcard' || panel.id === 'settings') && current.tagName === 'SELECT') {
+                // A cycles the options without opening a native picker that
                 // would require a keyboard or mouse to dismiss.
                 current.selectedIndex = (current.selectedIndex + 1) % current.options.length;
                 current.dispatchEvent(new Event('change', {bubbles: true}));

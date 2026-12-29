@@ -17,6 +17,7 @@ const spots = {
     mere: {x: 81, y: 533, checkpointId: 14},
     heron: {x: 130, y: 30, checkpointId: 5},
     square: {x: 86, y: 117, checkpointId: 1},
+    clubhouse: {x: 43, y: 762, checkpointId: 45},
     orchard: {x: 44, y: 951, checkpointId: 61},
     // Glowcap Basin shares the connected Copperroot checkpoint.
     grove: {x: 127, y: 630, checkpointId: 43},
@@ -31,12 +32,12 @@ const server = startWorldPreview({
 });
 const base = process.env.APP_URL;
 
-server.app.get(['/gpu/', '/gpu/:id', '/native/', '/native/:id', '/surfaces/', '/surfaces/:id'], async (req, res) => {
+server.app.get(['/gpu/', '/gpu/:id', '/native/', '/native/:id', '/surfaces/', '/surfaces/:id', '/play/', '/play/:id'], async (req, res) => {
     const preview = req.path.split('/')[1];
     const surfaces = preview === 'surfaces';
     const native = surfaces || preview === 'native';
     res.set('Cache-Control', 'no-store');
-    const spot = req.params.id ?? (native ? 'square' : 'heron');
+    const spot = req.params.id ?? (preview === 'gpu' ? 'heron' : 'square');
     if (!Object.hasOwn(spots, spot)) return res.sendStatus(404);
     if (!server.worldsMap.burrwood.map?.isLoaded) return res.status(503).send('Burrwood is loading. Try again shortly.');
     try {
@@ -53,6 +54,9 @@ server.app.get(['/gpu/', '/gpu/:id', '/native/', '/native/:id', '/surfaces/', '/
         });
         const session = await response.json();
         if (!response.ok || !session.sessionId) throw new Error(session.error || 'Missing playtest session');
+        if (preview === 'play') {
+            return res.redirect(303, '/?' + new URLSearchParams({sessionId: session.sessionId}));
+        }
         const camera = ['standard', 'smooth', 'ahead'].includes(req.query.camera) ? req.query.camera :
             req.query.wide === '1' ? 'wide' : 'smooth';
         const params = new URLSearchParams({

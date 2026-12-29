@@ -78,8 +78,8 @@ test('the material pass retains unmodified stamp IDs and reprojects facade rows 
 
 test('rain mirrors the current building, lamp and actor textures and keeps ripples in world space', async () => {
     const {gpu,view,frame,packet,input,sandbox} = await scene({garden:false});
-    sandbox.importScripts('burrwood-surfaces-worker.js');
-    const surfaces = new sandbox.self.BurrwoodSurfaces(gpu);
+    sandbox.importScripts('gpu-surfaces-worker.js');
+    const surfaces = new sandbox.self.GpuSurfaces(gpu,'burrwood');
     packet.surfaceMode = 1;
     packet.surfacePointer = [22,30];
     Object.assign(frame,{mapId:'burrwood',surfaceGround:gpu.texture('surfaceGround'),
@@ -114,16 +114,33 @@ test('rain mirrors the current building, lamp and actor textures and keeps rippl
     view.reducedMotion = true;
     draw();
     expect(surfaces.waves).toHaveLength(0);
+    expect(surfaces.values[11]).toBe(0);
     view.rain = 0;
     draw();
     expect(reflections()).toEqual([]);
 });
 
+test('outdoor water mirrors actors in dry weather on maps without a material atlas', async () => {
+    const {gpu,view,frame,packet,input,sandbox} = await scene({garden:false});
+    sandbox.importScripts('gpu-surfaces-worker.js');
+    const surfaces = new sandbox.self.GpuSurfaces(gpu,'main');
+    frame.surfaceGround = frame.surfaceHigh = gpu.texture('surfaceVisible');
+    frame.waterMask = gpu.texture('waterMask');
+    view.entityData = [{waterX:50,depthY:56,drawData:[{shadowBody:'scenery'}]}];
+    surfaces.draw(frame,{...packet,surfaceMode:1},input);
+    expect(gpu.draw.mock.calls.find(([layer])=>layer==='surfaceMirror')[1]).toBe(gpu.texture('actors'));
+    expect(surfaces.values[11]).toBe(1);
+    view.waterEffects = {reflections:false};
+    gpu.draw.mockClear();
+    surfaces.draw(frame,{...packet,surfaceMode:1},input);
+    expect(gpu.draw.mock.calls.some(([layer])=>layer==='surfaceMirror')).toBe(false);
+});
+
 test('relief reads the terrain before actors and supplies the same normal texture to lighting and inspection', async () => {
     const {gpu,view,frame,packet,input,sandbox} = await scene({garden:false});
-    sandbox.importScripts('burrwood-surfaces-worker.js');
+    sandbox.importScripts('gpu-surfaces-worker.js');
     gpu.device.createBindGroup = jest.fn(({entries}) => entries);
-    const surfaces = new sandbox.self.BurrwoodSurfaces(gpu);
+    const surfaces = new sandbox.self.GpuSurfaces(gpu);
     frame.surfaceGround = gpu.texture('surfaceGround');
     frame.surfaceHigh = gpu.texture('surfaceHigh');
     view.rain = 1;
@@ -135,7 +152,7 @@ test('relief reads the terrain before actors and supplies the same normal textur
         expect(relief).toEqual(expect.arrayContaining(['surfaceGround','surfaceHigh','ground','high']));
         expect(relief).not.toContain('actors');
         expect(relief).not.toContain('illumination');
-        expect(light).toEqual(expect.arrayContaining(['surfaceNormals','actors','illumination','surfaceSource']));
+        expect(light).toEqual(expect.arrayContaining(['surfaceNormals','actors','illumination','surfaceSource','snow']));
         if (mode === 3) expect(gpu.draw).not.toHaveBeenCalled();
     }
 });
@@ -231,6 +248,26 @@ test('parallax cutouts apply to retained and animated tiles without loading the 
     draw();
     expect(frame.groundMask).toBeUndefined();
     expect(gpu.draw).toHaveBeenCalledWith('ground',input.tileset,32,0,16,16,16,16,16,16,undefined);
+});
+
+test('clubhouse planks block parallax light while window cutouts retain the keyed terrain alpha', async () => {
+    const {gpu,input,bank,frame,draw} = await scene({garden:false});
+    bank.tileid = 91;
+    input.cutouts = [{x:16,y:16,w:32,h:16,colors:[[118,200,235]]}];
+    input.landscape = {ground:gpu.texture('timber'),canopy:gpu.texture('canopy'),
+        replaces:tile=>tile.tileid===91,render:jest.fn()};
+    draw();
+    const planes = layer => gpu.draw.mock.calls.filter(([name])=>name===layer).map(([,texture])=>texture.label);
+    expect(planes('backgroundTiles')).toEqual([]);
+    expect(planes('groundMask')).toEqual(['timber','backgroundShaded']);
+    expect(frame.groundMask).toBe(gpu.texture('groundMask'));
+    expect(planes('ground')).toEqual([frame.groundMask.label]);
+    input.cutouts = [];
+    gpu.draw.mockClear();
+    draw();
+    expect(planes('groundMask')).toEqual([]);
+    expect(planes('ground')[0]).toBe('timber');
+    expect(frame.groundMask).toBeUndefined();
 });
 
 test('transferring between maps replaces the previous atlas even with matching retained revisions', async () => {

@@ -83,6 +83,57 @@ test('on-screen controls default on and only Save persists opting out or back in
     expect(reopened.settings.getOnScreenControls()).toBe(true);
 });
 
+test.each([undefined, 'motion', 'constructor'])('camera style defaults to smooth for %j without changing storage', saved => {
+    const {settings, elements, values} = setup(saved === undefined ? {} : {cameraMode: saved});
+    expect(settings.getCameraMode()).toBe('smooth');
+    expect(elements.get('cameraMode').value).toBe('smooth');
+    expect(values.get('cameraMode')).toBe(saved);
+});
+
+test('only Save persists the camera style and only toggling wide resizes the game', () => {
+    const {app, settings, elements, values} = setup();
+    const camera = elements.get('cameraMode');
+    const save = listener(elements.get('settingsForm'), 'submit');
+    const resized = [];
+    app.resizeUi = () => resized.push(settings.getCameraMode());
+    camera.value = 'wide';
+    settings.setSettings(); // audio startup
+    expect(settings.getCameraMode()).toBe('smooth');
+    expect(values.has('cameraMode')).toBe(false);
+    settings.resetCameraMode();
+    expect(camera.value).toBe('smooth');
+    for (const mode of ['standard', 'ahead', 'wide', 'wide', 'smooth']) {
+        camera.value = mode;
+        save({preventDefault: jest.fn()});
+        expect(settings.getCameraMode()).toBe(mode);
+        expect(setup(Object.fromEntries(values)).elements.get('cameraMode').value).toBe(mode);
+    }
+    expect(resized).toEqual(['wide', 'smooth']);
+});
+
+test('saving on a mobile viewport preserves the desktop camera style', () => {
+    const {settings, elements, app} = setup({cameraMode: 'wide'});
+    app.game.renderer = {mobile: true};
+    elements.get('cameraMode').value = 'standard';
+    listener(elements.get('settingsForm'), 'submit')({preventDefault: jest.fn()});
+    expect(settings.getCameraMode()).toBe('wide');
+});
+
+test('camera hints explain paused movement without changing the saved style or centered camera', () => {
+    const {settings, elements, reducedMotion} = setup({cameraMode: 'ahead', centeredCamera: 'false'});
+    const hint = elements.get('cameraModeHint');
+    expect(hint.textContent).toMatch(/Centered camera/);
+    reducedMotion.matches = true;
+    elements.get('centeredCamera').checked = true;
+    listener(elements.get('centeredCamera'), 'change')();
+    expect(hint.textContent).toMatch(/Reduced motion/);
+    elements.get('cameraMode').value = 'wide';
+    listener(elements.get('cameraMode'), 'change')();
+    expect(hint.textContent).not.toMatch(/Reduced motion/);
+    expect(settings.getCameraMode()).toBe('ahead');
+    expect(settings.getCenteredCamera()).toBe(false);
+});
+
 test('movement speed limit defaults to the full game ceiling without changing stored preferences', () => {
     const {settings, elements, values} = setup();
     expect(settings.getMovementSpeedLimit()).toBe(100);

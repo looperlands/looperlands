@@ -175,6 +175,21 @@ body:not(.settings) #settings, #canvasborder #instructions:not(.active), .field-
     cursor: pointer;
 }
 #settings .settings-list input:disabled { opacity: .55; cursor: default; }
+#settings .camera-setting {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 6px 4px;
+}
+#settings .camera-setting select {
+    font: inherit;
+    color: var(--field-gold);
+    background: var(--field-inset);
+    border: 2px solid var(--field-line);
+    padding: 3px 6px;
+    cursor: pointer;
+}
+#settings .camera-setting select:is(:hover, :focus-visible) { border-color: var(--field-gold); }
 .tablet #settings .cursor-setting { display: none; }
 @media (prefers-reduced-motion: reduce) {
     #settings .settings-list .animated-lights-setting { display: none; }
@@ -389,7 +404,7 @@ body:is([data-menu-input=keyboard], [data-menu-input=gamepad])
     #settings .settings-actions { padding-top: 4px; }
     #settings .settings-build { font-size: 11px; }
     #settings .settings-list { grid-template-columns: 1fr; }
-    #settings .settings-list .cursor-setting { display: none; }
+    #settings .settings-list .cursor-setting, #settings .camera-setting { display: none; }
     #settings .companion-healing { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; }
     #settings .settings-list li { min-height: 32px; }
     #settings .audio-volumes { grid-template-columns: 46% 1fr; gap: 12px; }

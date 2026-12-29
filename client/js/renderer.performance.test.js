@@ -1632,7 +1632,7 @@ function frameRenderer() {
     game.tileStages = {};
     game.visibleAnimatedTiles = [animated(1)]; game.visibleAnimatedHighTiles = [animated(2)];
     const settings = game.app = {settings: {
-        getRenderText: () => true, getReducedMotion: () => false,
+        getRenderText: () => true, getReducedMotion: () => false, getCombatEffectsEnabled: () => true,
         getRenderShadows: jest.fn(() => false), getRenderPlayerShadow: () => false, getEnableDynamicLights: () => false
     }};
     game.combatFeedback = {getFrame: () => ({impacts: []})};
@@ -1647,24 +1647,83 @@ function frameRenderer() {
     return {renderer, settings, advance: () => {offset++;}};
 }
 
-test('only an opted-in Burrwood comparison sends surface input to the native renderer', () => {
+test('all native maps get live surfaces and only the local Burrwood comparison can override them', () => {
     const {renderer} = frameRenderer();
     renderer.webgpu = {ready:true, enabled:true};
-    renderer.surfaceMode = 1;
     function draw(mapId) {
         renderer.game.map.mapId = mapId;
         renderer.renderFrame();
         return renderer.worker.postMessage.mock.lastCall[0];
     }
-    expect(draw('burrwood')).not.toHaveProperty('surfaceMode');
-    renderer.game.compareRenderers = true;
-    expect(draw('main')).not.toHaveProperty('surfacePointer');
     expect(draw('burrwood')).toMatchObject({backend:'webgpu',surfaceMode:1});
+    renderer.surfaceMode = 3;
+    for (const mapId of ['main', 'burrwood', 'oacity', 'custom']) {
+        expect(draw(mapId)).toMatchObject({backend:'webgpu',surfaceMode:1});
+    }
+    renderer.game.compareRenderers = true;
+    expect(draw('burrwood')).toMatchObject({surfaceMode:3});
+    expect(draw('main')).toMatchObject({surfaceMode:1});
     renderer.surfaceMode = 0;
     expect(draw('burrwood')).not.toHaveProperty('surfaceMode');
+    expect(draw('main')).toMatchObject({surfaceMode:1});
     renderer.surfaceMode = 2;
+    expect(draw('burrwood')).toMatchObject({surfaceMode:2});
     renderer.webgpu.enabled = false;
     expect(draw('burrwood')).not.toHaveProperty('surfaceMode');
+    expect(draw('main')).not.toHaveProperty('surfacePointer');
+});
+
+test('surface ripples follow the visible world cursor in art pixels and skip UI, captures and restricted input', () => {
+    const {renderer} = frameRenderer();
+    const {game} = renderer;
+    game.map.mapId = 'main';
+    Object.assign(game, {started:true, mouse:{x:306,y:183}, cursors:{}, getMouseGridPosition:()=>({x:6,y:3})});
+    game.app.settings.getCursor = () => true;
+    renderer.webgpu = {ready:true, enabled:true};
+    let overWorld = true;
+    renderer.cursorController.update = enabled => enabled && overWorld;
+    function draw(captureOnly = false) {
+        renderer.drawWorldFrame(captureOnly);
+        return renderer.worker.postMessage.mock.lastCall[0];
+    }
+    expect(draw()).toMatchObject({surfaceMode:1, surfacePointer:[102,61]});
+    overWorld = false;
+    expect(draw().surfacePointer).toBeNull();
+    overWorld = true;
+    expect(draw(true).surfacePointer).toBeNull();
+    game.scriptedSequence = {locked:true};
+    expect(draw().surfacePointer).toBeNull();
+    game.scriptedSequence.locked = false;
+    game.worldFx = {enabled:()=>false};
+    expect(draw().surfacePointer).toBeNull();
+    game.worldFx = null;
+    game.map.mapId = 'burrwood';
+    game.compareRenderers = true;
+    renderer.surfaceMode = 2;
+    expect(draw().surfacePointer).toBeNull();
+    renderer.surfaceMode = 1;
+    expect(draw().surfacePointer).toEqual([102,61]);
+    game.app.settings.getReducedMotion = () => true;
+    expect(draw()).toMatchObject({surfaceMode:1, surfacePointer:null});
+});
+
+test('footprint preferences suppress tracks while static surface shading stays enabled', () => {
+    const {renderer} = frameRenderer();
+    const {game} = renderer;
+    game.map.mapId = 'burrwood';
+    renderer.webgpu = {ready:true, enabled:true};
+    function view() {
+        renderer.renderFrame();
+        const packet = renderer.worker.postMessage.mock.lastCall[0];
+        expect(packet.surfaceMode).toBe(1);
+        return packet.renderData.find(data=>data.type === 'entities');
+    }
+    expect(view().footstepsEnabled).toBe(true);
+    game.app.settings.getCombatEffectsEnabled = () => false;
+    expect(view().footstepsEnabled).toBe(false);
+    game.app.settings.getCombatEffectsEnabled = () => true;
+    game.app.settings.getReducedMotion = () => true;
+    expect(view()).toMatchObject({reducedMotion:true,footstepsEnabled:false});
 });
 
 test('ordinary frames follow GPU readiness across maps and only a preview can pin Canvas', () => {

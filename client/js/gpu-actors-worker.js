@@ -138,8 +138,8 @@
             const {extensions, terrainDefinitions, water, landscape} = inputs;
             // The terrain renderer already handled these sources in its ground pass.
             const data = {...frame.extensions, 'burrwood-night': null, 'burrwood-webgpu': null};
-            // Persistent tracks replace short-lived snow prints only in the live material preview.
-            if (packet.surfaceMode === 1 && frame.surfaceGround && data.footsteps) {
+            // The surface pass already draws the persistent snow prints.
+            if (frame.persistentTracks && data.footsteps) {
                 data.footsteps = data.footsteps.filter(step => step.surface !== 'snow');
             }
             const terrain = terrainDefinitions?.get('background');

@@ -30,7 +30,7 @@ async function open(id, session, path = '/gpu/', query = {}) {
 }
 
 test('each link starts a fresh local session on open ground in its own Burrwood scene', async () => {
-    const destinations = {falls: 206, mere: 205, heron: 2, square: 4, orchard: 975, grove: 405, trail: 12,
+    const destinations = {falls: 206, mere: 205, heron: 2, square: 4, clubhouse: 599, orchard: 975, grove: 405, trail: 12,
         woodland: 4, brook: 2, dock: 2, jetty: 2, kite: 7, pads: 205, dam: 3, lamps: 4, campfire: 2, autumn: 5, pier: 206};
     for (const [index, id] of [undefined, ...Object.keys(destinations)].entries()) {
         const sessionId = 'local-' + index;
@@ -50,6 +50,13 @@ test('each link starts a fresh local session on open ground in its own Burrwood 
         const url = new URL(res.redirect.mock.calls[0][1], base);
         expect(Object.fromEntries(url.searchParams)).toMatchObject({sessionId, spot, burrwoodGPU: '1', landscape: '1', previewClock: '1'});
     }
+});
+
+test('ordinary clubhouse play uses saved gameplay defaults without any renderer or camera overrides', async () => {
+    expect(paths).toContain('/play/:id');
+    const {res, request} = await open('clubhouse', {sessionId: 'local'}, '/play/clubhouse', {camera:'wide',mode:'0'});
+    expect(JSON.parse(request.mock.calls[1][1].body)).toMatchObject({mapId:'burrwood',checkpointId:45,localDoorAccess:'allow-all'});
+    expect(res.redirect).toHaveBeenCalledWith(303, '/?sessionId=local');
 });
 
 test.each([[undefined, 'main'], ['original', 'original'], ['unknown', 'main']])('native comparison with art=%s selects %s', async (art, selected) => {

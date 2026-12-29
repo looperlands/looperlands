@@ -4,6 +4,7 @@
     'use strict';
     const layer = 'surfaceTracks';
     const lifetime = 180000;
+    const localPlayerKey = Symbol('local player');
 
     function plant(prints, limit, step) {
         // A well-trodden patch gets refreshed instead of growing darker on every lap.
@@ -26,7 +27,7 @@
         gpu.rect(layer, toeX-2, toeY+(dy < 0 ? -2 : 2), 1, 1, [0, 0, .7, opacity]);
     }
 
-    class BurrwoodTracks {
+    class GpuTracks {
         constructor(gpu) {
             this.gpu = gpu;
             this.strides = new Map();
@@ -39,16 +40,16 @@
             const previous = this.strides;
             this.strides = new Map();
             for (const actor of actors) {
-                if (actor.waterArea != null || actor.immersion != null || actor.groundEffect ||
+                if (actor.skipFootprints || actor.waterArea != null || actor.immersion != null || actor.groundEffect ||
                     actor.dissolve || actor.globalAlpha === 0) continue;
-                // The renderer supplies foot positions for players and mobs even
-                // on dry land. NPCs instead have a stable photo anchor and depth.
+                // Worlds without a water field omit the swimmer anchors. Use
+                // the player's tile and depth, never the animated sprite lift.
                 const id = actor.waterActor ?? actor.photoActor?.id;
-                if (id == null || !actor.drawData?.some(part => part.shadowBody)) continue;
-                const x = actor.waterX ?? actor.photoActor?.x;
+                if ((!actor.localPlayer && id == null) || !actor.drawData?.some(part => part.shadowBody)) continue;
+                const x = actor.waterX ?? actor.photoActor?.x ?? actor.localPlayer?.x + 8;
                 const y = (actor.waterY ?? actor.depthY - 1) - 2;
                 if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
-                const key = String(id);
+                const key = actor.localPlayer ? localPlayerKey : String(id);
                 let stride = previous.get(key);
                 if (!stride || now - stride.time > 350 || Math.hypot(x - stride.x, y - stride.y) > 24) {
                     stride = {x, y, plantedX: x, plantedY: y, last: -Infinity, side: 1};
@@ -75,8 +76,8 @@
         draw({mapId, view, captureOnly}) {
             const {gpu} = this;
             const now = view.parallaxTime;
-            const enabled = mapId === 'burrwood' && !view.reducedMotion;
-            const reset = !enabled || view.sceneId !== this.sceneId || now < this.time;
+            const enabled = !view.reducedMotion && view.footstepsEnabled !== false;
+            const reset = !enabled || mapId !== this.mapId || view.sceneId !== this.sceneId || now < this.time;
             if (reset) this.muddyUntil = 0;
             // Soil can still take an impression just after the puddles dry up.
             if (enabled && (view.rain > 0 || view.groundWeather?.wet > 0)) this.muddyUntil = now + 12000;
@@ -86,6 +87,7 @@
                 this.player.clear();
                 this.others.clear();
             }
+            this.mapId = mapId;
             this.sceneId = view.sceneId;
             this.time = now;
             if (!enabled || !soft) return gpu.flush(layer);
@@ -108,5 +110,5 @@
             return gpu.flush(layer);
         }
     }
-    root.BurrwoodTracks = BurrwoodTracks;
+    root.GpuTracks = GpuTracks;
 })(self);

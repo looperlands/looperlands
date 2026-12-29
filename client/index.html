@@ -371,6 +371,16 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
 										<label for="cursor">Game cursor</label>
 									</li>
 								</ul>
+								<div class="camera-setting">
+									<label for="cameraMode">Camera style</label>
+									<select id="cameraMode" name="cameraMode" aria-describedby="cameraModeHint">
+										<option value="smooth">Smooth follow</option>
+										<option value="standard">Standard</option>
+										<option value="ahead">Look ahead</option>
+										<option value="wide">Wide view</option>
+									</select>
+									<p id="cameraModeHint" class="settings-hint" aria-live="polite"></p>
+								</div>
 								<h2>Lighting</h2>
 								<ul class="settings-list">
 									<li>

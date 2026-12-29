@@ -30,24 +30,26 @@
         draw(frame, packet, inputs, request) {
             const gpu = this.gpu;
             gpu.begin(inputs.width, inputs.height, frame.scale);
-            // The local comparison owns the experiment. No shader compilation,
-            // atlas reads or additional textures for ordinary sessions.
-            if (packet.surfaceMode && frame.mapId === 'burrwood') {
-                if (!self.BurrwoodSurfaces) importScripts('burrwood-surfaces-worker.js');
-                this.surfaces ??= new self.BurrwoodSurfaces(gpu);
-                inputs.surfaceMap = this.surfaces.map;
-            } else if (this.surfaces && frame.mapId !== 'burrwood') {
+            if (this.surfaces && this.surfaces.mapId !== frame.mapId) {
                 this.surfaces.destroy();
                 this.surfaces = null;
+            }
+            if (packet.surfaceMode) {
+                if (!self.GpuSurfaces) importScripts('gpu-surfaces-worker.js');
+                this.surfaces ??= new self.GpuSurfaces(gpu, frame.mapId);
+                inputs.surfaceMap = this.surfaces.map;
             }
             inputs.tileLights = this.terrain.draw(frame, packet, inputs);
             gpu.flush('ground');
             inputs.landscape?.resolve(frame.view);
             gpu.flush('high');
+            // Burrwood projects authored materials with the terrain. Other
+            // worlds derive theirs from visible art and the lighting height field.
+            const surfaces = packet.surfaceMode && (!inputs.surfaceMap || frame.surfaceGround);
+            frame.persistentTracks = !!surfaces && packet.surfaceMode === 1;
             const foreground = this.actors.draw(frame, packet, inputs,
                 request && new self.GpuActorBatch(gpu, 'uiForeground'));
-            const surfaces = packet.surfaceMode && this.surfaces && frame.surfaceGround;
-            if (surfaces && packet.surfaceMode === 1) this.surfaces.wildlife.draw(frame, inputs.landscape);
+            if (surfaces && packet.surfaceMode === 1) this.surfaces.wildlife?.draw(frame, inputs.landscape);
             gpu.flush('actors');
             gpu.flush('above');
             this.light.draw(frame, packet, inputs, surfaces ? 'surfaceSource' : 'lit');

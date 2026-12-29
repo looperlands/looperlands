@@ -1,8 +1,8 @@
-// Opt-in Burrwood comparison pass. All inputs are native-resolution textures
+// World surface pass. All inputs are native-resolution textures
 // from this frame, before weather, labels, UI and camera shake.
 (function (root) {
     'use strict';
-    importScripts('burrwood-surface-map.js', 'burrwood-tracks-worker.js', 'burrwood-wildlife-worker.js');
+    importScripts('gpu-tracks-worker.js');
     const shader = `
 struct Scene {
     size: vec2f, camera: vec2f,
@@ -11,6 +11,7 @@ struct Scene {
     touches: array<vec4f, 16>,
     waves: array<vec4f, 6>,
     sky: vec4f,
+    reflectWater: f32,
 }
 @group(0) @binding(0) var<uniform> scene: Scene;
 @group(0) @binding(1) var paint: texture_2d<f32>;
@@ -24,6 +25,7 @@ struct Scene {
 @group(0) @binding(9) var tracks: texture_2d<f32>;
 @group(0) @binding(10) var normals: texture_2d<f32>;
 @group(0) @binding(11) var terrain: texture_2d<f32>;
+@group(0) @binding(12) var drifts: texture_2d<f32>;
 
 @vertex fn vertex(@builtin(vertex_index) id: u32) -> @builtin(position) vec4f {
     let v = vec2f(f32((id << 1u) & 2u), f32(id & 2u));
@@ -74,6 +76,8 @@ fn ripple(w: vec2f) -> f32 {
 fn pool(w: vec2f, base: vec3f) -> f32 {
     let edge = noise(w * vec2f(.16,.29)) - .5;
     let low = noise(w * vec2f(.026,.062)) + .22 * edge;
+    let collected = smoothstep(.69,.78,low)*.79;
+    if (scene.sky.w == 0.) { return collected; }
     // Rain collects along the low side of the village steps. Join the
     // existing blue puddles so their original animated rims remain readable.
     let apron = length((w - vec2f(86.5,117.98)*16.) / vec2f(61,17));
@@ -83,7 +87,25 @@ fn pool(w: vec2f, base: vec3f) -> f32 {
     let basin = min(min(apron,inn),min(shop,post));
     let dip = 1. - smoothstep(.69, .93, basin+edge*.35);
     let water = smoothstep(.035,.13,base.b-base.r);
-    return max(max(dip, water),smoothstep(.69,.78,low)*.79);
+    return max(max(dip, water),collected);
+}
+
+// For worlds without a hand-authored facade map, trace toward the nearest
+// raised pixel. Mirrors have half the height of the object above its base.
+fn reflectedArt(p: vec2i) -> vec4f {
+    let near = textureLoad(mirror,p,0);
+    if (scene.sky.w > 0. || near.a > .98) { return near; }
+    for (var d = 1; d <= 24 && d < p.y; d += 2) {
+        let edge = p - vec2i(0,d);
+        let rise = i32(round(textureLoad(ground,edge,0).a*255.));
+        if (rise < 1) { continue; }
+        let distance = max(1, d - rise);
+        let q = p - vec2i(0,3*distance);
+        if (q.y < 0 || textureLoad(ground,q,0).a == 0.) { continue; }
+        let strength = (1.-near.a)*(1.-f32(distance)/32.);
+        return near + textureLoad(paint,q,0)*strength;
+    }
+    return near;
 }
 
 fn reflection(p: vec2i, w: vec2f, base: vec3f, light: vec3f) -> vec3f {
@@ -91,7 +113,7 @@ fn reflection(p: vec2i, w: vec2f, base: vec3f, light: vec3f) -> vec3f {
     let ring = ripple(w);
     let phase = w.y*.72 + w.x*.05 + scene.time*2.;
     let dx = round(1.35*sin(phase) + .61*sin(phase*2.71) + 2.6*ring);
-    let m = textureLoad(mirror, inside(p + vec2i(i32(dx),i32(round(ring*2.)))), 0);
+    let m = reflectedArt(inside(p + vec2i(i32(dx),i32(round(ring*2.)))));
     let sky = vec3f(.10,.19,.32) * (.67 + .49*scene.day) + light*.09;
     let reflected = m.rgb * vec3f(.86,.95,1.08) + sky * (1.-m.a*.68);
     let soak = base * vec3f(.90,.95,1.);
@@ -219,6 +241,10 @@ fn relight(p: vec2i, packed: vec4f, light: vec3f, color: vec3f, id: i32) -> vec3
         let wave = clamp((packed.g-.5)*6.,-1.,1.);
         let q = inside(p+vec2i(i32(round(2.4*ring)),i32(round(ring))));
         if (material(q).r == mat.r && actor(q) < .1) { color = textureLoad(paint,q,0).rgb; }
+        if (scene.reflectWater > 0.) {
+            let reflected = reflectedArt(inside(q + vec2i(i32(round(wave)),0)));
+            color += .21*(reflected.rgb*vec3f(.78,.93,1.) - color*reflected.a);
+        }
         color += vec3f(.54,.87,1.)*(ring*.24 + smoothstep(.72,1.,wave)*.024)
             + light * (.13 + .065*wave);
     }
@@ -228,8 +254,10 @@ fn relight(p: vec2i, packed: vec4f, light: vec3f, color: vec3f, id: i32) -> vec3
     if (floorTile || id == 1) {
         let step = textureLoad(tracks,p,0).rgb;
         if (scene.snow > .01) {
-            let snow = smoothstep(.12,.74,scene.snow) * smoothstep(.19,.62,src.b);
-            color += snow * (vec3f(.17,.18,.19)*step.g - vec3f(.38,.31,.22)*step.r);
+            // The same per-pixel drift mask used by the lighting pass keeps
+            // bare patches clear, even under blue moonlight.
+            let snow = textureLoad(drifts,p,0).a;
+            color += snow * color * (vec3f(.22,.23,.24)*step.g - vec3f(.52,.42,.29)*step.r);
         } else if (id == 1) {
             color += scene.wet * (vec3f(.058,.093,.028)*step.b + .038*step.g - color*.36*step.r);
         } else if (id == 2) {
@@ -241,16 +269,20 @@ fn relight(p: vec2i, packed: vec4f, light: vec3f, color: vec3f, id: i32) -> vec3
 `;
 
     const contacts = 16, ripples = 6;
-    class BurrwoodSurfaces {
-        constructor(gpu) {
+    class GpuSurfaces {
+        constructor(gpu, mapId) {
             this.gpu = gpu;
-            this.map = new root.BurrwoodSurfaceMap(gpu);
-            this.tracks = new root.BurrwoodTracks(gpu);
-            this.wildlife = new root.BurrwoodWildlife(gpu);
+            this.mapId = mapId;
+            if (mapId === 'burrwood') {
+                if (!root.BurrwoodSurfaceMap) importScripts('burrwood-surface-map.js', 'burrwood-wildlife-worker.js');
+                this.map = new root.BurrwoodSurfaceMap(gpu);
+                this.wildlife = new root.BurrwoodWildlife(gpu);
+            }
+            this.tracks = new root.GpuTracks(gpu);
             this.waves = [];
-            this.values = new Float32Array(16 + 4*(contacts + ripples));
-            const module = gpu.device.createShaderModule({label: 'Burrwood surfaces', code: shader});
-            const pipeline = entryPoint => gpu.device.createRenderPipeline({label: 'Burrwood ' + entryPoint, layout: 'auto',
+            this.values = new Float32Array(20 + 4*(contacts + ripples));
+            const module = gpu.device.createShaderModule({label: 'World surfaces', code: shader});
+            const pipeline = entryPoint => gpu.device.createRenderPipeline({label: 'Surface ' + entryPoint, layout: 'auto',
                 vertex: {module, entryPoint: 'vertex'},
                 fragment: {module, entryPoint, targets: [{format:'rgba8unorm'}]}});
             this.relief = pipeline('relief');
@@ -260,10 +292,10 @@ fn relight(p: vec2i, packed: vec4f, light: vec3f, color: vec3f, id: i32) -> vec3
         }
 
         destroy() {
-            this.map.destroy();
+            this.map?.destroy();
             this.uniform.destroy();
-            this.wildlife.destroy();
-            for (const name of ['surfaceGround', 'surfaceRoads', 'surfaceHigh', 'surfaceSource', 'surfaceMirror', 'surfaceTracks', 'surfaceNormals']) {
+            this.wildlife?.destroy();
+            for (const name of ['surfaceVisible', 'surfaceGround', 'surfaceRoads', 'surfaceHigh', 'surfaceSource', 'surfaceMirror', 'surfaceTracks', 'surfaceNormals']) {
                 this.gpu.releaseLayer(name);
             }
         }
@@ -323,7 +355,7 @@ fn relight(p: vec2i, packed: vec4f, light: vec3f, color: vec3f, id: i32) -> vec3
         bodies(view, left, top, wet) {
             const gpu = this.gpu;
             let count = 0;
-            if (view.player) {
+            if (view.player && !view.reducedMotion) {
                 this.values.set([view.player.x+8, view.player.y+15, 0, 0],12);
                 count++;
             }
@@ -335,7 +367,7 @@ fn relight(p: vec2i, packed: vec4f, light: vec3f, color: vec3f, id: i32) -> vec3
                     (actor.translateX + (actor.scaleX === -1 ? -1 : 1)*(body.dx+body.dW/2))/view.scale;
                 const y = actor.depthY;
                 if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
-                if (count < contacts && !actor.localPlayer) this.values.set([x,y,0,0],12 + count++*4);
+                if (!view.reducedMotion && count < contacts && !actor.localPlayer) this.values.set([x,y,0,0],12 + count++*4);
                 if (!wet) continue;
                 const dx = Math.round(x)-left-13, dy = Math.round(y)-top;
                 gpu.draw('surfaceMirror',gpu.texture('actors'),dx,dy-32,26,32,dx,dy+22,26,-22);
@@ -355,11 +387,13 @@ fn relight(p: vec2i, packed: vec4f, light: vec3f, color: vec3f, id: i32) -> vec3
             values.set([gpu.width,gpu.height,left,top,
                 motion ? Math.floor(view.parallaxTime/90)*.09 : 0, view.daylight ?? 1, wet, snow,
                 packet.surfaceMode, +motion, .94 + (view.storm || 0)*.62]);
-            values.set([frame.sky?.x ?? -.54, -(frame.sky?.y ?? -.67), +!!landscape, 0],values.length-4);
+            const reflectWater = view.waterEffects?.reflections !== false && !!(frame.waterMask || landscape?.ocean);
+            values.set([frame.sky?.x ?? -.54, -(frame.sky?.y ?? -.67), +!!landscape, +!!this.map, +reflectWater],values.length-8);
             const source = gpu.texture('surfaceSource');
             if (!inspect) {
-                if (wet > .01) this.mirrors(frame, source, landscape, left, top);
-                this.bodies(view,left,top,wet > .01);
+                const reflective = wet > .01 || reflectWater;
+                if (reflective) this.mirrors(frame, source, landscape, left, top);
+                this.bodies(view,left,top,reflective);
                 this.disturbances(view,packet.surfacePointer,left,top);
             }
             const mirror = inspect ? gpu.white : gpu.flush('surfaceMirror');
@@ -369,7 +403,7 @@ fn relight(p: vec2i, packed: vec4f, light: vec3f, color: vec3f, id: i32) -> vec3
             const normals = gpu.texture('surfaceNormals');
             if (packet.surfaceMode !== 2) this.render(this.relief,normals,{...layers,11:gpu.texture('ground')});
             this.render(this.pipeline,gpu.texture('lit'),{...layers,1:source,4:gpu.texture('actors'),
-                5:gpu.texture('above'),7:gpu.texture('illumination'),8:mirror,9:tracks,10:normals});
+                5:gpu.texture('above'),7:gpu.texture('illumination'),8:mirror,9:tracks,10:normals,12:gpu.texture('snow')});
         }
 
         render(pipeline, target, textures) {
@@ -388,5 +422,5 @@ fn relight(p: vec2i, packed: vec4f, light: vec3f, color: vec3f, id: i32) -> vec3
             gpu.draws++;
         }
     }
-    root.BurrwoodSurfaces = BurrwoodSurfaces;
+    root.GpuSurfaces = GpuSurfaces;
 })(self);

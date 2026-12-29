@@ -1,4 +1,4 @@
-// Small outdoor visitors for Burrwood's native surface preview. Coordinates
+// Small outdoor visitors for Burrwood's native renderer. Coordinates
 // are in map tiles. Each finch has two clear landing sites, including the
 // narrow diagonal boardwalk, so it never hops onto a tree or into water.
 (function (root) {

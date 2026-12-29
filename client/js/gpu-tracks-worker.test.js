@@ -1,6 +1,6 @@
 const fs = require('fs'), vm = require('vm');
 const self = {};
-vm.runInNewContext(fs.readFileSync(require.resolve('./burrwood-tracks-worker'), 'utf8'), {self});
+vm.runInNewContext(fs.readFileSync(require.resolve('./gpu-tracks-worker'), 'utf8'), {self});
 
 function scene() {
     const quads = [];
@@ -11,7 +11,7 @@ function scene() {
         },
         flush: jest.fn(() => quads.splice(0))
     };
-    const tracks = new self.BurrwoodTracks(gpu);
+    const tracks = new self.GpuTracks(gpu);
     const draw = (parallaxTime, entityData, changes, frame) => tracks.draw({
         mapId: 'burrwood', ...frame,
         view: {sceneId: 1, cameraX: 0, cameraY: 0, groundWeather: {wet: 1}, parallaxTime, entityData, ...changes}
@@ -73,6 +73,16 @@ test('distinct nearby NPC and mob tracks use stable anchors and omit jumps, wate
     expect(steps.map(q => q.y)).toEqual([24, 57]);
 });
 
+test('sliding or jumping breaks a stride without erasing planted footprints', () => {
+    const {draw} = scene();
+    draw(0, [walker(10)]);
+    const trail = draw(100, [walker(26)]);
+    expect(toes(trail)).toHaveLength(1);
+    expect(toes(draw(200, [walker(42,40,{skipFootprints:true})]))).toHaveLength(1);
+    expect(toes(draw(300, [walker(58)]))).toHaveLength(1);
+    expect(toes(draw(400, [walker(74)]))).toHaveLength(2);
+});
+
 test('teleports, suspended tabs, hidden actors and camera-only photo frames cannot create a path', () => {
     const {draw} = scene();
     draw(0, [walker(10)]);
@@ -84,9 +94,22 @@ test('teleports, suspended tabs, hidden actors and camera-only photo frames cann
     expect(draw(1000, [walker(132)])).toEqual([]);
 });
 
+test('maps without swimmer or photo anchors use the local player depth and never share tracks across maps', () => {
+    const {draw} = scene();
+    const step = (time, mapId, x, lift = 0) => draw(time, [
+        {localPlayer: {x, y: 25 - lift}, depthY: 41, drawData: [{shadowBody: 'player'}]}
+    ], {sceneId: 7, groundWeather: {snow: 1}}, {mapId});
+    expect(step(0, 'main', 32)).toEqual([]);
+    expect(toes(step(100, 'main', 48))).toHaveLength(1);
+    expect(toes(step(200, 'main', 48, 14))).toHaveLength(1);
+    expect(step(300, 'oacity', 64)).toEqual([]);
+    expect(toes(step(400, 'oacity', 80))).toHaveLength(1);
+    expect(step(500, 'main', 96)).toEqual([]);
+});
+
 test.each([
-    [{sceneId: 2}, {}], [{}, {mapId: 'other'}], [{reducedMotion: true}, {}]
-])('leaving the scene or disabling motion discards history and stride state (%j, %j)', (view, frame) => {
+    [{sceneId: 2}, {}], [{}, {mapId: 'other'}], [{reducedMotion: true}, {}], [{footstepsEnabled: false}, {}]
+])('leaving the scene or disabling effects discards history and stride state (%j, %j)', (view, frame) => {
     const {draw} = scene();
     draw(0, [walker(40)]);
     expect(draw(100, [walker(56)]).length).toBeGreaterThan(0);
