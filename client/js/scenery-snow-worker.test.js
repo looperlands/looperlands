@@ -193,16 +193,19 @@ test('the cap and planks catch snow around a post that crosses a tile boundary',
     expect(groundAt(13, 16, true)).toBe(true);
 });
 
-test('the fallen log and trail map catch snow only on their exposed upper edges', () => {
+test('the fallen log, trail map and road lamp catch snow only on their exposed upper edges', () => {
     const {draw, stamp, slope} = landscape('burrwood');
     stamp(0, 0, 1986);
     stamp(0, 1, 2050);
     stamp(1, 0, 9426);
     stamp(1, 1, 9490);
-    slope(0, 3, 32, 28);
+    stamp(2, 0, 9280); // lamp crossbeam
+    stamp(2, 1, 9344);
+    slope(0, 3, 48, 28);
     const {alpha} = draw();
-    for (const x of [8, 24]) {
+    for (const x of [8, 24, 40]) {
         expect(alpha(x, 3)).toBeGreaterThan(0);
+        expect(alpha(x, 5)).toBe(0);
         expect(alpha(x, 10)).toBe(0);
         expect(alpha(x, 18)).toBe(0);
     }

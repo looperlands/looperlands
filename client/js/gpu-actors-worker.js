@@ -4,8 +4,7 @@
     importScripts('gpu-actors-batch.js', 'gpu-actors-font.js', 'mobhealthbar-worker.js', 'hitfeel-worker.js');
     const {GpuActorBatch: Batch, GpuActorFont: Font} = root;
 
-    // Unprofiled terrain gets snow on walkable ground only. Main and the
-    // classic atlases also expose slivers of soil inside blocked rock cells.
+    // Only profiled terrain can expose patches of soil inside blocked cells.
     const walkableGround = (_x, _y, canWalk) => canWalk;
 
     function contact(ctx, actor, view) {
@@ -124,7 +123,7 @@
                 this.snowProfile = undefined;
                 this.snowMap = bodyMap;
             }
-            if (!(view.snowDepth > 0) || frame.mapId === 'burrwood') return;
+            if (!(view.snowDepth > 0)) return;
             if (!proxyAtlas || !bodyMap || bodyMap.mapId !== frame.mapId) return walkableGround;
             if (!root.createScenerySnow) importScripts('scenery-snow-worker.js');
             this.snowProfile ??= root.createScenerySnow();

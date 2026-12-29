@@ -297,9 +297,9 @@
             for (let j = 0; j < height; j++) for (let i = 0; i < width; i++) {
                 const col = left + i, row = top + j;
                 const cell = row * walkable.columns + col, canWalk = open(col, row);
-                // The native compositor clips snow against the height atlas
-                // per pixel, including exposed soil on partly blocked tiles.
-                if (!view.sources.snow && !canWalk && !bank?.(col, row)) continue;
+                // Both renderers use the same material mask on partly blocked
+                // land and on painted banks extending into water cells.
+                if (!canWalk && !bank?.(col, row)) continue;
                 let coveredSamples = 0;
                 for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
                     const worldX = col * 16 + x, worldY = row * 16 + y;

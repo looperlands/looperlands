@@ -41,27 +41,6 @@ struct Cell { face: atomic<u32>, solid: atomic<u32>, player: atomic<u32>, shade:
 @group(0) @binding(3) var atlas: texture_2d<f32>;
 @group(0) @binding(4) var actors: texture_2d<f32>;
 @group(0) @binding(5) var above: texture_2d<f32>;
-@group(0) @binding(6) var tileset: texture_2d<f32>;
-
-// For flat receivers the two low bits of face store the substrate. Water
-// overrides the floor and opaque shore or deck art overrides water. Elevated
-// receivers always win and use the original height-driven catchment instead.
-fn substrate(tile: vec4i, pixel: vec2i) -> u32 {
-    if (tile.w == 0) { return 0u; }
-    if (tile.w == 1) { return 1u; }
-    if (tile.w == 2) { return 2u; }
-    let columns = i32(textureDimensions(tileset).x) / 16;
-    let origin = 16 * vec2i((tile.z - 1) % columns, (tile.z - 1) / columns);
-    let c = textureLoad(tileset, origin + pixel, 0);
-    if (tile.w == 3) {
-        // The raw bank art, before its palette shift, separates grassy soil
-        // from the clay face and foam. Floating vegetation is a separate tile.
-        return select(0u, 3u, c.a >= .69 && c.g >= .43 && c.b < .75*c.g && c.r < 1.6*c.g);
-    }
-    // Board seams and nails catch snow too. Exclude only the open channel
-    // and translucent contact shadows on the original crossing sprite.
-    return select(0u, 3u, c.a == 1. && c.b <= 2.*c.r);
-}
 
 @compute @workgroup_size(16, 16)
 fn project(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_id) local: vec3u) {
@@ -76,9 +55,6 @@ fn project(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_id) lo
     if (tile.z > 0) {
         p -= vec2i(scene.camera);
         let id = indexOf(p);
-        if (scene.snow.x > 0. && id > 0u && tile.w > 0) {
-            atomicMax(&field[id].face, substrate(tile, pixel));
-        }
         let columns = i32(textureDimensions(atlas).x) / 16;
         let origin = 16 * vec2i((tile.z - 1) % columns, (tile.z - 1) / columns);
         let encoded = vec4i(round(textureLoad(atlas, origin + pixel, 0) * 255.));
@@ -88,7 +64,7 @@ fn project(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_id) lo
         let marker = encoded.r - min(255, 3 * z);
         raised = marker == -1;
         peak = min(${maxRise}, z + max(0, marker));
-        if (id > 0u) { atomicMax(&field[id].face, u32(z) << 2u); }
+        if (id > 0u) { atomicMax(&field[id].face, u32(z)); }
         if (scene.snow.y == 0.) { return; }
     } else {
         if (any(p < vec2i(0)) || any(p >= vec2i(scene.size))) { return; }
@@ -118,9 +94,7 @@ fn project(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_id) lo
 struct Cell { face: u32, solid: u32, player: u32, shade: u32 }
 @group(0) @binding(1) var<storage, read> field: array<Cell>;
 fn at(p: vec2i) -> Cell {
-    var cell = field[indexOf(p)];
-    cell.face = cell.face >> 2u;
-    return cell;
+    return field[indexOf(p)];
 }
 fn corner(vertex: u32) -> vec2f {
     return vec2f(f32((vertex << 1u) & 2u), f32(vertex & 2u));
@@ -324,9 +298,9 @@ fn frost(p: vec2i) -> vec4f {
     if (surface == 2 && materialAt(p - vec2i(0,2)) != 1) { return vec4f(0.); }
     if (z == 0 && surface != 2) {
         let tile = (vec2i(scene.camera) + p) / 16;
-        let material = field[indexOf(p)].face & 3u;
-        if (material == 2u) { return vec4f(0.); }
-        if (material == 0u && scene.snow.z > 0. && all(tile >= vec2i(0)) && all(tile < vec2i(textureDimensions(waterMask)))
+        // The shared drift mask already clips banks and planks to the artwork.
+        // Only unclassified ground needs the coarser water footprint.
+        if (surface == 0 && scene.snow.z > 0. && all(tile >= vec2i(0)) && all(tile < vec2i(textureDimensions(waterMask)))
             && textureLoad(waterMask,tile,0).a > .5) { return vec4f(0.); }
         return textureLoad(drifts,p,0);
     }
@@ -539,18 +513,6 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
             top: scene.y * 16, bottom: (scene.y + scene.height) * 16};
     }
 
-    // Same tile families as scenery-snow-worker's Burrwood surface. Let the
-    // shader inspect the original artwork only where one tile spans materials.
-    function snowMaterial(id, trim) {
-        if (!trim) return 0;
-        if ((id >= 36 && id <= 42) || (id >= 106 && id <= 112)) return 2;
-        if (id <= 35 || (id >= 92 && id <= 98) || (id >= 113 && id <= 119) ||
-            (id >= 2016 && id <= 2019) || (id >= 2080 && id <= 2083)) return 1;
-        if (id >= trim.first && id <= trim.last) return 3;
-        if (trim.overhangs?.some(([first, last]) => id >= first && id <= last)) return 4;
-        return 0;
-    }
-
     // Only the commands in a padded window cross to the device. Cache that
     // window in world coordinates and append moving characters each frame.
     function terrainTiles(map, scene, left, top, width, height) {
@@ -564,8 +526,8 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
                 const cell = map.data[y * map.width + x];
                 if (!cell) continue;
                 if (Array.isArray(cell)) {
-                    for (const id of cell) if (id > 0) tiles.push(x * 16, y * 16, id, snowMaterial(id,map.waterTrim));
-                } else tiles.push(x * 16, y * 16, cell, snowMaterial(cell,map.waterTrim));
+                    for (const id of cell) if (id > 0) tiles.push(x * 16, y * 16, id, 0);
+                } else tiles.push(x * 16, y * 16, cell, 0);
             }
         }
         return new Int32Array(tiles);
@@ -781,8 +743,7 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
             const pass = encoder.beginComputePass({label: 'Project shadow casters'});
             pass.setPipeline(this.projection);
             pass.setBindGroup(0, group(device, this.projection, [{buffer: this.scene}, {buffer: this.field}, {buffer: this.casters},
-                (map ? gpu.image(proxyAtlas) : gpu.white).createView(), gpu.texture('actors').createView(), gpu.texture('above').createView(),
-                (map && input.tileset ? gpu.image(input.tileset) : gpu.white).createView()]));
+                (map ? gpu.image(proxyAtlas) : gpu.white).createView(), gpu.texture('actors').createView(), gpu.texture('above').createView()]));
             pass.dispatchWorkgroups(count);
             pass.end();
         }

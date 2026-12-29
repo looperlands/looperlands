@@ -138,7 +138,7 @@
         [0, 880, 272, 1056], [272, 880, 320, 944],                // glider and windsock
         [304, 1280, 416, 1408], [704, 1280, 752, 1328],          // basket and thread rack
         [752, 1296, 896, 1408], [304, 2352, 512, 2528],          // clubhouse and Oak Hall rooflines
-        [256, 2352, 304, 2400]                                    // trail map
+        [992, 2304, 1024, 2368], [256, 2352, 304, 2400]           // road lamp and trail map
     ];
 
     function burrwoodSurface(id, x, y, red, green, blue) {
