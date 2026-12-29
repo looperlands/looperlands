@@ -12,6 +12,7 @@
         const width = view.viewportWidth * view.scale, height = view.viewportHeight * view.scale;
         const entries = [];
         for (const e of effects) {
+            if (view.terrainLayers?.replacesEffect?.(e.id)) continue;
             const dx = e.x - view.cameraX, dy = e.y - view.cameraY;
             const x = dx * view.scale, y = dy * view.scale, scale = e.scale * view.scale;
             // Keep the existing warm-up range for sprite sheets and lazy modules.

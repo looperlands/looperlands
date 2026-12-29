@@ -31,6 +31,7 @@
 
     return {layer: 'ground', draw(context, steps, view) {
         for (const step of steps) {
+            if (view.sources?.terrainLayers?.handledSteps?.has(step)) continue;
             if (step.surface === 'snow') {
                 snowPrint(context, step, view);
                 continue;

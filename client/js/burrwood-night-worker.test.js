@@ -106,6 +106,46 @@ test('dusk and dawn blend both terrain layers and the night garden without re-sh
     expect(registry.terrainVariant({}, view)).toBeUndefined();
 });
 
+test('procedural ground receives the cached Stump Square doorway light even through transparent tiles', async () => {
+    const {view, registry} = await worker(undefined, []);
+    const setNightLighting = jest.fn();
+    const square = {...view, scene: map.scenes.find(({id}) => id === 4), x: 83 * 16, y: 114 * 16,
+        terrainLayers: {setNightLighting}};
+    const draw = daylight => registry.terrainVariant(data, {...square, daylight});
+    draw(1);
+    registry.terrainVariant(data, {...square, layer: 'high', canvas: {...view.canvas}, daylight: 0});
+    expect(setNightLighting).not.toHaveBeenCalled();
+
+    draw(.5);
+    const [field, opacity] = setNightLighting.mock.lastCall;
+    expect(opacity).toBe(.5);
+    const {irradiance, pitch, ox, oy} = field;
+    expect([ox, oy, pitch]).toEqual([square.x, square.y, Math.ceil(view.canvas.width / 2)]);
+    const door = ((86 * 16 + 8 - ox) / 2 + Math.floor((116 * 16 + 7 - oy) / 2) * pitch) * 3;
+    expect(irradiance[door]).toBeGreaterThan(irradiance[0]);
+    expect(irradiance[door]).toBeGreaterThan(irradiance[door + 2]);
+    draw(0);
+    expect(setNightLighting.mock.lastCall[0]).toBe(field);
+    expect(setNightLighting.mock.lastCall[1]).toBe(1);
+});
+
+test.each([['woodbine', 90, 188, 7], ['rose', 46, 123, 3]])(
+    'the cached night layer for generated crowns includes the original %s', async (key, x, y, sceneId) => {
+        const {registry, view} = await worker();
+        const setNightLighting = jest.fn();
+        const scene = map.scenes.find(({id}) => id === sceneId);
+        const here = {...view, scene, daylight: 0, x: (x - 3) * 16, y: (y - 5) * 16, terrainLayers: {setNightLighting}};
+        registry.terrainVariant(data, here);
+        const overlay = setNightLighting.mock.lastCall[2];
+        const [sheet, entries] = Object.entries(sheets).find(([, entries]) => entries[key]);
+        const [sx, sy, width, height] = entries[key];
+        expect(overlay.getContext().drawImage).toHaveBeenCalledWith(expect.stringContaining(sheet + '.png'),
+            sx, sy, width, height, 56 - width / 2, 96 - height, width, height);
+        registry.terrainVariant(data, {...here, daylight: .5});
+        expect(setNightLighting.mock.lastCall[2]).toBe(overlay);
+    }
+);
+
 test('preparing dusk never exposes unfinished colours, even on a clock jump or terrain change', async () => {
     const {view, registry, context, read, paint} = await worker();
     const before = {...view, worldTime: 18 * 150000 - 10500, daylight: .555};

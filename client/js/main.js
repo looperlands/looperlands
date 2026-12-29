@@ -1,6 +1,9 @@
 
 define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation', 'objective-guide', 'burrwood-guide', 'nowplaying', 'map-splash'], function($, App, ClientUpdates, FieldMenu, MenuNavigation, ObjectiveGuide, BurrwoodGuide, NowPlaying, mapSplash) {
     var app, game;
+    const preview = new URLSearchParams(window.location.search);
+    const localSession = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname) && preview.get('sessionId');
+    const gpuPreview = localSession && preview.get('burrwoodGPU') === '1';
 
     var initApp = function() {
         $(document).ready(function() {
@@ -205,6 +208,17 @@ define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation', 'object
             }).catch((error) => {
                 console.error(error);
                 if (app.clientUpdates.recovering) {app.clientUpdates.failRecovery(); return;}
+                if (gpuPreview) {
+                    // Local sessions are single-use. A reload needs a fresh character at the same stop.
+                    const spot = preview.get('spot') || '';
+                    const restart = '/gpu/' + (/^[a-z]+$/.test(spot) ? spot : '');
+                    if (error.response?.status === 404 && performance.getEntriesByType('navigation')[0]?.type === 'reload') {
+                        window.location.replace(restart);
+                    } else {
+                        $("#welcomeMessage").empty().append($('<a>').attr('href', restart).text('Restart the Burrwood playtest'));
+                    }
+                    return;
+                }
                 if (error.response?.status === 404) {
                     $("#welcomeMessage").text("Session not found. Make sure you don't have two LooperLands open.");
                 } else {
@@ -232,7 +246,6 @@ define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation', 'object
             game.nowPlaying = new NowPlaying(document.getElementById('now-playing'),
                 () => game.audioManager.nextTrack(), () => game.audioManager.followAreaMusic());
 
-            const preview = new URLSearchParams(window.location.search);
             const glowMode = preview.get('emissiveGlow');
             if (preview.get('previewClock') === '1' && (glowMode === '0' || glowMode === '1')) {
                 app.settings.setEmissiveGlowPreview(glowMode === '1');
@@ -240,10 +253,11 @@ define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation', 'object
             const proxyMode = preview.get('shadowProxies');
             const living = preview.has('living') && preview.get('previewClock') === '1';
             const inspectShadows = !living && (proxyMode === '1' || proxyMode === '0');
-            const localWebGL = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname)
-                && preview.get('sessionId') && preview.get('renderer') === 'webgl2'
+            const localWebGL = localSession && preview.get('renderer') === 'webgl2'
                 && !preview.has('previewClock') && !preview.has('living') && !inspectShadows;
-            if (localWebGL) {
+            if (gpuPreview) {
+                require(['burrwood-webgpu-preview'], function (demo) {demo.start(game, preview);});
+            } else if (localWebGL) {
                 // Pin the renderer before loading the optional meter, without changing saved preferences.
                 game.renderer.previewEnhancedLighting = true;
                 game.renderer.worker.postMessage({type: 'requireWebGL2'});

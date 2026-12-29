@@ -30,12 +30,24 @@ define(['text!../img/common/height-proxies/catalog.json',
         // Painted banks and timber both cross the waterline. The boardwalk
         // trim, ramp joints and forest crossings include translucent shadows
         // that must only be drawn once.
-        static waterTrim(mapId) {
+        static waterTrim(mapId, high = []) {
             if (MapAssets.tilesetId(mapId) !== 'burrwood') return null;
+            // High art (canopies, roofs) is already drawn above the actors. The
+            // renderer repaints ground-level plants after the water pass.
+            const foreground = new Set(high);
+            const addPlants = (firstGid, width, height) => {
+                const atlasColumns = 64;
+                for (let y = 0; y < height; y++) {
+                    for (let x = 0; x < width; x++) foreground.add(firstGid + y * atlasColumns + x);
+                }
+            };
+            addPlants(1899, 4, 1); // small lily pads
+            addPlants(1903, 12, 2); // bank grasses
+            addPlants(5147, 4, 3); // large lotus
+            addPlants(5162, 3, 3); // cattails
             return {
                 first: 5828, last: 8953,
-                // The three rows of cattails have transparent gaps between the stems.
-                foreground: new Set([5162, 5163, 5164, 5226, 5227, 5228, 5290, 5291, 5292]),
+                foreground,
                 overhangs: [[9441, 9455], [9569, 9589], [10311, 10331], [11137, 13248]]
             };
         }

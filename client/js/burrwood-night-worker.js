@@ -684,7 +684,10 @@
                 finishGarden(patch);
             }
             if (!opacity) return;
-            if (view.layer === 'background') ground = { patch, opacity };
+            if (view.layer === 'background') {
+                ground = { patch, opacity };
+                view.terrainLayers?.setNightLighting?.(patch.field, opacity, patch.overlay);
+            }
             return { image: patch.image, opacity };
         },
         drawGround(ctx, data, view) {

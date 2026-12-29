@@ -237,6 +237,9 @@
         if (end < H) return false;
         patch.shading = null;
         night.putImageData(image, 0, 0);
+        // Generated surfaces occupy transparent pixels in the cached terrain.
+        // Share the completed two-pixel light grid with those surfaces.
+        if (layer === 'background') patch.field = {irradiance, pitch, ox, oy};
         previous.set(layer, {W, H, ox, oy, hot, outdoor, mask, irradiance, source, pixels});
         return true;
     }

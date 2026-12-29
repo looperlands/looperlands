@@ -1,0 +1,158 @@
+const fs = require('fs'), vm = require('vm');
+const WaterSurfaces = require('./watersurfaces');
+const map = require('../maps/world_client_burrwood.json');
+const {waterSurfaces} = require('../../tools/worlds/burrwood.json');
+const self = {WaterSurfaces};
+for (const name of ['burrwood-trees', 'burrwood-landscape']) {
+    vm.runInNewContext(fs.readFileSync(require.resolve('./' + name), 'utf8'), {self});
+}
+let assets;
+vm.runInNewContext(fs.readFileSync(require.resolve('./mapassets'), 'utf8'), {
+    define: (_, factory) => {assets = factory('{}');}
+});
+const field = new WaterSurfaces.Field(waterSurfaces, map, assets.waterTrim('burrwood', map.high).foreground);
+const {x, y, w, h} = map.scenes.find(({id}) => id === 405);
+const plan = self.BurrwoodLandscape.plan({...map, channels: field.wet, basin: {x, y, width: w, height: h}});
+const replaced = (gid, cellid) => plan.replaces({tileid: gid - 1, cellid});
+
+test('streams carry the authored current over still water and through the exposed plunge pool', () => {
+    const velocity = (x, y) => {
+        const cell = y * map.width + x;
+        expect(plan.wet(cell)).toBe(true);
+        return Array.from(plan.surface.subarray(cell * 4 + 1, cell * 4 + 3));
+    };
+    const speed = WaterSurfaces.currentSpeed;
+    expect(velocity(132, 397)).toEqual([speed, 0]); // Trout Run
+    expect(velocity(96, 126)).toEqual([speed, 0]); // Post Brook over channels
+    expect(velocity(87, 10)).toEqual([0, speed]); // Heron Brook
+    expect(velocity(19, 109)).toEqual([0, speed]); // Millrace
+    expect(velocity(132, 539)).toEqual([0, speed]); // painted water at Seven Falls
+    expect(velocity(129, 548)).toEqual([0, speed]);
+    expect(velocity(121, 26)).toEqual([0, 0]); // still water
+    expect(plan.wet(16 * map.width + 154)).toBe(false); // dry dock, diagonal cutout
+    expect(plan.wet(30 * map.width + 88)).toBe(false);
+});
+
+test('every visible pool has its opaque water base removed, including The Siphon and the painted rows below Seven Falls', () => {
+    const uncovered = [];
+    let dark = 0;
+    map.data.forEach((_, index) => {
+        if (!plan.wet(index)) return;
+        const stack = [map.data[index]].flat();
+        const removed = stack.filter(gid => replaced(gid, index));
+        if (!removed.some(gid => (gid >= 36 && gid <= 42) || (gid >= 106 && gid <= 112))) uncovered.push(index);
+        if (removed.some(gid => gid >= 106 && gid <= 112)) dark++;
+    });
+    expect(uncovered).toEqual([]);
+    expect(dark).toBeGreaterThan(3000);
+    for (let y = 538; y <= 540; y++) for (let x = 123; x <= 141; x++) {
+        const i = y * map.width + x;
+        expect(plan.wet(i)).toBe(true);
+        expect(replaced(map.data[i].at(-1), i)).toBe(true);
+    }
+    expect(replaced(9572, 541 * map.width + 132)).toBe(false);
+    expect(replaced(4865, 537 * map.width + 123)).toBe(false);
+});
+
+test('the original water plants stay over live water, including overlapping stamps at Seven Falls', () => {
+    const stack = (x, y) => {
+        const index = y * map.width + x;
+        expect(plan.wet(index)).toBe(true);
+        return map.data[index].filter(gid => !replaced(gid, index));
+    };
+    expect(stack(121, 26)).toContain(1901);
+    expect(stack(15, 109)).toEqual(expect.arrayContaining([1902, 5149]));
+    expect(stack(122, 548)).toEqual(expect.arrayContaining([5164, 5212]));
+});
+
+test('ferns keep their painted variant and a covered corner keeps the entire plant in its tile stack', () => {
+    const plants = new Map();
+    for (let i = (plan.treeCount + plan.posts.length) * 4; i < plan.models.length; i += 4) {
+        const [x, y, width, sourceX] = plan.models.subarray(i, i + 4);
+        const anchor = (y / 16 - 2) * map.width + x / 16 - 1;
+        const original = map.data[anchor].at(-1);
+        expect(width).toBe(32);
+        expect(sourceX).toBe((original - 1903) * map.tilesize);
+        plants.set(anchor, original);
+    }
+    expect(new Set(plants.values())).toEqual(new Set([1903, 1905, 1907, 1909, 1911, 1913]));
+    expect(plants.get(131 * map.width + 61)).toBe(1911);
+    expect(plants.get(134 * map.width + 62)).toBe(1911);
+    const covered = 127 * map.width + 88;
+    expect(plants.has(covered)).toBe(false);
+    expect(replaced(1909, covered)).toBe(false);
+    expect(replaced(1973, covered + map.width)).toBe(false);
+});
+
+test('Stump Square keeps its small stones and grass above the new pavement and turf', () => {
+    const retained = (x, y) => {
+        const index = y * map.width + x;
+        return map.data[index].filter(gid => !replaced(gid, index));
+    };
+    expect(retained(89, 117)).toEqual([1894]);
+    expect(retained(102, 119)).toEqual([1891]);
+    expect(retained(92, 124)).toEqual([1915]);
+    expect(retained(102, 109)).toEqual([1916]);
+});
+
+test('the painted river of lava keeps its original bed, rim and background, with timber on the bridge', () => {
+    const bank = 922 * map.width + 39;
+    expect(map.data[bank].filter(id => !replaced(id, bank))).toEqual([120, 12922, 13114]);
+    expect(replaced(12928, bank + 4)).toBe(false);
+    expect(replaced(13048, bank + 2)).toBe(true);
+});
+
+test('footsteps keep game timing, use deck material over water and leave snow and overflow to the painter', () => {
+    const records = new Float32Array(8), handled = new Set();
+    const step = (x, y, surface = 'ground') => ({x: x * 16 + 8, y: y * 16 + 14, surface, progress: .25});
+    const grass = step(87, 97), bridge = step(82, 533), snow = step(87, 97, 'snow');
+    const overflow = step(86, 117);
+    self.BurrwoodLandscape.packSteps(plan, [overflow, grass, snow, bridge], records, handled);
+    expect(handled).toEqual(new Set([bridge, grass]));
+    expect(Array.from(records)).toEqual([bridge.x, bridge.y, .25, 92, grass.x, grass.y, .25, 1]);
+    self.BurrwoodLandscape.packSteps(plan, null, records, handled);
+    expect(handled.size).toBe(0);
+    expect(records.some(Boolean)).toBe(false);
+});
+
+test('songbirds forage and land on open ground or a deck, including the edges of their hops', () => {
+    const blocked = new Set(map.collisions);
+    expect(plan.birds.length).toBeGreaterThan(0);
+    for (let i = 0; i < plan.birds.length; i += 8) {
+        const [x, y, dx, dy] = plan.birds.subarray(i, i + 4);
+        for (const landing of [0, 1]) for (const hop of [-4, 0, 4]) {
+            const column = Math.floor((Math.round(x * 16) + landing * dx + hop) / 16);
+            const row = Math.floor((Math.round(y * 16) + landing * dy) / 16);
+            const cell = row * map.width + column;
+            expect(blocked.has(cell)).toBe(false);
+            const [gid, deck] = plan.terrain.subarray(cell * 2, cell * 2 + 2);
+            expect(!!deck || (!plan.wet(cell) && ((gid > 0 && gid <= 35) || (gid >= 92 && gid <= 98)))).toBe(true);
+        }
+    }
+});
+
+test('only the hanging part of each post swings and the moving light stays inside the glass', () => {
+    const light = map.lightTiles[9344], lamps = [], scene = new Float32Array(32);
+    expect(plan.posts.length).toBe(24);
+    scene.set([map.width * 16, map.height * 16, 0, 0, 0, 0, 0, 0, 0, 1 / 60]);
+    for (let frame = 0; frame < 60; frame++) {
+        scene[8] += scene[9];
+        self.BurrwoodLandscape.swingLamps(plan, scene, light, lamps);
+    }
+    expect(lamps.length).toBe(plan.posts.length);
+    const offsets = lamps.map((lamp, i) => Math.abs(lamp.x - plan.posts[i].x));
+    expect(Math.max(...offsets)).toBeGreaterThan(.3);
+    expect(Math.max(...offsets)).toBeLessThan(.7);
+    lamps.forEach((lamp, i) => {
+        const {x, y} = plan.posts[i];
+        expect(Math.hypot(lamp.x - x, lamp.y - y)).toBeCloseTo(14);
+        expect(lamp.x - x).toBeCloseTo(14 * Math.sin(plan.pendulums[i * 4 + 3]));
+    });
+    scene[25] = 1;
+    self.BurrwoodLandscape.swingLamps(plan, scene, light, lamps);
+    expect(lamps.every((lamp, i) => lamp.x === plan.posts[i].x && lamp.intensity === light.intensity)).toBe(true);
+    expect(replaced(9280, 0)).toBe(false);
+    expect(replaced(9344, 0)).toBe(true);
+    expect(replaced(9408, 0)).toBe(true);
+    expect(replaced(9471, 0)).toBe(false);
+});
