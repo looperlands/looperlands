@@ -573,7 +573,7 @@
         if (region) return (x, y) => y >= region[0] && y < region[1];
         return (x, y) => x >= scene.x && x < scene.x + scene.width && y >= scene.y && y < scene.y + scene.height;
     }
-    function prepare(view) {
+    function layout(view) {
         const { scene, canvas, x: ox, y: oy, emissiveGlow } = view;
         const W = canvas.width,
             H = canvas.height,
@@ -610,7 +610,13 @@
         };
         terrain(patch, view.tiles);
         garden(patch, view);
-        patch.night = surface(W, H, true);
+        return patch;
+    }
+
+    function prepare(view) {
+        const {canvas} = view;
+        const patch = layout(view);
+        patch.night = surface(patch.W, patch.H, true);
         patch.night.drawImage(canvas, 0, 0);
         variants.set(canvas, patch);
         return patch;
@@ -662,6 +668,22 @@
         }
     }
 
+    // The native renderer consumes the same authored placements, emitters
+    // and animation instructions, without requesting a rasterised variant.
+    self.BurrwoodGarden = {
+        get ready() { return !!placements; },
+        get gorge() { return gorge; },
+        get boil() { return boil; },
+        orchard, orchardY,
+        layout, paintGarden, effects, projectReflections, drawCrystalGlints, drawBotanicals,
+        drawLandings(ctx, view) {
+            for (const [key, x, y] of placements) {
+                if (key === 'lift' || (y >= orchardY && !frames[key][7]))
+                    stamp(ctx, key, x * 16 + 8 - view.cameraX, y * 16 + 16 - view.cameraY);
+            }
+        },
+    };
+
     self.RendererExtensions.register('burrwood-night', {
         layer: 'lighting',
         terrainVariant(data, view) {
@@ -702,10 +724,7 @@
             }
             // Both lift landings and Lavaland's physical plants persist in daylight.
             if ((view.sceneId === 407 || view.sceneId === orchard) && ground?.opacity !== 1) {
-                for (const [key, x, y] of placements) {
-                    if (key === 'lift' || (y >= orchardY && !frames[key][7]))
-                        stamp(ctx, key, x * 16 + 8 - view.cameraX, y * 16 + 16 - view.cameraY);
-                }
+                self.BurrwoodGarden.drawLandings(ctx, view);
             }
             if (ground && ground.patch.sceneId === view.sceneId) {
                 const { patch, opacity } = ground;
@@ -720,7 +739,9 @@
             drawCrystalGlints(ctx, data.crystals, view, animate);
         },
         draw(ctx, data, view) {
-            if (!ground) return;
+            // A previous Canvas frame can leave a cached night mask. WebGPU
+            // applies it in the compositor and treats this pass as emitted light.
+            if (!ground || view.sources?.maskInCompositor) return;
             const { patch, opacity, snowDepth = 0 } = ground;
             // The alternate palette is pre-shaded. Settled snow is painted on
             // top, so keep more of the sky tint and lanterns as it builds up.

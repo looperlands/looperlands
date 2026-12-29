@@ -39,7 +39,7 @@ function setup() {
         addToImageCache, clearImageCache, clearTextCache, drawScaledImage, sceneDaylight, drawSceneWeather,
         state: () => ({cacheBytes, cacheKeys: cacheKeys.slice(), labels: labelCache.size, labelBytes,
             terrain: terrainCache.size, definitions: terrainDefinitions.size, lightScratch, shadowScratch, gradientScratch}),
-        options: (shadows, player, dynamic = true) => {OPTION_SHADOWS = shadows; OPTION_PLAYER_SHADOW = player; OPTION_DYNAMIC_LIGHTS = dynamic;},
+        options: (shadows, player) => {OPTION_SHADOWS = shadows; OPTION_PLAYER_SHADOW = player;},
         setTileset: value => {tileset = value;},
         loadSprite: () => {sprites.avatar = {image: {avatar: true}};},
         fontReady: () => {hasLoadedFont = true; clearTextCache();},
@@ -81,6 +81,127 @@ function retainTerrain(worker, packet) {
         return reference;
     })};
 }
+
+describe('native WebGPU world renderer', () => {
+    function preview(compareRenderers = false) {
+        const worker = setup(), {sandbox} = worker;
+        const gpu = {draw: jest.fn(), gpu: {device: {destroy: jest.fn()}}};
+        const original = new worker.Canvas(1, 1, 'original');
+        const nativeCanvas = {getContext() { throw new Error('Only GpuWorld may own this surface'); }};
+        vm.runInContext('contexes = {}; canvases = {};', sandbox);
+        const loadScript = sandbox.importScripts;
+        sandbox.importScripts = name => {
+            if (name === 'gpu-world-worker.js') sandbox.self.GpuWorld = {open: jest.fn().mockResolvedValue(gpu)};
+            else loadScript(name);
+        };
+        worker.send({type: 'initRenderer', canvas: original, nativeCanvas, compareRenderers});
+        worker.send({type: 'setCanvasSize', width: 1440, height: 672});
+        const packet = retainTerrain(worker, {...frame(), enhancedLighting: true, backend: 'webgpu', gpuOverlay: []});
+        return {worker, gpu, original, packet};
+    }
+
+    test('a temporary Canvas preview reuses the device requested at startup', async () => {
+        const {worker, gpu, packet, original} = preview();
+        expect(worker.sandbox.self.GpuWorld.open).toHaveBeenCalledTimes(1);
+        await Promise.resolve();
+        worker.send({...packet, enhancedLighting: false, backend: undefined});
+        expect(original.ctx.drawImage).toHaveBeenCalled();
+        expect(gpu.draw).not.toHaveBeenCalled();
+        worker.send(packet);
+        expect(gpu.draw).toHaveBeenCalledTimes(1);
+        expect(worker.sandbox.self.GpuWorld.open).toHaveBeenCalledTimes(1);
+    });
+
+    test.each([false, true])('draws while the adapter is pending and only samples local comparisons (comparison=%s)', async compare => {
+        const {worker, gpu, original, packet} = preview(compare);
+        const post = worker.sandbox.self.postMessage;
+        worker.send({...packet, mapId: 'main', backend: undefined});
+        expect(original.ctx.drawImage).toHaveBeenCalled();
+        expect(post).not.toHaveBeenCalledWith({type: 'gpuReady'});
+        await Promise.resolve();
+        expect(post).toHaveBeenCalledWith({type: 'gpuReady'});
+        for (let i = 0; i < 15; i++) worker.send({...packet, mapId: 'main', scene: {darkness: .35}});
+        expect(gpu.draw.mock.calls[0][0]).toMatchObject({mapId: 'main', lightIntensity: .65});
+        const samples = post.mock.calls.filter(([message]) => message.type === 'rendererSamples');
+        expect(samples).toHaveLength(compare ? 1 : 0);
+    });
+
+    test('only one renderer runs per packet, including on switch, resize and switch back', async () => {
+        const {worker, gpu, packet, original} = preview();
+        worker.send(packet);
+        expect(gpu.draw).not.toHaveBeenCalled();
+        await Promise.resolve();
+        worker.send(packet);
+        expect(gpu.draw).toHaveBeenCalledTimes(1);
+        expect(worker.operations).toEqual([]);
+        expect(gpu.draw.mock.calls[0][2]).toMatchObject({width: 1440, height: 672});
+        expect(worker.sandbox.self.postMessage).toHaveBeenCalledWith(expect.objectContaining({backend: 'webgpu'}));
+        worker.send({...packet, backend: undefined});
+        expect(gpu.draw).toHaveBeenCalledTimes(1);
+        expect(original.ctx.drawImage).toHaveBeenCalled();
+        expect(worker.sandbox.self.postMessage).toHaveBeenCalledWith(expect.objectContaining({backend: 'canvas'}));
+        worker.send({type: 'setCanvasSize', width: 960, height: 448});
+        worker.operations.length = 0;
+        worker.send(packet);
+        expect(worker.operations).toEqual([]);
+        expect(gpu.draw.mock.calls[1][2]).toMatchObject({width: 960, height: 448});
+        expect(gpu.draw.mock.calls[1][2].terrainDefinitions.get('background').tiles).toHaveLength(30);
+    });
+
+    test.each([{dynamicLights: false}, {reducedMotion: true}])('WebGPU can animate after a static Canvas frame with %o', async options => {
+        const {worker, gpu, packet} = preview();
+        const lamp = {x: 40, y: 48, radius: 3, intensity: .8, animation: 'pulse'};
+        worker.send({type: 'setLights', lights: [lamp]});
+        const draw = jest.spyOn(worker.sandbox, 'drawLightSource');
+        const lighting = packet.renderData.find(layer => layer.id === 'lights');
+        lighting.options = options;
+        worker.send({...packet, backend: undefined});
+        expect(draw.mock.calls[0][1].intensity).toBe(lamp.intensity);
+
+        await Promise.resolve();
+        lighting.options = {dynamicLights: true, reducedMotion: false};
+        worker.send(packet);
+        const {helpers, lights} = gpu.draw.mock.lastCall[2];
+        expect(helpers.updateAnimatedLightSource(lights[0], 0).intensity).toBeLessThan(lamp.intensity);
+
+        draw.mockClear();
+        worker.send({...packet, backend: undefined});
+        expect(draw.mock.calls[0][1].intensity).toBeLessThan(lamp.intensity);
+    });
+
+    test('switching backend cancels an open exposure and releases its GPU targets', async () => {
+        const {worker, gpu, packet} = preview();
+        const port = {postMessage: jest.fn(), close: jest.fn()};
+        const release = jest.fn();
+        await Promise.resolve();
+        worker.sandbox.onmessage({data: {type: 'captureWorldPhoto', mapId: packet.mapId}, ports: [port]});
+        gpu.draw.mockImplementationOnce((frame, capture, inputs, request) => {
+            request.photo = {};
+            request.release = release;
+            return true;
+        });
+        worker.send(packet);
+        worker.send({...packet, backend: undefined});
+        expect(port.postMessage).toHaveBeenCalledWith(null);
+        expect(release).toHaveBeenCalledTimes(1);
+    });
+
+    test('bad GPU frame never satisfies a draw waiter, the next original draw does', async () => {
+        const {worker, gpu, packet} = preview();
+        const port = {postMessage: jest.fn(), close: jest.fn()};
+        worker.sandbox.console = {error: jest.fn()};
+        worker.sandbox.onmessage({data: {type: 'notifyOnDraw'}, ports: [port]});
+        await Promise.resolve();
+        gpu.draw.mockImplementationOnce(() => { throw new Error('device lost'); });
+        worker.send(packet);
+        expect(port.postMessage).not.toHaveBeenCalled();
+        expect(worker.sandbox.self.postMessage).toHaveBeenCalledWith({type: 'gpuUnavailable', message: 'device lost'});
+        expect(gpu.gpu.device.destroy).toHaveBeenCalled();
+        worker.send(packet);
+        expect(port.postMessage).toHaveBeenCalledWith(true);
+        expect(gpu.draw).toHaveBeenCalledTimes(1);
+    });
+});
 
 test.each([30,60,120,144,240])('paces at most 60 rendered frames per second on a %i Hz display', hz => {
     const worker = setup();
@@ -1157,7 +1278,7 @@ test('an offscreen window only enters the lighting pass when its cone can reach 
     expect(run([{...lamp, x: -9, y: 64, angle: 270}])).toBe(1);
 });
 
-test('fire pulses smoothly around authored settings, stays local to each source and pauses with dynamic lights', () => {
+test('fire pulses smoothly around authored settings and stays local to each source', () => {
     const worker = setup();
     const base = {x:100,y:200,radius:4,intensity:0.8,animation:'fire'};
     const pulses = [];
@@ -1175,8 +1296,6 @@ test('fire pulses smoothly around authored settings, stays local to each source 
     }
     expect(Math.max(...pulses) - Math.min(...pulses)).toBeGreaterThan(1);
     expect(worker.updateAnimatedLightSource({...base, x: 150}, 0).flamePulse).not.toEqual(pulses[0]);
-    worker.options(true, true, false);
-    expect(worker.updateAnimatedLightSource(base, 0)).toBe(base);
     expect(base).toEqual({x:100,y:200,radius:4,intensity:0.8,animation:'fire'});
 });
 
@@ -1199,8 +1318,6 @@ test('pulsing light and glow brighten together without moving the source or its 
     expect(Math.min(...values)).toBeGreaterThan(0);
     expect(Math.max(...values)).toBeLessThanOrEqual(source.intensity);
     expect(worker.updateAnimatedLightSource({...source, x: 56}, 0).intensity).not.toBeCloseTo(values[0]);
-    worker.options(true, true, false);
-    expect(worker.updateAnimatedLightSource(source, 0)).toBe(source);
 });
 
 test('daylight sets a white floor for colored point lights and fire keeps a white-hot center at night', () => {
@@ -1495,7 +1612,7 @@ test.each(['visible tiles', 'map', 'tileset', 'same tileset object', 'explicit r
     expect(renderer.worker.postMessage).toHaveBeenCalledTimes(messages.length);
 });
 
-test('frame packets keep animated commands and toggled layers but omit static arrays and build lighting once', () => {
+function frameRenderer() {
     const renderer = mainRenderer(), game = renderer.game;
     let offset = 0;
     const animated = id => ({id, index: 0, getCurrentOffset: () => ({x: offset, y: 0}), getColorShiftForFrame: () => null});
@@ -1514,7 +1631,38 @@ test('frame packets keep animated commands and toggled layers but omit static ar
         drawToggledLayers: jest.fn(), drawPathingCells() {}, drawEntities: () => [[], []],
         updateFishingCasts() {}, drawCombatInfo: () => [], drawDebugInfo() {}, cursorController: {update: () => false}
     });
-    renderer.renderFrame(); offset = 1; renderer.renderFrame();
+    return {renderer, settings, advance: () => {offset++;}};
+}
+
+test('ordinary frames follow GPU readiness across maps and only a preview can pin Canvas', () => {
+    const {renderer} = frameRenderer();
+    renderer.webgpu = {ready: false, enabled: true};
+    function draw(mapId) {
+        renderer.game.map.mapId = mapId;
+        renderer.renderFrame();
+        return renderer.worker.postMessage.mock.lastCall[0];
+    }
+    expect(draw('main')).not.toHaveProperty('backend');
+    renderer.webgpu.ready = true;
+    for (const mapId of ['main', 'burrwood', 'oacity', 'custom']) {
+        expect(draw(mapId)).toMatchObject({mapId, backend: 'webgpu', gpuOverlay: []});
+    }
+    renderer.inspectShadowProxies = true;
+    expect(draw('main')).not.toHaveProperty('backend');
+    renderer.inspectShadowProxies = false;
+    renderer.previewEnhancedLighting = false;
+    const canvas = draw('custom');
+    expect(canvas.enhancedLighting).toBe(false);
+    expect(canvas).not.toHaveProperty('gpuOverlay');
+    renderer.previewEnhancedLighting = true;
+    expect(draw('custom').backend).toBe('webgpu');
+    renderer.webgpu.enabled = false;
+    expect(draw('main')).not.toHaveProperty('backend');
+});
+
+test('frame packets keep animated commands and toggled layers but omit static arrays and build lighting once', () => {
+    const {renderer, settings, advance} = frameRenderer();
+    renderer.renderFrame(); advance(); renderer.renderFrame();
     const messages = renderer.worker.postMessage.mock.calls.map(([message]) => message);
     expect(messages.map(message => message.type)).toEqual(['setTerrain', 'setTerrain', 'render', 'render']);
     const frames = messages.filter(message => message.type === 'render');

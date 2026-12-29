@@ -271,17 +271,22 @@
     const textureSize = 384, snowAlpha = 212;
     let snowLayer, drifts;
     function settledSnow(ctx, view, depth) {
-        const {walkable, background, groundAt} = view.sources;
+        const {walkable, background, groundAt, uploadPixels} = view.sources;
         const level = Math.ceil(depth * 32);
         const left = floor(view.cameraX / 16), top = floor(view.cameraY / 16);
         const width = Math.ceil(background.width / 16) + 1, height = Math.ceil(background.height / 16) + 1;
         const area = view.weatherBounds;
-        if (!snowLayer || snowLayer.width !== width || snowLayer.height !== height) {
-            const canvas = new OffscreenCanvas(width * 16, height * 16);
-            const ink = canvas.getContext('2d');
-            snowLayer = {width, height, canvas, ink, image: ink.createImageData(width * 16, height * 16)};
+        if (!snowLayer || snowLayer.width !== width || snowLayer.height !== height || snowLayer.uploadPixels !== uploadPixels) {
+            const w = width * 16, h = height * 16;
+            if (uploadPixels) {
+                snowLayer = {width, height, uploadPixels, image: {data: new Uint8ClampedArray(w*h*4)}};
+            } else {
+                const surface = new OffscreenCanvas(w, h);
+                const ink = surface.getContext('2d');
+                snowLayer = {width, height, surface, ink, image: ink.createImageData(w,h)};
+            }
         }
-        const {canvas, image, ink} = snowLayer;
+        const {image, ink} = snowLayer;
         if (snowLayer.walkable !== walkable || snowLayer.groundAt !== groundAt || snowLayer.level !== level || snowLayer.left !== left ||
             snowLayer.top !== top || !sameBounds(snowLayer.area, area)) {
             drifts ||= snowDrifts(textureSize);
@@ -292,7 +297,9 @@
             for (let j = 0; j < height; j++) for (let i = 0; i < width; i++) {
                 const col = left + i, row = top + j;
                 const cell = row * walkable.columns + col, canWalk = open(col, row);
-                if (!canWalk && !bank?.(col, row)) continue;
+                // The native compositor clips snow against the height atlas
+                // per pixel, including exposed soil on partly blocked tiles.
+                if (!view.sources.snow && !canWalk && !bank?.(col, row)) continue;
                 let coveredSamples = 0;
                 for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
                     const worldX = col * 16 + x, worldY = row * 16 + y;
@@ -313,7 +320,8 @@
                 // A dusting is still walkable. Glide only on mostly covered ground.
                 if (canWalk && coveredSamples >= 128) covered.add(cell);
             }
-            ink.putImageData(image, 0, 0);
+            if (uploadPixels) snowLayer.surface = uploadPixels(width*16, height*16, image.data, 'Snow cover');
+            else ink.putImageData(image, 0, 0);
             Object.assign(snowLayer, {walkable, groundAt, level, left, top, area, covered});
         }
         view.groundWeather.covered = snowLayer.covered;
@@ -323,7 +331,7 @@
             if (u < 0 || v < 0 || u >= width * 16 || v >= height * 16) return 0;
             return image.data[(v * width * 16 + u) * 4 + 3] / snowAlpha;
         };
-        ctx.drawImage(canvas, left * 16, top * 16, width * 16, height * 16);
+        (view.sources.snow || ctx).drawImage(snowLayer.surface, left * 16, top * 16, width * 16, height * 16);
     }
 
     function reflectedPanes(ctx, t, cottage) {

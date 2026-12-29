@@ -1,0 +1,204 @@
+const fs = require('fs');
+const vm = require('vm');
+const createRegistry = require('./render-extensions-worker');
+
+function renderer() {
+    const self = {RendererExtensions: createRegistry()};
+    const sandbox = vm.createContext({self, GPUBufferUsage: {}, GPUTextureUsage: {}});
+    const code = name => fs.readFileSync(require.resolve('./' + name), 'utf8');
+    const helpers = vm.runInContext(code('renderer-webworker') + '\n({lightIntersectsView, glowSourcesForTiles, animatedGlow, ' +
+        'updateAnimatedLightSource, emitterRadius, playerLantern});', sandbox);
+    for (const script of ['gpu-actors-batch', 'gpu-light-worker', 'living-world-worker']) vm.runInContext(code(script), sandbox);
+    const pass = {setPipeline() {}, setBindGroup() {}, draw: jest.fn(), dispatchWorkgroups: jest.fn(), end() {}};
+    const pipeline = () => ({getBindGroupLayout() {}});
+    const texture = () => ({createView() {}, destroy() {}});
+    const writes = {};
+    const gpu = {
+        width: 128, height: 96, texture, image: texture, white: texture(), rect: jest.fn(), flush: jest.fn(texture), layers: new Map(),
+        device: {
+            createComputePipeline: pipeline, createRenderPipeline: pipeline, createBindGroup() {},
+            createBuffer: descriptor => ({...descriptor, destroy() {}}), createSampler() {},
+            createTexture: texture, createShaderModule() {},
+            queue: {writeTexture: jest.fn(), writeBuffer(buffer, offset, data) {
+                (writes[buffer.label || 'scene'] ??= []).push({offset, data: Array.from(data)});
+            }}
+        },
+        encoder: {clearBuffer() {}, beginComputePass: () => pass, beginRenderPass: () => pass}
+    };
+    const scene = {x: 0, y: 0, width: 8, height: 6, id: 1};
+    const view = {cameraX: 0, cameraY: 0, entityData: [], parallaxTime: 123};
+    const frame = {view, scene, lightOptions: {}, mapId: 'burrwood', scale: 2, lightIntensity: .2, atmosphere: {darkness: .8, color: '#000000'}};
+    const input = {lights: [], helpers, tileLights: [], shadowScene: scene, proxyAtlas: {}, extensions: self.RendererExtensions,
+        bodyMap: {mapId: 'burrwood', width: 8, data: [1, [7, 9], 0, 0, 0, 0, 0, 0]}};
+    const light = new self.GpuLight(gpu);
+    return {frame, input, gpu, pass, writes, draw: () => light.draw(frame, {}, input)};
+}
+
+test('Main lava uses the map cutout and the material clock, then clears both on a scene switch', () => {
+    const {frame, input, gpu, writes, draw} = renderer();
+    frame.mapId = 'main';
+    frame.scene = {id: 631, x: 2, y: 1, width: 5, height: 4};
+    Object.assign(frame.view, {mapId:'main', sceneId:631, cameraX:1.75, cameraY:3.2, parallaxTime:750});
+    frame.groundMask = {createView: jest.fn()};
+    frame.extensions = {river:true,'living-magma':{mapId:'main',sceneId:631,heat:true,currents:true}};
+    input.extensions.register('river', {
+        layer: 'background', draw() {},
+        backgroundEmission: () => ctx => ctx.fillRect(5, 6, 32, 16),
+        terrainIllumination: () => [{x:32,y:16,w:80,h:64,radius:36,intensity:.75}]
+    });
+    draw();
+    expect(gpu.rect).toHaveBeenCalledWith('backgroundEmission', 5, 6, 32, 16, [0,0,0,1]);
+    expect(frame.groundMask.createView).toHaveBeenCalledTimes(1);
+    expect(writes.scene[0].data.slice(26,42)).toEqual([1,0,32,16,112,80,2,3,.75,3,32,16,112,80,36,.75]);
+    frame.view.reducedMotion = true;
+    draw();
+    expect(writes.scene[1].data.slice(32,36)).toEqual([2,3,0,2]);
+    frame.view.sceneId = 624;
+    frame.scene = {};
+    frame.groundMask = undefined;
+    frame.extensions.river = null;
+    draw();
+    expect(writes.scene[2].data.slice(26,42)).toEqual([0,0,2,3,130,99,0,0,0,0,0,0,0,0,0,0]);
+});
+
+test('Stormy Town draws puddle reflections along the authored runs only at night', () => {
+    const {frame, gpu, draw} = renderer();
+    frame.extensions = {'living-ground': {mapId:'main', sceneId:624, puddles:true}};
+    Object.assign(frame.view, {mapId:'main', sceneId:624, cameraX:1, cameraY:2, emissiveGlow:true,
+        groundWeather: {pools:[{runs:[{left:10,right:17,y:20},{left:13,right:15,y:21}]}]}});
+    draw();
+    expect(gpu.rect.mock.calls.map(args => args.slice(0,5))).toEqual([
+        ['groundEmission',9,18,7,1], ['groundEmission',12,19,2,1]
+    ]);
+    frame.lightIntensity = .95;
+    draw();
+    expect(gpu.flush).toHaveBeenCalledTimes(1);
+});
+
+test('ground sparks use the masked GPU pass without creating a canvas', () => {
+    const {frame, input, gpu, draw} = renderer();
+    const createCanvas = jest.fn();
+    const fx = require('./world-fx-renderer-worker')(createCanvas);
+    input.extensions.register('world-fx-lighting', {layer: 'lighting', draw: fx.lighting});
+    frame.extensions = {'world-fx-lighting': {particles: [
+        {layer:'ground', alpha:.5, size:2, x:15, y:12, color:'#fff', shape:'star'},
+        {layer:'foreground', alpha:.8, size:2, x:20, y:12, color:'#fff'}
+    ]}};
+    gpu.rect.mockImplementation(layer => gpu.layers.set(layer, {count:1}));
+    draw();
+    expect(createCanvas).not.toHaveBeenCalled();
+    expect(gpu.rect.mock.calls.map(args => args.slice(1,5))).toEqual([
+        [11,8,9,9], [13,10,5,5], [13,12,5,1], [15,10,1,5]
+    ]);
+    expect(gpu.flush).toHaveBeenCalledWith('surfaceLights', expect.anything(), false, gpu.screenPipeline);
+});
+
+test('Main snow reuses a padded material texture while the camera scrolls, then clears it on a map switch', () => {
+    const {frame, gpu, writes, draw} = renderer();
+    frame.mapId = 'main';
+    frame.view.snowDepth = 1;
+    const data = new Uint8Array(192 * 176);
+    frame.snowMaterials = {left:0, top:-16, width:192, height:176, data};
+    draw();
+    frame.view.cameraX = 4;
+    draw();
+    expect(gpu.device.queue.writeTexture).toHaveBeenCalledTimes(1);
+    expect(gpu.device.queue.writeTexture.mock.calls[0].slice(1)).toEqual([data, {bytesPerRow:192}, [192,176]]);
+    expect(writes.scene.at(-1).data.slice(-4)).toEqual([4,16,1,0]);
+    frame.mapId = 'burrwood';
+    frame.snowMaterials = undefined;
+    draw();
+    expect(writes.scene.at(-1).data.slice(-4)).toEqual([0,0,0,0]);
+});
+
+test('retains authored map stacks across pixel scrolls, refreshing when the map changes or shadows toggle', () => {
+    const {frame, input, pass, writes, draw} = renderer();
+    draw();
+    expect(writes.casters[0].data).toEqual([0, 0, 1, 0, 16, 0, 7, 0, 16, 0, 9, 0]);
+    frame.view.cameraX = 1;
+    draw();
+    expect(pass.dispatchWorkgroups).toHaveBeenLastCalledWith(3);
+    expect(writes.casters).toHaveLength(1);
+    frame.lightOptions.shadows = false;
+    draw();
+    expect(pass.dispatchWorkgroups).toHaveBeenCalledTimes(2);
+    frame.lightOptions.shadows = true;
+    input.bodyMap = {...input.bodyMap, data: [42]};
+    draw();
+    expect(writes.casters.at(-1).data).toEqual([0, 0, 42, 0]);
+});
+
+test('the player casts independently of scenery and updates at native art resolution', () => {
+    const {frame, writes, draw} = renderer();
+    const actor = {scaleX: -1, translateX: 64, translateY: 32, depthY: 32,
+        drawData: [{dx: 0, dy: 0, dW: 32, dH: 32, shadowBody: 'player'}]};
+    frame.lightOptions.shadows = false;
+    frame.view.entityData = [actor, {...actor, globalAlpha: 0}];
+    draw();
+    expect(writes.casters[0].data).toEqual([16, 16, -1, 32]);
+    actor.translateX += 4;
+    draw();
+    expect(writes.casters[1].data).toEqual([18, 16, -1, 32]);
+    frame.lightOptions.playerShadow = false;
+    draw();
+    expect(writes.casters).toHaveLength(2);
+});
+
+test.each(['fire', 'pulse'])('WebGPU updates %s light and glow together when motion settings change', animation => {
+    const {input, frame, writes, draw} = renderer();
+    input.lights.push({x: 40, y: 48, radius: 3, intensity: .75, glowIntensity: .5, animation});
+    const sample = (time, options) => {
+        frame.view.parallaxTime = time;
+        frame.lightOptions = options;
+        draw();
+        const {data} = writes.lamps.at(-1);
+        return [data[7], data[24 + 7]];
+    };
+    const original = sample(0, {});
+    expect(original[0]).not.toBe(.75);
+    expect(original[1]).not.toBe(.5);
+    expect(sample(250, {dynamicLights: false})).toEqual([.75, .5]);
+    expect(sample(500, {dynamicLights: true, reducedMotion: true})).toEqual([.75, .5]);
+    expect(sample(0, {dynamicLights: true, reducedMotion: false})).toEqual(original);
+});
+
+test('light quads are scene clipped, preserve tile glow offsets and leave prelit artwork visible at night', () => {
+    const {input, frame, writes, pass, draw} = renderer();
+    const lamp = {x: 80, y: 32, radius: 2, intensity: .8, color: {r: 255, g: 0, b: 0}};
+    input.lights.push(lamp, {...lamp, x: -8}, {...lamp, y: 96});
+    input.tileLights.push({x: 16, y: 16, intensity: 0, glow: {offsetX: 2, glowRadius: 6, glowIntensity: .8}});
+    frame.nightOpacity = 1;
+    draw();
+    expect(pass.draw).toHaveBeenCalledWith(4, 2);
+    const data = writes.lamps[0].data;
+    expect(data.slice(0, 8)).toEqual([48, 0, 64, 64, 1, expect.closeTo(.2), expect.closeTo(.2), expect.closeTo(.8)]);
+    expect(data.slice(24, 28)).toEqual([12, 10, 12, 12]);
+    expect(writes.scene[0].data[13]).toBeCloseTo(.08);
+    frame.lightOptions.emissiveGlow = false;
+    frame.view.snowDepth = 1;
+    draw();
+    expect(writes.lamps[1].data).toHaveLength(24);
+    expect(writes.scene[1].data[13]).toBeCloseTo(.88);
+});
+
+test('Sundew Mere uses the crossing and shore source tiles for snow, independently of the night palette', () => {
+    const {frame, input, writes, draw} = renderer();
+    const deck = [28, 12151], shore = [120, 36, 6004], lily = [120, 42, 1899];
+    input.bodyMap.data = [deck, shore, lily];
+    input.bodyMap.waterTrim = {first: 5828, last: 8953, overhangs: [[11137, 13248]]};
+    frame.view.snowDepth = .75;
+    draw();
+    expect(writes.casters[0].data).toEqual([
+        0, 0, 28, 1, 0, 0, 12151, 4,
+        16, 0, 120, 0, 16, 0, 36, 2, 16, 0, 6004, 3,
+        32, 0, 120, 0, 32, 0, 42, 2, 32, 0, 1899, 0
+    ]);
+    const overlay = {createView: jest.fn()};
+    frame.nightOpacity = 1;
+    frame.nightGarden = {overlay, ox: -32, oy: -32};
+    frame.view.cameraX = 1.3;
+    draw();
+    expect(writes.casters).toHaveLength(1);
+    expect(writes.scene.at(-1).data.slice(23,26)).toEqual([.75,33,32]);
+    expect(overlay.createView).toHaveBeenCalledTimes(1);
+});

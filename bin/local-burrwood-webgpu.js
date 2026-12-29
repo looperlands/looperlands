@@ -4,6 +4,7 @@ const {startWorldPreview} = require('./local-world-preview');
 const spots = {
     dam: {x: 43, y: 118, checkpointId: 2},
     lamps: {x: 98, y: 118, checkpointId: 1},
+    campfire: {x: 121, y: 63, checkpointId: 5},
     woodland: {x: 87, y: 97, checkpointId: 1},
     brook: {x: 91, y: 10, checkpointId: 5},
     dock: {x: 146, y: 18, checkpointId: 5},
@@ -27,9 +28,10 @@ const server = startWorldPreview({
 });
 const base = process.env.APP_URL;
 
-server.app.get(['/gpu/', '/gpu/:id'], async (req, res) => {
+server.app.get(['/gpu/', '/gpu/:id', '/native/', '/native/:id'], async (req, res) => {
+    const native = req.path?.startsWith('/native/');
     res.set('Cache-Control', 'no-store');
-    const spot = req.params.id ?? 'heron';
+    const spot = req.params.id ?? (native ? 'square' : 'heron');
     if (!Object.hasOwn(spots, spot)) return res.sendStatus(404);
     if (!server.worldsMap.burrwood.map?.isLoaded) return res.status(503).send('Burrwood is loading. Try again shortly.');
     try {
@@ -47,8 +49,9 @@ server.app.get(['/gpu/', '/gpu/:id'], async (req, res) => {
         const session = await response.json();
         if (!response.ok || !session.sessionId) throw new Error(session.error || 'Missing playtest session');
         const params = new URLSearchParams({
-            sessionId: session.sessionId, burrwoodGPU: '1', landscape: '1', stops: Object.keys(spots).join(','),
-            spot, previewClock: '1', weather: 'clear', renderer: 'webgl2'
+            sessionId: session.sessionId, stops: Object.keys(spots).join(','),
+            spot, previewClock: '1', weather: 'clear',
+            ...(native ? {renderer: 'webgpu', sky: req.query.sky || '', art: req.query.art === 'original' ? 'original' : 'main'} : {burrwoodGPU: '1', landscape: '1', renderer: 'webgl2'})
         });
         res.redirect(303, '/?' + params);
     } catch (error) {
@@ -57,4 +60,4 @@ server.app.get(['/gpu/', '/gpu/:id'], async (req, res) => {
     }
 });
 
-console.log('Burrwood WebGPU playtest at ' + base + '/gpu/');
+console.log('Burrwood WebGPU playtest at ' + base + '/gpu/ and renderer comparison at ' + base + '/native/');

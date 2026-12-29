@@ -525,6 +525,24 @@ For a night performance check, walk north and south past the mushrooms at **34, 
 | --- | --- |
 | ![Glowing mushrooms beside the path](images/burrwood-mooncaps.png) | ![Riverbank at the north end of the bridge](images/burrwood-bridge-night.png) |
 
+## Compare the Burrwood renderers locally
+
+After installing the game dependencies, run these commands from the repository root.
+
+```sh
+node bin/build-client.js
+node bin/check-client-assets.js client-build
+node bin/local-burrwood-webgpu.js
+```
+
+Open [the campfire](http://127.0.0.1:18993/native/campfire?sky=night), [Village lights](http://127.0.0.1:18993/native/lamps?sky=night) or [Sundew Mere](http://127.0.0.1:18993/native/mere?sky=night&art=original) in a browser with WebGPU. The default port is 18993. Set `BURRWOOD_WEBGPU_PORT` to change it. Use one playtest tab at a time because the locations use the same local avatar.
+
+- Press **G** to swap between WebGPU and the original renderer at the same camera position. The badge shows the backend that drew the frame. The original combines Canvas 2D layers with WebGL2 when available.
+- **Main artwork** uses the shipped landscape shaders on both renderers. **Original art** uses the authored tiles and sprites on both. Changing the location starts a fresh local session. Changing the artwork or weather keeps you in place.
+- Choose **Benchmark** and stand still. Each backend gets a one-second warm-up and four seconds of samples. Worker time includes preparing and submitting a frame. GPU completion can happen later. Frame p95 is the 95th percentile of intervals between completed worker draws. The game caps rendering at 60 FPS.
+
+The comparison controls are local to `/native/` in Burrwood. Ordinary play [prefers WebGPU on every map](world-renderer.md). Both modes use the same game simulation, assets and HTML interface. WebGPU draws the world directly, including actors, lights, weather and in-world labels. Asset loading can still use Canvas 2D for one-time metadata. The older `/gpu/` route previews the landscape on the original renderer.
+
 ## Editing the world
 
 The [Tiled source](../tools/maps/tmx/burrwood.tmx) has 172 × 968 cells of 16 × 16 pixels. The forest occupies rows 0–159, the canopy 160–259, the tunnels 260–359, the waters 360–419, and the six rooms 420–499. The Flying Yard, Sundew Mere and Seven Falls share rows 500–575. The Upside Down roost occupies rows 576–619. The four connected hunting caverns share rows 620–731. The Long Table and Under the Table share rows 732–791. Lost Post and Dewmill share rows 792–851. Amethyst Choir and The Letterwood share rows 852–911. Lavaland occupies columns 0–85 of rows 912–967. The transparent collision tile is GID 120. Keep trigger, landing and waypoint cells open.

@@ -10,7 +10,7 @@ vm.runInNewContext(fs.readFileSync(require.resolve('./map-splash'), 'utf8'), {
     define: (names, factory) => {mapSplash = factory(mapNames);},
 });
 
-async function setup(mapId = 'first') {
+async function setup(mapId = 'first', location = {search: ''}) {
     let started, clickWorld;
     const game = {
         renderer: {tablet: false}, client: {connection: {map: 'first'}},
@@ -41,7 +41,7 @@ async function setup(mapId = 'first') {
         : selector === '#resize-check' ? {bind(type, callback) {resizeBindings.set(type, callback);}} : chain;
     const splash = {setAttribute: jest.fn()};
     const document = {getElementById: id => id === 'welcome' ? splash : null, addEventListener: jest.fn()};
-    const window = {addEventListener: jest.fn(), location: {search: ''},
+    const window = {addEventListener: jest.fn(), location,
         visualViewport: {addEventListener: jest.fn()}};
     const startUpdates = jest.fn();
     const FieldMenu = jest.fn();
@@ -63,6 +63,16 @@ async function setup(mapId = 'first') {
     await Promise.resolve();
     return {started, clickWorld, game, app, window, resizeBindings, KeyBoardHandler, TouchListener, GamePadListener, startUpdates, welcome, splash};
 }
+
+test('a local Canvas comparison pins the original path without changing ordinary play', async () => {
+    const search = '?sessionId=one&renderer=canvas';
+    const local = await setup('main', {search, hostname: '127.0.0.1'});
+    expect(local.game.forceOriginalRenderer).toBe(true);
+    expect(local.game.renderer.previewEnhancedLighting).toBe(false);
+    const ordinary = await setup('main', {search, hostname: 'game.example'});
+    expect(ordinary.game.forceOriginalRenderer).toBe(false);
+    expect(ordinary.game.renderer.previewEnhancedLighting).toBeUndefined();
+});
 
 test.each([
     ['burrwood', 'Traveling to Burrwood…', 'burrwood'],

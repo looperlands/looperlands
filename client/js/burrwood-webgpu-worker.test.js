@@ -25,9 +25,35 @@ function setup() {
         mapId: 'burrwood', player: {}, scene: {width: 86, height: 80}, tileAppearance: [],
         viewportWidth: 480, viewportHeight: 224, ...changes
     });
-    return {start: () => receive({type: 'burrwoodGPULandscape'}), leave: () => receive({type: 'burrwoodGPURelease'}),
+    return {share: ready => {self.GpuWorld = {deviceReady: ready};}, start: () => receive({type: 'burrwoodGPULandscape'}), leave: () => receive({type: 'burrwoodGPURelease'}),
         draw, gpu, adapter, device, fetch, canvas, status: self.postMessage};
 }
+
+test('the landscape borrows the world device across artwork changes and never destroys it', async () => {
+    const t = setup();
+    t.share(Promise.resolve(t.device));
+    t.start();
+    await flush();
+    expect(t.gpu.requestAdapter).not.toHaveBeenCalled();
+    expect(t.device.createRenderPipelineAsync).toHaveBeenCalled();
+    t.leave();
+    expect(t.device.destroy).not.toHaveBeenCalled();
+    t.fetch.mockResolvedValueOnce({ok: false});
+    t.start();
+    await flush();
+    expect(t.status).toHaveBeenCalledWith(expect.objectContaining({phase: 'failed'}));
+    expect(t.device.destroy).not.toHaveBeenCalled();
+});
+
+test('a lost shared device prevents new landscape jobs in the fallback renderer', async () => {
+    const t = setup();
+    t.share(Promise.resolve(null));
+    t.start();
+    await flush();
+    expect(t.gpu.requestAdapter).not.toHaveBeenCalled();
+    expect(t.fetch).not.toHaveBeenCalled();
+    expect(t.draw()).toBeUndefined();
+});
 
 test('a browser without an adapter keeps atlas rendering without downloading any shaders', async () => {
     const t = setup();

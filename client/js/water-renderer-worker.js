@@ -33,6 +33,10 @@
     let sunGlint, moonGlint;
     function bakeGlint(color) {
         const canvas = new OffscreenCanvas(40, 14), ink = canvas.getContext('2d', {willReadFrequently: true});
+        drawGlint(ink, color);
+        return canvas;
+    }
+    function drawGlint(ink, color) {
         ink.fillStyle = '#91f5ff';
         ink.globalAlpha = .10;
         ink.fillRect(5, 3, 24, 6);
@@ -49,7 +53,6 @@
         ink.fillRect(14, 6, 12, 1);
         ink.fillRect(20, 5, 2, 3);
         ink.fillRect(22, 9, 7, 1);
-        return canvas;
     }
 
     function reflectedSky(view) {
@@ -74,6 +77,10 @@
     function bakeSplash() {
         const sheet = new OffscreenCanvas(frameWidth * foam.length, frameHeight);
         const ink = sheet.getContext('2d');
+        drawSplash(ink);
+        return sheet;
+    }
+    function drawSplash(ink) {
         const colors = {w:'#f0fff2', a:'#88e5eb', b:'#347da6'};
         foam.forEach((rows, frame) => {
             const middle = frameWidth * frame + frameWidth / 2;
@@ -87,7 +94,6 @@
                 }
             });
         });
-        return sheet;
     }
 
     function oceanPath(area, left, top, right, bottom) {
@@ -623,14 +629,14 @@
                 }
             }
         }
-        drawMark(ctx, mark, area, now) {
+        drawMark(ctx, mark, area, now, splash) {
             if (shore(area, mark.x, mark.y) < -1) return;
             const p = (now - mark.now) / 950, flow = currents[area.flow] || [0, 0];
             const x = Math.round(mark.x + flow[0] * p * 5), y = Math.round(mark.y + flow[1] * p * 5);
             if (mark.type === 'splash' && now - mark.now < frameMs * foam.length) {
                 const frame = Math.floor((now - mark.now) / frameMs);
                 const reach = Math.min(7, 2 + frame * 2);
-                ctx.drawImage(splashSheet ||= bakeSplash(), frame * frameWidth, 0, frameWidth, frameHeight,
+                ctx.drawImage(splash || (splashSheet ||= bakeSplash()), frame * frameWidth, 0, frameWidth, frameHeight,
                     x + Math.round(mark.dx * reach) - frameWidth / 2, y + Math.round(mark.dy * reach) - frameHeight + 2,
                     frameWidth, frameHeight);
             }
@@ -667,5 +673,6 @@
             ctx.restore();
         }
     }
+    Painter.art = {drawGlint, drawSplash, splashWidth:frameWidth * foam.length, splashHeight:frameHeight, reflectionShift};
     root.WaterPainter = Painter;
 }(self));

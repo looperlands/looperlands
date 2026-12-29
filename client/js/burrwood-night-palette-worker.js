@@ -244,5 +244,5 @@
         return true;
     }
 
-    self.BurrwoodPalette = { shade, hash, parseColor, rgb };
+    self.BurrwoodPalette = { shade, hash, parseColor, rgb, swatches };
 })();

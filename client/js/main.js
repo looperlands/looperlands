@@ -3,6 +3,7 @@ define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation', 'object
     var app, game;
     const preview = new URLSearchParams(window.location.search);
     const localSession = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname) && preview.get('sessionId');
+    const compareRenderers = localSession && preview.get('renderer') === 'webgpu';
     const gpuPreview = localSession && preview.get('burrwoodGPU') === '1';
 
     var initApp = function() {
@@ -208,12 +209,13 @@ define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation', 'object
             }).catch((error) => {
                 console.error(error);
                 if (app.clientUpdates.recovering) {app.clientUpdates.failRecovery(); return;}
-                if (gpuPreview) {
+                if (compareRenderers || gpuPreview) {
                     // Local sessions are single-use. A reload needs a fresh character at the same stop.
                     const spot = preview.get('spot') || '';
-                    const restart = '/gpu/' + (/^[a-z]+$/.test(spot) ? spot : '');
+                    const restart = (compareRenderers ? '/native/' : '/gpu/') + (/^[a-z]+$/.test(spot) ? spot : '');
                     if (error.response?.status === 404 && performance.getEntriesByType('navigation')[0]?.type === 'reload') {
-                        window.location.replace(restart);
+                        const settings = new URLSearchParams({sky: preview.get('sky') || '', art: preview.get('art') || ''});
+                        window.location.replace(compareRenderers ? restart + '?' + settings : restart);
                     } else {
                         $("#welcomeMessage").empty().append($('<a>').attr('href', restart).text('Restart the Burrwood playtest'));
                     }
@@ -240,26 +242,33 @@ define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation', 'object
 
 
     		game = new Game(app);
+            const mode = preview.get('renderer');
+            const proxyMode = preview.get('shadowProxies');
+            const living = preview.has('living') && preview.get('previewClock') === '1';
+            const inspectShadows = !living && (proxyMode === '1' || proxyMode === '0');
+            // The landscape and Living World demos inspect the original compositor.
+            game.compareRenderers = !!compareRenderers;
+            const pinned = (localSession || preview.get('previewClock') === '1' || inspectShadows) &&
+                (mode === 'webgl2' || mode === 'canvas');
+            game.forceOriginalRenderer = !compareRenderers && (gpuPreview || living || pinned);
     		game.setup('#bubbles', canvas, background, foreground, input);
     		game.setStorage(app.storage);
     		app.setGame(game);
             game.nowPlaying = new NowPlaying(document.getElementById('now-playing'),
                 () => game.audioManager.nextTrack(), () => game.audioManager.followAreaMusic());
 
+            if (pinned) game.renderer.previewEnhancedLighting = mode === 'webgl2';
             const glowMode = preview.get('emissiveGlow');
             if (preview.get('previewClock') === '1' && (glowMode === '0' || glowMode === '1')) {
                 app.settings.setEmissiveGlowPreview(glowMode === '1');
             }
-            const proxyMode = preview.get('shadowProxies');
-            const living = preview.has('living') && preview.get('previewClock') === '1';
-            const inspectShadows = !living && (proxyMode === '1' || proxyMode === '0');
-            const localWebGL = localSession && preview.get('renderer') === 'webgl2'
+            const localWebGL = localSession && mode === 'webgl2'
                 && !preview.has('previewClock') && !preview.has('living') && !inspectShadows;
-            if (gpuPreview) {
+            if (compareRenderers) {
+                require(['renderer-comparison'], function (previewUI) {previewUI.start(game, preview);});
+            } else if (gpuPreview) {
                 require(['burrwood-webgpu-preview'], function (demo) {demo.start(game, preview);});
             } else if (localWebGL) {
-                // Pin the renderer before loading the optional meter, without changing saved preferences.
-                game.renderer.previewEnhancedLighting = true;
                 game.renderer.worker.postMessage({type: 'requireWebGL2'});
                 require(['living-world'], function (world) {world.showWebGLStatus(game.renderer.worker);});
             } else if (living) {
@@ -298,17 +307,15 @@ define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation', 'object
                     clearTimeout(clearWave);
                     clearWave = setTimeout(() => game.renderer.setExtensionData('moonwave', null), duration);
                 };
-                const mode = preview.get('renderer');
-                if (mode === 'canvas' || mode === 'webgl2') game.renderer.previewEnhancedLighting = mode === 'webgl2';
                 game.renderer.worker.addEventListener('message', ({data}) => {
                     if (data.type !== 'renderBackend') return;
                     backend.hidden = false;
                     moonwave.hidden = data.backend !== 'webgl2';
                     backend.disabled = data.unavailable;
-                    backend.title = data.unavailable ? 'WebGL2 unavailable' : 'Switch between enhanced lighting and Canvas';
-                    backend.textContent = data.backend === 'webgl2' ? 'WebGL2' : 'Canvas';
+                    backend.title = data.unavailable ? 'WebGL2 unavailable' : 'Switch between GPU rendering and Canvas';
+                    backend.textContent = data.backend === 'webgpu' ? 'WebGPU' : data.backend === 'webgl2' ? 'WebGL2' : 'Canvas';
                     backend.onclick = event => {
-                        game.renderer.previewEnhancedLighting = data.backend !== 'webgl2';
+                        game.renderer.previewEnhancedLighting = data.backend === 'canvas';
                         if (event.detail) backend.blur();
                     };
                 });

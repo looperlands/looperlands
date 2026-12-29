@@ -19,7 +19,7 @@ Start with one effect on a small scene, then playtest at the same hour and camer
 
 1. For a permanent tree or building, choose **Scenery shadows**, select its tileset area, and edit its height body. Check **Height proxy** and **Projected shadow** before saving.
 2. To shade part of a room from a particular lamp, place a rectangle or polygon blocker in **Lights & shadows** and set the lamp's **Shadow strength** above zero. A blocker shades light; it doesn't change collision. A polygon can optionally link to a tile body or a layered tree through **Scenery owner**.
-3. Use **Scene manager → Weather exposure → Outdoor** for sunlight. Test an early and a late hour and check whether roofs, walls and trees still cast in the expected direction. In game settings, keep **Show Others' Shadows** on while testing scenery.
+3. Use **Scene manager → Weather exposure → Outdoor** for sunlight. Test an early and a late hour and check whether roofs, walls and trees still cast in the expected direction. In game settings, keep **World shadows** on while testing scenery.
 
 ![Scenery shadows workspace: tilesheet selection, height proxy and cast preview for a plaza oak](scenery-profile-editor.png)
 

@@ -175,6 +175,10 @@ body:not(.settings) #settings, #canvasborder #instructions:not(.active), .field-
     cursor: pointer;
 }
 #settings .settings-list input:disabled { opacity: .55; cursor: default; }
+.tablet #settings .cursor-setting { display: none; }
+@media (prefers-reduced-motion: reduce) {
+    #settings .settings-list .animated-lights-setting { display: none; }
+}
 #settings :is(.audio-volumes, .movement-speed-settings) {
     display: grid;
     gap: 8px;
@@ -385,6 +389,7 @@ body:is([data-menu-input=keyboard], [data-menu-input=gamepad])
     #settings .settings-actions { padding-top: 4px; }
     #settings .settings-build { font-size: 11px; }
     #settings .settings-list { grid-template-columns: 1fr; }
+    #settings .settings-list .cursor-setting { display: none; }
     #settings .companion-healing { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; }
     #settings .settings-list li { min-height: 32px; }
     #settings .audio-volumes { grid-template-columns: 46% 1fr; gap: 12px; }

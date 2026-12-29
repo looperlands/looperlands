@@ -186,13 +186,27 @@
             return;
         }
         const w = Math.min(864, raster.width), h = Math.min(864, raster.height);
+        const arm = Math.round(w * .39), source = arm * raster.width / w;
+        const span = arm * (1 - fold), sweep = h * fold * .36;
+        if (ctx.gpu) {
+            // Map the three crops onto adjoining parallelograms. They share
+            // the actor transform, so both shoulders stay fixed as it turns.
+            ctx.translate(-width / 2, -height / 2);
+            ctx.scale(width / w, height / h);
+            ctx.drawImage(raster, source, 0, raster.width - source * 2, raster.height, arm, 0, w - arm * 2, h);
+            ctx.save();
+            ctx.transform(1, -sweep / span, 0, 1, arm, 0);
+            ctx.drawImage(raster, 0, 0, source, raster.height, -span, 0, span, h);
+            ctx.restore();
+            ctx.transform(1, sweep / span, 0, 1, w - arm, 0);
+            ctx.drawImage(raster, raster.width - source, 0, source, raster.height, 0, 0, span, h);
+            return;
+        }
         if (!wings) wings = createCanvas(w, h);
         if (wings.width < w) wings.width = w;
         if (wings.height < h) wings.height = h;
         const pose = wings.getContext('2d');
         pose.clearRect(0, 0, w, h);
-        const arm = Math.round(w * .39), source = arm * raster.width / w;
-        const span = arm * (1 - fold), sweep = h * fold * .36;
         pose.drawImage(raster, source, 0, raster.width - source * 2, raster.height, arm, 0, w - arm * 2, h);
         pose.save();
         pose.setTransform(1, -sweep / span, 0, 1, arm, 0);
@@ -228,7 +242,8 @@
         ctx.globalAlpha *= finite(layer.opacity, 1, 0, 1) * loadOpacity(layer.image, view, layer.plane);
         ctx.imageSmoothingEnabled = !layer.pixelSnap;
         ctx.imageSmoothingQuality = 'low';
-        const raster = rasterFor(image, width, height, scale, brightness);
+        const raster = ctx.gpu ? image : rasterFor(image, width, height, scale, brightness);
+        if (ctx.gpu && brightness < 1) ctx.imageTint = [brightness, brightness, brightness];
         const edge = layer.rotateToPath && radius ? Math.hypot(width, height) * maxSize / 2 : 0;
         let count = 0;
         for (let dy = startY; dy < endY; dy += spacingY) {

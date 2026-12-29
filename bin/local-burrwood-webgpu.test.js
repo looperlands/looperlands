@@ -20,18 +20,18 @@ beforeAll(() => {
 });
 afterAll(() => jest.restoreAllMocks());
 
-async function open(id, session) {
+async function open(id, session, path = '/gpu/', art) {
     const res = {set: jest.fn(), sendStatus: jest.fn(), status: jest.fn().mockReturnThis(), send: jest.fn(), redirect: jest.fn()};
     const request = jest.spyOn(global, 'fetch').mockReset()
         .mockResolvedValueOnce(Response.json(catalog))
         .mockResolvedValueOnce(Response.json(session));
-    await launch({params: {id}}, res);
+    await launch({params: {id}, path, query: {sky: 'dusk', art}}, res);
     return {res, request};
 }
 
 test('each link starts a fresh local session on open ground in its own Burrwood scene', async () => {
     const destinations = {falls: 206, mere: 205, heron: 2, square: 4, orchard: 975, grove: 405, trail: 12,
-        woodland: 4, brook: 2, dock: 2, kite: 7, pads: 205, dam: 3, lamps: 4};
+        woodland: 4, brook: 2, dock: 2, kite: 7, pads: 205, dam: 3, lamps: 4, campfire: 2};
     for (const [index, id] of [undefined, ...Object.keys(destinations)].entries()) {
         const sessionId = 'local-' + index;
         const {res, request} = await open(id, {sessionId});
@@ -50,6 +50,16 @@ test('each link starts a fresh local session on open ground in its own Burrwood 
         const url = new URL(res.redirect.mock.calls[0][1], base);
         expect(Object.fromEntries(url.searchParams)).toMatchObject({sessionId, spot, burrwoodGPU: '1', landscape: '1', previewClock: '1'});
     }
+});
+
+test.each([[undefined, 'main'], ['original', 'original'], ['unknown', 'main']])('native comparison with art=%s selects %s', async (art, selected) => {
+    const {res} = await open('mere', {sessionId: 'native'}, '/native/mere', art);
+    const url = new URL(res.redirect.mock.calls[0][1], base);
+    expect(Object.fromEntries(url.searchParams)).toMatchObject({
+        sessionId: 'native', spot: 'mere', sky: 'dusk', previewClock: '1', renderer: 'webgpu', art: selected
+    });
+    expect(url.searchParams.has('burrwoodGPU')).toBe(false);
+    expect(url.searchParams.has('landscape')).toBe(false);
 });
 
 test.each(['missing', 'constructor'])('rejects %s without creating a session', async id => {

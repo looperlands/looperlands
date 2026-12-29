@@ -271,6 +271,22 @@ test('crystal glints alternate unless motion or ambience is disabled', async () 
     expect(draw(1440, {ambienceEnabled: false})).toEqual(first);
 });
 
+test('switching to GPU masking never paints the retained Canvas night mask as light', async () => {
+    const {view, registry, context} = await worker();
+    const frame = {...view, sceneId: view.scene.id, cameraX: view.x, cameraY: view.y, reducedMotion: true, snowDepth: .35};
+    registry.terrainVariant(data, {...view, daylight: 0});
+    registry.draw('ground', context, data, frame);
+    context.drawImage.mockClear();
+    registry.draw('lighting', context, data, {...frame, sources: {maskInCompositor: true}});
+    expect(context.fillRect).not.toHaveBeenCalled();
+    expect(context.drawImage).not.toHaveBeenCalled();
+
+    registry.draw('lighting', context, data, frame);
+    expect(context.globalCompositeOperation).toBe('destination-out');
+    expect(context.fillRect).toHaveBeenCalledTimes(1);
+    expect(context.drawImage).toHaveBeenCalledTimes(1);
+});
+
 test('more settled snow retains more moonlight and thawing restores normal night exposure', async () => {
     const {view, registry, context} = await worker();
     const exposure = snowDepth => {
