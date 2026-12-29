@@ -139,6 +139,12 @@
             return texture;
         }
 
+        swapTargets(a, b) {
+            const first = this.targets.get(a);
+            this.targets.set(a, this.targets.get(b));
+            this.targets.set(b, first);
+        }
+
         releaseLayer(name) {
             this.targets.get(name)?.destroy();
             this.targets.delete(name);

@@ -3,6 +3,11 @@
 const {startWorldPreview} = require('./local-world-preview');
 const spots = {
     dam: {x: 43, y: 118, checkpointId: 2},
+    // The island itself redirects new characters to the workshop until the mill quest is complete.
+    toothmark: {x: 24, y: 122, checkpointId: 2},
+    windows: {x: 43, y: 754, checkpointId: 45},
+    shrubs: {x: 102, y: 119, checkpointId: 1},
+    bracken: {x: 125, y: 120, checkpointId: 5},
     lamps: {x: 98, y: 118, checkpointId: 1},
     campfire: {x: 121, y: 63, checkpointId: 5},
     autumn: {x: 131, y: 133, checkpointId: 3},
@@ -32,10 +37,12 @@ const server = startWorldPreview({
 });
 const base = process.env.APP_URL;
 
-server.app.get(['/gpu/', '/gpu/:id', '/native/', '/native/:id', '/surfaces/', '/surfaces/:id', '/play/', '/play/:id'], async (req, res) => {
+server.app.get(['/gpu/', '/gpu/:id', '/native/', '/native/:id', '/surfaces/', '/surfaces/:id', '/play/', '/play/:id',
+    '/world/', '/world/:id'], async (req, res) => {
     const preview = req.path.split('/')[1];
+    const world = preview === 'world';
     const surfaces = preview === 'surfaces';
-    const native = surfaces || preview === 'native';
+    const native = world || surfaces || preview === 'native';
     res.set('Cache-Control', 'no-store');
     const spot = req.params.id ?? (preview === 'gpu' ? 'heron' : 'square');
     if (!Object.hasOwn(spots, spot)) return res.sendStatus(404);
@@ -66,6 +73,11 @@ server.app.get(['/gpu/', '/gpu/:id', '/native/', '/native/:id', '/surfaces/', '/
                 renderer: 'webgpu', sky: req.query.sky || (surfaces ? 'rainnight' : ''),
                 art: req.query.art === 'original' ? 'original' : 'main'
             } : {burrwoodGPU: '1', landscape: '1', renderer: 'webgl2'}),
+            ...(world && {
+                simulation: ['weather','waves','light','birds','foliage','lanterns'].includes(req.query.simulation) ? req.query.simulation : 'all',
+                baseline: req.query.baseline === '1' ? '1' : '0',
+                sky: req.query.sky || (spot === 'square' ? 'rain' : 'day')
+            }),
             ...(surfaces && {
                 surfaces: '1', mode: ['0', '2', '3'].includes(req.query.mode) ? req.query.mode : '1',
                 wide: camera === 'wide' ? '1' : '0',
@@ -79,4 +91,4 @@ server.app.get(['/gpu/', '/gpu/:id', '/native/', '/native/:id', '/surfaces/', '/
     }
 });
 
-console.log('Burrwood WebGPU playtest at ' + base + '/gpu/, renderer comparison at ' + base + '/native/ and surfaces at ' + base + '/surfaces/');
+console.log('Burrwood simulation at ' + base + '/world/, renderer comparison at ' + base + '/native/ and surfaces at ' + base + '/surfaces/');

@@ -12,6 +12,7 @@ struct Scene {
     waves: array<vec4f, 6>,
     sky: vec4f,
     reflectWater: f32,
+    localWeather: f32, rain: f32,
 }
 @group(0) @binding(0) var<uniform> scene: Scene;
 @group(0) @binding(1) var paint: texture_2d<f32>;
@@ -26,6 +27,7 @@ struct Scene {
 @group(0) @binding(10) var normals: texture_2d<f32>;
 @group(0) @binding(11) var terrain: texture_2d<f32>;
 @group(0) @binding(12) var drifts: texture_2d<f32>;
+@group(0) @binding(13) var moisture: texture_2d<f32>;
 
 @vertex fn vertex(@builtin(vertex_index) id: u32) -> @builtin(position) vec4f {
     let v = vec2f(f32((id << 1u) & 2u), f32(id & 2u));
@@ -108,8 +110,38 @@ fn reflectedArt(p: vec2i) -> vec4f {
     return near;
 }
 
-fn reflection(p: vec2i, w: vec2f, base: vec3f, light: vec3f) -> vec3f {
-    let depth = pool(w,base);
+// The field is sampled on a four-pixel world grid. Interpolate between
+// cell centres before clipping individual puddles to native-pixel edges.
+fn dampness(w: vec2f) -> vec4f {
+    if (scene.localWeather == 0.) { return vec4f(scene.wet,1.,0.,0.); }
+    let c = (w-1.5)*.25 - floor(scene.camera*.25);
+    let p = vec2i(floor(c));
+    let last = vec2i(textureDimensions(moisture)) - 1;
+    let lo = clamp(p,vec2i(0),last);
+    let hi = clamp(p+1,vec2i(0),last);
+    let f = fract(c);
+    return mix(mix(textureLoad(moisture,lo,0),textureLoad(moisture,vec2i(hi.x,lo.y),0),f.x),
+        mix(textureLoad(moisture,vec2i(lo.x,hi.y),0),textureLoad(moisture,hi,0),f.x),f.y);
+}
+fn runoff(w: vec2f, drip: f32) -> f32 {
+    if (drip<.04 || scene.rain==0. || scene.motion==0.) { return 0.; }
+    let spot = floor(w / vec2f(13,8));
+    let seed = hash(spot);
+    let t = fract(scene.time*(.41+seed*.49) + seed*7.);
+    let d = w - spot*vec2f(13,8) - vec2f(4.+round(seed*5.),4.);
+    let ring = length(d*vec2f(1.,1.95));
+    var shine = 0.;
+    if (t<.22 && d.x==0. && abs(d.y - floor(t*20.-4.)) <= 1.) { shine=.68; }
+    if (t>=.22 && t<.69 && abs(ring-(t-.22)*10.) < .75) { shine=1.-t; }
+    return shine*drip*scene.rain;
+}
+fn reflection(p: vec2i, w: vec2f, base: vec3f, light: vec3f, damp: vec4f) -> vec3f {
+    var depth = pool(w,base);
+    if (scene.localWeather>0.) {
+        // Fill low hollows first, then spread over the cobbled apron.
+        let low = noise(w*vec2f(.042,.11)) + .21*noise(w*vec2f(.15,.24));
+        depth = max(depth*smoothstep(.04,.65,damp.y),smoothstep(1.02,1.12,low + .29*damp.y)*damp.y*.88);
+    }
     let ring = ripple(w);
     let phase = w.y*.72 + w.x*.05 + scene.time*2.;
     let dx = round(1.35*sin(phase) + .61*sin(phase*2.71) + 2.6*ring);
@@ -120,7 +152,11 @@ fn reflection(p: vec2i, w: vec2f, base: vec3f, light: vec3f) -> vec3f {
     let surface = mix(soak, reflected, depth*.54 + .06);
     let rim = (1.-smoothstep(.04,.31,abs(depth-.40))) * .092;
     let glint = smoothstep(.94,1.,sin(phase)) * noise(w*.094) * depth * .11;
-    return mix(base, surface + vec3f(.67,.87,1.) * (rim + glint + ring*.16*(depth+.25)), scene.wet);
+    let soaked = mix(base, surface + vec3f(.67,.87,1.) * (rim + glint + ring*.16*(depth+.25)), max(damp.x,damp.y*scene.localWeather));
+    if (scene.localWeather == 0.) { return soaked; }
+    let shine = light*.13 + vec3f(.036,.064,.115)*(.31 + scene.day*.69);
+    let film = damp.x * (.48+.52*noise(w/vec2f(14.,6.)));
+    return soaked*(1.-film*.15) + shine*film + vec3f(.52,.77,.94)*runoff(w,damp.z)*.65;
 }
 
 fn foliage(p: vec2i, w: vec2f, mat: vec4f, base: vec3f, light: vec3f) -> vec3f {
@@ -250,8 +286,14 @@ fn relight(p: vec2i, packed: vec4f, light: vec3f, color: vec3f, id: i32) -> vec3
     }
     color = relight(p,packed,light,color,id);
     let floorTile = id == 2 || ((id == 3 || id == 4) && mat.b == 0.);
-    if (floorTile && scene.wet > .01) { color = reflection(p,w,color,light); }
     if (floorTile || id == 1) {
+        let damp = dampness(w);
+        if (floorTile && max(damp.x,damp.y*scene.localWeather) > .01) {
+            color = reflection(p,w,color,light,damp);
+        }
+        if (id == 1 && scene.localWeather > 0.) {
+            color = color * (1.-vec3f(.23,.13,.04)*damp.x) + vec3f(.36,.64,.76)*runoff(w,damp.z);
+        }
         let step = textureLoad(tracks,p,0).rgb;
         if (scene.snow > .01) {
             // The same per-pixel drift mask used by the lighting pass keeps
@@ -259,9 +301,9 @@ fn relight(p: vec2i, packed: vec4f, light: vec3f, color: vec3f, id: i32) -> vec3
             let snow = textureLoad(drifts,p,0).a;
             color += snow * color * (vec3f(.22,.23,.24)*step.g - vec3f(.52,.42,.29)*step.r);
         } else if (id == 1) {
-            color += scene.wet * (vec3f(.058,.093,.028)*step.b + .038*step.g - color*.36*step.r);
+            color += damp.x * (vec3f(.058,.093,.028)*step.b + .038*step.g - color*.36*step.r);
         } else if (id == 2) {
-            color += scene.wet * (vec3f(.071,.052,.03)*step.g - color*.44*step.r);
+            color += damp.x * (vec3f(.071,.052,.03)*step.g - color*.44*step.r);
         }
     }
     return vec4f(mix(color,src.rgb,cover),src.a);
@@ -388,10 +430,11 @@ fn relight(p: vec2i, packed: vec4f, light: vec3f, color: vec3f, id: i32) -> vec3
                 motion ? Math.floor(view.parallaxTime/90)*.09 : 0, view.daylight ?? 1, wet, snow,
                 packet.surfaceMode, +motion, .94 + (view.storm || 0)*.62]);
             const reflectWater = view.waterEffects?.reflections !== false && !!(frame.waterMask || landscape?.ocean);
-            values.set([frame.sky?.x ?? -.54, -(frame.sky?.y ?? -.67), +!!landscape, +!!this.map, +reflectWater],values.length-8);
+            values.set([frame.sky?.x ?? -.54, -(frame.sky?.y ?? -.67), +!!landscape, +!!this.map,
+                +reflectWater, +!!frame.localWeather, view.rain || 0],values.length-8);
             const source = gpu.texture('surfaceSource');
             if (!inspect) {
-                const reflective = wet > .01 || reflectWater;
+                const reflective = wet > .01 || reflectWater || !!frame.localWeather;
                 if (reflective) this.mirrors(frame, source, landscape, left, top);
                 this.bodies(view,left,top,reflective);
                 this.disturbances(view,packet.surfacePointer,left,top);
@@ -403,7 +446,8 @@ fn relight(p: vec2i, packed: vec4f, light: vec3f, color: vec3f, id: i32) -> vec3
             const normals = gpu.texture('surfaceNormals');
             if (packet.surfaceMode !== 2) this.render(this.relief,normals,{...layers,11:gpu.texture('ground')});
             this.render(this.pipeline,gpu.texture('lit'),{...layers,1:source,4:gpu.texture('actors'),
-                5:gpu.texture('above'),7:gpu.texture('illumination'),8:mirror,9:tracks,10:normals,12:gpu.texture('snow')});
+                5:gpu.texture('above'),7:gpu.texture('illumination'),8:mirror,9:tracks,10:normals,
+                12:gpu.texture('snow'),13:frame.localWeather || gpu.white});
         }
 
         render(pipeline, target, textures) {

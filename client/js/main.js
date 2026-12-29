@@ -213,9 +213,14 @@ define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation', 'object
                     // Local sessions are single-use. A reload needs a fresh character at the same stop.
                     const spot = preview.get('spot') || '';
                     const surfaces = compareRenderers && preview.get('surfaces') === '1';
-                    const restart = (surfaces ? '/surfaces/' : compareRenderers ? '/native/' : '/gpu/') +
+                    const world = compareRenderers && preview.has('simulation');
+                    const restart = (world ? '/world/' : surfaces ? '/surfaces/' : compareRenderers ? '/native/' : '/gpu/') +
                         (/^[a-z]+$/.test(spot) ? spot : '');
                     const settings = new URLSearchParams({sky: preview.get('sky') || '', art: preview.get('art') || ''});
+                    if (world) {
+                        settings.set('simulation', preview.get('simulation'));
+                        settings.set('baseline', preview.get('baseline') || '0');
+                    }
                     if (surfaces) {
                         settings.set('mode', preview.get('mode') || '1');
                         settings.set('wide', preview.get('wide') || '0');

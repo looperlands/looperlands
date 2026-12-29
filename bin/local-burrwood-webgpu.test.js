@@ -30,8 +30,8 @@ async function open(id, session, path = '/gpu/', query = {}) {
 }
 
 test('each link starts a fresh local session on open ground in its own Burrwood scene', async () => {
-    const destinations = {falls: 206, mere: 205, heron: 2, square: 4, clubhouse: 599, orchard: 975, grove: 405, trail: 12,
-        woodland: 4, brook: 2, dock: 2, jetty: 2, kite: 7, pads: 205, dam: 3, lamps: 4, campfire: 2, autumn: 5, pier: 206};
+    const destinations = {falls: 206, mere: 205, heron: 2, square: 4, clubhouse: 599, windows: 599, toothmark: 3, orchard: 975, grove: 405, trail: 12,
+        shrubs: 4, bracken: 5, woodland: 4, brook: 2, dock: 2, jetty: 2, kite: 7, pads: 205, dam: 3, lamps: 4, campfire: 2, autumn: 5, pier: 206};
     for (const [index, id] of [undefined, ...Object.keys(destinations)].entries()) {
         const sessionId = 'local-' + index;
         const {res, request} = await open(id, {sessionId});
@@ -50,6 +50,22 @@ test('each link starts a fresh local session on open ground in its own Burrwood 
         const url = new URL(res.redirect.mock.calls[0][1], base);
         expect(Object.fromEntries(url.searchParams)).toMatchObject({sessionId, spot, burrwoodGPU: '1', landscape: '1', previewClock: '1'});
     }
+});
+
+test.each([
+    ['square', {}, 'rain', 'all','0'],
+    ['toothmark', {simulation:'waves'}, 'day','waves','0'],
+    ['shrubs', {simulation:'foliage'}, 'day','foliage','0'],
+    ['lamps', {simulation:'lanterns',sky:'night'}, 'night','lanterns','0'],
+    ['windows', {sky:'dusk',simulation:'light',baseline:'1'},'dusk','light','1'],
+    ['woodland', {simulation:'constructor'},'day','all','0']
+])('world comparison opens %s on the native renderer with the requested controls', async (spot,query,sky,simulation,baseline) => {
+    expect(paths).toContain('/world/:id');
+    const {res} = await open(spot,{sessionId:'local'},'/world/'+spot,query);
+    const params = new URL(res.redirect.mock.calls[0][1],base).searchParams;
+    expect(Object.fromEntries(params)).toMatchObject({sky,simulation,baseline,spot,renderer:'webgpu',art:'main'});
+    expect(params.has('living')).toBe(false);
+    expect(params.has('camera')).toBe(false);
 });
 
 test('ordinary clubhouse play uses saved gameplay defaults without any renderer or camera overrides', async () => {

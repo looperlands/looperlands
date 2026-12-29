@@ -144,6 +144,34 @@ test('songbirds forage and land on open ground or a deck, including the edges of
     }
 });
 
+test('a close pass sways the suspended light gently at different frame rates, then reduced motion holds the hinge still', () => {
+    function crossing(fps) {
+        const scene = new Float32Array(32), lights = [], offsets = [];
+        const post = {x:1607, y:1919};
+        const mask = {posts:[post],pendulums:new Float32Array(4)};
+        for (let frame=0; frame<fps*3; frame++) {
+            const t = frame/fps;
+            scene.set([480,224,1328,1856,post.x+(t-1)*90,post.y+38,90,0,t+8,1/fps]);
+            self.BurrwoodLandscape.swingLamps(mask,scene,map.lightTiles[9344],lights,true);
+            const dx = lights[0].x-post.x;
+            expect(Math.abs(dx-mask.pendulums[3])).toBeLessThan(.59);
+            if (post.offset!==offsets.at(-1)) offsets.push(post.offset);
+        }
+        scene[25] = 1;
+        self.BurrwoodLandscape.swingLamps(mask,scene,map.lightTiles[9344],lights,true);
+        expect([post.offset,post.speed,lights[0].x]).toEqual([0,0,post.x]);
+        return offsets;
+    }
+    const motion = crossing(60);
+    expect(motion).toContain(1);
+    expect(motion).toContain(-1);
+    expect(Math.max(...motion.map(Math.abs))).toBeLessThanOrEqual(2);
+    expect(crossing(30)).toEqual(motion);
+    expect(crossing(120)).toEqual(motion);
+    expect(plan.casterOffsets.get(120*map.width+100).motion).toBe(plan.casterOffsets.get(121*map.width+100).motion);
+    expect(plan.casterOffsets.has(120*map.width+99)).toBe(false);
+});
+
 test('only the hanging part of each post swings and the moving light stays inside the glass', () => {
     const light = map.lightTiles[9344], lamps = [], scene = new Float32Array(32);
     expect(plan.posts.length).toBe(24);

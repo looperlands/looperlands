@@ -78,7 +78,7 @@
         // Literal worker-relative URLs let the production build validate the full shader set.
         const shaderFiles = [
             'burrwood-webgpu.wgsl', 'burrwood-meadow.wgsl', 'burrwood-river.wgsl', 'burrwood-trees.wgsl',
-            'burrwood-botany.wgsl', 'burrwood-mycelium.wgsl', 'burrwood-falls.wgsl', 'burrwood-jump.wgsl',
+            'burrwood-botany.wgsl', 'burrwood-mycelium.wgsl', 'burrwood-falls.wgsl', 'burrwood-trout.wgsl', 'burrwood-jump.wgsl',
             'burrwood-birds.wgsl', 'burrwood-steps.wgsl', 'burrwood-puddles.wgsl', 'burrwood-landscape.wgsl'
         ];
         const shaders = await Promise.all(shaderFiles.map(async file => {
@@ -114,7 +114,8 @@
         mask = self.BurrwoodLandscape.plan(data);
         const infoDevice = adapter?.info ?? device.adapterInfo;
         const name = [infoDevice?.vendor, infoDevice?.architecture].filter(Boolean).join(' ') || 'WebGPU';
-        engine = new Garden(device, format, {module, waves, swarm, terrain, light, sparks, blur, finish, landscape, trunks, crowns, forage, birds}, name);
+        const trout = shaders[shaderFiles.indexOf('burrwood-trout.wgsl')];
+        engine = new Garden(device, format, {module, trout, waves, swarm, terrain, light, sparks, blur, finish, landscape, trunks, crowns, forage, birds}, name);
     }
 
     function surface(device, format, width, height, alphaMode = 'opaque', gpu) {
@@ -194,6 +195,7 @@
             this.layers = {ground: image(this.land), plants: image(this.plants), trunks: image(this.trunks), canopy: image(this.crowns),
                 ...(gpu && {resolve: view => this.resolveGround(view), halo: this.halo.texture,
                     roadMaterials: source => this.roadMaterials(source)}),
+                trout: {code: p.trout, time: 0},
                 ocean: true, puddles: true, lights: [], handledSteps: new Set(), replaces: mask.replaces,
                 setNightLighting: (field, opacity, overlay) => {
                     try {this.setNightLighting(field, opacity, overlay);} catch (error) {stop(error);}
@@ -316,6 +318,7 @@
             const vx = reset || !dt ? 0 : (px - prev.px) / dt;
             const vy = reset || !dt ? 0 : (py - prev.py) / dt;
             this.time += dt;
+            this.layers.trout.time = this.time;
             // Only a completed night palette for this frame may turn the field on.
             this.night[3] = 0;
             if (reset || reducedMotion) this.age = 100;
@@ -349,7 +352,9 @@
             }
             this.step(view, data);
             self.BurrwoodLandscape.packSteps(mask, view.footsteps, this.footprints, this.layers.handledSteps);
-            self.BurrwoodLandscape.swingLamps(mask, this.uniforms, view.lightEmittingTiles?.[9344], this.layers.lights);
+            const suspended = view.simulation?.focus === 'all' || view.simulation?.focus === 'lanterns';
+            self.BurrwoodLandscape.swingLamps(mask, this.uniforms, view.lightEmittingTiles?.[9344], this.layers.lights, suspended);
+            this.layers.casterOffsets = suspended ? mask.casterOffsets : undefined;
             if (mask.pendulums.length) {
                 this.device.queue.writeBuffer(this.modelBuffer, mask.pendulums.byteOffset, mask.pendulums);
             }

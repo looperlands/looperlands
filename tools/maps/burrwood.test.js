@@ -1067,6 +1067,22 @@ test('canopy bridges use a high front rail, leave the central deck open and keep
     expect(client.animated[eyes]).toMatchObject({frames: 8, slideAmount: 64, d: 200});
 });
 
+test('players can cross all four flowering shrub variants without opening solid objects', () => {
+    const clientWalls = new Set([...client.collisions, ...client.blocking]);
+    for (const [x, y, first] of [[98, 120, 1433], [101, 121, 1427], [122, 119, 1429], [148, 120, 1431]]) {
+        for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+            const cell = tile(x + dx, y + dy);
+            expect(client.data[cell]).toContain(first + dy * client.tilesetColumns + dx);
+            expect(clientWalls.has(cell) || walls.has(cell) || doors.has(cell)).toBe(false);
+        }
+    }
+
+    // Keep the lamp base, rail, water, scene border and Tumble's pitch intact.
+    for (const [x, y] of [[99, 122], [132, 178], [143, 539], [115, 133], [18, 137], [19, 139]]) {
+        expect(clientWalls.has(tile(x, y)) && walls.has(tile(x, y))).toBe(true);
+    }
+});
+
 test('Burrwood has matching game exports and one walkable round trip from Main', () => {
     const script = fs.readFileSync(path.resolve(__dirname, '../../client/maps/world_client_burrwood.js'), 'utf8');
     expect(JSON.parse(script.replace(/^var mapData = /, '').replace(/;\s*$/, ''))).toEqual(client);

@@ -152,6 +152,47 @@ test('Main snow reuses a padded material texture while the camera scrolls, then 
     expect(writes.scene.at(-1).data.slice(-4)).toEqual([0,0,0,160]);
 });
 
+test('changing a live silhouette invalidates the shadow window without replacing stacked props or other maps', () => {
+    const {input, gpu, writes, draw} = renderer();
+    input.bodyMap.data = [[4,1498,9407],1985];
+    draw();
+    const authored = writes.casters[0].data;
+    input.shadowProfiles = new Map([[9407,{thin:true}],[1985,{width:64,offset:16}]]);
+    input.shadowHeights = gpu.texture('active leaves');
+    input.stamps = new Map([[0,{gid:1498,x:32,shadowY:48}]]);
+    draw();
+    expect(writes.casters.at(-1).data).toEqual([0,0,4,0,0,0,1498,-1-48*65536-32,0,0,9407,1,16,0,1985,64*256+16]);
+    expect(gpu.device.createBindGroup.mock.calls.some(([group]) =>
+        group.entries.some(entry => entry.resource === 'active leaves'))).toBe(true);
+    draw();
+    expect(writes.casters).toHaveLength(2);
+    input.stamps = new Map([[0,{gid:1498,x:64,shadowY:48}]]);
+    draw();
+    expect(writes.casters.at(-1).data[7]).toBe(-1-48*65536-64);
+    delete input.stamps;
+    delete input.shadowHeights;
+    delete input.shadowProfiles;
+    draw();
+    expect(writes.casters.at(-1).data).toEqual(authored);
+});
+
+test('a swaying lamp moves only its own cached caster while the post and stacked ground stay put', () => {
+    const {input, writes, draw} = renderer();
+    const motion = {offset:1};
+    input.bodyMap.data = [9343,[7,9344]];
+    input.landscape = {casterOffsets:new Map([[1,{gid:9344,motion}]])};
+    draw();
+    expect(writes.casters[0].data).toEqual([0,0,9343,0,16,0,7,0,17,0,9344,0]);
+    motion.offset = -1;
+    draw();
+    expect(writes.casters[1]).toEqual({offset:32,data:[15]});
+    draw();
+    expect(writes.casters).toHaveLength(2);
+    delete input.landscape;
+    draw();
+    expect(writes.casters.at(-1).data.slice(-4)).toEqual([16,0,9344,0]);
+});
+
 test('only maps with tall roofs expand the GPU field and offscreen caster window', () => {
     const {frame, input, gpu, writes, draw} = renderer();
     Object.assign(frame.view, {cameraX: 480, cameraY: 480, snowDepth: 1});
