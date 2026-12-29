@@ -70,6 +70,7 @@
         buffer.ctx.putImageData(image, 0, 0);
     }
 
+    self.BurrwoodMagma = magma;
     self.createBurrwoodLava = function (width, height, rgba, surface) {
         const depth = distanceToBank(width, height, rgba);
         const sites = vents(width, height, depth);

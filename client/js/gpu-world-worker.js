@@ -1,0 +1,143 @@
+// The only inputs to this renderer are game data and art assets. The original
+// renderer owns a different surface and is never scheduled for a WebGPU frame.
+(function (root) {
+    class GpuWorld {
+        static async open(canvas, fail) {
+            if (!self.navigator?.gpu) throw new Error('WebGPU is unavailable in this browser');
+            const adapter = await navigator.gpu.requestAdapter();
+            if (!adapter) throw new Error('No WebGPU adapter available');
+            const device = await adapter.requestDevice();
+            device.lost.then(info => {
+                if (info.reason !== 'destroyed') fail(new Error(info.message || 'WebGPU device lost'));
+            });
+            device.addEventListener('uncapturederror', event => fail(event.error));
+            try {
+                importScripts('gpu-batch-worker.js', 'gpu-actors-worker.js', 'gpu-terrain-worker.js', 'gpu-light-worker.js');
+                return new GpuWorld(new self.GpuBatch(device, canvas));
+            } catch (error) {
+                device.destroy();
+                throw error;
+            }
+        }
+
+        constructor(gpu) {
+            this.gpu = gpu;
+            this.terrain = new self.GpuTerrain(gpu);
+            this.actors = new self.GpuActors(gpu);
+            this.light = new self.GpuLight(gpu);
+        }
+
+        draw(frame, packet, inputs, request) {
+            const gpu = this.gpu;
+            gpu.begin(inputs.width, inputs.height, frame.scale);
+            inputs.tileLights = this.terrain.draw(frame, packet, inputs);
+            gpu.flush('ground');
+            inputs.landscape?.resolve(frame.view);
+            gpu.flush('high');
+            const foreground = this.actors.draw(frame, packet, inputs,
+                request && new self.GpuActorBatch(gpu, 'uiForeground'));
+            gpu.flush('actors');
+            gpu.flush('above');
+            this.light.draw(frame, packet, inputs);
+            if (inputs.landscape) {
+                gpu.draw('halo', inputs.landscape.halo, 0, 0, gpu.width, gpu.height, 0, 0, gpu.width, gpu.height);
+                gpu.flush('halo', gpu.texture('lit'), true, gpu.screenPipeline);
+            }
+            const {ambience, view, scene, clock, animationClock, weather} = frame;
+            inputs.helpers.drawWorldAmbience(foreground, ambience, view, gpu.outputWidth, gpu.outputHeight, clock, scene);
+            if (weather) inputs.helpers.drawSceneWeather(foreground, frame.weatherScene, view, clock, animationClock, weather);
+            const shake = packet.combatFeedback?.shake;
+            if (request) {
+                // Reuse one rendering of foreground wildlife and weather across
+                // the live view and shutter, without photographing labels or shake.
+                const {outputWidth: w, outputHeight: h} = gpu;
+                request.foreground ??= gpu.allocate('Photo foreground', w, h);
+                gpu.flush('uiForeground', request.foreground);
+                if (!frame.captureOnly) gpu.draw('ui', request.foreground, 0, 0, w, h,
+                    (shake?.x || 0) * frame.scale, (shake?.y || 0) * frame.scale, w, h);
+            }
+            if (!frame.captureOnly) {
+                this.overlay(packet.gpuOverlay, view, inputs);
+                gpu.present(frame, shake);
+            }
+            const finishPhoto = request && this.photo(request, frame);
+            gpu.device.queue.submit([gpu.encoder.finish()]);
+            finishPhoto?.();
+            return !!request && !finishPhoto;
+        }
+
+        overlay(items, view, {cursors, tileset}) {
+            if (!items?.length) return;
+            const {scale, cameraX, cameraY} = view;
+            const ui = new self.GpuActorBatch(this.gpu, 'uiHud');
+            for (const item of items) {
+                const x = item.dx + Math.round(-cameraX) * scale, y = item.dy + Math.round(-cameraY) * scale;
+                if (item.outline) {
+                    const {size} = item;
+                    ui.fillStyle = item.outline;
+                    for (const offset of [0, size]) {
+                        ui.fillRect(x - scale, y + offset - scale, size + 2 * scale, 2 * scale);
+                        ui.fillRect(x + offset - scale, y + scale, 2 * scale, size - 2 * scale);
+                    }
+                } else {
+                    const change = item.colorShift;
+                    const shift = change && ['r','g','b'].map(key => Math.round(change.colorDifference[key] * change.progress));
+                    this.gpu.draw('uiHud', item.target ? cursors.target : tileset,
+                        item.x, item.y, item.w, item.h, x, y, item.dw, item.dh, {shift});
+                }
+            }
+        }
+
+        // Blend complete frames on the device, then transfer just the finished photo.
+        photo(request, frame) {
+            const {port, exposure} = request, {view, mapId, scale} = frame;
+            const gpu = this.gpu, now = performance.now();
+            const {outputWidth: w, outputHeight: h} = gpu;
+            const close = request.release ??= () => {
+                request.foreground.destroy();
+                request.composite?.destroy();
+                request.texture?.destroy();
+            };
+            const unavailable = () => {close(); port.postMessage(null);};
+            if (request.mapId !== mapId || Date.now() > request.expiresAt ||
+                request.foreground.width !== w || request.foreground.height !== h) return unavailable;
+            if (!request.photo) {
+                try {
+                    request.photo = new OffscreenCanvas(w, h);
+                    request.context = gpu.configure(request.photo);
+                } catch {return unavailable;}
+                request.started = now;
+                request.count = 0;
+                if (exposure) {
+                    request.composite = gpu.allocate('Photo sample', w, h);
+                    request.texture = gpu.allocate('Photo exposure', w, h);
+                }
+            }
+            if (now - request.lastSample < 40 && now - request.started < exposure) return;
+            request.lastSample = now;
+            gpu.draw('photo', gpu.texture('lit'), 0, 0, gpu.width, gpu.height, 0, 0, w, h);
+            gpu.draw('photo', request.foreground, 0, 0, w, h, 0, 0, w, h);
+            gpu.flush('photo', request.composite || request.context.getCurrentTexture());
+            if (exposure) {
+                gpu.draw('exposure', request.composite, 0, 0, w, h, 0, 0, w, h, {alpha: 1 / ++request.count});
+                gpu.flush('exposure', request.texture, request.count > 1);
+                if (now - request.started < exposure) return;
+                gpu.draw('shutter', request.texture, 0, 0, w, h, 0, 0, gpu.width, gpu.height);
+                gpu.flush('shutter', request.context.getCurrentTexture());
+            }
+            return () => {
+                close();
+                let bitmap;
+                try {bitmap = request.photo.transferToImageBitmap();}
+                catch {port.postMessage(null); return;}
+                const focus = view.photoSubjects?.find(subject => subject.focus)?.focus || {
+                    x: Math.round(view.player.x + 8 - view.cameraX) * scale,
+                    y: Math.round(view.player.y + 4 - view.cameraY) * scale
+                };
+                port.postMessage({bitmap, focus, subjects: view.photoSubjects}, [bitmap]);
+            };
+        }
+    }
+
+    root.GpuWorld = GpuWorld;
+})(self);

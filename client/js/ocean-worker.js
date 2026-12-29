@@ -35,6 +35,14 @@
     function lightNet() {
         const canvas = new OffscreenCanvas(2 * netWidth, netHeight + 1), ink = canvas.getContext('2d', {willReadFrequently: true});
         const image = ink.createImageData(netWidth, netHeight);
+        writeLightNet(image.data);
+        for (const x of [0, netWidth]) {
+            ink.putImageData(image, x, 0);
+            ink.putImageData(image, x, netHeight, 0, 0, netWidth, 1);
+        }
+        return canvas;
+    }
+    function writeLightNet(pixels) {
         for (let y = 0; y < netHeight; y++) for (let x = 0; x < netWidth; x++) {
             const u = x / 24 + .12 * sin(y * Math.PI / 12), v = y / 12 + .13 * cos(x * Math.PI / 16);
             let near = Infinity, next = Infinity;
@@ -45,15 +53,10 @@
                 else if (d < next) next = d;
             }
             const edge = next - near, index = (y * netWidth + x) * 4;
-            image.data[index] = 170;
-            image.data[index + 1] = image.data[index + 2] = 255;
-            image.data[index + 3] = edge < .052 ? 91 : edge < .13 ? 45 : edge < .22 ? 18 : 0;
+            pixels[index] = 170;
+            pixels[index + 1] = pixels[index + 2] = 255;
+            pixels[index + 3] = edge < .052 ? 91 : edge < .13 ? 45 : edge < .22 ? 18 : 0;
         }
-        for (const x of [0, netWidth]) {
-            ink.putImageData(image, x, 0);
-            ink.putImageData(image, x, netHeight, 0, 0, netWidth, 1);
-        }
-        return canvas;
     }
 
     // Continue the shallows around both ends of a bank. A rectangular gradient
@@ -127,6 +130,10 @@
     function bakeFish() {
         const canvas = new OffscreenCanvas(120, 8);
         const ctx = canvas.getContext('2d', {willReadFrequently: true});
+        drawFishSheet(ctx);
+        return canvas;
+    }
+    function drawFishSheet(ctx) {
         ctx.globalAlpha = .8;
         for (let frame = 0; frame < 12; frame++) {
             const fx = frame * 10 + 2, fy = 2;
@@ -144,7 +151,6 @@
             ctx.fillStyle = '#ceffea';
             ctx.fillRect(fx + 3 + 2 * sign, fy, 1, 1);
         }
-        return canvas;
     }
 
     // Soft underwater light stays inside the same wet mask as its fish.
@@ -154,18 +160,21 @@
         const canvas = new OffscreenCanvas(25, 17);
         const ctx = canvas.getContext('2d');
         const pixels = ctx.createImageData(canvas.width, canvas.height);
-        for (let y = 0; y < canvas.height; y++) {
-            for (let x = 0; x < canvas.width; x++) {
-                const distance = Math.hypot((x - 12) / 12, (y - 8) / 8);
-                const intensity = Math.max(0, 1 - distance) ** 2.2;
-                pixels.data.set([12, 255, 84, 255 * intensity], (y * canvas.width + x) * 4);
-            }
-        }
+        writeFishHalo(pixels.data);
         ctx.putImageData(pixels, 0, 0);
         return canvas;
     }
+    function writeFishHalo(pixels) {
+        for (let y = 0; y < 17; y++) {
+            for (let x = 0; x < 25; x++) {
+                const distance = Math.hypot((x - 12) / 12, (y - 8) / 8);
+                const intensity = Math.max(0, 1 - distance) ** 2.2;
+                pixels.set([12, 255, 84, 255 * intensity], (y * 25 + x) * 4);
+            }
+        }
+    }
 
-    function school(ctx, x, y, t, disturbances, view, wet, drift) {
+    function school(ctx, x, y, t, disturbances, view, wet, drift, atlas) {
         const {healthTime: now, reducedMotion: reduced, fishGlow: glow} = view;
         const phase = seed(x, y) % 100;
         const alpha = glow && ctx.globalAlpha;
@@ -194,16 +203,16 @@
             const sign = direction < 0 ? -1 : 1;
             const tail = reduced ? 0 : round(sin(t * 12 + i));
             const frame = (sign < 0 ? 0 : 6) + (i % 3 ? 3 : 0) + tail + 1;
-            fishSheet ||= bakeFish();
+            const sheet = atlas?.fish || (fishSheet ||= bakeFish());
             if (glow) ctx.globalAlpha = alpha * (1 - glow * .7);
-            ctx.drawImage(fishSheet, frame * 10, 0, 10, 8, fx - 2, fy - 2, 10, 8);
+            ctx.drawImage(sheet, frame * 10, 0, 10, 8, fx - 2, fy - 2, 10, 8);
             if (glow) {
                 // Stagger the dives within the shoal. The water clock freezes with reduced motion.
                 const depth = .5 + .5 * sin(phase + t * 1.3 + i * .8);
                 ctx.globalAlpha = alpha * glow * (.8 - .5 * depth);
                 ctx.globalCompositeOperation = 'lighter';
-                fishHalo ||= bakeFishHalo();
-                ctx.drawImage(fishHalo, fx - 9, fy - 7);
+                const halo = atlas?.halo || (fishHalo ||= bakeFishHalo());
+                ctx.drawImage(halo, fx - 9, fy - 7);
                 ctx.globalCompositeOperation = blend;
                 ctx.globalAlpha = alpha;
             }
@@ -292,16 +301,11 @@
                 else ctx.drawImage(sheet, sx, sy, size, size, px, py, tile, tile);
             }
         }
-        draw(ctx, surface, screen, view, marks, tide, low) {
-            const {box, area} = surface, options = view.waterEffects || {};
+        drawFish(ctx, surface, screen, view, marks, low, atlas) {
+            const {box} = surface, options = view.waterEffects || {};
             const left = Math.max(box.x, screen.x), right = Math.min(box.x + box.w, screen.x + screen.w);
             const top = Math.max(box.y, screen.y), bottom = Math.min(box.y + box.h, screen.y + screen.h);
             const t = waterTime(view);
-            const banks = tide && (surface.banks ||= beaches(area));
-            if (tide) {
-                const depth = this.depthFor(surface, left, top, right, bottom);
-                ctx.drawImage(depth.canvas, depth.x, depth.y);
-            }
             if (options.fish !== false) {
                 const disturbances = marks.filter(m => m.type !== 'idle');
                 // Drift from the daytime lanes at dusk, keeping each school's seed and culling in sync.
@@ -312,10 +316,22 @@
                         const s = seed(i, j);
                         if (low && s % 3) continue;
                         school(ctx, i * 186 + 63 + s % 51, box.y + j * 84 + 49 + s % 43,
-                            t, disturbances, view, surface.wetPixels, drift);
+                            t, disturbances, view, surface.wetPixels, drift, atlas);
                     }
                 }
             }
+        }
+        draw(ctx, surface, screen, view, marks, tide, low) {
+            const {box, area} = surface, options = view.waterEffects || {};
+            const left = Math.max(box.x, screen.x), right = Math.min(box.x + box.w, screen.x + screen.w);
+            const top = Math.max(box.y, screen.y), bottom = Math.min(box.y + box.h, screen.y + screen.h);
+            const t = waterTime(view);
+            const banks = tide && (surface.banks ||= beaches(area));
+            if (tide) {
+                const depth = this.depthFor(surface, left, top, right, bottom);
+                ctx.drawImage(depth.canvas, depth.x, depth.y);
+            }
+            this.drawFish(ctx, surface, screen, view, marks, low);
             if (!low && options.refraction !== false) {
                 const y0 = top - top % 2, y1 = bottom + bottom % 2;
                 const band = this.lightBand(area.flow, t, y0, y1);
@@ -330,5 +346,6 @@
             }
         }
     }
+    Ocean.art = {drawFishSheet, writeFishHalo, writeLightNet, netWidth, netHeight};
     root.Ocean = Ocean;
 }(self));

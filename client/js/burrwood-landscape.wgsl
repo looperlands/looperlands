@@ -197,7 +197,7 @@ fn gardenArt(w:vec2f, art:vec4f, shade:vec3f, reflectance:f32) -> vec4f {
     var colour=nightArt(w,art.rgb,shade,reflectance);
     if(s.night.w>0.){
         let overlay=textureLoad(nightGarden,vec2i(w-s.night.xy),0);
-        colour=mix(colour,overlay.rgb,overlay.a*s.night.w);
+        colour=colour*(1.-overlay.a*s.night.w)+overlay.rgb*s.night.w;
     }
     return vec4f(colour,art.a);
 }

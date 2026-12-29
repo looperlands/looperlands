@@ -1,11 +1,17 @@
 /* global RendererExtensions, AttackWarning */
 (() => {
     importScripts('attackwarning-worker.js', 'wildlife-worker.js');
-    let painter, sheets;
+    let Painter, sheets, defaults;
+    const outputs = new WeakMap();
     import('./spritesheetpainter.mjs').then(({SpriteSheetPainter})=>{sheets=new SpriteSheetPainter();}).catch(error=>console.warn('Sprite renderer:',error.message));
-    import('./pixelfxpainter.mjs').then(({PixelFxPainter}) => {painter=new PixelFxPainter();}).catch(error=>console.warn('PixelFX renderer:',error.message));
+    import('./pixelfxpainter.mjs').then(({PixelFxPainter}) => {Painter=PixelFxPainter;defaults=new Painter();}).catch(error=>console.warn('PixelFX renderer:',error.message));
     RendererExtensions.register('pixel-fx', {layer:'entities', entries(effects,view) {
-        if(!painter)return [];
+        if(!Painter)return [];
+        // Never feed cached textures from one backend into another.
+        if (view.uploadEffect && !outputs.has(view.uploadEffect)) {
+            outputs.set(view.uploadEffect, new Painter(undefined, view.uploadEffect));
+        }
+        const painter = view.uploadEffect ? outputs.get(view.uploadEffect) : defaults;
         painter.beginFrame();
         // The entity pass supplies native viewport dimensions, but draws in
         // scaled coordinates. Cull against the same rounded edges as drawImage.

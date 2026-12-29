@@ -1,0 +1,724 @@
+// The worker hands us native art textures and the authored height atlas. Light
+// and occlusion never leave the device, including while the camera scrolls.
+(function (root) {
+    const padding = 64;
+    const maxRise = 160;
+    const glowLayers = 16, glowSize = 128;
+    const sceneShader = `
+struct Scene {
+    size: vec2f, camera: vec2f,
+    ambient: vec4f,
+    sky: vec4f,             // projection, strength, direct sunlight
+    weather: vec4f,         // atmosphere, palette light weight, cloud strength, snow
+    cloud: vec4f,           // local origin, inverse step, rain
+    snow: vec4f,            // settled depth, scenery casts shadows, has water, garden opacity
+    gardenOffset: vec2f,
+}
+@group(0) @binding(0) var<uniform> scene: Scene;
+fn indexOf(p: vec2i) -> u32 {
+    let q = p + vec2i(${padding});
+    let size = vec2i(scene.size) + vec2i(${2 * padding}, ${2 * padding + maxRise});
+    if (any(q < vec2i(0)) || any(q >= size)) { return 0u; }
+    return u32(q.x + q.y * size.x) + 1u;
+}
+fn projected(foot: vec2i, z: i32) -> vec2i {
+    return foot + vec2i(floor(.5 - scene.sky.xy * f32(z)));
+}`;
+
+    // One workgroup per 16px map cell. A raised leaf projects a shadow, but
+    // leaves air under its crown. A solid trunk also blocks local light rays.
+    const projectShader = sceneShader + `
+struct Cell { face: atomic<u32>, solid: atomic<u32>, player: atomic<u32>, shade: atomic<u32> }
+@group(0) @binding(1) var<storage, read_write> field: array<Cell>;
+@group(0) @binding(2) var<storage, read> tiles: array<vec4i>;
+@group(0) @binding(3) var atlas: texture_2d<f32>;
+@group(0) @binding(4) var actors: texture_2d<f32>;
+@group(0) @binding(5) var above: texture_2d<f32>;
+@group(0) @binding(6) var tileset: texture_2d<f32>;
+
+// For flat receivers the two low bits of face store the substrate. Water
+// overrides the floor and opaque shore or deck art overrides water. Elevated
+// receivers always win and use the original height-driven catchment instead.
+fn substrate(tile: vec4i, pixel: vec2i) -> u32 {
+    if (tile.w == 0) { return 0u; }
+    if (tile.w == 1) { return 1u; }
+    if (tile.w == 2) { return 2u; }
+    let columns = i32(textureDimensions(tileset).x) / 16;
+    let origin = 16 * vec2i((tile.z - 1) % columns, (tile.z - 1) / columns);
+    let c = textureLoad(tileset, origin + pixel, 0);
+    if (tile.w == 3) {
+        // The raw bank art, before its palette shift, separates grassy soil
+        // from the clay face and foam. Floating vegetation is a separate tile.
+        return select(0u, 3u, c.a >= .69 && c.g >= .43 && c.b < .75*c.g && c.r < 1.6*c.g);
+    }
+    // Board seams and nails catch snow too. Exclude only the open channel
+    // and translucent contact shadows on the original crossing sprite.
+    return select(0u, 3u, c.a == 1. && c.b <= 2.*c.r);
+}
+
+@compute @workgroup_size(16, 16)
+fn project(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_id) local: vec3u) {
+    let tile = tiles[group.x];
+    let pixel = vec2i(local.xy);
+    var p = tile.xy + pixel;
+    var z: i32;
+    var depth: i32;
+    var raised = false;
+    var player = false;
+    var peak = 0;
+    if (tile.z > 0) {
+        p -= vec2i(scene.camera);
+        let id = indexOf(p);
+        if (scene.snow.x > 0. && id > 0u && tile.w > 0) {
+            atomicMax(&field[id].face, substrate(tile, pixel));
+        }
+        let columns = i32(textureDimensions(atlas).x) / 16;
+        let origin = 16 * vec2i((tile.z - 1) % columns, (tile.z - 1) / columns);
+        let encoded = vec4i(round(textureLoad(atlas, origin + pixel, 0) * 255.));
+        if (encoded.a == 0 || encoded.g == 0) { return; }
+        z = encoded.g;
+        depth = 255 - encoded.b;
+        let marker = encoded.r - min(255, 3 * z);
+        raised = marker == -1;
+        peak = min(${maxRise}, z + max(0, marker));
+        if (id > 0u) { atomicMax(&field[id].face, u32(z) << 2u); }
+        if (scene.snow.y == 0.) { return; }
+    } else {
+        if (any(p < vec2i(0)) || any(p >= vec2i(scene.size))) { return; }
+        if (max(textureLoad(actors, p, 0).a, textureLoad(above, p, 0).a) < .68) { return; }
+        player = tile.z == -1;
+        let rise = tile.w - p.y;
+        if (rise < 1) { return; }
+        z = min(rise, 12) + max(0, rise-12)*7/10;
+        depth = 3;
+        peak = z;
+    }
+    let foot = p + vec2i(0, z);
+    let shadow = projected(foot, z);
+    for (var y = 0; y <= depth; y++) {
+        let delta = vec2i(0, y);
+        let id = indexOf(foot - delta);
+        if (!raised && id > 0u) {
+            if (player) { atomicMax(&field[id].player, u32(peak)); }
+            else { atomicMax(&field[id].solid, u32(peak)); }
+        }
+        let occlusion = indexOf(shadow - delta);
+        if (occlusion > 0u) { atomicMax(&field[occlusion].shade, u32(z)); }
+    }
+}`;
+
+    const lighting = sceneShader + `
+struct Cell { face: u32, solid: u32, player: u32, shade: u32 }
+@group(0) @binding(1) var<storage, read> field: array<Cell>;
+fn at(p: vec2i) -> Cell {
+    var cell = field[indexOf(p)];
+    cell.face = cell.face >> 2u;
+    return cell;
+}
+fn corner(vertex: u32) -> vec2f {
+    return vec2f(f32((vertex << 1u) & 2u), f32(vertex & 2u));
+}
+fn over(front: vec4f, back: vec4f) -> vec4f { return front + back * (1. - front.a); }
+`;
+
+    const lampShader = lighting + `
+struct Lamp {
+    rect: vec4f,           // origin and size
+    color: vec4f,          // RGB, intensity
+    settings: vec4f,       // inner radius, shadow, flame, carried
+    glow: vec4f,           // -1 point, -2 global, 0 radial glow, >0 atlas index
+    beam: vec4f,           // direction, half angles
+    tint: vec4f,           // reflected color and aperture radius
+}
+@group(0) @binding(2) var<storage, read> lamps: array<Lamp>;
+@group(0) @binding(3) var glows: texture_2d_array<f32>;
+
+struct Vertex {
+    @builtin(position) position: vec4f,
+    @location(0) @interpolate(flat) lamp: u32,
+}
+@vertex fn vertex(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Vertex {
+    let r = lamps[i].rect;
+    let a = vec2f(f32((v >> 1u) & 1u), f32(v & 1u));
+    let p = (r.xy + a * r.zw) / scene.size;
+    return Vertex(vec4f(p * vec2f(2, -2) + vec2f(-1, 1), 0, 1), i);
+}
+
+// Rays travel in ground space. Lift the source out of its own wall, and
+// exclude the player only when tracing light from the carried lantern.
+fn visibility(source: vec2f, pixel: vec2f, settings: vec4f) -> f32 {
+    if (settings.y <= 0.) { return 1.; }
+    let z = max(14. - 4. * settings.z, f32(at(vec2i(source)).face) + 2.);
+    let origin = vec3f(source.x, source.y + z, z);
+    let endZ = f32(at(vec2i(pixel)).face);
+    let ray = vec3f(pixel.x, pixel.y + endZ, endZ) - origin;
+    let count = clamp(ceil(max(abs(ray.x), abs(ray.y)) * .45), 1., 24.);
+    var shadow = 0.;
+    var inside = f32(at(vec2i(origin.xy)).solid) >= z;
+    for (var i = 1.; i < count; i += 1.) {
+        let pt = origin + ray * (i / count);
+        let block = at(vec2i(floor(pt.xy)));
+        let top = f32(max(block.solid, select(block.player, 0u, settings.w > 0.)));
+        if (inside && top >= pt.z - .5) { continue; }
+        inside = false;
+        shadow = max(shadow, (top - pt.z - .75) / (1.2 + .05 * (count - i)));
+        if (shadow >= 1.) { break; }
+    }
+    return 1. - min(1., shadow) * settings.y;
+}
+
+struct Targets {
+    @location(0) light: vec4f,
+    @location(1) emission: vec4f,
+    @location(2) bounce: vec4f,
+}
+@fragment fn fragment(in: Vertex) -> Targets {
+    let lamp = lamps[in.lamp];
+    let p = in.position.xy;
+    let offset = p - lamp.rect.xy;
+    let radius = lamp.rect.z * .5;
+    let delta = offset - radius;
+    let r = length(delta);
+    let kind = lamp.glow.x;
+    var result: Targets;
+    if (kind == -2.) {
+        result.light = vec4f(lamp.color.rgb, 1.) * lamp.color.a;
+        return result;
+    }
+    if (kind <= 0. && r >= radius) { discard; }
+    let visible = visibility(lamp.rect.xy + radius, p, lamp.settings);
+    let amount = lamp.color.a * visible;
+    if (kind > 0.) {
+        let texel = vec2i(offset / lamp.rect.zw * lamp.glow.y);
+        let glow = textureLoad(glows, texel, i32(kind) - 1, 0);
+        result.emission = vec4f(glow.rgb, 0.) * amount;
+    } else if (kind == 0.) {
+        let f = r / radius;
+        let halo = mix(pow(1.-f, 2.25), 1. - smoothstep(.015, .8, f), lamp.settings.z);
+        result.emission = vec4f(lamp.color.rgb * (halo * amount), halo * amount);
+    } else {
+        let t = clamp((r - lamp.settings.x) / max(.001, radius - lamp.settings.x), 0., 1.);
+        var power = amount * (1. - t);
+        if (lamp.beam.z > 0. && r > .001) {
+            let angle = acos(clamp(dot(delta/r, lamp.beam.xy), -1., 1.));
+            power *= clamp((lamp.beam.z - angle) / max(.001, lamp.beam.z - lamp.beam.w), 0., 1.);
+        }
+        let white = lamp.settings.z * clamp(1. - (r - lamp.settings.x) / 16., 0., 1.);
+        result.light = vec4f(mix(lamp.color.rgb, vec3f(1.), white), 1.) * power;
+    }
+    // A compact falloff approximates indirect light inside a tagged emitter's
+    // footprint. The palette shader bounds its contribution to painted surfaces.
+    if (lamp.tint.a > 0.) {
+        let distance = max(0., r - lamp.tint.a * .5);
+        let weight = exp(-distance * .11) * visible * (1. - smoothstep(radius*.7, radius, r));
+        result.bounce = vec4f(sqrt(lamp.tint.rgb * weight), 1. - smoothstep(lamp.tint.a*.5, lamp.tint.a, r));
+    }
+    return result;
+}`;
+
+    // Keep the original painted-space tone curve, directional rim and ambient
+    // hue preservation from world-compositor-worker. All targets are premultiplied.
+    const compositeShader = lighting + `
+@group(0) @binding(2) var ground: texture_2d<f32>;
+@group(0) @binding(3) var actors: texture_2d<f32>;
+@group(0) @binding(4) var high: texture_2d<f32>;
+@group(0) @binding(5) var above: texture_2d<f32>;
+@group(0) @binding(6) var lamps: texture_2d<f32>;
+@group(0) @binding(7) var glows: texture_2d<f32>;
+@group(0) @binding(8) var bounce: texture_2d<f32>;
+@group(0) @binding(9) var clouds: texture_2d<f32>;
+@group(0) @binding(10) var bilinear: sampler;
+@group(0) @binding(11) var drifts: texture_2d<f32>;
+@group(0) @binding(12) var waterMask: texture_2d<f32>;
+@group(0) @binding(13) var garden: texture_2d<f32>;
+const luma = vec3f(.24, .65, .11);
+
+// Match the drift grain and 4px slope test in scenery-snow-worker. Evaluate
+// the same world location through camera pans, before drawing moving actors.
+fn grainAt(p: vec2u) -> f32 {
+    let hash = (p.x * 73856093u) ^ (p.y * 19349663u);
+    return f32(hash % 997u) / 997.;
+}
+fn frost(p: vec2i) -> vec4f {
+    let z = i32(at(p).face);
+    if (z == 0) {
+        let tile = (vec2i(scene.camera) + p) / 16;
+        let material = field[indexOf(p)].face & 3u;
+        if (material == 2u) { return vec4f(0.); }
+        if (material == 0u && scene.snow.z > 0. && all(tile >= vec2i(0)) && all(tile < vec2i(textureDimensions(waterMask)))
+            && textureLoad(waterMask,tile,0).a > .5) { return vec4f(0.); }
+        return textureLoad(drifts,p,0);
+    }
+    let north = i32(at(p - vec2i(0,4)).face);
+    let slope = 4 + z - north;
+    let rim = north == 0 || slope > 4;
+    if (!rim && slope <= 0) { return vec4f(0.); }
+    let world = vec2u(vec2i(scene.camera) + p);
+    let grain = grainAt(world);
+    let bank = grainAt(vec2u(world.x >> 2u, (world.y + (world.x >> 3u)) >> 2u));
+    let drift = scene.snow.x + .4 * bank + .13 * grain - 1.07;
+    let cover = drift + select(.04 * f32(max(1, slope)), .4, rim);
+    if (cover <= 0.) { return vec4f(0.); }
+    let white = vec3f(209. + bank*27. + grain*15., 230. + bank*16. + grain*9., 255.);
+    let tint = select(white, vec3f(154,192,225), cover < .12) / 255.;
+    let amount = min(select(160.,220.,rim), 62. + cover * 223.) / 255.;
+    return vec4f(tint * amount, amount);
+}
+
+fn obstruction(p: vec2i) -> f32 {
+    let c = at(p);
+    return smoothstep(0., 10., f32(max(c.solid, c.player)));
+}
+fn occlusion(p: vec2i) -> f32 {
+    let z = i32(at(p).face);
+    let receiver = projected(p + vec2i(0, z), z);
+    let gap = f32(i32(at(receiver).shade) - z);
+    let fade = min(1., abs(gap) / 90.);
+    let clearance = gap - select(0., 3.5, z > 0);
+    var amount = (1. - .28 * fade) * clamp(clearance / (4. + 8. * fade), 0., 1.);
+    if (z == 0) {
+        let d = vec2i(0, 2);
+        let contact = obstruction(p + d) + obstruction(p - d) + obstruction(p + d.yx) + obstruction(p - d.yx);
+        amount += (1. - amount) * .22 * contact;
+    }
+    return amount;
+}
+fn shadow(p: vec2i, cloud: f32) -> f32 {
+    if (scene.sky.z <= .001) { return 0.; }
+    var a = occlusion(p);
+    if (at(p).face == 0u) {
+        let x = vec2i(1, 0);
+        let y = vec2i(0, 1);
+        let cross = occlusion(p + x) + occlusion(p - x) + occlusion(p + y) + occlusion(p - y);
+        let corners = occlusion(p + x + y) + occlusion(p - x + y) + occlusion(p + x - y) + occlusion(p - x - y);
+        a = (4.*a + 2.*cross + corners) / 16.;
+    }
+    return min(1., 1.32 * scene.sky.z * a) * (1. - .68 * cloud);
+}
+fn skylight(p: vec2f) -> f32 {
+    let axis = vec2f(p.x) + vec2f(-.52, .52) * p.y;
+    let light = .52 + .26 * sin(axis * .043 + sin(p.y * .024))
+        + .16 * sin(axis * .084 - .4) + .13 * sin(axis * .151 + 1.);
+    return clamp(mix(light.x, light.y, smoothstep(-.8, .8, scene.sky.x)), 0., 1.) - .5;
+}
+fn tone(source: vec3f) -> vec3f {
+    var rgb = max(source, vec3f(0.));
+    rgb *= 1. + .23 * (rgb - .44) * (1. - rgb);
+    let excess = max(rgb - .78, vec3f(0.));
+    return min(rgb, vec3f(.78)) + excess / (1. + 4.55 * excess);
+}
+fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec4f, uv: vec2f) -> vec4f {
+    if (art.a <= 0.) { return art; }
+    let night = scene.ambient.a;
+    let atmosphere = scene.weather.x;
+    let rgb = art.rgb / art.a;
+    let value = dot(rgb, luma);
+    let ink = smoothstep(.0, .24, value);
+    let lowSun = smoothstep(.15, 1.7, abs(scene.sky.x));
+    let dark = 1. - smoothstep(.24, .68, value);
+    let lit = smoothstep(.24, .87, value);
+    let gold = mix(vec3f(1., .84, .51), vec3f(1., .58, .24), lowSun);
+    let sky = vec3f(.24, .58, 1.);
+    let exposure = max(illumination.r, illumination.g);
+    let visible = smoothstep(.015, .18, exposure);
+    let moon = night * visible * (1. - smoothstep(.34, .87, exposure));
+    let sun = scene.sky.w * smoothstep(.16, .94, exposure);
+    let edge = smoothstep(.14, .43, dot(art.rgb - adjacent, luma));
+    let rim = edge * (gold * sun * .28 + sky * moon * .17);
+    let painted = rgb * illumination;
+    var color = painted;
+    color += sun * (1. - .48 * smoothstep(.57, .90, value)) * (dark * vec3f(-.085, -.05, .06)
+        + lit * mix(vec3f(.14, .072, -.055), vec3f(.25, .085, -.105), lowSun)) * ink;
+    color += moon * (sky * (.09 + .24 * value) - rgb * vec3f(.10, .032, .0)) * ink;
+    color += mix(.44, 1., light.a) * night * lit * lit * visible * (.15 * rgb + .18 * illumination);
+    color += night * vec3f(.21, .078, .008) * max(illumination.r - illumination.b, 0.) * ink;
+    color += rim * max(1. - color, vec3f(0.));
+
+    let pos = uv * 2. - 1.;
+    let distanceFade = (1. - uv.y) * (1. - uv.y);
+    let skyLight = atmosphere * (sun + moon);
+    let opening = min(open, open * .79);
+    color *= 1. + opening * skyLight * vec3f(.56, .42, .24);
+    color += gold * (.35 * sun + .05 * moon) * atmosphere * max(0., opening) * ink;
+    let air = mix(sky * .56, gold, sun);
+    color = mix(color, air * ink, .23 * skyLight * distanceFade);
+    color *= 1. - .12 * atmosphere * dot(pos, pos);
+
+    let surface = 1. - light.a;
+    let warmth = smoothstep(.015, .23, illumination.r - illumination.b);
+    let dusk = smoothstep(.0, .68, night);
+    let litY = max(0., dot(color, luma));
+    let paintedY = max(0., dot(painted, luma));
+    let hue = mix(vec3f(1.), painted / max(.012, paintedY), .89);
+    let ambient = max(0., litY - paintedY);
+    let weight = surface * (1. - .78 * warmth);
+    let lift = weight * mix(.47, .56, dusk);
+    color = mix(color, hue * litY, .73 * surface * dusk * mix(.89, .30, warmth));
+    color *= 1. - lift * ambient / max(.01, litY);
+    color = mix(color, hue * dot(color, luma), weight * sun * .29);
+    color *= 1. - weight * sun * .085 * smoothstep(.35, .76, litY);
+
+    if (any(light.rgb > vec3f(0.))) {
+        let energy = light.rgb * (1. - .78 * light.a) * visible;
+        let brightest = max(energy.r, max(energy.g, energy.b));
+        let bounced = energy * ((21. - 18. * sun) / (1. + 14. * brightest));
+        let diffuse = pow(max(rgb, vec3f(0.)), vec3f(2.2));
+        let linear = pow(max(color, vec3f(0.)), vec3f(2.2));
+        let reflected = bounced * (.78 * diffuse + .22 * dot(diffuse, luma));
+        let increase = max(vec3f(0.), pow(linear + reflected, vec3f(1./2.2)) - color);
+        color += increase / (1. + 2.85 * increase);
+    }
+    let peak = max(color.r, max(color.g, color.b));
+    let excess = max(0., peak - .82);
+    let limit = (min(peak, .82) + excess / (1. + 1.45 * excess))
+        * (1. - .115 * sun * smoothstep(.35, .8, value));
+    color *= mix(limit / max(.001, peak), 1., light.a);
+    return vec4f(tone(color) * art.a, art.a);
+}
+
+@vertex fn vertex(@builtin(vertex_index) v: u32) -> @builtin(position) vec4f {
+    return vec4f(corner(v) * 2. - 1., 0, 1);
+}
+@fragment fn fragment(@builtin(position) pos: vec4f) -> @location(0) vec4f {
+    let p = vec2i(pos.xy);
+    let actor = textureLoad(actors, p, 0);
+    let canopy = textureLoad(high, p, 0);
+    let skyActor = textureLoad(above, p, 0);
+    var ambient = vec4f(scene.ambient.rgb * scene.ambient.a, scene.ambient.a);
+    ambient = over(vec4f(.518, .714, .91, 1.) * scene.weather.w, ambient);
+    var cover = 0.;
+    if (scene.weather.z > 0.) {
+        let node = (pos.xy - scene.cloud.xy) * scene.cloud.z + .5;
+        let bank = textureSampleLevel(clouds, bilinear, node / vec2f(textureDimensions(clouds)), 0.).r;
+        let shadeLevel = .48 * smoothstep(.14, .96, bank);
+        let sun = .22 * (1. - smoothstep(.02, .59, bank));
+        let tint = mix(vec3f(1., .847, .56), vec3f(.29, .49, .66), scene.cloud.w);
+        ambient = over((vec4f(.071, .122, .216, 1.) * shadeLevel + vec4f(tint, 1.) * sun) * scene.weather.z, ambient);
+        cover = bank * scene.weather.z;
+    }
+    let lamp = textureLoad(lamps, p, 0);
+    // Snow restores the world lightmap, except where night-garden artwork
+    // already emits light. Only its opacity is needed, never another art pass.
+    var weight = scene.weather.y;
+    if (scene.snow.w > 0.) { weight *= 1. - scene.snow.w * textureLoad(garden, p + vec2i(scene.gardenOffset), 0).a; }
+    let light = (ambient + lamp - ambient * lamp) * weight;
+    let factor = 1. - light.a + light.rgb;
+    let adjacent = clamp(p + vec2i(i32(round(clamp(scene.sky.x, -1., 1.))), -1), vec2i(0), vec2i(scene.size)-1);
+    let opening = skylight(pos.xy + scene.camera);
+    let uv = pos.xy / scene.size;
+    let indirect = textureLoad(bounce, p, 0);
+    let spill = vec4f(indirect.rgb * indirect.rgb, indirect.a);
+    let terrain = textureLoad(ground, p, 0);
+    var paint = vec4f(.047, .084, .205, 1.) * shadow(p, cover);
+    if (scene.snow.x > 0.) { paint = over(paint, frost(p)); }
+    let base = over(actor, vec4f(terrain.rgb * (1.-paint.a) + paint.rgb * terrain.a, terrain.a));
+    let front = over(skyActor, vec4f(canopy.rgb * (1.-paint.a) + paint.rgb * canopy.a, canopy.a));
+    let nearBase = over(textureLoad(actors, adjacent, 0), textureLoad(ground, adjacent, 0));
+    let nearFront = over(textureLoad(above, adjacent, 0), textureLoad(high, adjacent, 0));
+    let art = over(shade(front, nearFront.rgb, factor, opening, spill, uv), shade(base, nearBase.rgb, factor, opening, spill, uv));
+    let glow = textureLoad(glows, p, 0);
+    let emission = glow.rgb * (1. - actor.a) * (1. - skyActor.a) * select(1., 1.-canopy.a, glow.a > .001);
+    return vec4f(art.rgb + emission * (art.a - art.rgb), art.a);
+}`;
+    function sourceBounds(scene) {
+        if (!(scene?.width > 0 && scene.height > 0)) return null;
+        return {left: scene.x * 16, right: (scene.x + scene.width) * 16,
+            top: scene.y * 16, bottom: (scene.y + scene.height) * 16};
+    }
+
+    // Same tile families as scenery-snow-worker's Burrwood surface. Let the
+    // shader inspect the original artwork only where one tile spans materials.
+    function snowMaterial(id, trim) {
+        if (!trim) return 0;
+        if ((id >= 36 && id <= 42) || (id >= 106 && id <= 112)) return 2;
+        if (id <= 35 || (id >= 92 && id <= 98) || (id >= 113 && id <= 119) ||
+            (id >= 2016 && id <= 2019) || (id >= 2080 && id <= 2083)) return 1;
+        if (id >= trim.first && id <= trim.last) return 3;
+        if (trim.overhangs?.some(([first, last]) => id >= first && id <= last)) return 4;
+        return 0;
+    }
+
+    // Only the commands in a padded window cross to the device. Cache that
+    // window in world coordinates and append moving characters each frame.
+    function terrainTiles(map, scene, left, top, width, height) {
+        const startX = Math.max(scene.x, Math.floor((left - 336) / 16));
+        const startY = Math.max(scene.y, Math.floor((top - 256) / 16));
+        const endX = Math.min(scene.x + scene.width, Math.ceil((left + width + 336) / 16));
+        const endY = Math.min(scene.y + scene.height, Math.ceil((top + height + 96) / 16));
+        const tiles = [];
+        for (let y = startY; y < endY; y++) {
+            for (let x = startX; x < endX; x++) {
+                const cell = map.data[y * map.width + x];
+                if (!cell) continue;
+                if (Array.isArray(cell)) {
+                    for (const id of cell) if (id > 0) tiles.push(x * 16, y * 16, id, snowMaterial(id,map.waterTrim));
+                } else tiles.push(x * 16, y * 16, cell, snowMaterial(cell,map.waterTrim));
+            }
+        }
+        return new Int32Array(tiles);
+    }
+
+    function actorTiles(frame, x, y, width, height) {
+        const commands = [];
+        const {scale, view, lightOptions} = frame;
+        for (const actor of view.entityData) {
+            if (actor.globalAlpha < .25 || actor.dissolve?.visible < .5) continue;
+            const draw = actor.drawData.find(part => part.shadowBody);
+            if (!draw) continue;
+            const player = draw.shadowBody === 'player';
+            if (lightOptions?.[player ? 'playerShadow' : 'shadows'] === false) continue;
+            const left = Math.round((actor.translateX + (actor.scaleX === -1 ? -draw.dx - draw.dW : draw.dx)) / scale) - x;
+            const top = Math.round((actor.translateY + (actor.scaleY === -1 ? -draw.dy - draw.dH : draw.dy)) / scale) - y;
+            const right = Math.min(width, left + Math.round(draw.dW / scale));
+            const bottom = Math.min(top + Math.round(draw.dH / scale), Math.round(actor.depthY ?? actor.translateY / scale + 16) - y);
+            for (let sy = Math.max(0, top); sy < Math.min(bottom, height); sy += 16) {
+                for (let sx = Math.max(0, left); sx < right; sx += 16) commands.push(sx, sy, player ? -1 : 0, bottom);
+            }
+        }
+        return new Int32Array(commands);
+    }
+
+    function ambient(frame) {
+        const {scene, atmosphere, weather, lightOptions} = frame;
+        let night = atmosphere?.darkness ?? parseFloat(scene?.darkness);
+        if (!atmosphere && scene?.dn_cycle && scene.dn_cycle !== 'false') {
+            const daylight = frame.view.daylight ?? 1;
+            night = frame.mapId === 'main' ? .82 - .77 * daylight : .92 - .82 * daylight;
+        }
+        if (!Number.isFinite(night)) night = 0;
+        if (lightOptions?.ambience !== false) night += (weather?.darkness || 0) * (1 - (weather?.cloudLight?.daylight || 0));
+        const tint = atmosphere?.color || scene?.authoringAtmosphere?.color || '#000000';
+        return [...[1, 3, 5].map(i => parseInt(tint.slice(i, i + 2), 16) / 255), Math.max(0, Math.min(1, night))];
+    }
+
+    // The local atlas contains only authored glow artwork. The screen-space
+    // bloom is composited after shading and occluded by live actor pixels.
+    class GlowAtlas {
+        constructor(device) {
+            this.device = device;
+            this.entries = new Map();
+            this.texture = device.createTexture({label: 'Glow artwork', size: [glowSize, glowSize, glowLayers],
+                format: 'rgba8unorm', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT});
+        }
+
+        get(name) {
+            let item = this.entries.get(name);
+            if (!item && this.entries.size < glowLayers) {
+                item = {index: this.entries.size};
+                this.entries.set(name, item);
+                this.load(name, item).catch(error => console.warn('Skipping unavailable light texture', name, error));
+            }
+            return item;
+        }
+
+        async load(name, item) {
+            const response = await fetch('../img/lighting/' + encodeURIComponent(name) + '.png');
+            if (!response.ok) throw new Error('Missing glow image');
+            const image = await createImageBitmap(await response.blob());
+            try {
+                if (image.width !== image.height || image.width > glowSize) return;
+                this.device.queue.copyExternalImageToTexture({source: image}, {
+                    texture: this.texture, origin: [0, 0, item.index], premultipliedAlpha: true
+                }, [image.width, image.height]);
+                item.size = image.width;
+            } finally {image.close();}
+        }
+    }
+
+    function lightQuads(frame, input, x, y, width, height, night, atlas) {
+        const {lights, tileLights, helpers} = input;
+        const {lightOptions: options, view} = frame;
+        const bounds = sourceBounds(frame.scene);
+        const inside = s => !bounds || (s.x >= bounds.left && s.x < bounds.right && s.y >= bounds.top && s.y < bounds.bottom);
+        const animated = options?.dynamicLights !== false && !options?.reducedMotion;
+        const time = view.parallaxTime;
+        const data = [];
+        const bloom = options?.emissiveGlow !== false;
+        const exposure = frame.sky ? Math.min(1, Math.max(0, (night - .12) / .7)) : 1;
+        const reflected = new Set();
+
+        function append(light, kind, color, intensity, radius, size = 0) {
+            const global = kind === -2;
+            const left = Math.round(global ? light.x : light.x - radius) - x;
+            const top = Math.round(global ? light.y : light.y - radius) - y;
+            const w = global ? light.w : 2 * radius, h = global ? light.h : 2 * radius;
+            const flame = light.animation === 'fire';
+            const shadow = global || (options?.shadows === false && options.playerShadow === false) ? 0 : light.shadow ?? .65;
+            const spread = parseInt(light.spread || 0);
+            const angle = ((parseInt(light.angle) || 0) + 90) * Math.PI / 180;
+            const radians = Math.PI / 360;
+            const channel = value => kind === -1 ? 1 - (1 - value / 255) * night : value / 255;
+            const rgb = color ? [channel(color.r), channel(color.g), channel(color.b)] : [1, 1, 1];
+            data.push(left, top, w, h, ...rgb, intensity, (light.innerRadius || 0) * 16, shadow, +flame,
+                +(light.owner === 'player'), kind, size, 0, 0, Math.cos(angle), Math.sin(angle),
+                spread < 360 ? spread * radians : 0, (parseInt(light.innerSpread) || 0) * radians);
+            const aperture = bloom && exposure && !global && !light.owner && helpers.emitterRadius(light);
+            const key = aperture && light.x + ',' + light.y;
+            if (aperture && reflected.size < 16 && !reflected.has(key)) {
+                const c = light.glowColor || light.color || {r: 255, g: 175, b: 74};
+                const energy = .04 * (light.glowIntensity || intensity) * exposure;
+                data.push((c.r / 255) ** 2.2 * energy, (c.g / 255) ** 2.2 * energy, (c.b / 255) ** 2.2 * energy, aperture);
+                reflected.add(key);
+            } else data.push(0, 0, 0, 0);
+        }
+
+        function point(source) {
+            if ((source.intensity ?? 1) <= 0 || !inside(source) || !helpers.lightIntersectsView(source, x, y, width, height)) return false;
+            const lamp = source.animation && animated ? helpers.updateAnimatedLightSource(source, time) : source;
+            append(lamp, lamp.global ? -2 : -1, lamp.color, lamp.intensity ?? 1, (lamp.radius || 1) * 16);
+            return true;
+        }
+        let count = 0;
+        for (const light of lights) if (point(light) && ++count >= 100) break;
+        for (const light of tileLights) point(light);
+        if (view.player) point(helpers.playerLantern());
+        if (bloom) {
+            let admitted = 0, pixels = 0;
+            for (const source of helpers.glowSourcesForTiles(lights, tileLights)) {
+                if (!(source.glowIntensity > 0) || source.global || !inside(source) || (source.spread > 0 && source.spread < 360)) continue;
+                const radius = Math.max(1, Math.min(64, Math.round(source.glowRadius ?? 16)));
+                if (source.x + radius <= x || source.x - radius >= x + width || source.y + radius <= y || source.y - radius >= y + height) continue;
+                const power = source.glowTexture ? Math.min(1, (night - .08) / .74) : 1;
+                if (power <= 0 || pixels + radius * radius * 4 > 30720) continue;
+                const glow = animated ? helpers.animatedGlow(source, time) : source;
+                const sprite = source.glowTexture && atlas.get(source.glowTexture);
+                if (source.glowTexture && !sprite?.size) continue;
+                append(glow, sprite ? sprite.index + 1 : 0, glow.glowColor || glow.color, power * Math.min(1, glow.glowIntensity), radius, sprite?.size);
+                pixels += radius * radius * 4;
+                if (++admitted === 16) break;
+            }
+        }
+        return new Float32Array(data);
+    }
+
+    function group(device, pipeline, resources) {
+        return device.createBindGroup({layout: pipeline.getBindGroupLayout(0),
+            entries: resources.map((resource, binding) => ({resource, binding}))});
+    }
+
+    class GpuLight {
+        constructor(gpu) {
+            this.gpu = gpu;
+            const {device} = gpu;
+            const shader = (label, code) => device.createShaderModule({label, code});
+            this.projection = device.createComputePipeline({label: 'Height projection', layout: 'auto',
+                compute: {module: shader('Height projection', projectShader), entryPoint: 'project'}});
+            const render = (module, topology, targets) => device.createRenderPipeline({layout: 'auto', primitive: {topology},
+                vertex: {module, entryPoint: 'vertex'}, fragment: {module, entryPoint: 'fragment', targets}});
+            const screen = {color: {srcFactor: 'one', dstFactor: 'one-minus-src'},
+                alpha: {srcFactor: 'one', dstFactor: 'one-minus-src-alpha'}};
+            this.light = render(shader('Light pools', lampShader), 'triangle-strip',
+                [0, 1, 2].map(() => ({format: 'rgba8unorm', blend: screen})));
+            this.composite = render(shader('World palette', compositeShader), 'triangle-list', [{format: 'rgba8unorm'}]);
+            this.scene = device.createBuffer({size: 112, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST});
+            this.atlas = new GlowAtlas(device);
+            this.bilinear = device.createSampler({minFilter: 'linear', magFilter: 'linear'});
+        }
+
+        reserve(name, size) {
+            if (!this[name] || this[name].size < size) {
+                this[name]?.destroy();
+                this[name] = this.gpu.device.createBuffer({label: name, size: Math.max(256, size),
+                    usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST});
+                return true;
+            }
+            return false;
+        }
+
+        project(frame, input, x, y) {
+            const {gpu} = this, {width, height, device, encoder} = gpu;
+            const {bodyMap, proxyAtlas, shadowScene: scene} = input;
+            // Keep the first field entry zero for clipped samples outside the viewport.
+            this.reserve('field', 16 * (1 + (width + 2 * padding) * (height + 2 * padding + maxRise)));
+            encoder.clearBuffer(this.field);
+            const left = Math.floor(x / 48) * 48, top = Math.floor(y / 48) * 48;
+            const map = bodyMap && bodyMap.mapId === frame.mapId && proxyAtlas && sourceBounds(scene) &&
+                (frame.lightOptions?.shadows !== false || frame.view.snowDepth > 0) ? bodyMap : null;
+            const key = [left, top, width, height, scene?.id].join(',');
+            const changed = this.map !== map || this.key !== key;
+            if (changed) {
+                this.key = key;
+                this.map = map;
+                this.tiles = map ? terrainTiles(map, scene, left, top, width + 48, height + 48) : new Int32Array();
+            }
+            const actors = actorTiles(frame, x, y, width, height);
+            const count = (this.tiles.length + actors.length) / 4;
+            if (!count) return;
+            const resized = this.reserve('casters', this.tiles.byteLength + Math.max(4096, actors.byteLength));
+            if ((resized || changed) && this.tiles.length) device.queue.writeBuffer(this.casters, 0, this.tiles);
+            if (actors.length) device.queue.writeBuffer(this.casters, this.tiles.byteLength, actors);
+            const pass = encoder.beginComputePass({label: 'Project shadow casters'});
+            pass.setPipeline(this.projection);
+            pass.setBindGroup(0, group(device, this.projection, [{buffer: this.scene}, {buffer: this.field}, {buffer: this.casters},
+                (map ? gpu.image(proxyAtlas) : gpu.white).createView(), gpu.texture('actors').createView(), gpu.texture('above').createView(),
+                (map && input.tileset ? gpu.image(input.tileset) : gpu.white).createView()]));
+            pass.dispatchWorkgroups(count);
+            pass.end();
+        }
+
+        cloudField(cloud) {
+            if (!cloud) return this.gpu.white;
+            const {width, height, bank} = cloud;
+            const {device} = this.gpu;
+            if (this.clouds?.width !== width || this.clouds.height !== height) {
+                this.clouds?.destroy();
+                this.clouds = device.createTexture({label: 'Cloud cover', size: [width, height], format: 'r8unorm',
+                    usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST});
+            }
+            device.queue.writeTexture({texture: this.clouds}, bank, {bytesPerRow: width}, [width, height]);
+            return this.clouds;
+        }
+
+        draw(frame, packet, input) {
+            const {gpu} = this;
+            const {device, width, height, encoder} = gpu;
+            const {view, sky, weather} = frame;
+            const x = -Math.round(-view.cameraX), y = -Math.round(-view.cameraY);
+            const ambientColor = ambient(frame);
+            const cloud = weather?.cloudLight;
+            const atmosphere = sky && view.ambienceEnabled !== false && frame.lightOptions?.ambience !== false;
+            const skyShadow = frame.shadowScene && input.proxyAtlas ? sky?.strength || 0 : 0;
+            // The alternate Burrwood palette is already lit. Keep enough of the
+            // original overlay for moving lights and snow on top of that artwork.
+            const weight = 1 - (frame.nightOpacity || 0) * (.92 - .8 * (view.snowDepth || 0));
+            const garden = frame.nightGarden;
+            const uniforms = new Float32Array([width, height, x, y, ...ambientColor, sky?.x || 0, sky?.y || 0,
+                skyShadow, frame.sunlight || 0, atmosphere ? .75 : 0, weight, (cloud?.strength || 0) / 255,
+                .24 * (weather?.snow || 0) * (weather?.opacity ?? 1), (cloud?.x || 0) - x, (cloud?.y || 0) - y,
+                1 / (cloud?.step || 1), (cloud?.rain || 0) / 255,
+                Math.round((view.snowDepth || 0) * 16) / 16, +(frame.lightOptions?.shadows !== false),
+                +!!frame.waterMask, garden ? frame.nightOpacity * (view.snowDepth || 0) : 0,
+                garden ? x - garden.ox : 0, garden ? y - garden.oy : 0, 0, 0]);
+            device.queue.writeBuffer(this.scene, 0, uniforms);
+            this.project(frame, input, x, y);
+            const quadData = lightQuads(frame, input, x, y, width, height, ambientColor[3], this.atlas);
+            const lampCount = quadData.length / 24;
+            const buffers = [{buffer: this.scene}, {buffer: this.field}];
+            const texture = name => gpu.texture(name).createView();
+            const output = (label, targets) => encoder.beginRenderPass({label, colorAttachments: targets.map(view =>
+                ({view, loadOp: 'clear', clearValue: [0, 0, 0, 0], storeOp: 'store'}))});
+            const targets = ['illumination', 'glow', 'bounce'].map(texture);
+            const lights = output('Light pools and glow', targets);
+            if (lampCount) {
+                this.reserve('lamps', Math.max(4096, quadData.byteLength));
+                device.queue.writeBuffer(this.lamps, 0, quadData);
+                lights.setPipeline(this.light);
+                lights.setBindGroup(0, group(device, this.light, [...buffers, {buffer: this.lamps}, this.atlas.texture.createView()]));
+                lights.draw(4, lampCount);
+                gpu.draws++;
+                gpu.quads += lampCount;
+            }
+            lights.end();
+            const world = output('Lit world', [texture('lit')]);
+            world.setPipeline(this.composite);
+            world.setBindGroup(0, group(device, this.composite, [...buffers, ...['ground', 'actors', 'high', 'above'].map(texture),
+                ...targets, this.cloudField(cloud).createView(), this.bilinear, texture('snow'),
+                (frame.waterMask || gpu.white).createView(), (garden?.overlay || gpu.white).createView()]));
+            world.draw(3);
+            gpu.draws++;
+            world.end();
+        }
+    }
+
+    root.GpuLight = GpuLight;
+})(self);

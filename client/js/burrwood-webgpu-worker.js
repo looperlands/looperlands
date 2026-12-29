@@ -1,5 +1,5 @@
 // Generate the landscape in the renderer worker before any retained props or actors.
-// The original renderer owns input, game entities, lighting and presentation.
+// Both backends keep their own game entities, lighting and presentation passes.
 (() => {
     importScripts('burrwood-trees.js', 'burrwood-landscape.js');
     if (!self.WaterSurfaces) importScripts('watersurfaces.js');
@@ -63,14 +63,18 @@
     }
 
     async function prepare(current, data, fail) {
-        const adapter = await navigator.gpu?.requestAdapter();
+        const shared = self.GpuWorld?.deviceReady;
+        const adapter = shared ? null : await navigator.gpu?.requestAdapter();
         if (visit !== current) return;
-        if (!adapter || adapter.info?.isFallbackAdapter) throw new Error('WebGPU hardware acceleration unavailable');
-        const device = await adapter.requestDevice();
-        if (visit !== current) {device.destroy(); return;}
-        current.device = device;
-        device.addEventListener('uncapturederror', event => fail(event.error));
-        device.lost.then(info => fail(new Error('GPU lost: ' + info.message)));
+        if (!shared && (!adapter || adapter.info?.isFallbackAdapter)) throw new Error('WebGPU hardware acceleration unavailable');
+        const device = await (shared || adapter.requestDevice());
+        if (!device) throw new Error('WebGPU device unavailable');
+        if (visit !== current) {if (!shared) device.destroy(); return;}
+        if (!shared) {
+            current.device = device;
+            device.addEventListener('uncapturederror', event => fail(event.error));
+            device.lost.then(info => fail(new Error('GPU lost: ' + info.message)));
+        }
         // Literal worker-relative URLs let the production build validate the full shader set.
         const shaderFiles = [
             'burrwood-webgpu.wgsl', 'burrwood-meadow.wgsl', 'burrwood-river.wgsl', 'burrwood-trees.wgsl',
@@ -108,16 +112,22 @@
         ]);
         if (visit !== current) return;
         mask = self.BurrwoodLandscape.plan(data);
-        const name = [adapter.info?.vendor, adapter.info?.architecture].filter(Boolean).join(' ') || 'WebGPU';
+        const infoDevice = adapter?.info ?? device.adapterInfo;
+        const name = [infoDevice?.vendor, infoDevice?.architecture].filter(Boolean).join(' ') || 'WebGPU';
         engine = new Garden(device, format, {waves, swarm, terrain, light, sparks, blur, finish, landscape, trunks, crowns, forage, birds}, name);
     }
 
-    function surface(device, format, width, height, alphaMode = 'opaque') {
+    function surface(device, format, width, height, alphaMode = 'opaque', gpu) {
+        if (gpu) {
+            const texture = device.createTexture({label: 'Burrwood landscape', format, size: [width, height],
+                usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING});
+            return {texture, view: () => texture.createView(), release: () => texture.destroy()};
+        }
         const canvas = new OffscreenCanvas(width, height);
         const context = canvas.getContext('webgpu');
         if (!context) throw new Error('WebGPU canvas unavailable in the game worker');
         context.configure({device, format, alphaMode});
-        return {canvas, context};
+        return {canvas, view: () => context.getCurrentTexture().createView(), release: () => context.unconfigure()};
     }
 
     function bind(device, pipeline, inputs) {
@@ -160,11 +170,12 @@
         clear() {
             for (const resource of this.resources) resource.destroy();
             this.resources.length = 0;
-            for (const target of [this.base, this.halo, this.land, this.plants, this.trunks, this.crowns]) target?.context.unconfigure();
+            for (const target of [this.base, this.halo, this.land, this.plants, this.trunks, this.crowns]) target?.release();
         }
 
-        resize(width, height, tileset, padding) {
+        resize(width, height, tileset, padding, gpu) {
             this.clear();
+            this.gpu = gpu;
             const {device, format, p} = this;
             this.width = width;
             this.height = height;
@@ -172,13 +183,16 @@
             this.tileset = tileset;
             this.last = null;
             this.phase = 0;
-            this.base = surface(device, format, width, height);
-            this.halo = surface(device, format, width, height);
-            this.land = surface(device, format, width, height, 'premultiplied');
-            this.plants = surface(device, format, width, height, 'premultiplied');
-            this.trunks = surface(device, format, width, height, 'premultiplied');
-            this.crowns = surface(device, format, width, height, 'premultiplied');
-            this.layers = {ground: this.land.canvas, plants: this.plants.canvas, trunks: this.trunks.canvas, canopy: this.crowns.canvas,
+            const make = mode => surface(device, format, width, height, mode, gpu);
+            this.base = make();
+            this.halo = make();
+            this.land = make('premultiplied');
+            this.plants = make('premultiplied');
+            this.trunks = make('premultiplied');
+            this.crowns = make('premultiplied');
+            const image = target => target.texture || target.canvas;
+            this.layers = {ground: image(this.land), plants: image(this.plants), trunks: image(this.trunks), canopy: image(this.crowns),
+                ...(gpu && {resolve: view => this.resolveGround(view), halo: this.halo.texture}),
                 ocean: true, puddles: true, lights: [], handledSteps: new Set(), replaces: mask.replaces,
                 setNightLighting: (field, opacity, overlay) => {
                     try {this.setNightLighting(field, opacity, overlay);} catch (error) {stop(error);}
@@ -223,13 +237,18 @@
             const treeInputs = {0: params, 10: models, 14: lights, 15: this.garden.createView()};
             // Read the six original flowers straight from this map's tilesheet.
             const {first, columns, rows} = mask.ferns;
-            const strip = new OffscreenCanvas(columns * 16, rows * 16);
-            const ctx = strip.getContext('2d'), size = tileset.width / 64;
-            ctx.imageSmoothingEnabled = false;
-            ctx.drawImage(tileset, (first - 1) % 64 * size, Math.floor((first - 1) / 64) * size,
-                columns * size, rows * size, 0, 0, strip.width, strip.height);
-            const ferns = texture(strip.width, strip.height, 'rgba8unorm', target | GPUTextureUsage.COPY_DST);
-            device.queue.copyExternalImageToTexture({source: strip}, {texture: ferns}, [strip.width, strip.height]);
+            const size = tileset.width / 64;
+            const crop = [(first - 1) % 64 * size, Math.floor((first - 1) / 64) * size];
+            const ferns = texture(columns * 16, rows * 16, 'rgba8unorm', target | GPUTextureUsage.COPY_DST);
+            if (size === 16) {
+                device.queue.copyExternalImageToTexture({source: tileset, origin: crop}, {texture: ferns}, [columns * 16, rows * 16]);
+            } else {
+                const strip = new OffscreenCanvas(columns * 16, rows * 16);
+                const ctx = strip.getContext('2d');
+                ctx.imageSmoothingEnabled = false;
+                ctx.drawImage(tileset, ...crop, columns * size, rows * size, 0, 0, strip.width, strip.height);
+                device.queue.copyExternalImageToTexture({source: strip}, {texture: ferns}, [strip.width, strip.height]);
+            }
             this.woods = bind(device, p.trunks, {...treeInputs, 16: ferns.createView()});
             this.leaves = bind(device, p.crowns, treeInputs);
             const fields = [buffer(width * height * 8), buffer(width * height * 8)];
@@ -254,12 +273,18 @@
         }
 
         setNightLighting(field, opacity, overlay) {
-            if (field !== this.lastField) {
+            if (field !== this.lastField && this.gpu) {
+                // Both palette producers and consumers belong to the same frame.
+                // Keep ordering in the command encoder, with no CPU readback.
+                const {encoder} = this.gpu;
+                encoder.copyBufferToBuffer(field.buffer, 0, this.lightField, 0, field.pitch * Math.ceil(overlay.height / 2) * 12);
+                encoder.copyTextureToTexture({texture: overlay}, {texture: this.garden}, [overlay.width, overlay.height]);
+            } else if (field !== this.lastField) {
                 this.device.queue.writeBuffer(this.lightField, 0, field.irradiance);
-                this.device.queue.copyExternalImageToTexture({source: overlay}, {texture: this.garden},
+                this.device.queue.copyExternalImageToTexture({source: overlay}, {texture: this.garden, premultipliedAlpha: true},
                     [overlay.width, overlay.height]);
-                this.lastField = field;
             }
+            this.lastField = field;
             this.night[0] = field.ox;
             this.night[1] = field.oy;
             this.night[2] = field.pitch;
@@ -306,7 +331,9 @@
             if (!width || !height) return;
             // The atlas clips small, centred rooms so neighbouring interiors stay hidden.
             if (width > view.scene.width * 16 || height > view.scene.height * 16) return;
-            if (width !== this.width || height !== this.height || mask !== this.mask) this.resize(width, height, view.tileset, view.terrainPadding);
+            if (width !== this.width || height !== this.height || mask !== this.mask || view.gpu !== this.gpu) {
+                this.resize(width, height, view.tileset, view.terrainPadding, view.gpu);
+            }
             this.step(view, data);
             self.BurrwoodLandscape.packSteps(mask, view.footsteps, this.footprints, this.layers.handledSteps);
             self.BurrwoodLandscape.swingLamps(mask, this.uniforms, view.lightEmittingTiles?.[9344], this.layers.lights);
@@ -319,7 +346,7 @@
         renderLandscape() {
             const {p, device, groups, phase, width, height} = this;
             device.queue.writeBuffer(this.params, 0, this.uniforms);
-            const commands = device.createCommandEncoder();
+            const commands = this.gpu?.encoder ?? device.createCommandEncoder();
             const pass = commands.beginComputePass();
             pass.setPipeline(p.waves);
             pass.setBindGroup(0, groups[phase].waves);
@@ -333,13 +360,13 @@
             pass.setBindGroup(0, this.forage);
             pass.dispatchWorkgroups(Math.ceil(this.birds.instances / 32));
             pass.end();
-            render(commands, this.land.context.getCurrentTexture().createView(), p.landscape, groups[phase].landscape);
+            render(commands, this.land.view(), p.landscape, groups[phase].landscape);
             const firstPlant = this.treeCount + mask.posts.length;
-            render(commands, this.plants.context.getCurrentTexture().createView(), p.trunks, this.woods, null,
+            render(commands, this.plants.view(), p.trunks, this.woods, null,
                 mask.models.length / 4 - firstPlant, firstPlant);
-            render(commands, this.trunks.context.getCurrentTexture().createView(), p.trunks, this.woods, null, this.treeCount);
-            render(commands, this.crowns.context.getCurrentTexture().createView(), p.crowns, this.leaves, null, firstPlant);
-            device.queue.submit([commands.finish()]);
+            render(commands, this.trunks.view(), p.trunks, this.woods, null, this.treeCount);
+            render(commands, this.crowns.view(), p.crowns, this.leaves, null, firstPlant);
+            if (!this.gpu) device.queue.submit([commands.finish()]);
             this.phase = 1 - phase;
             this.ready = true;
         }
@@ -350,15 +377,38 @@
             const {device, width, height, p} = this;
             device.queue.copyExternalImageToTexture({source: ctx.canvas}, {texture: this.source}, [width, height]);
             const commands = device.createCommandEncoder();
-            render(commands, this.base.context.getCurrentTexture().createView(), p.terrain, this.terrain, this.birds);
-            render(commands, this.radiance, p.light, this.light, this.sparks);
-            render(commands, this.diffuse, p.blur, this.blur);
-            render(commands, this.halo.context.getCurrentTexture().createView(), p.finish, this.finish);
+            this.finishGround(commands);
             device.queue.submit([commands.finish()]);
             ctx.drawImage(this.base.canvas, 0, 0);
+            this.announce();
+        }
+
+        resolveGround(view) {
+            if (!this.ready) return;
+            const {gpu, width, height} = this;
+            if (view.sceneId === 206) {
+                drawFallsPads(new self.GpuActorBatch(gpu, 'pads'), this.tileset, view);
+                gpu.flush('pads', gpu.texture('ground'), true);
+            }
+            gpu.encoder.copyTextureToTexture({texture: gpu.texture('ground')}, {texture: this.source}, [width, height]);
+            this.finishGround(gpu.encoder);
+            gpu.draw('resolved', this.base.texture, 0, 0, width, height, 0, 0, width, height);
+            gpu.flush('resolved', gpu.texture('ground'));
+            this.announce();
+        }
+
+        finishGround(commands) {
+            const {p} = this;
+            render(commands, this.base.view(), p.terrain, this.terrain, this.birds);
+            render(commands, this.radiance, p.light, this.light, this.sparks);
+            render(commands, this.diffuse, p.blur, this.blur);
+            render(commands, this.halo.view(), p.finish, this.finish);
+        }
+
+        announce() {
             if (!this.announced) {
                 this.announced = true;
-                device.queue.onSubmittedWorkDone().then(() => {
+                this.device.queue.onSubmittedWorkDone().then(() => {
                     if (engine === this) report({phase: 'active', adapter: this.name, trees: this.treeCount});
                 }).catch(error => {if (engine === this) stop(error);});
             }

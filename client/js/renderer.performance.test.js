@@ -82,6 +82,80 @@ function retainTerrain(worker, packet) {
     })};
 }
 
+describe('native WebGPU comparison', () => {
+    function preview() {
+        const worker = setup(), {sandbox} = worker;
+        const gpu = {draw: jest.fn(), gpu: {device: {destroy: jest.fn()}}};
+        const original = new worker.Canvas(1, 1, 'original');
+        const nativeCanvas = {getContext() { throw new Error('Only GpuWorld may own this surface'); }};
+        vm.runInContext('contexes = {}; canvases = {};', sandbox);
+        const loadScript = sandbox.importScripts;
+        sandbox.importScripts = name => {
+            if (name === 'gpu-world-worker.js') sandbox.self.GpuWorld = {open: jest.fn().mockResolvedValue(gpu)};
+            else loadScript(name);
+        };
+        worker.send({type: 'initRenderer', canvas: original, nativeCanvas});
+        worker.send({type: 'setCanvasSize', width: 1440, height: 672});
+        const packet = retainTerrain(worker, {...frame(), enhancedLighting: true, backend: 'webgpu', gpuOverlay: []});
+        return {worker, gpu, original, packet};
+    }
+
+    test('only one renderer runs per packet, including on switch, resize and switch back', async () => {
+        const {worker, gpu, packet, original} = preview();
+        worker.send(packet);
+        expect(gpu.draw).not.toHaveBeenCalled();
+        await Promise.resolve();
+        worker.send(packet);
+        expect(gpu.draw).toHaveBeenCalledTimes(1);
+        expect(worker.operations).toEqual([]);
+        expect(gpu.draw.mock.calls[0][2]).toMatchObject({width: 1440, height: 672});
+        expect(worker.sandbox.self.postMessage).toHaveBeenCalledWith(expect.objectContaining({backend: 'webgpu'}));
+        worker.send({...packet, backend: undefined});
+        expect(gpu.draw).toHaveBeenCalledTimes(1);
+        expect(original.ctx.drawImage).toHaveBeenCalled();
+        expect(worker.sandbox.self.postMessage).toHaveBeenCalledWith(expect.objectContaining({backend: 'canvas'}));
+        worker.send({type: 'setCanvasSize', width: 960, height: 448});
+        worker.operations.length = 0;
+        worker.send(packet);
+        expect(worker.operations).toEqual([]);
+        expect(gpu.draw.mock.calls[1][2]).toMatchObject({width: 960, height: 448});
+        expect(gpu.draw.mock.calls[1][2].terrainDefinitions.get('background').tiles).toHaveLength(30);
+    });
+
+    test('switching backend cancels an open exposure and releases its GPU targets', async () => {
+        const {worker, gpu, packet} = preview();
+        const port = {postMessage: jest.fn(), close: jest.fn()};
+        const release = jest.fn();
+        await Promise.resolve();
+        worker.sandbox.onmessage({data: {type: 'captureWorldPhoto', mapId: packet.mapId}, ports: [port]});
+        gpu.draw.mockImplementationOnce((frame, capture, inputs, request) => {
+            request.photo = {};
+            request.release = release;
+            return true;
+        });
+        worker.send(packet);
+        worker.send({...packet, backend: undefined});
+        expect(port.postMessage).toHaveBeenCalledWith(null);
+        expect(release).toHaveBeenCalledTimes(1);
+    });
+
+    test('bad GPU frame never satisfies a draw waiter, the next original draw does', async () => {
+        const {worker, gpu, packet} = preview();
+        const port = {postMessage: jest.fn(), close: jest.fn()};
+        worker.sandbox.console = {error: jest.fn()};
+        worker.sandbox.onmessage({data: {type: 'notifyOnDraw'}, ports: [port]});
+        await Promise.resolve();
+        gpu.draw.mockImplementationOnce(() => { throw new Error('device lost'); });
+        worker.send(packet);
+        expect(port.postMessage).not.toHaveBeenCalled();
+        expect(worker.sandbox.self.postMessage).toHaveBeenCalledWith({type: 'gpuUnavailable', message: 'device lost'});
+        expect(gpu.gpu.device.destroy).toHaveBeenCalled();
+        worker.send(packet);
+        expect(port.postMessage).toHaveBeenCalledWith(true);
+        expect(gpu.draw).toHaveBeenCalledTimes(1);
+    });
+});
+
 test.each([30,60,120,144,240])('paces at most 60 rendered frames per second on a %i Hz display', hz => {
     const worker = setup();
     worker.sandbox.postMessage = message => {

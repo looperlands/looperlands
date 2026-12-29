@@ -3,6 +3,7 @@ define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation', 'object
     var app, game;
     const preview = new URLSearchParams(window.location.search);
     const localSession = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname) && preview.get('sessionId');
+    const compareRenderers = localSession && preview.get('renderer') === 'webgpu';
     const gpuPreview = localSession && preview.get('burrwoodGPU') === '1';
 
     var initApp = function() {
@@ -208,12 +209,13 @@ define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation', 'object
             }).catch((error) => {
                 console.error(error);
                 if (app.clientUpdates.recovering) {app.clientUpdates.failRecovery(); return;}
-                if (gpuPreview) {
+                if (compareRenderers || gpuPreview) {
                     // Local sessions are single-use. A reload needs a fresh character at the same stop.
                     const spot = preview.get('spot') || '';
-                    const restart = '/gpu/' + (/^[a-z]+$/.test(spot) ? spot : '');
+                    const restart = (compareRenderers ? '/native/' : '/gpu/') + (/^[a-z]+$/.test(spot) ? spot : '');
                     if (error.response?.status === 404 && performance.getEntriesByType('navigation')[0]?.type === 'reload') {
-                        window.location.replace(restart);
+                        const settings = new URLSearchParams({sky: preview.get('sky') || '', art: preview.get('art') || ''});
+                        window.location.replace(compareRenderers ? restart + '?' + settings : restart);
                     } else {
                         $("#welcomeMessage").empty().append($('<a>').attr('href', restart).text('Restart the Burrwood playtest'));
                     }
@@ -240,6 +242,7 @@ define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation', 'object
 
 
     		game = new Game(app);
+            if (compareRenderers) game.compareRenderers = true;
     		game.setup('#bubbles', canvas, background, foreground, input);
     		game.setStorage(app.storage);
     		app.setGame(game);
@@ -255,7 +258,9 @@ define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation', 'object
             const inspectShadows = !living && (proxyMode === '1' || proxyMode === '0');
             const localWebGL = localSession && preview.get('renderer') === 'webgl2'
                 && !preview.has('previewClock') && !preview.has('living') && !inspectShadows;
-            if (gpuPreview) {
+            if (compareRenderers) {
+                require(['renderer-comparison'], function (previewUI) {previewUI.start(game, preview);});
+            } else if (gpuPreview) {
                 require(['burrwood-webgpu-preview'], function (demo) {demo.start(game, preview);});
             } else if (localWebGL) {
                 // Pin the renderer before loading the optional meter, without changing saved preferences.

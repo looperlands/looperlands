@@ -20,12 +20,12 @@ beforeAll(() => {
 });
 afterAll(() => jest.restoreAllMocks());
 
-async function open(id, session) {
+async function open(id, session, path = '/gpu/', art) {
     const res = {set: jest.fn(), sendStatus: jest.fn(), status: jest.fn().mockReturnThis(), send: jest.fn(), redirect: jest.fn()};
     const request = jest.spyOn(global, 'fetch').mockReset()
         .mockResolvedValueOnce(Response.json(catalog))
         .mockResolvedValueOnce(Response.json(session));
-    await launch({params: {id}}, res);
+    await launch({params: {id}, path, query: {sky: 'dusk', art}}, res);
     return {res, request};
 }
 
@@ -50,6 +50,16 @@ test('each link starts a fresh local session on open ground in its own Burrwood 
         const url = new URL(res.redirect.mock.calls[0][1], base);
         expect(Object.fromEntries(url.searchParams)).toMatchObject({sessionId, spot, burrwoodGPU: '1', landscape: '1', previewClock: '1'});
     }
+});
+
+test.each([[undefined, 'main'], ['original', 'original'], ['unknown', 'main']])('native comparison with art=%s selects %s', async (art, selected) => {
+    const {res} = await open('mere', {sessionId: 'native'}, '/native/mere', art);
+    const url = new URL(res.redirect.mock.calls[0][1], base);
+    expect(Object.fromEntries(url.searchParams)).toMatchObject({
+        sessionId: 'native', spot: 'mere', sky: 'dusk', previewClock: '1', renderer: 'webgpu', art: selected
+    });
+    expect(url.searchParams.has('burrwoodGPU')).toBe(false);
+    expect(url.searchParams.has('landscape')).toBe(false);
 });
 
 test.each(['missing', 'constructor'])('rejects %s without creating a session', async id => {
