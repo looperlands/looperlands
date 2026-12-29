@@ -263,7 +263,8 @@
           "height": 212
         }
       ]
-    }
+    },
+    "maxHeight": 199
   },
   "burrwood": {
     "height": "burrwood.png"

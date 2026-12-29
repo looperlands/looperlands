@@ -434,6 +434,32 @@
       "depth": 6
     },
     {
+      "name": "Taiko Town entrance",
+      "bounds": [
+        128,
+        2134,
+        194,
+        2176
+      ],
+      "front": 28,
+      "slope": 0.4,
+      "depth": 10
+    },
+    {
+      "name": "Burrwood arch crest",
+      "bounds": [
+        13,
+        2592,
+        35,
+        2652
+      ],
+      "front": 35,
+      "slope": 0.6,
+      "depth": 5,
+      "raisedAbove": 24,
+      "cutouts": [[0, 24, 22, 60]]
+    },
+    {
       "name": "Burrwood west post",
       "bounds": [
         1,
