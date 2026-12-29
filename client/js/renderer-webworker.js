@@ -1386,9 +1386,7 @@ function nativeFailed(error) {
     nativeWorld = null;
 }
 
-function initWebGPU() {
-    const {nativeCanvas} = gpuSession;
-    gpuSession.nativeCanvas = null;
+function initWebGPU(nativeCanvas) {
     try {
         importScripts('gpu-world-worker.js');
         // Optional world extensions can share the same device without
@@ -1434,11 +1432,6 @@ onmessage = (e) => {
             armFrameTimer();
         }
         return;
-    }
-    // Respect a saved Canvas preference. The optional landscape can still
-    // request the shared device independently of the world compositor.
-    if (gpuSession?.nativeCanvas && ((e.data.type === 'render' && e.data.enhancedLighting) || e.data.type === 'burrwoodGPULandscape')) {
-        initWebGPU();
     }
     if (e.data.type === 'requireWebGL2') {
         requireWebGL2 = true;
@@ -1531,8 +1524,8 @@ onmessage = (e) => {
         pageRefresh = e.data.pageRefresh === true;
         if (e.data.compareRenderers) comparison = {};
         if (e.data.nativeCanvas) {
-            gpuSession = {canvas: e.data.canvas, nativeCanvas: e.data.nativeCanvas, native: e.data.enhancedLighting !== false};
-            if (gpuSession.native) initWebGPU();
+            gpuSession = {canvas: e.data.canvas, native: true};
+            initWebGPU(e.data.nativeCanvas);
         } else initOriginalLayers(e.data.canvas);
     } else if (e.data.type === 'setCanvas') {
         attachLayer(e.data.id, e.data.canvas);
@@ -2460,11 +2453,8 @@ function subtractEmissiveOcclusion(ctx, source, region, options) {
 }
 
 function updateAnimatedLightSource(lightSource, time) {
-    if(!OPTION_DYNAMIC_LIGHTS) {
-        return lightSource
-    }
-
-    // Animation must not mutate the map light; repeated frames stay near its base size.
+    // Both renderers gate animation on this frame's settings. Canvas state
+    // may belong to a previous frame when WebGPU samples the same map light.
     lightSource = {...lightSource};
     if (lightSource.animation instanceof Function) {
         lightSource.animation(lightSource, time);

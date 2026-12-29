@@ -352,8 +352,7 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
                                 </div>
 							</section>
 							<section class="settings-panel" role="tabpanel" id="settings-panel-display" data-settings-panel="display" aria-labelledby="settings-tab-display" tabindex="0" hidden>
-								<h2>Display &amp; performance</h2>
-								<p class="settings-hint">If play feels slow, try turning off camera centering or animated tiles.</p>
+								<h2>View</h2>
 								<ul class="settings-list">
 									<li>
 										<input type="checkbox" id="fullscreen" name="fullscreen" value="true">
@@ -367,27 +366,26 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
 										<input type="checkbox" id="animatedTiles" name="animatedTiles" value="true">
 										<label for="animatedTiles">Animated tiles</label>
 									</li>
-									<li>
+									<li class="cursor-setting">
 										<input type="checkbox" id="cursor" name="cursor" value="true">
-										<label for="cursor">Draw game cursor</label>
+										<label for="cursor">Game cursor</label>
 									</li>
+								</ul>
+								<h2>Lighting</h2>
+								<ul class="settings-list">
 									<li>
 										<input type="checkbox" id="renderShadows" name="renderShadows" value="true">
-										<label for="renderShadows">Other players’ shadows</label>
+										<label for="renderShadows">World shadows</label>
 									</li>
 									<li>
 										<input type="checkbox" id="renderPlayerShadow" name="renderPlayerShadow" value="true">
 										<label for="renderPlayerShadow">My shadow</label>
 									</li>
-									<li>
+									<li class="animated-lights-setting">
 										<input type="checkbox" id="enableDynamicLights" name="enableDynamicLights" value="true">
-										<label for="enableDynamicLights">Dynamic lights</label>
+										<label for="enableDynamicLights">Animated lights</label>
 									</li>
 									<li>
-                                        <input type="checkbox" id="enhancedLighting" name="enhancedLighting">
-                                        <label for="enhancedLighting">Enhanced lighting (WebGPU or WebGL2)</label>
-                                    </li>
-                                    <li>
 										<input type="checkbox" id="emissiveGlowEnabled" name="emissiveGlowEnabled" value="true">
 										<label for="emissiveGlowEnabled">Light-source glow</label>
 									</li>
@@ -549,7 +547,7 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
                             <option value="sunrays">Sunrays</option>
                         </select>
                     </div>
-                    <button type="button" id="renderer-preview" hidden title="Switch between enhanced lighting and Canvas">Renderer</button>
+                    <button type="button" id="renderer-preview" hidden title="Switch between GPU rendering and Canvas">Renderer</button>
                     <button type="button" id="moonwave-preview" hidden title="Cast a ripple of moonlight from your current position">Moonwave</button>
                     <button type="button" id="shadow-proxy-toggle" hidden disabled>Loading shadow proxies…</button>
                 </div>

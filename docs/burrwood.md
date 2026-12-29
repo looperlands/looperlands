@@ -541,7 +541,7 @@ Open [the campfire](http://127.0.0.1:18993/native/campfire?sky=night), [Village 
 - **Main artwork** uses the shipped landscape shaders on both renderers. **Original art** uses the authored tiles and sprites on both. Changing the location starts a fresh local session. Changing the artwork or weather keeps you in place.
 - Choose **Benchmark** and stand still. Each backend gets a one-second warm-up and four seconds of samples. Worker time includes preparing and submitting a frame. GPU completion can happen later. Frame p95 is the 95th percentile of intervals between completed worker draws. The game caps rendering at 60 FPS.
 
-The comparison controls are local to `/native/` in Burrwood. Ordinary play [prefers WebGPU on every map](world-renderer.md) with enhanced lighting enabled. Both modes use the same game simulation, assets and HTML interface. WebGPU draws the world directly, including actors, lights, weather and in-world labels. Asset loading can still use Canvas 2D for one-time metadata. The older `/gpu/` route previews the landscape on the original renderer.
+The comparison controls are local to `/native/` in Burrwood. Ordinary play [prefers WebGPU on every map](world-renderer.md). Both modes use the same game simulation, assets and HTML interface. WebGPU draws the world directly, including actors, lights, weather and in-world labels. Asset loading can still use Canvas 2D for one-time metadata. The older `/gpu/` route previews the landscape on the original renderer.
 
 ## Editing the world
 

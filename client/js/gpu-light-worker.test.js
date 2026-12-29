@@ -144,6 +144,24 @@ test('the player casts independently of scenery and updates at native art resolu
     expect(writes.casters).toHaveLength(2);
 });
 
+test.each(['fire', 'pulse'])('WebGPU updates %s light and glow together when motion settings change', animation => {
+    const {input, frame, writes, draw} = renderer();
+    input.lights.push({x: 40, y: 48, radius: 3, intensity: .75, glowIntensity: .5, animation});
+    const sample = (time, options) => {
+        frame.view.parallaxTime = time;
+        frame.lightOptions = options;
+        draw();
+        const {data} = writes.lamps.at(-1);
+        return [data[7], data[24 + 7]];
+    };
+    const original = sample(0, {});
+    expect(original[0]).not.toBe(.75);
+    expect(original[1]).not.toBe(.5);
+    expect(sample(250, {dynamicLights: false})).toEqual([.75, .5]);
+    expect(sample(500, {dynamicLights: true, reducedMotion: true})).toEqual([.75, .5]);
+    expect(sample(0, {dynamicLights: true, reducedMotion: false})).toEqual(original);
+});
+
 test('light quads are scene clipped, preserve tile glow offsets and leave prelit artwork visible at night', () => {
     const {input, frame, writes, pass, draw} = renderer();
     const lamp = {x: 80, y: 32, radius: 2, intensity: .8, color: {r: 255, g: 0, b: 0}};

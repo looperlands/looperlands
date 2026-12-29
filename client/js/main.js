@@ -312,7 +312,7 @@ define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation', 'object
                     backend.hidden = false;
                     moonwave.hidden = data.backend !== 'webgl2';
                     backend.disabled = data.unavailable;
-                    backend.title = data.unavailable ? 'WebGL2 unavailable' : 'Switch between enhanced lighting and Canvas';
+                    backend.title = data.unavailable ? 'WebGL2 unavailable' : 'Switch between GPU rendering and Canvas';
                     backend.textContent = data.backend === 'webgpu' ? 'WebGPU' : data.backend === 'webgl2' ? 'WebGL2' : 'Canvas';
                     backend.onclick = event => {
                         game.renderer.previewEnhancedLighting = data.backend === 'canvas';

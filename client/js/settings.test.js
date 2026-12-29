@@ -385,18 +385,18 @@ test('audio defaults are balanced and a saved zero survives reopening and applyi
     settings.setSettings(); expect(app.game.audioManager.setVolumes).toHaveBeenLastCalledWith({music: 0, sound: .3, ambient: .6, piano: 0});
 });
 
-test('previewing a renderer does not persist it and submitting Display restores the saved backend choice', () => {
-    const {app, settings, elements, values} = setup();
+test('saving Display keeps a local renderer preview and leaves the retired lighting preference alone', () => {
+    const {app, settings, elements, values} = setup({enhancedLighting: 'false'});
     app.game.renderer = {previewEnhancedLighting: false};
-    expect(settings.getEnhancedLighting()).toBe(true);
-    expect(elements.get('enhancedLighting').checked).toBe(true);
-    elements.get('enhancedLighting').checked = false;
+    elements.get('renderShadows').checked = false;
     settings.setSettings();
-    expect(values.has('enhancedLighting')).toBe(false);
-    expect(app.game.renderer.previewEnhancedLighting).toBe(false);
     listener(elements.get('settingsForm'), 'submit')({preventDefault: jest.fn()});
-    expect(app.game.renderer.previewEnhancedLighting).toBeUndefined();
-    expect(setup(Object.fromEntries(values)).settings.getEnhancedLighting()).toBe(false);
+    expect(elements.has('enhancedLighting')).toBe(false);
+    expect(values.get('enhancedLighting')).toBe('false');
+    expect(app.game.renderer.previewEnhancedLighting).toBe(false);
+    const reopened = setup(Object.fromEntries(values));
+    expect(reopened.settings.getRenderShadows()).toBe(false);
+    expect(reopened.settings.getRenderPlayerShadow()).toBe(true);
 });
 
 test('the compact music player is opt-in and only Save persists the choice', () => {

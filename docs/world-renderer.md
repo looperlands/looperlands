@@ -1,8 +1,8 @@
 # World renderer
 
-With **Settings → Display → Enhanced lighting** on (the default), all maps prefer WebGPU. The page checks for the API and the worker requests a hardware adapter, a device and a WebGPU canvas. During startup the original renderer can keep drawing. Once the device is ready, the page sends WebGPU frames and shows the new surface only after the worker presents a frame.
+All maps select WebGPU automatically on supported devices. The page checks for the API and the worker requests a hardware adapter, a device and a WebGPU canvas. During startup the original renderer can keep drawing. Once the device is ready, the page sends WebGPU frames and shows the new surface only after the worker presents a frame.
 
-If setup fails, a draw fails or the device is lost, the original renderer continues in the same game session with the same map, sprites and camera. It uses Canvas 2D with WebGL2 composition when available. Turning off enhanced lighting selects Canvas 2D. Burrwood’s optional landscape is a separate feature that can use WebGPU on either world renderer.
+If setup fails, a draw fails or the device is lost, the original renderer continues in the same game session with the same map, sprites and camera. It uses Canvas 2D with WebGL2 composition when available. Burrwood’s optional landscape is a separate feature that can use WebGPU on either world renderer.
 
 ## Browser and device checks
 
@@ -50,9 +50,13 @@ Three GPU passes trace the ranges 20–84, 4–20 and 0–4 art pixels, from far
 
 Placed foreground sprites such as swaying treetops use the same sky and tone curve at display resolution, preserving their authored night brightness. Adjacent sprites share a pass. Light from hidden objects below them stays out of that pass.
 
-- **Light-source glow** controls authored glow and radiance cascades. Turning it off skips the emission and cascade passes.
-- **Ambience** controls the spatial skylight, haze and water glints.
-- **Enhanced lighting** enables GPU rendering. The Living World demo and explicit WebGL2 playtests pin the original compositor so its controls continue to work.
+The map’s ambience flag controls the spatial skylight, haze and water glints. Players can adjust lighting in **Settings → Display**.
+
+- **Light-source glow** controls authored glow. Turning it off also skips radiance cascades on WebGL2.
+- **Animated lights** controls flicker and pulses. The game keeps lights steady and hides this option while the system requests reduced motion.
+- **World shadows** controls shadows from scenery, mobs and other players. **My shadow** controls your character’s cast shadow.
+
+Renderer selection is automatic. The game ignores any `enhancedLighting` preference saved by earlier versions. Local playtests can pin Canvas or WebGL2, and saving settings leaves the preview in place.
 
 Use the same clock, forecast, camera and settled ground conditions for comparisons. At the forest, check moving crowns and the ground together. At the beach, check that the shore stays fixed when toggling reflections. At night, compare the light around windows and the paths between lamps. Pressing a movement key should leave the patches of light attached to the map.
 

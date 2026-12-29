@@ -69,10 +69,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 // Safari's worker refresh callbacks drift independently of display
                 // refreshes. The worker still owns the frame cap and recovery timer.
                 const init = {type: 'initRenderer', canvas: output, visible: !document.hidden, pageRefresh: Detect.isSafari()};
-                if (game.compareRenderers) {
-                    init.compareRenderers = true;
-                    this.previewEnhancedLighting = true;
-                }
+                if (game.compareRenderers) init.compareRenderers = true;
                 // A canvas cannot change context type. Keep the original surface
                 // available until the worker has presented its first WebGPU frame.
                 if (tryWebGPU) {
@@ -82,7 +79,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                     try {
                         const nativeCanvas = surface.transferControlToOffscreen();
                         background.after(surface);
-                        this.worker.postMessage({...init, nativeCanvas, enhancedLighting: this.enhancedLighting()}, [output, nativeCanvas]);
+                        this.worker.postMessage({...init, nativeCanvas}, [output, nativeCanvas]);
                         this.webgpu = {surface, enabled: true, ready: false};
                     } catch (error) {
                         surface.remove();
@@ -1380,10 +1377,6 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 }
             },
 
-            enhancedLighting: function() {
-                return this.previewEnhancedLighting ?? (this.game.app.settings.getEnhancedLighting?.() !== false);
-            },
-
             drawWorldFrame: function(captureOnly = false) {
     
                 const field = this.game.map?.renderedWater;
@@ -1414,7 +1407,8 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 this.redrawTerrain = false;
 
                 const worldInput = this.game.started && !this.game.arcadeSession && !this.game.scriptedSequence?.locked && !$("#minigame").hasClass("active");
-                const enhancedLighting = this.enhancedLighting();
+                // Only the local preview can force Canvas. Ordinary play selects the available backend.
+                const enhancedLighting = this.previewEnhancedLighting !== false;
                 const webgpu = enhancedLighting && this.webgpu?.ready && this.webgpu.enabled && !this.inspectShadowProxies;
                 this.gpuOverlay = webgpu ? [] : undefined;
                 if (!captureOnly) {

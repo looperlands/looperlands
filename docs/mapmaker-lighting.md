@@ -24,9 +24,9 @@ For a round light, open **Source glow** and set **Glow** to **On**. **Glow inten
 
 Glow is off for existing lights until explicitly enabled. Area lights and directional spotlights do not support it; a round source must use a beam spread of 0 or 360 degrees. Keep the radius close to the flame, bulb or window so nearby roof tiles, characters and signs stay clear. The ordinary intensity and radius continue to control illumination of the ground and scenery.
 
-When artwork already emits light through its tile properties, add a round source at the same pixel center and set its ordinary intensity and shadow strength to zero. Enable glow on that source to decorate only this placement without adding another light pool or changing every copy of the tile. A fire source can use the existing fire animation for an irregular, more noticeable glow pulse; turning off **Enable Dynamic Lights** or turning on **Reduced motion** holds it steady.
+When artwork already emits light through its tile properties, add a round source at the same pixel center and set its ordinary intensity and shadow strength to zero. Enable glow on that source to decorate only this placement without adding another light pool or changing every copy of the tile. The fire animation gives the glow an irregular pulse. To hold it steady, turn off **Animated lights** or enable reduced motion on the device.
 
-The Tiled properties are `glowIntensity` (0–1, absent or 0 disables glow), `glowRadius` (whole native pixels, default 16) and optional `glowColor` (`r,g,b`) and `glowTexture` (a PNG filename without its extension). They are saved and exported with the ellipse light object. Players can turn the effect off with **Light-source glow** in the game's graphics settings.
+The Tiled properties are `glowIntensity` (0–1, absent or 0 disables glow), `glowRadius` (whole native pixels, default 16) and optional `glowColor` (`r,g,b`) and `glowTexture` (a PNG filename without its extension). They are saved and exported with the ellipse light object. Players can turn the effect off with **Light-source glow** in **Settings → Display**.
 
 For a window or a light that falls across several materials, choose **Light texture** from the list or use **Upload light texture** to add a square RGBA PNG up to 128 × 128 pixels. The upload is stored under an immutable filename in `client/img/lighting/`; commit the new PNG together with the saved map changes. Paint the emission at native pixel resolution, with the emitter at its intended position in the square. A texture twice the **Glow radius** in width and height draws pixel for pixel. Transparent pixels preserve the original artwork, for example the dark wood between two lit panes. The texture supplies its own colors and fades into daylight. Ordinary point lighting still illuminates moving characters. When reusing a texture, check how its painted light lines up with the scenery at the new location.
 
@@ -42,11 +42,11 @@ The main map uses these settings for the three windows on each of its 13 cottage
 
 ## Cast shadows
 
-Place a rectangle or polygon blocker between a light and the area you want shaded. The blocker affects local lighting independently of collision and ambient light. Set that light's **Shadow strength** above 0 and enable **Show Others' Shadows** in the game's graphics settings.
+Place a rectangle or polygon blocker between a light and the area you want shaded. The blocker affects local lighting independently of collision and ambient light. Set that light's **Shadow strength** above 0 and enable **World shadows** in **Settings → Display**.
 
-Campfires, wall torches, windows and other round lights and spotlights cast indoors and outdoors. A blank **Shadow strength** uses the default. Set it to zero to turn off casting for that source. Moving characters cast on every map. On tilesets with a registered height atlas, local lights and sunlight use the same profiles for buildings, trees and scenery. Two lights on opposite sides of an object can illuminate each other's shadows. **Show Others' Shadows** controls scenery, mobs and other players. **Show Player Shadow** controls your own character's cast.
+Campfires, wall torches, windows and other round lights and spotlights cast indoors and outdoors. A blank **Shadow strength** uses the default. Set it to zero to turn off casting for that source. Moving characters cast on every map. On tilesets with a registered height atlas, local lights and sunlight use the same profiles for buildings, trees and scenery. Two lights on opposite sides of an object can illuminate each other's shadows. **World shadows** controls scenery, mobs and other players. **My shadow** controls your own character's cast.
 
-Firelight brightens and dims as the flame moves. The shadow is softest at its far edge, where the flicker is most visible. Disable **Enable Dynamic Lights** for a steady flame and shadow.
+Firelight brightens and dims as the flame moves. The shadow is softest at its far edge, where the flicker is most visible. Disable **Animated lights** for a steady flame and shadow.
 
 Edit polygon vertices as `x,y` pairs separated by spaces. For example, `0,0 32,0 32,32 0,32` makes a 2 × 2 tile box on a 16-pixel map. Move the whole polygon using Origin X/Y or map placement. Rotated and unsupported Tiled shapes remain available in Tiled.
 
