@@ -226,6 +226,16 @@
             this.lamps = this.pipeline('Burrwood garden lamps', lampShader, {color:add, alpha:add}, 'triangle-strip');
         }
 
+        reset() {
+            for (const {field, overlay} of this.cache.values()) {
+                field?.destroy();
+                overlay?.destroy();
+            }
+            this.cache.clear();
+            this.packed?.field.buffer.destroy();
+            this.packed = undefined;
+        }
+
         upload(name, values) {
             let buffer = this.buffers.get(name);
             if (!buffer || buffer.size < values.byteLength) {
@@ -273,10 +283,11 @@
             const {x, y, texture, entries} = art;
             const high = id === 'high', cutouts = high ? [] : input.cutouts || [];
             const garden = root.BurrwoodGarden;
-            const active = frame.extensions?.['burrwood-night'] && garden?.ready && frame.scene;
+            const active = id !== 'animation' && frame.extensions?.['burrwood-night'] && garden?.ready && frame.scene;
             const light = root.BurrwoodLight;
-            const opacity = frame.nightOpacity = active ?
+            const opacity = active ?
                 light.nightOpacity(light.daylightAt(frame.scene,frame.clock,frame.atmosphere?.daylight)) : 0;
+            if (id !== 'animation') frame.nightOpacity = opacity;
             if (!opacity && !cutouts.length) return texture;
             const {width, height} = gpu;
             const key = JSON.stringify([frame.scene?.id, !!opacity, cutouts, frame.lightOptions?.emissiveGlow]);

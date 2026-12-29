@@ -4,6 +4,7 @@ const {startWorldPreview} = require('./local-world-preview');
 const spots = {
     dam: {x: 43, y: 118, checkpointId: 2},
     lamps: {x: 98, y: 118, checkpointId: 1},
+    campfire: {x: 121, y: 63, checkpointId: 5},
     woodland: {x: 87, y: 97, checkpointId: 1},
     brook: {x: 91, y: 10, checkpointId: 5},
     dock: {x: 146, y: 18, checkpointId: 5},

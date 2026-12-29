@@ -4,12 +4,14 @@
     const floats = 20;
     const shader = `
         @group(0) @binding(0) var art: texture_2d<f32>;
+        @group(0) @binding(1) var eraseMask: texture_2d<f32>;
 
         struct Vertex {
             @builtin(position) position: vec4f,
             @location(0) uv: vec2f,
             @location(1) ink: vec4f,
-            @location(2) shift: vec3f
+            @location(2) shift: vec3f,
+            @location(3) @interpolate(flat) maskScale: f32
         }
 
         @vertex fn vertex(@builtin(vertex_index) id: u32,
@@ -21,11 +23,17 @@
             let s = sin(effect.w);
             let pos = dest.xy + (mat2x2f(c,s,-s,c) * offset) / dimensions.xy;
             return Vertex(vec4f(pos * vec2f(2,-2) - vec2f(1,-1), 0, 1),
-                crop.xy + corner * crop.zw, ink, effect.xyz);
+                crop.xy + corner * crop.zw, ink, effect.xyz, dimensions.w);
         }
 
         @fragment fn fragment(v: Vertex) -> @location(0) vec4f {
-            let texel = textureLoad(art, vec2i(floor(v.uv)), 0);
+            var texel = textureLoad(art, vec2i(floor(v.uv)), 0);
+            if (v.maskScale > 0.) {
+                let at = vec2i(floor(v.uv * v.maskScale));
+                if (all(at >= vec2i(0)) && all(at < vec2i(textureDimensions(eraseMask)))) {
+                    texel *= 1. - textureLoad(eraseMask, at, 0).a;
+                }
+            }
             let rgb = select(texel.rgb, vec3f(texel.a), v.ink.a < 0);
             let color = clamp(rgb * v.ink.rgb + v.shift * texel.a, vec3f(0), vec3f(texel.a));
             return vec4f(color, texel.a) * abs(v.ink.a);
@@ -44,8 +52,9 @@
             this.runs.length = 0;
         }
 
-        append(texture) {
-            if (this.runs.at(-1)?.texture !== texture) this.runs.push({texture, start: this.count});
+        append(texture, mask) {
+            const last = this.runs.at(-1);
+            if (last?.texture !== texture || last.mask !== mask) this.runs.push({texture, mask, start: this.count});
             if (this.count * floats === this.instances.length) {
                 const next = new Float32Array(this.instances.length * 2);
                 next.set(this.instances);
@@ -75,7 +84,8 @@
             this.targets = new Map();
             this.layers = new Map();
             this.layout = device.createBindGroupLayout({entries: [
-                {binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: {}}
+                {binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: {}},
+                {binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: {}}
             ]});
             const module = device.createShaderModule({label: 'Pixel atlas', code: shader});
             const pipeline = (format, screen = false) => device.createRenderPipeline({
@@ -142,6 +152,11 @@
             return texture;
         }
 
+        releaseImage(source) {
+            this.images.get(source)?.destroy();
+            this.images.delete(source);
+        }
+
         rect(name, x, y, w, h, color) {
             this.draw(name, this.white, 0, 0, 1, 1, x, y, w, h, {tint: color, alpha: color[3]});
         }
@@ -153,7 +168,8 @@
             const fullSize = name.startsWith('ui') || name === 'screen' || name === 'photo' || name === 'exposure';
             const width = fullSize ? this.outputWidth : this.width;
             const height = fullSize ? this.outputHeight : this.height;
-            const i = layer.append(this.image(source)), a = layer.instances;
+            const mask = options?.eraseMask ? this.image(options.eraseMask) : undefined;
+            const i = layer.append(this.image(source), mask), a = layer.instances;
             a[i] = (dx + dw / 2) / width;
             a[i + 1] = (dy + dh / 2) / height;
             a[i + 2] = dw;
@@ -168,14 +184,17 @@
             a[i + 15] = options?.angle || 0;
             a[i + 16] = width; a[i + 17] = height;
             a[i + 18] = options?.shear || 0;
+            a[i + 19] = mask ? mask.width / source.width : 0;
         }
 
-        group(texture) {
-            let group = this.groups.get(texture);
+        group(texture, mask = this.white) {
+            let groups = this.groups.get(mask);
+            if (!groups) this.groups.set(mask, groups = new WeakMap());
+            let group = groups.get(texture);
             if (!group) {
                 group = this.device.createBindGroup({layout: this.layout,
-                    entries: [{binding: 0, resource: texture.createView()}]});
-                this.groups.set(texture, group);
+                    entries: [{binding: 0, resource: texture.createView()}, {binding: 1, resource: mask.createView()}]});
+                groups.set(texture, group);
             }
             return group;
         }
@@ -184,6 +203,14 @@
         // submission, so sharing a buffer between passes would overwrite earlier draws.
         flush(name, target = this.texture(name), load = false, pipeline) {
             const layer = this.layers.get(name);
+            // Refraction may read the same layer it draws into. Snapshot only
+            // when a visible effect samples it, once for all strips in this pass.
+            let snapshot;
+            if (load && layer?.runs.some(run => run.texture === target)) {
+                const {width, height} = target;
+                snapshot = this.texture('snapshot', width, height);
+                this.encoder.copyTextureToTexture({texture: target}, {texture: snapshot}, [width, height]);
+            }
             const pass = this.encoder.beginRenderPass({label: name, colorAttachments: [{
                 view: target.createView(), loadOp: load ? 'load' : 'clear',
                 clearValue: [0,0,0,0], storeOp: 'store'
@@ -194,8 +221,8 @@
                 pass.setVertexBuffer(0, layer.buffer);
                 const runs = layer.runs;
                 for (let i = 0; i < runs.length; i++) {
-                    const {texture, start} = runs[i];
-                    pass.setBindGroup(0, this.group(texture));
+                    const {texture, mask, start} = runs[i];
+                    pass.setBindGroup(0, this.group(texture === target ? snapshot : texture, mask));
                     pass.draw(4, (runs[i + 1]?.start ?? layer.count) - start, 0, start);
                 }
                 this.draws += runs.length;

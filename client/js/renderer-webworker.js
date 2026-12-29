@@ -209,7 +209,7 @@ async function setBodyMap(map) {
             dayNight: self.SceneEnvironment.defaults.dayNight}}));
     bakedShadowMask = mask;
     proxyAtlas = atlas;
-    if (!comparison?.native) heightShadows = new self.HeightShadows.Pass(map, atlas);
+    if (!gpuSession?.native) heightShadows = new self.HeightShadows.Pass(map, atlas);
     self.postMessage({type: 'shadowProxyAtlas', ready: true});
 }
 
@@ -426,7 +426,7 @@ function boundedScene(scene) {
 let pendingCanvasSize;
 let composingWorld = false;
 let waterPainter, waterData, proxyAtlas;
-let comparison, nativeWorld;
+let gpuSession, nativeWorld, comparison;
 let frameExtensions;
 let frameTerrainLayers;
 const terrainPadding = 80;
@@ -1021,21 +1021,21 @@ function renderFrame(packet) {
     const actors = packet.renderData.find(data => data?.type === 'entities');
     const view = actors && {...filterReadyActors(actors), mapId: packet.mapId, player: packet.player,
         players: packet.ambience?.fx?.players, parallaxTime: frameTime, worldTime: packet.worldTime};
-    const native = !!(comparison && !comparison.failed && packet.backend === 'webgpu' && view);
-    if (comparison) {
+    const native = !!(gpuSession && !gpuSession.failed && packet.backend === 'webgpu' && view);
+    if (gpuSession) {
         // The two backends accumulate exposures in incompatible targets.
-        if (native !== comparison.native && (photoRequest?.sample || photoRequest?.photo)) {
+        if (native !== gpuSession.native && (photoRequest?.sample || photoRequest?.photo)) {
             photoRequest.release?.();
             photoRequest.port.postMessage(null);
             photoRequest = null;
         }
-        comparison.native = native;
+        gpuSession.native = native;
         if (native && !nativeWorld) {
             scheduleNextFrame();
             return;
         }
         if (!native) {
-            if (!contexes.combined) initOriginalLayers(comparison.canvas);
+            if (!contexes.combined) initOriginalLayers(gpuSession.canvas);
             if (!heightShadows && proxyAtlas) heightShadows = new self.HeightShadows.Pass(bodyMap, proxyAtlas);
             if (!waterPainter && waterData?.wet.length) waterPainter = new self.WaterPainter(waterData);
         }
@@ -1044,7 +1044,7 @@ function renderFrame(packet) {
     if (view && photoRequest?.trackSubjects) view.photoSubjects = [];
     const scale = view?.scale || 1;
     if (!native) resizeWorkerLayers(scale);
-    const output = pendingCanvasSize || canvases.combined || comparison?.canvas;
+    const output = pendingCanvasSize || canvases.combined || gpuSession?.canvas;
     const viewport = native ? {width: Math.ceil(output.width / scale), height: Math.ceil(output.height / scale)} : canvases.background;
     if (rendererExtensions?.ready?.(packet.extensions, {...view,
         viewportWidth: native ? viewport.width : viewport.width / scale,
@@ -1059,7 +1059,7 @@ function renderFrame(packet) {
     frameGlowSources = lights;
     // Never use an extension backed by a lost device during fallback, even
     // if the next game packet was sent before the failure notification.
-    frameExtensions = comparison?.failed ? {...packet.extensions, 'burrwood-webgpu': null} : packet.extensions;
+    frameExtensions = gpuSession?.failed ? {...packet.extensions, 'burrwood-webgpu': null} : packet.extensions;
     const scene = packet.scene;
     const lightOptions = packet.renderData.find(layer => layer?.id === 'lights')?.options;
     playerPosition = packet.player;
@@ -1071,8 +1071,8 @@ function renderFrame(packet) {
     if (native) {
         activeCompositor = null;
         try {
-            const inputs = {tileset: comparison.art || tileset, sprites, cursors, terrainDefinitions, lightEmittingTiles, water: waterData,
-                hasLoadedFont, proxyAtlas, bakedShadowMask, lights, obstacles, bodyMap, extensions: rendererExtensions,
+            const inputs = {tileset: gpuSession.art || tileset, sprites, cursors, terrainDefinitions, lightEmittingTiles, water: waterData,
+                hasLoadedFont, proxyAtlas, bakedShadowMask: shadows.bakedShadowMask, lights, obstacles, bodyMap, extensions: rendererExtensions,
                 width: output.width, height: output.height, shadowScene: shadows.shadowScene,
                 tileAppearance: rendererExtensions?.tileAppearance?.(frameExtensions) || [],
                 cutouts: rendererExtensions?.terrainCutouts?.(frameExtensions, {...view,
@@ -1085,7 +1085,7 @@ function renderFrame(packet) {
                 sky: frameSky, weather: frameWeather, gpu: nativeWorld.gpu
             });
             const pending = nativeWorld.draw(frame, packet, inputs, photoRequest);
-            reportArtwork(!!inputs.landscape);
+            if (comparison) reportArtwork(!!inputs.landscape);
             if (!pending) photoRequest = null;
             reportSnowCover(view);
             if (!packet.captureOnly && reportedBackend?.backend !== 'webgpu') {
@@ -1099,7 +1099,7 @@ function renderFrame(packet) {
         } finally {
             composingWorld = false;
         }
-        recordComparison(frameTime, 'webgpu', packet.captureOnly);
+        if (comparison) recordComparison(frameTime, 'webgpu', packet.captureOnly);
         finishDraw();
         return;
     }
@@ -1110,7 +1110,9 @@ function renderFrame(packet) {
         presentFrame(frame, shadows, overlays, packet.player, packet.combatFeedback);
     }
     if (activeCompositor || !requireWebGL2) reportSnowCover(view);
-    if (!shadows.inspect) reportBackend(requireWebGL2 || packet.enhancedLighting);
+    if (!packet.captureOnly && (!shadows.inspect || gpuSession)) {
+        reportBackend(!shadows.inspect && (requireWebGL2 || packet.enhancedLighting));
+    }
     if (requireWebGL2 && !activeCompositor) {
         composingWorld = false;
         framePointShadows = null;
@@ -1212,7 +1214,8 @@ function prepareEnvironment(frame, packet, native, viewport) {
         frame.weatherScene = frameWeatherScene;
         frame.sky = frameSky;
         frame.shadowScene = shadowScene;
-        return {shadowScene};
+        frame.lightIntensity = sceneLightIntensity(scene, packet.mapId, clock, atmosphere, lightOptions, frameWeather);
+        return {shadowScene, bakedShadowMask: skyOptions && skyOptions.shadows !== false ? bakedShadowMask : null};
     }
     beginWorldFrame(!inspect && (requireWebGL2 || packet.enhancedLighting !== false));
     const shadowSurface = (inspect || skyOptions) && renderSkyShadows(view, shadowScene, frameSky, profileOptions);
@@ -1229,8 +1232,8 @@ function prepareTerrain(view, scene) {
     if (frameReadsTerrain && !(tileset instanceof OffscreenCanvas)) {
         const sheet = new OffscreenCanvas(tileset.width, tileset.height);
         sheet.getContext('2d', {willReadFrequently: true}).drawImage(tileset, 0, 0);
-        // Keep the decoded atlas for the other backend during A/B play.
-        if (comparison) comparison.art = tileset;
+        // Keep the decoded atlas for WebGPU if the original renderer starts first.
+        if (gpuSession && !gpuSession.failed) gpuSession.art = tileset;
         else tileset.close();
         tileset = sheet;
     }
@@ -1374,27 +1377,29 @@ function recordComparison(start, backend, captureOnly) {
 }
 
 function nativeFailed(error) {
-    if (comparison.failed) return;
-    comparison.failed = true;
-    console.error('WebGPU renderer unavailable', error);
-    self.postMessage({type: 'gpuUnavailable', message: error.message || 'WebGPU could not render this scene'});
+    if (gpuSession.failed) return;
+    gpuSession.failed = true;
+    if (comparison) console.warn('WebGPU renderer unavailable', error);
+    self.postMessage({type: 'gpuUnavailable', message: error?.message || 'WebGPU could not render this scene'});
     if (self.GpuWorld) self.GpuWorld.deviceReady = Promise.resolve(null);
     nativeWorld?.gpu.device.destroy();
     nativeWorld = null;
 }
 
-function initComparison(canvas, nativeCanvas) {
-    comparison = {canvas, native: true};
+function initWebGPU() {
+    const {nativeCanvas} = gpuSession;
+    gpuSession.nativeCanvas = null;
     try {
         importScripts('gpu-world-worker.js');
         // Optional world extensions can share the same device without
         // acquiring another adapter or owning its lifetime.
         self.GpuWorld.deviceReady = self.GpuWorld.open(nativeCanvas, nativeFailed).then(world => {
-            if (comparison.failed) {
+            if (gpuSession.failed) {
                 world.gpu.device.destroy();
                 return null;
             }
             nativeWorld = world;
+            self.postMessage({type: 'gpuReady'});
             return world.gpu.device;
         }).catch(nativeFailed);
     } catch (error) {
@@ -1430,6 +1435,11 @@ onmessage = (e) => {
         }
         return;
     }
+    // Respect a saved Canvas preference. The optional landscape can still
+    // request the shared device independently of the world compositor.
+    if (gpuSession?.nativeCanvas && ((e.data.type === 'render' && e.data.enhancedLighting) || e.data.type === 'burrwoodGPULandscape')) {
+        initWebGPU();
+    }
     if (e.data.type === 'requireWebGL2') {
         requireWebGL2 = true;
         return;
@@ -1442,11 +1452,11 @@ onmessage = (e) => {
     }
     if (e.data.type === 'setWaterSurfaces') {
         waterPainter = null;
-        if (comparison) waterData = e.data;
+        if (gpuSession) waterData = e.data;
         if (e.data.wet.length) {
             if (!self.WaterSurfaces) importScripts('watersurfaces.js');
             if (!self.WaterPainter) importScripts('ocean-worker.js', 'water-renderer-worker.js');
-            if (!comparison?.native) waterPainter = new self.WaterPainter(e.data);
+            if (!gpuSession?.native) waterPainter = new self.WaterPainter(e.data);
         }
         return;
     }
@@ -1488,9 +1498,9 @@ onmessage = (e) => {
         const generation = ++tilesetGeneration;
         const {requestId, src} = e.data;
         const previousTileset = tileset;
-        if (comparison?.art) {
-            comparison.art.close();
-            comparison.art = null;
+        if (gpuSession?.art) {
+            gpuSession.art.close();
+            gpuSession.art = null;
         }
         scenerySnow = null;
         tileset = undefined;
@@ -1519,8 +1529,11 @@ onmessage = (e) => {
     } else if (e.data.type === 'initRenderer') {
         pageVisible = e.data.visible;
         pageRefresh = e.data.pageRefresh === true;
-        if (e.data.nativeCanvas) initComparison(e.data.canvas, e.data.nativeCanvas);
-        else initOriginalLayers(e.data.canvas);
+        if (e.data.compareRenderers) comparison = {};
+        if (e.data.nativeCanvas) {
+            gpuSession = {canvas: e.data.canvas, nativeCanvas: e.data.nativeCanvas, native: e.data.enhancedLighting !== false};
+            if (gpuSession.native) initWebGPU();
+        } else initOriginalLayers(e.data.canvas);
     } else if (e.data.type === 'setCanvas') {
         attachLayer(e.data.id, e.data.canvas);
     } else if (e.data.type === "loadSprite") {
@@ -2190,6 +2203,26 @@ function drawTerrainIllumination(ctx, setting, cameraX, cameraY) {
     ctx.restore();
 }
 
+function sceneLightIntensity(scene, mapId, clock, atmosphereLight, options, state) {
+    let intensity;
+    if (atmosphereLight) {
+        intensity = 1 - atmosphereLight.darkness;
+    } else if (scene?.dn_cycle && scene.dn_cycle !== 'false') {
+        const daylight = cycleDaylight(mapId, clock);
+        const min = mapId === 'main' ? MAIN_MAP_MIN_LIGHT_INTENSITY : MIN_GLOBAL_LIGHT_INTENSITY;
+        const max = mapId === 'main' ? MAIN_MAP_MAX_LIGHT_INTENSITY : MAX_GLOBAL_LIGHT_INTENSITY;
+        intensity = min + daylight * (max - min);
+    } else {
+        intensity = 1 - (parseFloat(scene?.darkness) || 0);
+    }
+    if (state && options?.ambience !== false) {
+        // Night haze gives way to the spatial daylight pass through dawn and dusk.
+        const haze = 1 - (state.cloudLight?.daylight || 0);
+        intensity = Math.max(0, intensity - state.darkness * haze);
+    }
+    return intensity;
+}
+
 function renderLightOverlay(lightSources, cameraX, cameraY, scale, serverTime, scene, tileLights, options, mapId, worldTime,
     atmosphereLight = authoredLightAt(scene, worldTime ?? serverTime + performance.now())) {
 
@@ -2197,27 +2230,13 @@ function renderLightOverlay(lightSources, cameraX, cameraY, scale, serverTime, s
     OPTION_PLAYER_SHADOW = options?.playerShadow ?? true;
     OPTION_DYNAMIC_LIGHTS = options?.dynamicLights !== false && options?.reducedMotion !== true;
 
-    if (atmosphereLight) {
-        GLOBAL_LIGHT_INTENSITY = 1 - atmosphereLight.darkness;
-    } else if(scene.dn_cycle && scene.dn_cycle !== "false") {
-        const daylight = cycleDaylight(mapId, worldTime ?? serverTime + performance.now());
-        const min = mapId === 'main' ? MAIN_MAP_MIN_LIGHT_INTENSITY : MIN_GLOBAL_LIGHT_INTENSITY;
-        const max = mapId === 'main' ? MAIN_MAP_MAX_LIGHT_INTENSITY : MAX_GLOBAL_LIGHT_INTENSITY;
-        GLOBAL_LIGHT_INTENSITY = min + daylight * (max - min);
-    } else {
-        GLOBAL_LIGHT_INTENSITY = 1 - parseFloat(scene.darkness);
-    }
     const weather = !composingWorld && sceneForecast(scene, mapId);
     let state = composingWorld ? frameWeather : null;
     if (weather && options?.ambience !== false) {
         if (!self.SceneWeather) importScripts('weather-worker.js');
         state = self.SceneWeather.sample(weather, worldTime ?? serverTime + performance.now());
     }
-    if (state && options?.ambience !== false) {
-        // Night haze gives way to the spatial daylight pass through dawn and dusk.
-        const haze = 1 - (state.cloudLight?.daylight || 0);
-        GLOBAL_LIGHT_INTENSITY = Math.max(0, GLOBAL_LIGHT_INTENSITY - state.darkness * haze);
-    }
+    GLOBAL_LIGHT_INTENSITY = sceneLightIntensity(scene, mapId, worldTime ?? serverTime + performance.now(), atmosphereLight, options, state);
     // Clear the light canvas
     let canvas = canvases['lighting'];
     let ctx = contexes['lighting'];

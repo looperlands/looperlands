@@ -31,6 +31,25 @@ const part = (spriteName, attrs) => ({spriteName,sx:16,sy:8,sW:16,sH:16,dx:-4,dy
 const image = () => ({width:64,height:64});
 const entity = (...drawData) => ({translateX:262,translateY:94,depthY:99,drawData});
 
+test('piano audience plaques measure loaded glyphs, constrain long titles and survive repeated frames', async () => {
+    const {gpu,extensions,draw,frame,view} = await scene();
+    vm.runInNewContext(read('piano-audience-worker.js'),{self:{RendererExtensions:extensions}});
+    view.healthTime = 500;
+    const state = {anchor:{x:12,y:7},notes:[],title:'A',startedAt:0,duration:1000};
+    frame.extensions['piano-audience'] = state;
+    draw();
+    const width = gpu.rect.mock.calls[0][3];
+    expect(width).toBeGreaterThan(36);
+    const glyphWidth = gpu.draw.mock.calls[0][8];
+    state.title = 'W'.repeat(48);
+    gpu.draw.mockClear();
+    gpu.rect.mockClear();
+    draw();
+    expect(gpu.rect.mock.calls[0][3]).toBe(228);
+    expect(gpu.draw.mock.calls).toHaveLength(48);
+    expect(gpu.draw.mock.calls[0][8]).toBeLessThan(glyphWidth);
+});
+
 test('native art aligns mirrored poses, held gear, scenery, overhead indicators and photo subjects', async () => {
     const {gpu,sprites,extensions,draw,view,frame} = await scene();
     const order = ['shadow16','foliage','gear','body','badge','bird'];
@@ -141,6 +160,28 @@ test('snow is uploaded on movement and the collision mask still excludes blocked
     draw();
     expect(gpu.draw.mock.calls.at(-1)[1]).not.toBe(mask);
     expect(gpu.draw.mock.calls.at(-1)[1].label).toBe('Snow cover');
+});
+
+test('Lavaland basalt overrides dirt and maps without a profile keep snow on walkable cells', async () => {
+    const {actor, frame, view, sandbox} = await scene();
+    frame.mapId = 'main';
+    Object.assign(view, {cameraX:0, cameraY:0, snowDepth:1});
+    const tileset = {width:320, height:1024};
+    sandbox.OffscreenCanvas = class {
+        getContext() {
+            return {drawImage() {}, getImageData: () => ({data:new Uint8Array(320 * 1024 * 4).fill(255)})};
+        }
+    };
+    const bodyMap = {mapId:'main', width:2, data:[[359,1221],359]};
+    const groundAt = actor.snowGround(frame, {tileset, bodyMap, proxyAtlas:{}});
+    expect(groundAt(2, 1, true)).toBe(false);
+    expect(groundAt(18, 1, false)).toBe(true);
+    expect(frame.snowMaterials.data[17 * frame.snowMaterials.width + 2]).toBe(2);
+    frame.mapId = 'other';
+    const unprofiled = actor.snowGround(frame, {});
+    expect(unprofiled(2,1,false)).toBe(false);
+    expect(unprofiled(2,1,true)).toBe(true);
+    expect(frame.snowMaterials).toBeUndefined();
 });
 
 test('landscape draws trunks above ground details and preserves unclaimed steps, with no second puddle pass', async () => {

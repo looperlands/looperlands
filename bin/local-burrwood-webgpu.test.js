@@ -31,7 +31,7 @@ async function open(id, session, path = '/gpu/', art) {
 
 test('each link starts a fresh local session on open ground in its own Burrwood scene', async () => {
     const destinations = {falls: 206, mere: 205, heron: 2, square: 4, orchard: 975, grove: 405, trail: 12,
-        woodland: 4, brook: 2, dock: 2, kite: 7, pads: 205, dam: 3, lamps: 4};
+        woodland: 4, brook: 2, dock: 2, kite: 7, pads: 205, dam: 3, lamps: 4, campfire: 2};
     for (const [index, id] of [undefined, ...Object.keys(destinations)].entries()) {
         const sessionId = 'local-' + index;
         const {res, request} = await open(id, {sessionId});

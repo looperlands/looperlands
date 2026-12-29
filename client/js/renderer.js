@@ -28,8 +28,9 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
             init: function(game, canvas, background, foreground) {
                 this.game = game;
     
-                this.context = !game.compareRenderers && canvas?.getContext ? canvas.getContext('2d') : null;
-                this.foreground = !game.compareRenderers && foreground?.getContext ? foreground.getContext('2d') : null;
+                const tryWebGPU = !game.forceOriginalRenderer && !!globalThis.navigator?.gpu;
+                this.context = !tryWebGPU && canvas?.getContext ? canvas.getContext('2d') : null;
+                this.foreground = !tryWebGPU && foreground?.getContext ? foreground.getContext('2d') : null;
     
                 this.background = background;
     
@@ -68,20 +69,29 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 // Safari's worker refresh callbacks drift independently of display
                 // refreshes. The worker still owns the frame cap and recovery timer.
                 const init = {type: 'initRenderer', canvas: output, visible: !document.hidden, pageRefresh: Detect.isSafari()};
-                const transfer = [output];
                 if (game.compareRenderers) {
-                    // A canvas cannot switch context types once acquired. Only the
-                    // selected backend renders. Both use the same live game packets.
+                    init.compareRenderers = true;
+                    this.previewEnhancedLighting = true;
+                }
+                // A canvas cannot change context type. Keep the original surface
+                // available until the worker has presented its first WebGPU frame.
+                if (tryWebGPU) {
                     const surface = document.createElement('canvas');
                     surface.id = 'webgpu-world';
                     surface.style.cssText = 'width:100%;height:100%;visibility:hidden;pointer-events:none';
-                    background.after(surface);
-                    this.comparison = {enabled: true, surface};
-                    this.previewEnhancedLighting = true;
-                    init.nativeCanvas = surface.transferControlToOffscreen();
-                    transfer.push(init.nativeCanvas);
+                    try {
+                        const nativeCanvas = surface.transferControlToOffscreen();
+                        background.after(surface);
+                        this.worker.postMessage({...init, nativeCanvas, enhancedLighting: this.enhancedLighting()}, [output, nativeCanvas]);
+                        this.webgpu = {surface, enabled: true, ready: false};
+                    } catch (error) {
+                        surface.remove();
+                        this.webgpu = {enabled: false, error: error.message};
+                    }
+                } else if (game.compareRenderers) {
+                    this.webgpu = {enabled: false, error: 'WebGPU is unavailable in this browser'};
                 }
-                this.worker.postMessage(init, transfer);
+                if (!this.webgpu?.surface) this.worker.postMessage(init, [output]);
                 document.addEventListener('visibilitychange', () => {
                     this.worker.postMessage({type: 'visibility', visible: !document.hidden});
                 });
@@ -91,14 +101,16 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 const self = this;
                 let pendingRefresh;
                 this.worker.addEventListener("message", (e) => {
-                    if (self.comparison && e.data.type === 'renderBackend') {
+                    if (self.webgpu && e.data.type === 'gpuReady') {
+                        self.webgpu.ready = true;
+                    } else if (self.webgpu && e.data.type === 'renderBackend') {
                         const native = e.data.backend === 'webgpu';
-                        self.comparison.backend = e.data.backend;
-                        self.comparison.surface.style.visibility = native ? 'visible' : 'hidden';
+                        self.webgpu.backend = e.data.backend;
+                        if (self.webgpu.surface) self.webgpu.surface.style.visibility = native ? 'visible' : 'hidden';
                         canvas.style.visibility = native ? 'hidden' : 'visible';
-                    } else if (self.comparison && e.data.type === 'gpuUnavailable') {
-                        self.comparison.enabled = false;
-                        self.comparison.error = e.data.message;
+                    } else if (self.webgpu && e.data.type === 'gpuUnavailable') {
+                        self.webgpu.enabled = self.webgpu.ready = false;
+                        self.webgpu.error = e.data.message;
                     } else if (e.data.type === "rendered") {
                         if (e.data.panelShadow) {
                             const style = document.body.style;
@@ -1368,6 +1380,10 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 }
             },
 
+            enhancedLighting: function() {
+                return this.previewEnhancedLighting ?? (this.game.app.settings.getEnhancedLighting?.() !== false);
+            },
+
             drawWorldFrame: function(captureOnly = false) {
     
                 const field = this.game.map?.renderedWater;
@@ -1398,7 +1414,8 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 this.redrawTerrain = false;
 
                 const worldInput = this.game.started && !this.game.arcadeSession && !this.game.scriptedSequence?.locked && !$("#minigame").hasClass("active");
-                const webgpu = this.comparison?.enabled && this.game.map.mapId === 'burrwood';
+                const enhancedLighting = this.enhancedLighting();
+                const webgpu = enhancedLighting && this.webgpu?.ready && this.webgpu.enabled && !this.inspectShadowProxies;
                 this.gpuOverlay = webgpu ? [] : undefined;
                 if (!captureOnly) {
                     if (!this.gpuOverlay) {
@@ -1481,7 +1498,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 this.worker.postMessage({
                     type: "render", renderData, combatFeedback, captureOnly,
                     ...(webgpu ? {backend: 'webgpu', gpuOverlay: this.gpuOverlay} : {}),
-                    enhancedLighting: this.previewEnhancedLighting ?? (this.game.app.settings.getEnhancedLighting?.() !== false),
+                    enhancedLighting,
                     player: {x: player?.x ?? 0, y: player?.y ?? 0},
                     serverTime: this.game.serverTime,
                     worldTime: this.game.getWorldTime(),

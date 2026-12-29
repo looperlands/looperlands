@@ -2,23 +2,38 @@
 // original. Only the wet pixels accept reflections, light and surface motion.
 (function (root) {
     'use strict';
+    const maxSplashes = 6;
+    const tideOffset = 4 + maxSplashes * 4;
+    const shoreOffset = tideOffset + 4;
     const shader = `
         struct Surface {
             camera: vec2f, time: f32, refract: f32,
-            splashes: array<vec4f,6>
+            splashes: array<vec4f,${maxSplashes}>,
+            tide: vec4f,
+            shores: array<vec4f>
         }
-        @group(0) @binding(0) var<uniform> scene: Surface;
+        @group(0) @binding(0) var<storage, read> scene: Surface;
         @group(0) @binding(1) var mask: texture_2d<f32>;
         @group(0) @binding(2) var banks: texture_2d<f32>;
         @group(0) @binding(3) var fish: texture_2d<f32>;
         @group(0) @binding(4) var details: texture_2d<f32>;
         @group(0) @binding(5) var net: texture_2d<f32>;
         @group(0) @binding(6) var base: texture_2d<f32>;
+        @group(0) @binding(7) var shelf: texture_2d<f32>;
         @vertex fn vertex(@builtin(vertex_index) v: u32) -> @builtin(position) vec4f {
             return vec4f(f32(v & 1u) * 4.0 - 1.0,f32(v >> 1u) * 4.0 - 1.0,0,1);
         }
         fn over(top: vec4f, under: vec4f) -> vec4f {
             return top + under * (1.0 - top.a);
+        }
+        fn shallows(world: vec2f) -> vec4f {
+            var nearest = f32(textureDimensions(shelf).x - 1u);
+            for (var i = 0u; i < u32(scene.tide.y); i++) {
+                let beach = scene.shores[i];
+                let foot = vec2f(clamp(world.x, beach.x, beach.y), beach.z);
+                nearest = min(nearest, distance(world, foot));
+            }
+            return textureLoad(shelf, vec2i(i32(round(nearest)), 0), 0);
         }
         fn light(world: vec2i, flow: vec2f) -> vec4f {
             let time = scene.time;
@@ -32,14 +47,17 @@
         @fragment fn fragment(@builtin(position) pos: vec4f) -> @location(0) vec4f {
             let p = vec2i(pos.xy);
             let world = p + vec2i(scene.camera);
+            if (any(world < vec2i(0)) || any(world/16 >= vec2i(textureDimensions(mask)))) { return vec4f(0); }
             let water = textureLoad(mask,world/16,0);
-            if (water.a == 0 || any(world < vec2i(0))) { return vec4f(0); }
+            let coast = water.b > 0 && scene.tide.x > 0;
+            if (water.a == 0 && !coast) { return vec4f(0); }
             let coverage = 1.0 - textureLoad(banks,p,0).a;
             let flow = round(water.rg*255.0) - 128;
             var surface = textureLoad(fish,p,0);
+            if (coast) { surface = over(surface, shallows(vec2f(world) + .5)); }
             if (scene.refract > 0) {
                 if (scene.refract == 2) { surface = over(light(world,flow),surface); }
-                for (var i = 0u; i < 6u; i++) {
+                for (var i = 0u; i < ${maxSplashes}u; i++) {
                     let splash = scene.splashes[i];
                     if (splash.w <= 0) { break; }
                     let offset = (vec2f(world)-splash.xy)*vec2f(1,2);
@@ -64,6 +82,15 @@
         for (const {area, mask} of surfaces) {
             const direction = root.WaterSurfaces.currents[area.flow];
             const [dx,dy] = direction ? direction.map(v => v * root.WaterSurfaces.currentSpeed) : [3,-2];
+            // Blue extends only the tide artwork onto the beach. Alpha stays
+            // the authored water footprint used by other passes and swimmers.
+            const coast = area.edges?.length ? 255 : 0;
+            for (const {x,y} of area.edges || []) {
+                const p = 4*(y*width+x);
+                bytes[p] = 128+dx;
+                bytes[p+1] = 128+dy;
+                bytes[p+2] = coast;
+            }
             for (let y = 0; y < area.height; y++) {
                 const spans = mask.rows?.[y] || [0,area.width];
                 for (let j = 0; j < spans.length; j += 2) {
@@ -71,12 +98,35 @@
                         const p = 4*((area.y+y)*width + area.x+x);
                         bytes[p] = 128+dx;
                         bytes[p+1] = 128+dy;
+                        bytes[p+2] = coast;
                         bytes[p+3] = 255;
                     }
                 }
             }
         }
         return root.GpuActorBatch.texture(gpu.device,'Water currents',width,height,bytes);
+    }
+
+    // Sample the original shelf gradient once for each distance from shore.
+    // This replaces the full-size Canvas depth image with a single colour row.
+    function shelfTexture(gpu) {
+        const {shelfColors, shelfRadius, deepWater} = root.Ocean.art;
+        const deep = root.GpuActorBatch.rgba(deepWater);
+        const bytes = new Uint8ClampedArray((shelfRadius+1)*4);
+        for (let i = 1; i < shelfColors.length; i++) {
+            const [start, a] = shelfColors[i-1], [end, b] = shelfColors[i];
+            const first = root.GpuActorBatch.rgba(a), last = root.GpuActorBatch.rgba(b);
+            for (let x = Math.ceil(start*shelfRadius); x <= end*shelfRadius; x++) {
+                const t = (x/shelfRadius-start)/(end-start);
+                const alpha = first[3]*(1-t)+last[3]*t;
+                for (let c = 0; c < 3; c++) {
+                    const value = first[c]*(1-t)+last[c]*t;
+                    bytes[x*4+c] = 255*(deep[c]+alpha*Math.max(0,value-deep[c]));
+                }
+                bytes[x*4+3] = 255;
+            }
+        }
+        return root.GpuActorBatch.texture(gpu.device,'Tide colours',shelfRadius+1,1,bytes);
     }
 
     // Sprite-like effects in the original renderer are built from native
@@ -162,9 +212,14 @@
             this.painter = new root.WaterPainter(data);
             this.ocean = new root.Ocean();
             this.mask = shoreMask(gpu,this.painter.surfaces);
-            this.params = new Float32Array(28);
+            let count = 0;
+            for (const surface of this.painter.surfaces) if (surface.area.edges?.length) {
+                surface.banks = root.Ocean.art.beaches(surface.area);
+                count += surface.banks.length;
+            }
+            this.params = new Float32Array(shoreOffset + 4 * Math.max(1, count));
             this.buffer = gpu.device.createBuffer({label:'Water surface', size:this.params.byteLength,
-                usage:GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST});
+                usage:GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST});
             const module = gpu.device.createShaderModule({label:'Water',code:shader});
             this.pipeline = gpu.device.createRenderPipeline({layout:'auto',vertex:{module,entryPoint:'vertex'},
                 fragment:{module,entryPoint:'fragment',targets:[{format:'rgba8unorm'}]}});
@@ -197,12 +252,15 @@
             }
             const art = this.art ||= atlas(gpu);
             const options = view.waterEffects || {};
+            const coasts = options.tide === false ? [] : wet.filter(surface => surface.banks);
+            if (coasts.length) art.shelf ||= shelfTexture(gpu);
             // Landscape supplies its own surface and fish. Swimmers, stone
             // splashes and reflected scenery use the shared water mask.
             const externalOcean = input.landscape?.ocean;
             const reflect = options.reflections !== false;
             const now = view.healthTime, tick = view.reducedMotion ? 0 : Math.floor(now/125);
             const time = view.reducedMotion ? 0 : view.parallaxTime;
+            const seconds = Math.floor(time/50)*.05;
             const sun = view.sunlight || 0, moon = (1-(view.daylight ?? 1))*(view.clearSky ?? 1);
             const sky = reflect && view.ambienceEnabled !== false && (sun > moon ?
                 {glint:art.sun,strength:sun} : moon && {glint:art.moon,strength:.8*moon});
@@ -219,7 +277,10 @@
             for (const surface of wet) {
                 const {area, box, wetPixels} = surface;
                 if (externalOcean && area.kind === 'ocean') continue;
-                this.ocean.drawFish(fish,surface,screen,view,painter.marks,false,art);
+                if (area.kind === 'ocean') this.ocean.drawFish(fish,surface,screen,view,painter.marks,false,art);
+                if (options.tide !== false && surface.banks) for (const bank of surface.banks) {
+                    if (bank.y+44 >= y && bank.y < y+h) root.Ocean.art.breakers(batch,bank,x,x+w,seconds);
+                }
                 painter.surfaceDetails(batch,area,box,screen,tick,time,wetPixels,false,sky);
             }
             const roughness = Math.min(1,view.rain || 0);
@@ -236,9 +297,15 @@
             const {params,buffer,pipeline} = this;
             params.fill(0);
             // 0 disables refraction, 1 draws splash rings, 2 adds the moving light net.
-            params.set([x,y,Math.floor(time/50)*.05,options.refraction === false ? 0 : externalOcean ? 1 : 2]);
+            params.set([x,y,seconds,options.refraction === false ? 0 : externalOcean ? 1 : 2]);
+            let bankCount = 0;
+            for (const {area,banks: beaches} of coasts) {
+                for (const bank of beaches) params.set([bank.left,bank.right,bank.y], shoreOffset + 4 * bankCount++);
+                this.ocean.drawEdges(batch,area.edges,screen,input.tileset,this.data.columns || input.tileset.width/16,view);
+            }
+            params.set([coasts.length, bankCount], tideOffset);
             let offset = 4;
-            for (let i = painter.marks.length-1; i >= 0 && offset < params.length; i--) {
+            for (let i = painter.marks.length-1; i >= 0 && offset < tideOffset; i--) {
                 const m = painter.marks[i];
                 if (m.type !== 'splash') continue;
                 const progress = (now-m.now)/950;
@@ -250,7 +317,7 @@
             frame.waterMask = this.mask;
             frame.waterBanks = banks();
             const base = externalOcean ? input.landscape.ground : gpu.texture('backgroundTiles');
-            const textures = [frame.waterMask,frame.waterBanks,gpu.flush('waterFish'),gpu.flush('waterDetails'),art.net,base];
+            const textures = [frame.waterMask,frame.waterBanks,gpu.flush('waterFish'),gpu.flush('waterDetails'),art.net,base,art.shelf || gpu.white];
             const group = gpu.device.createBindGroup({layout:pipeline.getBindGroupLayout(0), entries:[
                 {binding:0,resource:{buffer}},...textures.map((t,i) => ({binding:i+1,resource:t.createView()}))
             ]});

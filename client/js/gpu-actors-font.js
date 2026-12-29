@@ -43,25 +43,36 @@
             fonts.set(gpu, atlas(gpu.device, svg));
         }).catch(error => console.warn('GraphicPixel could not load', error));
     }
-    function draw(ctx, value, x, y, size, centered, fill, stroke, weight) {
+    function glyphRun(font, value) {
+        return Array.from(String(value), c => font.glyphs.get(c) || font.glyphs.get('?'));
+    }
+    const advance = (run, size) => run.reduce((width, glyph) => width + glyph.advance * size, 0);
+    function measure(ctx, value, size) {
+        const font = fonts.get(ctx.gpu);
+        return font ? advance(glyphRun(font, value), size) : 0;
+    }
+    function draw(ctx, value, x, y, size, centered, fill, stroke, weight, maxWidth) {
         const font = fonts.get(ctx.gpu);
         if (!font) return;
-        const {glyphs, image} = font;
-        const text = Array.from(String(value), c => glyphs.get(c) || glyphs.get('?'));
+        const {image} = font;
+        const text = glyphRun(font, value);
         const unit = size * 200 / 2048;
-        const left = x - (centered ? text.reduce((w,g) => w + g.advance * size, 0) / 2 : 0);
+        const width = centered || maxWidth ? advance(text, size) : 0;
+        const squeeze = maxWidth > 0 && maxWidth < width ? maxWidth / width : 1;
+        const left = x - (centered ? width * squeeze / 2 : 0);
         const top = y - Math.round(baseline * unit);
         const edge = Math.round(cell * unit);
         function pass(color, offset, extra) {
             let at = left;
             for (const glyph of text) {
-                ctx.quad(image,glyph.x+offset,glyph.y,cell,cell,Math.round(at-margin*unit),top,edge,edge,color);
-                if (extra) ctx.quad(image,glyph.x+offset,glyph.y,cell,cell,Math.round(at-margin*unit)+1,top,edge,edge,color);
-                at += glyph.advance * size;
+                const dx = Math.round(at-margin*unit*squeeze);
+                ctx.quad(image,glyph.x+offset,glyph.y,cell,cell,dx,top,edge*squeeze,edge,color);
+                if (extra) ctx.quad(image,glyph.x+offset,glyph.y,cell,cell,dx+1,top,edge*squeeze,edge,color);
+                at += glyph.advance * size * squeeze;
             }
         }
         if (stroke) pass(rgba(stroke), cell, false);
         pass(rgba(fill), 0, weight === 'bold');
     }
-    root.GpuActorFont = {load, draw};
+    root.GpuActorFont = {load, measure, draw};
 })(self);

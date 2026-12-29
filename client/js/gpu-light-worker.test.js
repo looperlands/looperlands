@@ -1,24 +1,25 @@
 const fs = require('fs');
 const vm = require('vm');
+const createRegistry = require('./render-extensions-worker');
 
 function renderer() {
-    const self = {};
+    const self = {RendererExtensions: createRegistry()};
     const sandbox = vm.createContext({self, GPUBufferUsage: {}, GPUTextureUsage: {}});
     const code = name => fs.readFileSync(require.resolve('./' + name), 'utf8');
     const helpers = vm.runInContext(code('renderer-webworker') + '\n({lightIntersectsView, glowSourcesForTiles, animatedGlow, ' +
         'updateAnimatedLightSource, emitterRadius, playerLantern});', sandbox);
-    vm.runInContext(code('gpu-light-worker'), sandbox);
+    for (const script of ['gpu-actors-batch', 'gpu-light-worker', 'living-world-worker']) vm.runInContext(code(script), sandbox);
     const pass = {setPipeline() {}, setBindGroup() {}, draw: jest.fn(), dispatchWorkgroups: jest.fn(), end() {}};
     const pipeline = () => ({getBindGroupLayout() {}});
     const texture = () => ({createView() {}, destroy() {}});
     const writes = {};
     const gpu = {
-        width: 128, height: 96, texture, image: texture, white: texture(),
+        width: 128, height: 96, texture, image: texture, white: texture(), rect: jest.fn(), flush: jest.fn(texture), layers: new Map(),
         device: {
             createComputePipeline: pipeline, createRenderPipeline: pipeline, createBindGroup() {},
             createBuffer: descriptor => ({...descriptor, destroy() {}}), createSampler() {},
             createTexture: texture, createShaderModule() {},
-            queue: {writeBuffer(buffer, offset, data) {
+            queue: {writeTexture: jest.fn(), writeBuffer(buffer, offset, data) {
                 (writes[buffer.label || 'scene'] ??= []).push({offset, data: Array.from(data)});
             }}
         },
@@ -26,12 +27,89 @@ function renderer() {
     };
     const scene = {x: 0, y: 0, width: 8, height: 6, id: 1};
     const view = {cameraX: 0, cameraY: 0, entityData: [], parallaxTime: 123};
-    const frame = {view, scene, lightOptions: {}, mapId: 'burrwood', scale: 2, atmosphere: {darkness: .8, color: '#000000'}};
-    const input = {lights: [], helpers, tileLights: [], shadowScene: scene, proxyAtlas: {},
+    const frame = {view, scene, lightOptions: {}, mapId: 'burrwood', scale: 2, lightIntensity: .2, atmosphere: {darkness: .8, color: '#000000'}};
+    const input = {lights: [], helpers, tileLights: [], shadowScene: scene, proxyAtlas: {}, extensions: self.RendererExtensions,
         bodyMap: {mapId: 'burrwood', width: 8, data: [1, [7, 9], 0, 0, 0, 0, 0, 0]}};
     const light = new self.GpuLight(gpu);
-    return {frame, input, pass, writes, draw: () => light.draw(frame, {}, input)};
+    return {frame, input, gpu, pass, writes, draw: () => light.draw(frame, {}, input)};
 }
+
+test('Main lava uses the map cutout and the material clock, then clears both on a scene switch', () => {
+    const {frame, input, gpu, writes, draw} = renderer();
+    frame.mapId = 'main';
+    frame.scene = {id: 631, x: 2, y: 1, width: 5, height: 4};
+    Object.assign(frame.view, {mapId:'main', sceneId:631, cameraX:1.75, cameraY:3.2, parallaxTime:750});
+    frame.groundMask = {createView: jest.fn()};
+    frame.extensions = {river:true,'living-magma':{mapId:'main',sceneId:631,heat:true,currents:true}};
+    input.extensions.register('river', {
+        layer: 'background', draw() {},
+        backgroundEmission: () => ctx => ctx.fillRect(5, 6, 32, 16),
+        terrainIllumination: () => [{x:32,y:16,w:80,h:64,radius:36,intensity:.75}]
+    });
+    draw();
+    expect(gpu.rect).toHaveBeenCalledWith('backgroundEmission', 5, 6, 32, 16, [0,0,0,1]);
+    expect(frame.groundMask.createView).toHaveBeenCalledTimes(1);
+    expect(writes.scene[0].data.slice(26,42)).toEqual([1,0,32,16,112,80,2,3,.75,3,32,16,112,80,36,.75]);
+    frame.view.reducedMotion = true;
+    draw();
+    expect(writes.scene[1].data.slice(32,36)).toEqual([2,3,0,2]);
+    frame.view.sceneId = 624;
+    frame.scene = {};
+    frame.groundMask = undefined;
+    frame.extensions.river = null;
+    draw();
+    expect(writes.scene[2].data.slice(26,42)).toEqual([0,0,2,3,130,99,0,0,0,0,0,0,0,0,0,0]);
+});
+
+test('Stormy Town draws puddle reflections along the authored runs only at night', () => {
+    const {frame, gpu, draw} = renderer();
+    frame.extensions = {'living-ground': {mapId:'main', sceneId:624, puddles:true}};
+    Object.assign(frame.view, {mapId:'main', sceneId:624, cameraX:1, cameraY:2, emissiveGlow:true,
+        groundWeather: {pools:[{runs:[{left:10,right:17,y:20},{left:13,right:15,y:21}]}]}});
+    draw();
+    expect(gpu.rect.mock.calls.map(args => args.slice(0,5))).toEqual([
+        ['groundEmission',9,18,7,1], ['groundEmission',12,19,2,1]
+    ]);
+    frame.lightIntensity = .95;
+    draw();
+    expect(gpu.flush).toHaveBeenCalledTimes(1);
+});
+
+test('ground sparks use the masked GPU pass without creating a canvas', () => {
+    const {frame, input, gpu, draw} = renderer();
+    const createCanvas = jest.fn();
+    const fx = require('./world-fx-renderer-worker')(createCanvas);
+    input.extensions.register('world-fx-lighting', {layer: 'lighting', draw: fx.lighting});
+    frame.extensions = {'world-fx-lighting': {particles: [
+        {layer:'ground', alpha:.5, size:2, x:15, y:12, color:'#fff', shape:'star'},
+        {layer:'foreground', alpha:.8, size:2, x:20, y:12, color:'#fff'}
+    ]}};
+    gpu.rect.mockImplementation(layer => gpu.layers.set(layer, {count:1}));
+    draw();
+    expect(createCanvas).not.toHaveBeenCalled();
+    expect(gpu.rect.mock.calls.map(args => args.slice(1,5))).toEqual([
+        [11,8,9,9], [13,10,5,5], [13,12,5,1], [15,10,1,5]
+    ]);
+    expect(gpu.flush).toHaveBeenCalledWith('surfaceLights', expect.anything(), false, gpu.screenPipeline);
+});
+
+test('Main snow reuses a padded material texture while the camera scrolls, then clears it on a map switch', () => {
+    const {frame, gpu, writes, draw} = renderer();
+    frame.mapId = 'main';
+    frame.view.snowDepth = 1;
+    const data = new Uint8Array(192 * 176);
+    frame.snowMaterials = {left:0, top:-16, width:192, height:176, data};
+    draw();
+    frame.view.cameraX = 4;
+    draw();
+    expect(gpu.device.queue.writeTexture).toHaveBeenCalledTimes(1);
+    expect(gpu.device.queue.writeTexture.mock.calls[0].slice(1)).toEqual([data, {bytesPerRow:192}, [192,176]]);
+    expect(writes.scene.at(-1).data.slice(-4)).toEqual([4,16,1,0]);
+    frame.mapId = 'burrwood';
+    frame.snowMaterials = undefined;
+    draw();
+    expect(writes.scene.at(-1).data.slice(-4)).toEqual([0,0,0,0]);
+});
 
 test('retains authored map stacks across pixel scrolls, refreshing when the map changes or shadows toggle', () => {
     const {frame, input, pass, writes, draw} = renderer();

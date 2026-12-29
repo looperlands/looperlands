@@ -32,16 +32,19 @@
     const masks = new WeakMap(), size = 64;
     function maskAtlas(gpu) {
         if (masks.has(gpu)) return masks.get(gpu);
-        const pixels = new Uint8Array(size * size * 4 * 4);
+        const pixels = new Uint8Array(size * size * 4 * 5);
         for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
             const radius = Math.hypot(x + .5 - size/2, y + .5 - size/2) * 2 / size;
-            const coverage = [1, radius < 1 ? 1 : 0, Math.max(0, 1 - radius), Math.sin(Math.PI * x / size) ** 2];
+            // Canvas interpolates spark colours to transparent black before
+            // premultiplication. Retain the sharper falloff of that transition.
+            const radial = Math.max(0, 1 - radius);
+            const coverage = [1, radius < 1 ? 1 : 0, radial, Math.sin(Math.PI * x / size) ** 2, radial * radial];
             for (let i = 0; i < coverage.length; ++i) {
                 const offset = ((y + i * size) * size + x) * 4;
                 pixels.fill(Math.round(255 * coverage[i]), offset, offset + 4);
             }
         }
-        const image = texture(gpu.device, 'Sprite primitives', size, size * 4, pixels);
+        const image = texture(gpu.device, 'Sprite primitives', size, size * 5, pixels);
         masks.set(gpu, image);
         return image;
     }
@@ -70,12 +73,12 @@
         save() {
             this.stack.push([this.a, this.b, this.c, this.d, this.e, this.f, this.globalAlpha,
                 this.fillStyle, this.strokeStyle, this.lineWidth, this.bounds, this.globalCompositeOperation,
-                this.font, this.textAlign, this.imageTint]);
+                this.font, this.textAlign, this.textBaseline, this.imageTint]);
         }
         restore() {
             if (this.stack.length) [this.a, this.b, this.c, this.d, this.e, this.f, this.globalAlpha,
                 this.fillStyle, this.strokeStyle, this.lineWidth, this.bounds, this.globalCompositeOperation,
-                this.font, this.textAlign, this.imageTint] = this.stack.pop();
+                this.font, this.textAlign, this.textBaseline, this.imageTint] = this.stack.pop();
         }
         getTransform() {
             const {a,b,c,d,e,f} = this;
@@ -156,7 +159,7 @@
                 this.quad(maskAtlas(this.gpu),0,style.mask * size,size,size,x,y,w,h,style.color);
             } else this.quad(null,0,0,1,1,x,y,w,h,rgba(style));
         }
-        createRadialGradient() { return new Gradient(2); }
+        createRadialGradient() { return new Gradient(this.globalCompositeOperation === 'lighter' ? 4 : 2); }
         createLinearGradient() { return new Gradient(3); }
 
         // Rectangular scenery clips are applied to source and destination together.
@@ -182,15 +185,30 @@
             }
             this.bounds = result;
         }
-        fillText(text,x,y) {
-            const size = parseInt(this.font?.match(/(\d+)px/)?.[1] || 10);
-            root.GpuActorFont.draw(this,text,x,y,size,this.textAlign === 'center',this.fillStyle,this.textStroke);
+        fontSize() { return parseInt(this.font?.match(/(\d+)px/)?.[1] || 10); }
+        measureText(text) {
+            return {width: root.GpuActorFont.measure(this, text, this.fontSize())};
+        }
+        fillText(text,x,y,maxWidth) {
+            const size = this.fontSize();
+            if (this.textBaseline === 'middle') y += Math.round(.35 * size);
+            if (this.textBaseline === 'bottom') y -= Math.round(.2 * size);
+            root.GpuActorFont.draw(this,text,x,y,size,this.textAlign === 'center',this.fillStyle,this.textStroke,undefined,maxWidth);
             this.textStroke = null;
         }
         strokeText() { this.textStroke = this.strokeStyle; }
         arc(x, y, r, start, end) { this.ellipse(x,y,r,r,0,start,end); }
         ellipse(x, y, rx, ry, rotation, start, end) { this.oval = {x,y,rx,ry,start,end}; }
         fill() {
+            // Puddle masks are paths of disjoint horizontal runs. Their boxes
+            // are already in target coordinates from rect().
+            if (this.boxes.length) {
+                this.save();
+                this.a = this.d = 1;
+                this.b = this.c = this.e = this.f = 0;
+                for (const {left,top,right,bottom} of this.boxes) this.fillRect(left,top,right-left,bottom-top);
+                this.restore();
+            }
             if (!this.oval) return;
             const {x,y,rx,ry} = this.oval;
             this.quad(maskAtlas(this.gpu),0,size,size,size,x-rx,y-ry,rx*2,ry*2,rgba(this.fillStyle));

@@ -61,7 +61,7 @@
 
     // Continue the shallows around both ends of a bank. A rectangular gradient
     // alone leaves an abrupt colour change where the coastline turns a corner.
-    const shelfRadius = 144;
+    const shelfRadius = 144, deepWater = '#235e98';
     const shelfColors = [[0, '#98ead1'], [.13, '#42d4c0'], [.32, '#17b8bb'], [.62, '#1185af'], [1, '#1185af00']];
     function shelf(ctx, bank) {
         const {left, right, y} = bank;
@@ -266,7 +266,7 @@
             const canvas = new OffscreenCanvas(endX - x, endY - y);
             const ink = canvas.getContext('2d', {willReadFrequently: true});
             ink.translate(-x, -y);
-            ink.fillStyle = '#235e98';
+            ink.fillStyle = deepWater;
             ink.fillRect(x, y, canvas.width, canvas.height);
             // Where the coast turns a corner the nearest bank wins, in either order.
             ink.globalCompositeOperation = 'lighten';
@@ -346,6 +346,7 @@
             }
         }
     }
-    Ocean.art = {drawFishSheet, writeFishHalo, writeLightNet, netWidth, netHeight};
+    Ocean.art = {drawFishSheet, writeFishHalo, writeLightNet, netWidth, netHeight,
+        beaches, breakers, shelfColors, shelfRadius, deepWater};
     root.Ocean = Ocean;
 }(self));

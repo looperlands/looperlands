@@ -5,11 +5,11 @@
         static async open(canvas, fail) {
             if (!self.navigator?.gpu) throw new Error('WebGPU is unavailable in this browser');
             const adapter = await navigator.gpu.requestAdapter();
-            if (!adapter) throw new Error('No WebGPU adapter available');
+            if (!adapter || adapter.info?.isFallbackAdapter || adapter.isFallbackAdapter) {
+                throw new Error('WebGPU hardware acceleration unavailable');
+            }
             const device = await adapter.requestDevice();
-            device.lost.then(info => {
-                if (info.reason !== 'destroyed') fail(new Error(info.message || 'WebGPU device lost'));
-            });
+            device.lost.then(info => fail(new Error(info.message || 'WebGPU device lost')));
             device.addEventListener('uncapturederror', event => fail(event.error));
             try {
                 importScripts('gpu-batch-worker.js', 'gpu-actors-worker.js', 'gpu-terrain-worker.js', 'gpu-light-worker.js');

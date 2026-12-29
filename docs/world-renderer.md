@@ -1,15 +1,20 @@
 # World renderer
 
-The game uses a worker with WebGL2 and Canvas 2D passes. **Settings → Display → Enhanced lighting** selects WebGL2 when available. Hardware with a major performance caveat, failed shader initialization and context loss use the Canvas path. The transferred game canvas always has a 2D context, so switching paths keeps the current game session, map, sprites and camera.
+With **Settings → Display → Enhanced lighting** on (the default), all maps prefer WebGPU. The page checks for the API and the worker requests a hardware adapter, a device and a WebGPU canvas. During startup the original renderer can keep drawing. Once the device is ready, the page sends WebGPU frames and shows the new surface only after the worker presents a frame.
+
+If setup fails, a draw fails or the device is lost, the original renderer continues in the same game session with the same map, sprites and camera. It uses Canvas 2D with WebGL2 composition when available. Turning off enhanced lighting selects Canvas 2D. Burrwood’s optional landscape is a separate feature that can use WebGPU on either world renderer.
 
 ## Browser and device checks
 
-The existing game requires worker rendering with OffscreenCanvas and a 2D context. Enhanced lighting also needs WebGL2 in that worker. The game checks support at runtime. Disabling enhanced lighting is a way to try the lighter rendering path on a device with a slow GPU.
+The game still requires worker rendering with OffscreenCanvas and 2D support. Test normal play with just the session ID in the URL. The [Burrwood comparison](burrwood.md#compare-the-burrwood-renderers-locally) adds a live switch and timing samples for local testing.
 
 | Check | Expected result |
 | --- | --- |
-| WebGL2 unavailable on startup | Canvas draws the world. Moonwave is hidden and the two lava material controls are unavailable. Water, embers and painted windows still work. |
-| WebGL context lost during play | Movement and drawing continue on Canvas. The worker recreates GPU resources after restoration. |
+| WebGPU available in the worker | The WebGPU world surface becomes visible. Switching maps uses the same device. |
+| WebGPU unavailable, software-only or still starting | The original renderer draws with WebGL2 where supported. |
+| WebGPU device lost during play | The next original frame takes over without a reload. |
+| Neither GPU backend available | Canvas 2D draws the world. |
+| WebGL context lost while using the original renderer | Movement and drawing continue on Canvas. The worker recreates WebGL resources after restoration. |
 | Small landscape touch screen | Tap a destination, switch locations and use **Skip stone** without a keyboard. Check that the HUD remains accessible. |
 
 Use physical iOS and Android devices to measure sustained frame rate and memory use. A desktop touch simulation checks layout and input only.
@@ -17,14 +22,19 @@ Use physical iOS and Android devices to measure sustained frame rate and memory 
 ## Frame ownership
 
 1. `renderer.js` collects the scene, camera, entity poses, labels and settings. Static layers get a new revision on map, tileset, visibility or stage changes. Animated layers send the complete current pose on change, including an empty array when cleared. An omitted array reuses that revision's last snapshot.
-2. `renderer-webworker.js` retains animation snapshots before checking readiness. The viewport raster can be reused while the terrain, appearance, cutouts, animation and snapped camera offset match. Its lights still participate in every frame.
-3. `height-shadows-worker.js` owns the height field, ray traversal, moving casters and cloud coverage. The GPU path in `sky-pass-worker.js` resolves those rays into a shadow mask and filters it horizontally and vertically. The CPU path resolves the same data if the GPU is unavailable. The shadow lands on the terrain before actors and equipment. WebGL2 also samples nearby solid footprints for contact shading. Both paths draw a cached contact patch under grounded actors. It softens under a projected shadow or during a jump and disappears in water.
-4. `world-compositor-worker.js` combines the native world, display-resolution labels, overhead art and multiply lightmap. The GL pass samples exact texels with premultiplied alpha. It applies the same sky direction, ambient colour and tone curve to the world and overhead planes. The Canvas path keeps the original palette.
-5. The common output path adds reflected light, masked emission, health bars, foreground effects and weather. Combat text and the cursor stay above them. Camera photos request a separate composition without labels, health bars, hit effects or cursor.
+2. `renderer-webworker.js` retains animation snapshots before checking readiness. Each packet runs through one renderer. Both receive the same scene light level, weather, tiles, sprites and world clock.
+3. `gpu-world-worker.js` batches terrain, animated tiles, water, actors and interface elements, then lights and presents the world on the worker’s device. Heat shimmer and puddles sample a snapshot of the animated ground. The snapshot stays on the GPU. Asset preparation can still use Canvas 2D.
+4. The original renderer can reuse the viewport raster while the terrain, appearance, cutouts, animation and snapped camera offset match. Its lights still participate in every frame.
+
+### Original renderer passes
+
+1. `height-shadows-worker.js` owns the height field, ray traversal, moving casters and cloud coverage. The GPU path in `sky-pass-worker.js` resolves those rays into a shadow mask and filters it horizontally and vertically. The CPU path resolves the same data if the GPU is unavailable. The shadow lands on the terrain before actors and equipment. WebGL2 also samples nearby solid footprints for contact shading. Both paths draw a cached contact patch under grounded actors. It softens under a projected shadow or during a jump and disappears in water.
+2. `world-compositor-worker.js` combines the native world, display-resolution labels, overhead art and multiply lightmap. The GL pass samples exact texels with premultiplied alpha. It applies the same sky direction, ambient colour and tone curve to the world and overhead planes. The Canvas path keeps the original palette.
+3. The common output path adds reflected light, masked emission, health bars, foreground effects and weather. Combat text and the cursor stay above them. Camera photos request a separate composition without labels, health bars, hit effects or cursor.
 
 On Safari the page supplies the display refresh timestamps. After WebGL2 starts, the page can prepare one game update while the worker finishes the current draw. The worker supplies the earliest eligible refresh for its 60 Hz cap. Photos and draw waiters still depend on a completed frame.
 
-## Enhanced lighting
+## WebGL2 composition
 
 The worker uploads each cached label and placed foreground raster once per GL context, then draws its current position and opacity into a display-resolution texture. A new appearance needs a new raster. Transformed text, evicted rasters and foreground groups with cloud shading can still use their composed Canvas layers. The final frame keeps its 2D surface for effects, UI and context-loss recovery.
 
@@ -42,7 +52,7 @@ Placed foreground sprites such as swaying treetops use the same sky and tone cur
 
 - **Light-source glow** controls authored glow and radiance cascades. Turning it off skips the emission and cascade passes.
 - **Ambience** controls the spatial skylight, haze and water glints.
-- **Enhanced lighting** selects WebGL2. Canvas remains available during context loss or on slower devices.
+- **Enhanced lighting** enables GPU rendering. The Living World demo and explicit WebGL2 playtests pin the original compositor so its controls continue to work.
 
 Use the same clock, forecast, camera and settled ground conditions for comparisons. At the forest, check moving crowns and the ground together. At the beach, check that the shore stays fixed when toggling reflections. At night, compare the light around windows and the paths between lamps. Pressing a movement key should leave the patches of light attached to the map.
 

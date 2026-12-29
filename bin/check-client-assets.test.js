@@ -126,6 +126,30 @@ test('production validates and keeps the side-effect import of the postcard GIF 
     expect(fs.existsSync(path.join(fixture, 'js/unused.js'))).toBe(false);
 });
 
+test('production validates the native renderer worker chain and keeps the text atlas dependencies', () => {
+    const scripts = path.join(__dirname, '../client/js');
+    const water = 'gpu-terrain-water-worker.js';
+    const font = 'fonts/graphicpixel-webfont.svg';
+    for (const name of fs.readdirSync(scripts).filter(name => /^gpu-[^.]+\.js$/.test(name))) {
+        if (name !== water) write('js/' + name, fs.readFileSync(path.join(scripts, name)));
+    }
+    write('js/mobhealthbar-worker.js');
+    write('js/hitfeel-worker.js');
+    write('js/scenery-snow-worker.js');
+    const missing = check('--prune-js');
+    expect(missing.status).not.toBe(0);
+    expect(missing.stderr).toContain('js/' + water);
+    expect(missing.stderr).toContain(font);
+
+    write('js/' + water, fs.readFileSync(path.join(scripts, water)));
+    write(font);
+    expect(check('--prune-js').status).toBe(0);
+    for (const helper of ['gpu-actors-batch.js', 'gpu-actors-font.js']) {
+        expect(fs.existsSync(path.join(fixture, 'js', helper))).toBe(true);
+    }
+    expect(check().status).toBe(0);
+});
+
 test('production validates and keeps the shaders fetched by the Burrwood renderer', () => {
     const scripts = path.join(__dirname, '../client/js');
     const worker = 'burrwood-webgpu-worker.js';

@@ -1,7 +1,7 @@
 // Local playtest tools. The badge follows the backend that actually presented.
 define(function () {
     const places = {
-        square: 'Stump Square', lamps: 'Village lights', woodland: 'Woodland', heron: 'The Heron Steps',
+        square: 'Stump Square', lamps: 'Village lights', campfire: 'Campfire', woodland: 'Woodland', heron: 'The Heron Steps',
         dam: 'Pike’s Dam', dock: 'The docks', brook: 'Brook', kite: 'Kite field', pads: 'Lily pads',
         mere: 'Sundew Mere', falls: 'Seven Falls', trail: 'Trout Run', orchard: 'Cinder Orchard', grove: 'Glowcap Basin'
     };
@@ -16,7 +16,7 @@ define(function () {
     }
 
     function start(game, query) {
-        const {comparison, worker} = game.renderer;
+        const {webgpu: comparison, worker} = game.renderer;
         const landscape = game.worldFx.burrwoodGPU;
         const state = {enabled: !comparison.error && query.get('art') !== 'original', cast: 0, elements: 0};
         landscape.preview = state;
@@ -55,7 +55,7 @@ define(function () {
         get('rate').style.minWidth = '124px';
         for (const [id, label] of Object.entries(places)) spot.add(new Option(label, id));
         spot.value = query.get('spot');
-        sky.value = Object.hasOwn(skies, query.get('sky')) ? query.get('sky') : spot.value === 'lamps' ? 'night' : 'day';
+        sky.value = Object.hasOwn(skies, query.get('sky')) ? query.get('sky') : ['lamps', 'campfire'].includes(spot.value) ? 'night' : 'day';
         spot.onchange = () => location.assign('/native/' + spot.value + '?sky=' + sky.value + '&art=' + art.value);
         function remember() {
             query.set('sky', sky.value);
@@ -77,8 +77,8 @@ define(function () {
             const native = backend === 'webgpu';
             get('name').textContent = native ? 'WebGPU' : backend ? original(backend) : 'Loading';
             power.setAttribute('aria-pressed', String(native));
-            power.disabled = !!error || !!run || !backend;
-            test.disabled = !!error || !backend || state.enabled !== activeArt;
+            power.disabled = !comparison.ready || !!run || !backend;
+            test.disabled = !comparison.ready || !backend || state.enabled !== activeArt;
             sky.disabled = spot.disabled = !!run;
             art.disabled = !!run || !!error || !!landscapeError;
             test.textContent = run ? 'Stop' : 'Benchmark';

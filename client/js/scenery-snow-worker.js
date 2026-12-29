@@ -5,7 +5,7 @@
     else root.createScenerySnow = factory;
 })(typeof self !== 'undefined' ? self : null, function () {
     const natural = 0, soil = 1, cliff = 2, upright = 3, ledge = 4, steepRoof = 5, shingles = 6, rimOnly = 7, water = 8;
-    let layer, atlas, stamps;
+    let layer, atlas, model, stamps, patch;
 
     // Main's tilesheet, in native artwork pixels. These details share a single
     // shadow body with the roof behind them. Every placement uses the same art.
@@ -292,19 +292,37 @@
         }
     }
 
-    return function snowSurface(field, x, y, width, height, depth, map, tileset, animation) {
+    // Both renderers use the same material IDs, palette thresholds and padded
+    // crop. A change in snowfall never requires reading the artwork again.
+    function materials(map, tileset, x, y, width, height) {
         const margin = 48;
         const left = Math.floor(x / margin) * margin;
         // Include the row above the crop for cliff rims that cross a cache boundary.
         const top = Math.floor(y / margin) * margin - 16;
-        const level = Math.round(depth * 16);
-        if (atlas !== tileset) {
+        if (atlas !== tileset || model !== map) {
             atlas = tileset;
+            model = map;
             stamps = tileMaterials(tileset, map?.mapId, map?.waterTrim);
-            layer = null;
+            layer = patch = null;
         }
+        width += margin + 16;
+        height += margin + 32;
+        if (patch && patch.left === left && patch.top === top && patch.width === width && patch.height === height) return patch;
+        const data = surfacePatch(map, left, top, width, height);
+        const groundAt = (x, y, walkable) => {
+            const material = data?.[(y - top) * width + x - left] ?? natural;
+            return material === soil || (material === natural && walkable);
+        };
+        patch = {left, top, width, height, data, groundAt};
+        return patch;
+    }
+
+    function snowSurface(field, x, y, width, height, depth, map, tileset, animation) {
+        const crop = materials(map, tileset, x, y, width, height);
+        const {left, top} = crop;
+        const level = Math.round(depth * 16);
         if (!layer || layer.width !== width || layer.height !== height) {
-            const canvas = new OffscreenCanvas(width + margin + 16, height + margin + 32);
+            const canvas = new OffscreenCanvas(crop.width, crop.height);
             const ctx = canvas.getContext('2d');
             layer = {width, height, canvas, ctx, image: ctx.createImageData(canvas.width, canvas.height)};
         }
@@ -316,13 +334,10 @@
         }
         const moved = layer.field !== field || layer.left !== left || layer.top !== top;
         if (moved) {
-            const {width, height} = layer.canvas;
-            const surface = surfacePatch(map, left, top, width, height);
-            layer.surface = surface;
+            layer.surface = crop.data;
             layer.groundAt = (x, y, walkable) => {
                 if (field.face[(y - field.y) * field.width + x - field.x]) return false;
-                const material = surface?.[(y - top) * width + x - left] ?? natural;
-                return material === soil || (material === natural && walkable);
+                return crop.groundAt(x, y, walkable);
             };
         }
         if (moved || layer.level !== level) {
@@ -331,5 +346,10 @@
             Object.assign(layer, {field, level, left, top});
         }
         return layer;
+    }
+    snowSurface.materials = (...args) => {
+        const crop = materials(...args);
+        return crop.data ? crop : undefined;
     };
+    return snowSurface;
 });

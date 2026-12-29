@@ -48,8 +48,28 @@ function landscape(mapId = 'main') {
         const {left, top, image, groundAt} = layer;
         return {groundAt, alpha: (x, y) => image.data[4 * ((y - top) * image.width + x - left) + 3]};
     }
-    return {read, paint, stamp, pixel, slope, draw};
+    const materials = (x, y, world = map) => snow.materials(world, tileset, x, y, 128, 96);
+    return {read, paint, stamp, pixel, slope, draw, materials};
 }
+
+test.each(['main','fhf'])('%s shares its material crop with the GPU, without painting snow on a canvas', mapId => {
+    const {draw, materials, stamp, read, paint} = landscape(mapId);
+    stamp(0, 0, 359);
+    stamp(0, 0, 181, 203, 201, x => x >= 2 && x < 15);
+    const crop = materials(0, 0);
+    expect(crop).toMatchObject({left:0,top:-16,width:192,height:176});
+    expect(crop.data[17*crop.width+1]).toBe(1);
+    expect(crop.data[17*crop.width+8]).toBe(5);
+    expect(crop.groundAt(1,1,false)).toBe(true);
+    expect(crop.groundAt(8,1,true)).toBe(false);
+    expect(materials(47,47)).toBe(crop);
+    expect(materials(48,48).left).toBe(48);
+    expect(paint).not.toHaveBeenCalled();
+    const original = draw();
+    expect(original.groundAt(8,1,true)).toBe(crop.groundAt(8,1,true));
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(materials(0,0,{mapId:'m88n',width:16,data:[]})).toBeUndefined();
+});
 
 test('Burrwood snow follows exposed soil through blocked roots, path blends and shrub cutouts', () => {
     const {draw, slope, stamp, read} = landscape('burrwood');

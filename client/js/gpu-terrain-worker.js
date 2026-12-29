@@ -13,16 +13,17 @@
         return x + ',' + y + ',' + gid;
     }
 
-    function tileOptions(shift) {
-        if (!shift) return;
+    function tileOptions(shift, eraseMask) {
+        const options = eraseMask ? {eraseMask} : undefined;
+        if (!shift) return options;
         const {colorDifference: c, progress} = shift;
-        return {shift: [Math.round(c.r * progress), Math.round(c.g * progress), Math.round(c.b * progress)]};
+        return {...options, shift: [Math.round(c.r * progress), Math.round(c.g * progress), Math.round(c.b * progress)]};
     }
 
     // All map coordinates use zero-based cells. Appearance and emitter data
     // refer to Tiled's one-based GIDs, including doors and mission changes.
     function tiles(gpu, layer, input, entries, x0, y0, variants, lights) {
-        const {tileset: sheet, landscape, lightEmittingTiles} = input;
+        const {tileset: sheet, landscape, lightEmittingTiles, bakedShadowMask, shadowScene} = input;
         for (const tile of entries) {
             const {cellid, gridW, setW, decoration} = tile;
             if (tile.tileid < 0) continue;
@@ -40,8 +41,15 @@
             const setH = tile.setH ?? sheet.height / size;
             const id = override?.to > 0 && override.to <= setW * setH ? override.to - 1 : tile.tileid;
             const sx = tileOffset(id % setW, setW, tile.slideOffsetX);
-            const sy = tileOffset(Math.floor(id / setW), setH, tile.slideOffsetY);
-            if (!replaced) gpu.draw(layer, sheet, sx, sy, size, size, dx, dy, size, size, tileOptions(override?.colorShift ?? tile.colorShift));
+            const sy = tileOffset(Math.floor(id / setW), tile.setH ?? Infinity, tile.slideOffsetY);
+            // Legacy atlases mix interiors and outdoor art. Only erase baked
+            // shadows within the region receiving the live sky shadow pass.
+            const mask = bakedShadowMask && shadowScene &&
+                x >= shadowScene.x && x < shadowScene.x + shadowScene.width &&
+                y >= shadowScene.y && y < shadowScene.y + shadowScene.height &&
+                sy * bakedShadowMask.width < bakedShadowMask.height * sheet.width ? bakedShadowMask : undefined;
+            if (!replaced && sy < sheet.height) gpu.draw(layer, sheet, sx, sy, size, size, dx, dy, size, size,
+                tileOptions(override?.colorShift ?? tile.colorShift, mask));
             if (!decoration || override) continue;
             const {tile: detail, turns, mirror} = decoration;
             gpu.draw(layer, sheet, detail % setW * size, Math.floor(detail / setW) * size, size, size,
@@ -59,19 +67,22 @@
             this.palette = new root.GpuTerrainPalette(gpu);
         }
 
-        staticLayer(input, id, entries, x, y) {
+        retainedLayer(input, id, entries, x, y) {
             const gpu = this.gpu;
             const texture = gpu.texture(id + 'Tiles');
             const prior = this.layers.get(id);
+            const scene = input.bakedShadowMask && input.shadowScene;
+            const bounds = scene && [scene.x, scene.y, scene.width, scene.height].join(',');
             if (prior?.texture === texture && prior.entries === entries && prior.x === x && prior.y === y &&
-                prior.replaces === input.landscape?.replaces && prior.tileset === input.tileset && prior.emitters === input.lightEmittingTiles && prior.variants === this.variants) {
+                prior.mask === input.bakedShadowMask && prior.bounds === bounds &&
+                prior.replaces === input.landscape?.replaces && prior.emitters === input.lightEmittingTiles && prior.variants === this.variants) {
                 return prior;
             }
             const lights = [];
             tiles(gpu, id + 'Tiles', input, entries, x, y, this.variants, lights);
             gpu.flush(id + 'Tiles', texture);
-            const result = {texture, entries, x, y, lights, tileset: input.tileset, replaces: input.landscape?.replaces,
-                emitters: input.lightEmittingTiles, variants: this.variants};
+            const result = {texture, entries, x, y, lights, replaces: input.landscape?.replaces,
+                emitters: input.lightEmittingTiles, variants: this.variants, mask: input.bakedShadowMask, bounds};
             this.layers.set(id, result);
             return result;
         }
@@ -79,6 +90,15 @@
         draw(frame, packet, input) {
             const {gpu} = this;
             const {view} = frame;
+            frame.groundMask = undefined;
+            // Release the previous map's atlas before uploading another. Some
+            // sheets exceed 100 MiB, and not every map draws every cached layer.
+            if (this.tileset !== input.tileset) {
+                if (this.tileset) gpu.releaseImage(this.tileset);
+                this.tileset = input.tileset;
+                this.layers.clear();
+                this.palette.reset();
+            }
             const {landscape, terrainDefinitions, tileAppearance = [], water} = input;
             const x = -Math.round(-view.cameraX), y = -Math.round(-view.cameraY);
             const key = JSON.stringify(tileAppearance);
@@ -111,18 +131,34 @@
                 if (command.clear) {
                     const entries = command.tiles ?? (definition?.revision === command.revision && definition?.tiles);
                     if (!entries) continue;
-                    const cached = this.staticLayer(input, id, entries, x, y);
+                    const cached = this.retainedLayer(input, id, entries, x, y);
                     if (id === 'background') ground = cached;
                     lights.push(...cached.lights);
                     const texture = this.palette.apply(frame, input, id, cached);
-                    plane(layer, texture);
+                    if (id === 'background' && input.cutouts?.length) frame.groundMask = texture;
+                    else plane(layer, texture);
                 } else {
                     if (command.terrainRevision != null && command.terrainRevision !== definition?.revision) continue;
                     const animated = command.tiles ?? definition?.animation;
-                    if (animated) tiles(gpu, layer, input, animated, x, y, this.variants, lights);
+                    if (!animated?.length) continue;
+                    if (id === 'background' && input.cutouts?.length) {
+                        // Some maps put entire cliffs on the animation layer.
+                        // Key those colours too, leaving underlying artwork intact.
+                        const cached = this.retainedLayer(input, 'animation', animated, x, y);
+                        lights.push(...cached.lights);
+                        const texture = this.palette.apply(frame, input, 'animation', cached);
+                        if (frame.groundMask) {
+                            plane('groundMask', frame.groundMask);
+                            plane('groundMask', texture);
+                            frame.groundMask = gpu.flush('groundMask');
+                        } else frame.groundMask = texture;
+                    } else tiles(gpu, layer, input, animated, x, y, this.variants, lights);
                 }
             }
 
+            // Lighting needs the same silhouette as the player sees before
+            // parallax fills the transparent pixels below the terrain.
+            if (frame.groundMask) plane('ground', frame.groundMask);
             if (landscape) {
                 if (ground && frame.nightOpacity) this.palette.lightLandscape(landscape, frame.nightOpacity);
                 landscape.render();

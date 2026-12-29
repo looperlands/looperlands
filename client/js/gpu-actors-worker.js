@@ -4,6 +4,10 @@
     importScripts('gpu-actors-batch.js', 'gpu-actors-font.js', 'mobhealthbar-worker.js', 'hitfeel-worker.js');
     const {GpuActorBatch: Batch, GpuActorFont: Font} = root;
 
+    // Unprofiled terrain gets snow on walkable ground only. Main and the
+    // classic atlases also expose slivers of soil inside blocked rock cells.
+    const walkableGround = (_x, _y, canWalk) => canWalk;
+
     function contact(ctx, actor, view) {
         if (actor.waterArea != null || actor.dissolve?.visible === 0 || actor.globalAlpha === 0) return;
         const part = actor.drawData.find(draw => draw.spriteName === 'shadow16');
@@ -113,6 +117,22 @@
             };
         }
 
+        snowGround(frame, inputs) {
+            const {view} = frame, {bodyMap, tileset, proxyAtlas} = inputs;
+            frame.snowMaterials = undefined;
+            if (this.snowMap !== bodyMap) {
+                this.snowProfile = undefined;
+                this.snowMap = bodyMap;
+            }
+            if (!(view.snowDepth > 0) || frame.mapId === 'burrwood') return;
+            if (!proxyAtlas || !bodyMap || bodyMap.mapId !== frame.mapId) return walkableGround;
+            if (!root.createScenerySnow) importScripts('scenery-snow-worker.js');
+            this.snowProfile ??= root.createScenerySnow();
+            frame.snowMaterials = this.snowProfile.materials(bodyMap, tileset, -Math.round(-view.cameraX), -Math.round(-view.cameraY),
+                this.gpu.width, this.gpu.height);
+            return frame.snowMaterials?.groundAt || walkableGround;
+        }
+
         draw(frame, packet, inputs, photoForeground) {
             const {gpu} = this, {view, scale} = frame;
             if (!view) return;
@@ -121,13 +141,14 @@
             const data = {...frame.extensions, 'burrwood-night': null, 'burrwood-webgpu': null};
             const terrain = terrainDefinitions?.get('background');
             // Keep ground decals out of the actor silhouette used by the
-            // shadow pass. Reflected heat and puddles sample the base atlas.
+            // shadow pass. Heat and puddles need the animated ground, including
+            // the fire itself, before the details are applied.
             const snow = new Batch(gpu,'snow');
             snow.translate(Math.round(-view.cameraX), Math.round(-view.cameraY));
             const ground = new Batch(gpu,'groundDetails');
             extensions?.draw('ground', ground, data, {...view, scale:1,
-                sources:{background:gpu.texture('backgroundTiles'), uploadPixels:this.uploadPixels, snow,
-                    terrainLayers:landscape,
+                sources:{background:gpu.texture('ground'), uploadPixels:this.uploadPixels, snow,
+                    terrainLayers:landscape, groundAt:this.snowGround(frame,inputs),
                     tiles:terrain?.tiles, walkable:terrain?.walkable, getSprite:loadedSprite},
                 fireLights:inputs.lights?.concat(inputs.tileLights || [])});
             // The roots cover ground decorations while actors can still pass in front.
@@ -164,7 +185,7 @@
             // Foreground subjects must be drawn exactly once, including while
             // the shutter is using a wider view than the player's display.
             const foreground = photoForeground || ui;
-            extensions?.draw('foreground',foreground,data,{...view,scene:frame.scene,lightIntensity:view.daylight ?? 1});
+            extensions?.draw('foreground',foreground,data,{...view,scene:frame.scene,lightIntensity:frame.lightIntensity ?? 1});
             if (frame.captureOnly) return foreground;
             const hud = new Batch(gpu,'uiHud');
             if (feedback?.shake) hud.translate(feedback.shake.x*scale,feedback.shake.y*scale);

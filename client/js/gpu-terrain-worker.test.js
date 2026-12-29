@@ -5,7 +5,7 @@ const art = require('../img/burrwood/light-nights/art.json');
 
 // No OffscreenCanvas or WebGL available. Exercise the real night garden,
 // water animation, palette and retained terrain, up to WebGPU submission.
-async function scene() {
+async function scene({garden = true} = {}) {
     const self = {WaterSurfaces, RendererExtensions:createRegistry()};
     const sandbox = vm.createContext({self, GPUBufferUsage:{}, GPUTextureUsage:{},
         Path2D: class {rect() {}},
@@ -14,14 +14,14 @@ async function scene() {
         importScripts(...files) {
             for (const file of files) vm.runInContext(fs.readFileSync(require.resolve('./' + file),'utf8'),sandbox);
         }});
-    sandbox.importScripts('gpu-actors-batch.js','gpu-terrain-worker.js','burrwood-night-worker.js',
-        'ocean-worker.js','water-renderer-worker.js');
+    sandbox.importScripts('gpu-actors-batch.js','gpu-terrain-worker.js','ocean-worker.js','water-renderer-worker.js');
+    if (garden) sandbox.importScripts('burrwood-night-worker.js');
     await new Promise(resolve => setImmediate(resolve));
     const targets = new Map(), writes = {};
     const allocate = (label,width,height) => ({label,width,height,createView() {return this;},destroy:jest.fn()});
     const pass = {setPipeline() {},setBindGroup() {},draw:jest.fn(),dispatchWorkgroups:jest.fn(),end() {}};
     const gpu = {
-        width:128,height:96,allocate,draw:jest.fn(),rect:jest.fn(),image:() => allocate('sheet',512,512),
+        width:128,height:96,allocate,draw:jest.fn(),rect:jest.fn(),image:() => allocate('sheet',512,512),releaseImage:jest.fn(),
         white:allocate('white',1,1),
         texture(name) {
             if (!targets.has(name)) targets.set(name,allocate(name,this.width,this.height));
@@ -48,8 +48,143 @@ async function scene() {
     const input = {tileset:{width:64,height:64},sprites:{},lightEmittingTiles:{8:{radius:2}},
         terrainDefinitions:new Map([['background',base],['high',{tiles:[],revision:2}]]),lights:[]};
     const packet = {renderData:[{id:'high',clear:true,revision:2},{id:'background',clear:true,revision:1}]};
-    return {gpu,view,frame,bank,base,input,packet,pass,writes,draw:() => terrain.draw(frame,packet,input)};
+    return {sandbox,gpu,view,frame,bank,base,input,packet,pass,writes,draw:() => terrain.draw(frame,packet,input)};
 }
+
+async function batchScene() {
+    const {sandbox,gpu,pass,writes} = await scene({garden:false});
+    sandbox.GPUShaderStage = {};
+    sandbox.GPUTexture = class {};
+    sandbox.navigator = {gpu:{getPreferredCanvasFormat:() => 'rgba8unorm'}};
+    sandbox.importScripts('gpu-batch-worker.js');
+    const device = {...gpu.device,createCommandEncoder:() => gpu.encoder,createBuffer:d => ({...d,label:'instances'}),
+        createBindGroupLayout() {},createPipelineLayout() {},createBindGroup:jest.fn(group => group)};
+    pass.setVertexBuffer = jest.fn();
+    pass.setBindGroup = jest.fn();
+    const batch = new sandbox.self.GpuBatch(device,{getContext:() => ({configure() {}})});
+    batch.begin(320,192,1);
+    return {batch, gpu, device, pass, writes, sandbox};
+}
+
+test('refracting several strips samples one snapshot of the animated ground only when needed', async () => {
+    const {batch, gpu, pass, sandbox} = await batchScene();
+    const copy = gpu.encoder.copyTextureToTexture = jest.fn();
+    const ground = Object.assign(new sandbox.GPUTexture(), gpu.allocate('ground',320,192));
+    const prop = Object.assign(new sandbox.GPUTexture(), gpu.allocate('prop',16,16));
+    const strip = source => batch.draw('groundDetails',source,0,0,16,2,1,0,16,2);
+    strip(prop);
+    batch.flush('groundDetails',ground,true);
+    expect(copy).not.toHaveBeenCalled();
+    strip(ground); strip(prop); strip(ground);
+    batch.flush('groundDetails',ground,true);
+    expect(copy).toHaveBeenCalledTimes(1);
+    expect(copy.mock.calls[0][0].texture).toBe(ground);
+    const snapshot = copy.mock.calls[0][1].texture;
+    expect(snapshot).not.toBe(ground);
+    expect(pass.setBindGroup.mock.calls.map(([,group]) => group.entries[0].resource)).toEqual([prop,snapshot,prop,snapshot]);
+});
+
+test('atlas batches split at a mask change and reuse bindings when the same outdoor artwork resumes', async () => {
+    const {batch, gpu, pass, writes, device, sandbox} = await batchScene();
+    const sheet = Object.assign(new sandbox.GPUTexture(),gpu.allocate('sheet',640,192));
+    const mask = Object.assign(new sandbox.GPUTexture(),gpu.allocate('mask',320,64));
+    for (const eraseMask of [mask,mask,null,mask]) {
+        batch.draw('ground',sheet,0,0,16,16,0,0,16,16,{eraseMask});
+    }
+    batch.flush('ground');
+    expect(pass.draw.mock.calls.map(call => call[1])).toEqual([2,1,1]);
+    expect(device.createBindGroup).toHaveBeenCalledTimes(2);
+    expect(pass.setBindGroup.mock.calls.map(([,group]) => group.entries[1].resource)).toEqual([mask,batch.white,mask]);
+    expect(writes.instances.slice(0,80).filter((_,i) => i%20 === 19)).toEqual([.5,.5,0,.5]);
+});
+
+test('outdoor masks follow the active scene, atlas width and animation without erasing decorations or indoor tiles', async () => {
+    const {gpu,input,base,bank,packet,draw} = await scene({garden:false});
+    input.tileset = {width:320,height:3000};
+    Object.assign(bank,{setW:20,tileid:39,decoration:{tile:2,turns:0,mirror:false}});
+    base.tiles.push({...bank,cellid:10,decoration:null}, {...bank,cellid:17,tileid:40,decoration:null});
+    base.animation = [{...bank,cellid:18,tileid:22,decoration:null,slideOffsetX:2}];
+    packet.renderData.push({id:'background',terrainRevision:1});
+    input.shadowScene = {x:1,y:1,width:1,height:2};
+    const mask = input.bakedShadowMask = {width:320,height:32};
+    draw();
+    const erased = () => gpu.draw.mock.calls.filter(call => call[10]?.eraseMask === mask)
+        .map(([layer,,sx,sy,,,,dy]) => [layer,sx,sy,dy]);
+    expect(erased()).toEqual([['backgroundTiles',304,16,16]]);
+    gpu.draw.mockClear();
+    input.shadowScene = {x:2,y:1,width:1,height:2};
+    draw();
+    expect(erased()).toEqual([['backgroundTiles',304,16,16],['ground',34,16,32]]);
+    gpu.draw.mockClear();
+    input.bakedShadowMask = null;
+    draw();
+    expect(erased()).toEqual([]);
+    expect(gpu.draw.mock.calls.filter(([layer]) => layer === 'backgroundTiles')).toHaveLength(4);
+});
+
+test('parallax cutouts apply to retained and animated tiles without loading the Burrwood palette', async () => {
+    const {gpu,input,base,bank,packet,draw,frame,writes} = await scene({garden:false});
+    input.cutouts = [{x:16,y:16,w:32,h:16,colors:[[1,2,3]],exclude:[{x:32,y:16,w:16,h:16}]}];
+    base.animation = [{...bank,tileid:2}];
+    packet.renderData.push({id:'background',terrainRevision:1});
+    draw();
+    expect(frame.groundMask).toBe(gpu.texture('groundMask'));
+    expect(writes.animationGrid).toEqual(writes.backgroundGrid);
+    const cells = writes.animationGrid;
+    const start = cells[8+3*cells[4]+3] >> 8;
+    expect(cells.slice(start,start+2)).toEqual([1,0x010203]);
+    expect(cells[8+3*cells[4]+4]).toBe(0);
+    expect(gpu.draw.mock.calls.filter(([name]) => name === 'groundMask').map(([,texture]) => texture.label))
+        .toEqual(['backgroundShaded','animationShaded']);
+    expect(gpu.draw.mock.calls.find(([name]) => name === 'ground')[1]).toBe(frame.groundMask);
+    input.cutouts = [];
+    gpu.draw.mockClear();
+    draw();
+    expect(frame.groundMask).toBeUndefined();
+    expect(gpu.draw).toHaveBeenCalledWith('ground',input.tileset,32,0,16,16,16,16,16,16,undefined);
+});
+
+test('transferring between maps replaces the previous atlas even with matching retained revisions', async () => {
+    const {gpu,input,draw} = await scene({garden:false});
+    const previous = input.tileset;
+    draw();
+    draw();
+    expect(gpu.releaseImage).not.toHaveBeenCalled();
+    const next = input.tileset = {width:64,height:256};
+    gpu.draw.mockClear();
+    draw();
+    expect(gpu.releaseImage).toHaveBeenCalledWith(previous);
+    expect(gpu.draw.mock.calls.find(([layer]) => layer === 'backgroundTiles')[1]).toBe(next);
+});
+
+test('Main extends tide visuals to the sand, preserves the swim mask and restores the original art when disabled', async () => {
+    const {gpu,input,view,draw,writes} = await scene({garden:false});
+    const area = {id:'beach',kind:'ocean',x:0,y:0,width:5,height:3,rows:[[],[0,5],[0,5]],
+        edges:[{x:1,y:0,gid:1781,sand:true},{x:2,y:0,gid:1020,sand:false}]};
+    input.tileset = {width:320,height:3000};
+    input.water = {wet:[area],dry:[],sources:[],columns:20};
+    draw();
+    expect(writes['Water currents'].slice(4,8)).toEqual([131,126,255,0]);
+    expect(writes['Water currents'].slice(20,24)).toEqual([131,126,255,255]);
+    expect(writes['Water surface'].slice(28)).toEqual([1,1,0,0,0,80,16,0]);
+    expect(writes['Tide colours'].slice(-4)).toEqual([35,94,152,255]);
+    const edges = () => gpu.draw.mock.calls.filter(([layer,sheet]) => layer === 'waterDetails' && sheet === input.tileset);
+    expect(edges()).toHaveLength(9);
+    expect(edges().at(-1).slice(2,10)).toEqual([304,800,16,16,32,0,16,16]);
+
+    // More swimmers than splash slots must leave the following shoreline data intact.
+    view.entityData = Array.from({length: 9}, (_, i) => ({waterActor:i, waterX:20+i, waterY:15, drawData:[]}));
+    draw();
+    view.healthTime += 50;
+    for (const actor of view.entityData) Object.assign(actor, {waterArea:'beach', waterY:18});
+    draw();
+    expect(writes['Water surface'].slice(24)).toEqual([23,18,4,1,1,1,0,0,0,80,16,0]);
+    gpu.draw.mockClear();
+    view.waterEffects = {tide:false};
+    draw();
+    expect(edges()).toHaveLength(0);
+    expect(writes['Water surface'].slice(28,30)).toEqual([0,0]);
+});
 
 test('retains the original atlas layers across frames and updates animation, camera and tile overrides independently', async () => {
     const {gpu,view,bank,base,input,packet,draw} = await scene();
