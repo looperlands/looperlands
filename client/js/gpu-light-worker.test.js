@@ -11,12 +11,12 @@ function renderer() {
     for (const script of ['gpu-actors-batch', 'gpu-light-worker', 'living-world-worker']) vm.runInContext(code(script), sandbox);
     const pass = {setPipeline() {}, setBindGroup() {}, draw: jest.fn(), dispatchWorkgroups: jest.fn(), end() {}};
     const pipeline = () => ({getBindGroupLayout() {}});
-    const texture = () => ({createView() {}, destroy() {}});
+    const texture = source => ({createView: () => source, destroy() {}});
     const writes = {};
     const gpu = {
         width: 128, height: 96, texture, image: texture, white: texture(), rect: jest.fn(), flush: jest.fn(texture), layers: new Map(),
         device: {
-            createComputePipeline: pipeline, createRenderPipeline: pipeline, createBindGroup() {},
+            createComputePipeline: pipeline, createRenderPipeline: pipeline, createBindGroup: jest.fn(),
             createBuffer: descriptor => ({...descriptor, destroy() {}}), createSampler() {},
             createTexture: texture, createShaderModule() {},
             queue: {writeTexture: jest.fn(), writeBuffer(buffer, offset, data) {
@@ -28,7 +28,7 @@ function renderer() {
     const scene = {x: 0, y: 0, width: 8, height: 6, id: 1};
     const view = {cameraX: 0, cameraY: 0, entityData: [], parallaxTime: 123};
     const frame = {view, scene, lightOptions: {}, mapId: 'burrwood', scale: 2, lightIntensity: .2, atmosphere: {darkness: .8, color: '#000000'}};
-    const input = {lights: [], helpers, tileLights: [], shadowScene: scene, proxyAtlas: {}, extensions: self.RendererExtensions,
+    const input = {lights: [], helpers, sprites: {}, tileLights: [], shadowScene: scene, proxyAtlas: {}, extensions: self.RendererExtensions,
         bodyMap: {mapId: 'burrwood', width: 8, data: [1, [7, 9], 0, 0, 0, 0, 0, 0]}};
     const light = new self.GpuLight(gpu);
     return {frame, input, gpu, pass, writes, draw: () => light.draw(frame, {}, input)};
@@ -129,9 +129,10 @@ test('retains authored map stacks across pixel scrolls, refreshing when the map 
 });
 
 test('the player casts independently of scenery and updates at native art resolution', () => {
-    const {frame, writes, draw} = renderer();
+    const {frame, input, writes, draw} = renderer();
+    input.sprites.hero = {image: {}};
     const actor = {scaleX: -1, translateX: 64, translateY: 32, depthY: 32,
-        drawData: [{dx: 0, dy: 0, dW: 32, dH: 32, shadowBody: 'player'}]};
+        drawData: [{spriteName: 'hero', sx: 0, sy: 0, sW: 16, sH: 16, dx: 0, dy: 0, dW: 32, dH: 32, shadowBody: 'player'}]};
     frame.lightOptions.shadows = false;
     frame.view.entityData = [actor, {...actor, globalAlpha: 0}];
     draw();
@@ -142,6 +143,42 @@ test('the player casts independently of scenery and updates at native art resolu
     frame.lightOptions.playerShadow = false;
     draw();
     expect(writes.casters).toHaveLength(2);
+});
+
+test('firelight projects the mirrored idle body alone and masks the visible layers including gear', () => {
+    const {frame, input, gpu, writes, draw} = renderer();
+    input.lights.push({x: 16, y: 48, radius: 5, animation: 'fire'});
+    input.sprites.hero = {image: {id: 'body sheet'}};
+    input.sprites.axe = {image: {id: 'axe sheet'}};
+    const body = {spriteName: 'hero', shadowBody: 'player', shadowSx: 0, sx: 32, sy: 256, sW: 32, sH: 32,
+        dx: -16, dy: -24, dW: 64, dH: 64};
+    const gear = {spriteName: 'axe', dx: -32, dy: -40, dW: 96, dH: 96};
+    frame.view.cameraX = 1.4;
+    frame.view.entityData = [{translateX: 129.6, translateY: 64, scaleX: -1, scaleY: 1, depthY: 48, drawData: [gear, body]}];
+    draw();
+    const resources = gpu.device.createBindGroup.mock.calls.map(([group]) => group.entries.map(entry => entry.resource));
+    expect(resources[0]).toContain(input.sprites.hero.image);
+    expect(resources[0]).not.toContain(input.sprites.axe.image);
+    expect(resources[1]).toEqual(expect.arrayContaining(['actors', 'high', 'above']));
+    expect(writes.scene[0].data.slice(-12, -4)).toEqual([71, 20, -32, 32, 0, 256, 32, 32]);
+    delete body.shadowSx;
+    draw();
+    expect(writes.scene[1].data.slice(-8, -4)).toEqual([32, 256, 32, 32]);
+});
+
+test('missing, unanchored and translucent bodies cannot cast a shadow from nearby gear', () => {
+    const {frame, input, pass, draw} = renderer();
+    frame.lightOptions.shadows = false;
+    const actor = {translateX: 32, translateY: 32,
+        drawData: [{spriteName: 'hero', shadowBody: 'player', dx: 0, dy: 0, dW: 32, dH: 32}]};
+    frame.view.entityData = [actor];
+    draw();
+    input.sprites.hero = {image: {}, groundAnchorPending: true};
+    draw();
+    input.sprites.hero.groundAnchorPending = false;
+    actor.globalAlpha = .52;
+    draw();
+    expect(pass.dispatchWorkgroups).not.toHaveBeenCalled();
 });
 
 test.each(['fire', 'pulse'])('WebGPU updates %s light and glow together when motion settings change', animation => {

@@ -5,7 +5,7 @@
     const maxRise = 160;
     const glowLayers = 16, glowSize = 128;
     const maxFields = 4;
-    const sceneFloats = 40 + maxFields * 8;
+    const sceneFloats = 48 + maxFields * 8;
     const sceneShader = `
 struct SurfaceLight { bounds: vec4f, falloff: vec4f }
 struct Scene {
@@ -19,6 +19,7 @@ struct Scene {
     bounds: vec4f,
     magma: vec4f,
     surfaces: array<SurfaceLight, ${maxFields}>,
+    playerRect: vec4f, playerCrop: vec4f,
     snowPatch: vec4f,
 }
 @group(0) @binding(0) var<uniform> scene: Scene;
@@ -41,6 +42,7 @@ struct Cell { face: atomic<u32>, solid: atomic<u32>, player: atomic<u32>, shade:
 @group(0) @binding(3) var atlas: texture_2d<f32>;
 @group(0) @binding(4) var actors: texture_2d<f32>;
 @group(0) @binding(5) var above: texture_2d<f32>;
+@group(0) @binding(6) var playerSheet: texture_2d<f32>;
 
 @compute @workgroup_size(16, 16)
 fn project(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_id) local: vec3u) {
@@ -68,8 +70,14 @@ fn project(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_id) lo
         if (scene.snow.y == 0.) { return; }
     } else {
         if (any(p < vec2i(0)) || any(p >= vec2i(scene.size))) { return; }
-        if (max(textureLoad(actors, p, 0).a, textureLoad(above, p, 0).a) < .68) { return; }
         player = tile.z == -1;
+        if (player) {
+            // Gear and nearby actors in the composited layer do not belong to the body.
+            let uv = (vec2f(p) + .5 - scene.playerRect.xy) / scene.playerRect.zw;
+            if (any(uv < vec2f(0.)) || any(uv >= vec2f(1.))) { return; }
+            let texel = vec2i(floor(scene.playerCrop.xy + uv * scene.playerCrop.zw));
+            if (textureLoad(playerSheet, texel, 0).a < .68) { return; }
+        } else if (max(textureLoad(actors, p, 0).a, textureLoad(above, p, 0).a) < .68) { return; }
         let rise = tile.w - p.y;
         if (rise < 1) { return; }
         z = min(rise, 12) + max(0, rise-12)*7/10;
@@ -113,6 +121,9 @@ struct Lamp {
 }
 @group(0) @binding(2) var<storage, read> lamps: array<Lamp>;
 @group(0) @binding(3) var glows: texture_2d_array<f32>;
+@group(0) @binding(4) var actors: texture_2d<f32>;
+@group(0) @binding(5) var high: texture_2d<f32>;
+@group(0) @binding(6) var above: texture_2d<f32>;
 
 struct Vertex {
     @builtin(position) position: vec4f,
@@ -134,18 +145,24 @@ fn visibility(source: vec2f, pixel: vec2f, settings: vec4f) -> f32 {
     let endZ = f32(at(vec2i(pixel)).face);
     let ray = vec3f(pixel.x, pixel.y + endZ, endZ) - origin;
     let count = clamp(ceil(max(abs(ray.x), abs(ray.y)) * .45), 1., 24.);
-    var shadow = 0.;
+    // Keep scenery occlusion independent of the player's ground shadow.
+    var shadow = vec2f(0.);
     var inside = f32(at(vec2i(origin.xy)).solid) >= z;
     for (var i = 1.; i < count; i += 1.) {
         let pt = origin + ray * (i / count);
         let block = at(vec2i(floor(pt.xy)));
-        let top = f32(max(block.solid, select(block.player, 0u, settings.w > 0.)));
-        if (inside && top >= pt.z - .5) { continue; }
+        let top = vec2f(f32(block.solid), f32(select(block.player, 0u, settings.w > 0.)));
+        if (inside && max(top.x, top.y) >= pt.z - .5) { continue; }
         inside = false;
         shadow = max(shadow, (top - pt.z - .75) / (1.2 + .05 * (count - i)));
-        if (shadow >= 1.) { break; }
+        if (shadow.x >= 1.) { return 1. - settings.y; }
     }
-    return 1. - min(1., shadow) * settings.y;
+    if (shadow.y <= shadow.x) { return 1. - shadow.x * settings.y; }
+    // Only the part of the ground visible behind the actor and gear receives the cast.
+    let p = vec2i(pixel);
+    let actor = textureLoad(actors, p, 0).a * (1. - textureLoad(high, p, 0).a);
+    let ground = (1. - actor) * (1. - textureLoad(above, p, 0).a);
+    return 1. - mix(shadow.x, min(1., shadow.y), ground) * settings.y;
 }
 
 struct Targets {
@@ -533,8 +550,9 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
         return new Int32Array(tiles);
     }
 
-    function actorTiles(frame, x, y, width, height) {
+    function actorTiles(frame, sprites, width, height) {
         const commands = [];
+        let playerBody;
         const {scale, view, lightOptions} = frame;
         for (const actor of view.entityData) {
             if (actor.globalAlpha < .25 || actor.dissolve?.visible < .5) continue;
@@ -542,15 +560,24 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
             if (!draw) continue;
             const player = draw.shadowBody === 'player';
             if (lightOptions?.[player ? 'playerShadow' : 'shadows'] === false) continue;
-            const left = Math.round((actor.translateX + (actor.scaleX === -1 ? -draw.dx - draw.dW : draw.dx)) / scale) - x;
-            const top = Math.round((actor.translateY + (actor.scaleY === -1 ? -draw.dy - draw.dH : draw.dy)) / scale) - y;
-            const right = Math.min(width, left + Math.round(draw.dW / scale));
-            const bottom = Math.min(top + Math.round(draw.dH / scale), Math.round(actor.depthY ?? actor.translateY / scale + 16) - y);
+            // Match applyActorTransform, including pixel snapping before sprite offsets.
+            const scaleX = (actor.scaleX ?? 1) / scale, scaleY = (actor.scaleY ?? 1) / scale;
+            const x = Math.round(actor.translateX / scale - view.cameraX) + draw.dx * scaleX;
+            const y = Math.round(actor.translateY / scale - view.cameraY) + draw.dy * scaleY;
+            const w = draw.dW * scaleX, h = draw.dH * scaleY;
+            const left = Math.floor(Math.min(x, x + w)), top = Math.floor(Math.min(y, y + h));
+            const right = Math.min(width, Math.ceil(Math.max(x, x + w)));
+            const bottom = Math.min(Math.ceil(Math.max(y, y + h)), Math.round((actor.depthY ?? actor.translateY / scale + 16) - view.cameraY));
+            if (player) {
+                const sprite = sprites[draw.spriteName];
+                if (!sprite?.image || sprite.groundAnchorPending || actor.globalAlpha < .68) continue;
+                playerBody = {image: sprite.image, rect: [x, y, w, h], crop: [draw.shadowSx ?? draw.sx, draw.sy, draw.sW, draw.sH]};
+            }
             for (let sy = Math.max(0, top); sy < Math.min(bottom, height); sy += 16) {
                 for (let sx = Math.max(0, left); sx < right; sx += 16) commands.push(sx, sy, player ? -1 : 0, bottom);
             }
         }
-        return new Int32Array(commands);
+        return {tiles: new Int32Array(commands), playerBody};
     }
 
     function ambient(frame) {
@@ -718,7 +745,7 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
             return false;
         }
 
-        project(frame, input, x, y) {
+        project(frame, input, x, y, {tiles: actors, playerBody}) {
             const {gpu} = this, {width, height, device, encoder} = gpu;
             const {bodyMap, proxyAtlas, shadowScene: scene} = input;
             // Keep the first field entry zero for clipped samples outside the viewport.
@@ -734,7 +761,6 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
                 this.map = map;
                 this.tiles = map ? terrainTiles(map, scene, left, top, width + 48, height + 48) : new Int32Array();
             }
-            const actors = actorTiles(frame, x, y, width, height);
             const count = (this.tiles.length + actors.length) / 4;
             if (!count) return;
             const resized = this.reserve('casters', this.tiles.byteLength + Math.max(4096, actors.byteLength));
@@ -743,7 +769,8 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
             const pass = encoder.beginComputePass({label: 'Project shadow casters'});
             pass.setPipeline(this.projection);
             pass.setBindGroup(0, group(device, this.projection, [{buffer: this.scene}, {buffer: this.field}, {buffer: this.casters},
-                (map ? gpu.image(proxyAtlas) : gpu.white).createView(), gpu.texture('actors').createView(), gpu.texture('above').createView()]));
+                (map ? gpu.image(proxyAtlas) : gpu.white).createView(), gpu.texture('actors').createView(), gpu.texture('above').createView(),
+                (playerBody ? gpu.image(playerBody.image) : gpu.white).createView()]));
             pass.dispatchWorkgroups(count);
             pass.end();
         }
@@ -809,10 +836,15 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
                 const field = surface.fields[i];
                 uniforms.set([field.x, field.y, field.x + field.w, field.y + field.h, field.radius, field.intensity], 36 + i * 8);
             }
+            const actors = actorTiles(frame, input.sprites, width, height);
+            if (actors.playerBody) {
+                uniforms.set(actors.playerBody.rect, sceneFloats - 12);
+                uniforms.set(actors.playerBody.crop, sceneFloats - 8);
+            }
             const patch = frame.snowMaterials;
             if (patch) uniforms.set([x - patch.left, y - patch.top, 1], sceneFloats - 4);
             device.queue.writeBuffer(this.scene, 0, uniforms);
-            this.project(frame, input, x, y);
+            this.project(frame, input, x, y, actors);
             const quadData = lightQuads(frame, input, x, y, width, height, ambientColor[3], this.atlas);
             const lampCount = quadData.length / 24;
             const buffers = [{buffer: this.scene}, {buffer: this.field}];
@@ -825,7 +857,8 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
                 this.reserve('lamps', Math.max(4096, quadData.byteLength));
                 device.queue.writeBuffer(this.lamps, 0, quadData);
                 lights.setPipeline(this.light);
-                lights.setBindGroup(0, group(device, this.light, [...buffers, {buffer: this.lamps}, this.atlas.texture.createView()]));
+                lights.setBindGroup(0, group(device, this.light, [...buffers, {buffer: this.lamps}, this.atlas.texture.createView(),
+                    texture('actors'), texture('high'), texture('above')]));
                 lights.draw(4, lampCount);
                 gpu.draws++;
                 gpu.quads += lampCount;
