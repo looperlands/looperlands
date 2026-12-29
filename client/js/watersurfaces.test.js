@@ -130,6 +130,12 @@ test('ocean immersion follows the visible tile around a deck, including its corn
     const bounded = {...ocean, x:1,y:1,width:3,height:3};
     expect(new Water.Field([bounded],{width:7,data:tiles}).wet[0].rows).toEqual([[0,3],[0,1,2,3],[0,3]]);
 });
+test('looking through stacked foliage stops at a deck even if more water lies below', () => {
+    const data = [[4, 7, 8], [4, 9, 7, 8], [4, 7, 9], [7, 8]];
+    const area = {...ocean, width: 4, height: 1};
+    const field = new Water.Field([area], {width: 4, data}, new Set([7, 8]));
+    expect(field.wet[0].rows).toEqual([[0, 1]]);
+});
 test('ocean authoring accepts a tile selection and rejects ambiguous or missing IDs', () => {
     expect(() => Water.validate([ocean],map)).not.toThrow();
     for (const tiles of [undefined,[],[4,4],[0],[2.5],['4']]) expect(() => Water.validate([{...ocean,tiles}],map)).toThrow();

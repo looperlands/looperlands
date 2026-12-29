@@ -342,7 +342,7 @@
             q.start = time;
             q.frames = q.cost = 0;
         }
-        ground(ctx, view, sheet, drawPart) {
+        ground(ctx, view, sheet, drawPart, externalOcean = false) {
             const screen = {x: terrainOrigin(view.cameraX), y: terrainOrigin(view.cameraY), w: ctx.canvas.width, h: ctx.canvas.height};
             const visible = this.surfaces.filter(surface => overlaps(screen, surface.box));
             if (!visible.length) {
@@ -371,7 +371,8 @@
                 const {area, box, holes, shelves} = surface;
                 const path = visiblePath(surface, screen);
                 if (!path) continue;
-                const ocean = area.kind === 'ocean' && (this.ocean ||= new root.Ocean());
+                const replaced = externalOcean && area.kind === 'ocean';
+                const ocean = !replaced && area.kind === 'ocean' && (this.ocean ||= new root.Ocean());
                 const start = ocean && clock && clock.now();
                 const low = Boolean(ocean && clock && this.quality?.low);
                 // Atlases without matching shore art keep their original animated
@@ -403,7 +404,7 @@
                     const silhouette = mirrorBounds(actor, view);
                     if (overlaps(silhouette, box)) this.drawMirror(ctx, actor, view.scale, tick, drawPart, reflect, roughness, silhouette);
                 }
-                this.surfaceDetails(ctx, area, box, screen, tick, view.reducedMotion ? 0 : view.parallaxTime, surface.wetPixels, low, sky);
+                if (!replaced) this.surfaceDetails(ctx, area, box, screen, tick, view.reducedMotion ? 0 : view.parallaxTime, surface.wetPixels, low, sky);
                 if (options.refraction !== false) this.ripples(ctx, screen, area, now);
                 for (const mark of this.marks) {
                     if (options.wakes !== false || mark.type === 'splash') this.drawMark(ctx, mark, area, now);

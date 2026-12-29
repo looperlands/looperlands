@@ -860,6 +860,87 @@ test('extension readiness cannot discard retained terrain and animated layers st
     expect(worker.state().definitions).toBe(2);
 });
 
+test('procedural layers replace selected terrain and restore cached atlas tiles at a stationary camera', () => {
+    const worker = setup(), scene = frame();
+    const {background, high, entities, highEntities} = worker.canvases;
+    const tile = (tileid, cellid) => ({tileid, cellid, setW: 16, setH: 16, gridW: 30});
+    // Both layers have an authored prop in the same cell as a replaced tile.
+    scene.renderData[1].tiles = [tile(0, 0), tile(1, 0)];
+    scene.renderData[0].tiles = [tile(2, 1), tile(3, 1)];
+    const packet = retainTerrain(worker, scene);
+    const animation = {type: 'render', id: 'background', terrainRevision: 1, cameraX: 0, cameraY: 0,
+        tiles: [tile(4, 2), tile(5, 3)]};
+    packet.renderData.splice(2, 0, animation);
+    const layers = {
+        ground: new worker.Canvas(480, 224), plants: new worker.Canvas(480, 224),
+        trunks: new worker.Canvas(480, 224), canopy: new worker.Canvas(480, 224),
+        replaces: ({tileid}) => [0, 2, 4].includes(tileid)
+    };
+    const registry = require('./render-extensions-worker')();
+    worker.sandbox.registry = registry;
+    const flowers = {groundCover: true};
+    registry.register('landscape', {
+        layer: 'ground',
+        draw(ctx, data) {if (data.enabled) ctx.drawImage(flowers, 0, 0);},
+        terrainLayers: data => data.enabled ? layers : null
+    });
+    vm.runInContext('rendererExtensions = registry', worker.sandbox);
+
+    const images = canvas => canvas.ctx.drawImage.mock.calls.map(([image]) => image);
+    const staticTiles = canvas => images(images(canvas)[0]);
+    const draw = enabled => {
+        for (const canvas of [background, high, entities, highEntities]) canvas.ctx.drawImage.mockClear();
+        worker.send({...packet, extensions: {landscape: {enabled}}});
+    };
+    draw(false);
+    const [, ripple, flag] = images(background);
+    const [grass, prop] = staticTiles(background);
+    const [crown, roof] = staticTiles(high);
+    // All subsequent frames reuse the same terrain references and animation snapshot.
+    delete animation.tiles;
+    draw(true);
+    expect(staticTiles(background)).toEqual([prop]);
+    expect(staticTiles(high)).toEqual([roof]);
+    expect(images(background).slice(1)).toEqual([flag]);
+    expect(images(entities)).toEqual([layers.ground, background, layers.plants, flowers, layers.trunks, {avatar: true}]);
+    expect(images(highEntities)).toEqual([layers.canopy, high]);
+    draw(true);
+    expect(images(background)).toHaveLength(0);
+    expect(images(entities)[0]).toBe(layers.ground);
+    draw(false);
+    expect(staticTiles(background)).toEqual([grass, prop]);
+    expect(staticTiles(high)).toEqual([crown, roof]);
+    expect(images(background).slice(1)).toEqual([ripple, flag]);
+    expect(images(entities)).toEqual([background, {avatar: true}]);
+    expect(images(highEntities)).toEqual([high]);
+    // A provider still sized for the previous viewport cannot hide any tiles.
+    layers.ground.width /= 2;
+    draw(true);
+    expect(images(background)).toHaveLength(0);
+    // Independent ground cover still paints on the restored atlas.
+    expect(images(entities)).toEqual([background, flowers, {avatar: true}]);
+});
+
+test('a replaced floor keeps its mirrored decoration in the raster used by the night palette', () => {
+    const worker = setup(), scene = frame(), sheet = new worker.Canvas(1024, 1024);
+    worker.setTileset(sheet);
+    scene.renderData[1].tiles = [{cellid: 0, gridW: 30, tileid: 0, setW: 64,
+        decoration: {tile: 1444, turns: 0, mirror: true}}];
+    const layers = {ground: new worker.Canvas(480, 224), replaces: () => true};
+    let raster;
+    worker.sandbox.registry = {
+        terrainLayers: () => layers,
+        terrainVariant(data, view) {if (view.layer === 'background') raster = view.canvas;},
+        draw() {}
+    };
+    vm.runInContext('rendererExtensions = registry', worker.sandbox);
+    const packet = retainTerrain(worker, scene);
+    worker.send(packet);
+    worker.send(packet);
+    expect(raster.ctx.scale).toHaveBeenCalledWith(-1, 1);
+    expect(raster.ctx.drawImage.mock.calls).toEqual([[sheet, 576, 352, 16, 16, -8, -8, 16, 16]]);
+});
+
 test('temporary tile replacements guard the current cell and restore cached baseline terrain on expiry', () => {
     const worker = setup(); let appearances = [];
     worker.sandbox.appearanceRegistry = {tileAppearance: () => appearances, draw() {}};
@@ -1281,16 +1362,22 @@ test('painted banks cover moving water and admit pixel snow without turning a ch
     expect(restored).toEqual([{gid: 7167, x: 0, y: 0}, {gid: 6932, x: 16, y: 0}]);
 });
 
-test('the mill reflects between cattails, with the bank and stems restored over the water', () => {
+function burrwoodWater() {
     let MapAssets;
     vm.runInNewContext(fs.readFileSync(require.resolve('./mapassets'), 'utf8'), {
         define: (_, factory) => {MapAssets = factory('{}');}
     });
-    const renderer = mainRenderer(), {Field} = require('./watersurfaces');
+    const {Field} = require('./watersurfaces');
     const map = require('../maps/world_client_burrwood.json');
     const {waterSurfaces} = require('../../tools/worlds/burrwood.json');
-    const waterTrim = MapAssets.waterTrim('burrwood');
+    const waterTrim = MapAssets.waterTrim('burrwood', map.high);
     const renderedWater = new Field(waterSurfaces, map, waterTrim.foreground);
+    return {map, waterSurfaces, waterTrim, renderedWater};
+}
+
+test('the mill reflects between cattails, with the bank and stems restored over the water', () => {
+    const renderer = mainRenderer();
+    const {map, waterTrim, renderedWater} = burrwoodWater();
     const grid = [], tiles = [];
     for (let y = 119; y <= 121; y++) {
         grid[y] = new Uint8Array(map.width).fill(1);
@@ -1307,6 +1394,35 @@ test('the mill reflects between cattails, with the bank and stems restored over 
     ]);
     // The adjacent dock and the southern bank still interrupt the reflection.
     for (const [x, y] of [[18, 119], [24, 121]]) expect(renderedWater.sample(x * 16 + 8, y * 16 + 8)).toBeNull();
+});
+
+test('Sundew Mere flows through gaps in lily pads and the roof while the boardwalk stays dry', () => {
+    const {map, waterSurfaces, waterTrim, renderedWater} = burrwoodWater();
+    const {Field} = require('./watersurfaces');
+    const gameplay = new Field(waterSurfaces, map);
+    const at = (field, x, y) => field.sample(x * 16 + 8, y * 16 + 8);
+    const plants = [[81, 519], [82, 519], [80, 521], [82, 521]];
+    for (let y = 523; y <= 525; y++) for (let x = 80; x <= 83; x++) plants.push([x, y]);
+    for (const [x, y] of [...plants, [79, 534], [89, 534], [15, 109], [121, 548], [27, 19]]) {
+        expect(at(renderedWater, x, y)).toBeTruthy();
+        expect(at(gameplay, x, y)).toBeNull();
+    }
+    // Boardwalk in open view and below the same overhanging roof.
+    for (const [x, y] of [[77, 520], [81, 533], [82, 534]]) expect(at(renderedWater, x, y)).toBeNull();
+
+    const renderer = mainRenderer(), grid = [], tiles = [];
+    for (const [x, y] of [...plants, [15, 109], [121, 548]]) {
+        grid[y] = new Uint8Array(map.width).fill(1);
+        const cellid = y * map.width + x;
+        for (const gid of map.data[cellid]) tiles.push({cellid, tileid: gid - 1});
+    }
+    Object.assign(renderer.game.map, {width: map.width, grid, renderedWater, waterTrim});
+    const {bankTiles} = renderer.walkableTerrain(tiles);
+    expect(bankTiles.map(tile => tile.tileid + 1)).toEqual([
+        6133, 1899, 1900, 1901, 1902,
+        5147, 5148, 5149, 5150, 5211, 5212, 5213, 5214, 5275, 5276, 5277, 5278,
+        1902, 5149, 5163, 5211
+    ]);
 });
 
 test('the Stump Square bend retains every painted bank layer in order, leaving open water clear', () => {

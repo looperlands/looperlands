@@ -425,6 +425,8 @@ let pendingCanvasSize;
 let composingWorld = false;
 let waterPainter;
 let frameExtensions;
+let frameTerrainLayers;
+const terrainPadding = 80;
 let frameCutouts = [], frameCutoutKey = '';
 let frameReadsTerrain = false;
 let frameTileAppearance = new Map(), frameTileAppearanceKey = '';
@@ -816,7 +818,7 @@ function drawStaticTerrain(id, tiles, cameraX, cameraY, revision, animation, fra
     const ctx = contexes[id], canvas = canvases[id];
     const key = revision === undefined ? JSON.stringify(tiles) : revision;
     let cached = terrainCache.get(id);
-    const compatible = cached && cached.tileset === tileset && cached.readable === frameReadsTerrain &&
+    const compatible = cached && cached.layers === frameTerrainLayers && cached.tileset === tileset && cached.readable === frameReadsTerrain &&
         cached.cutoutKey === frameCutoutKey && cached.appearanceKey === frameTileAppearanceKey &&
         cached.width === canvas.width && cached.height === canvas.height;
     if (!compatible || cached.key !== key ||
@@ -824,7 +826,7 @@ function drawStaticTerrain(id, tiles, cameraX, cameraY, revision, animation, fra
         cameraX + canvas.width > cached.x + cached.canvas.width ||
         cameraY + canvas.height > cached.y + cached.canvas.height) {
         const x = Math.floor(cameraX / 16) * 16 - 32, y = Math.floor(cameraY / 16) * 16 - 32;
-        const buffer = new OffscreenCanvas(canvas.width + 80, canvas.height + 80);
+        const buffer = new OffscreenCanvas(canvas.width + terrainPadding, canvas.height + terrainPadding);
         // Keep both the source tiles and their assembled raster on the same side
         // of the GPU boundary. A CPU raster fed by GPU tiles stalls once per tile.
         const bufferCtx = buffer.getContext('2d', frameReadsTerrain ? {willReadFrequently: true} : undefined);
@@ -838,13 +840,16 @@ function drawStaticTerrain(id, tiles, cameraX, cameraY, revision, animation, fra
             contacts = self.SceneWeather.rainContacts(mapId, tiles[0].gridW);
         }
         for (const tile of tiles) {
+            // A map decoration shares the base tile's position but has its own artwork.
+            const replaced = frameTerrainLayers?.replaces(tile);
+            if (replaced && !tile.decoration) continue;
             const tx = getX(tile.cellid + 1, tile.gridW) * tilesize;
             const ty = Math.floor(tile.cellid / tile.gridW) * tilesize;
-            const source = tileLightAt(tile);
+            const source = !replaced && tileLightAt(tile);
             if (source) tileSources.push(source);
             if (copied && copied(tx, ty)) continue;
             if (tx + 16 > x && ty + 16 > y && tx < x + buffer.width && ty < y + buffer.height) {
-                const rows = drawTile(bufferCtx, tile.tileid, tileset, tile.setW, tile.setH, tile.gridW, tile.cellid, 1, tile.slideOffsetX, tile.slideOffsetY, tile.colorShift, id === 'background' ? frameCutouts : []);
+                const rows = !replaced && drawTile(bufferCtx, tile.tileid, tileset, tile.setW, tile.setH, tile.gridW, tile.cellid, 1, tile.slideOffsetX, tile.slideOffsetY, tile.colorShift, id === 'background' ? frameCutouts : []);
                 if (tile.decoration && !frameTileAppearance.has(tx / tilesize + ',' + ty / tilesize + ',' + (tile.tileid + 1))) {
                     const {tile: sprite, turns, mirror} = tile.decoration;
                     bufferCtx.save();
@@ -859,7 +864,7 @@ function drawStaticTerrain(id, tiles, cameraX, cameraY, revision, animation, fra
             }
         }
         if (cached) cached.canvas.width = cached.canvas.height = 0;
-        cached = {key, tiles, tileset, readable: frameReadsTerrain, cutoutKey: frameCutoutKey, appearanceKey: frameTileAppearanceKey, x, y, width: canvas.width, height: canvas.height, canvas: buffer, lights: tileSources};
+        cached = {key, tiles, tileset, layers: frameTerrainLayers, readable: frameReadsTerrain, cutoutKey: frameCutoutKey, appearanceKey: frameTileAppearanceKey, x, y, width: canvas.width, height: canvas.height, canvas: buffer, lights: tileSources};
         cached.rainGroundAt = contacts?.has;
         terrainCache.set(id, cached);
     }
@@ -867,7 +872,7 @@ function drawStaticTerrain(id, tiles, cameraX, cameraY, revision, animation, fra
     const variant = composingWorld && rendererExtensions?.terrainVariant?.(frameExtensions, {
         mapId, scene: frame.scene, worldTime: frame.clock, daylight: frame.atmosphere?.daylight,
         layer: id, canvas: cached.canvas, x: cached.x, y: cached.y, tiles, lights, tileLights: cached.lights,
-        emissiveGlow: frame.lightOptions?.emissiveGlow !== false
+        emissiveGlow: frame.lightOptions?.emissiveGlow !== false, terrainLayers: frameTerrainLayers
     });
     const paletteChanged = cached.variant !== variant?.image || cached.opacity !== variant?.opacity;
     if (paletteChanged) {
@@ -946,7 +951,7 @@ function drawTileAnimation(id, tiles, cameraX, cameraY, ctx = contexes[id]) {
     ctx.save();
     ctx.translate(Math.round(-cameraX), Math.round(-cameraY));
     for (const tile of tiles) {
-        if (tile.tileid === -1) continue;
+        if (tile.tileid === -1 || frameTerrainLayers?.replaces(tile)) continue;
         drawTile(ctx, tile.tileid, tileset, tile.setW, tile.setH, tile.gridW, tile.cellid, 1,
             tile.slideOffsetX, tile.slideOffsetY, tile.colorShift, id === 'background' ? frameCutouts : []);
         const source = tileLightAt(tile);
@@ -1038,7 +1043,7 @@ function renderFrame(packet) {
     const shadows = prepareEnvironment(frame, packet);
     if (activeCompositor) frame.material = rendererExtensions?.material?.(frame.extensions, view, frame.mapId);
     if (activeCompositor || !requireWebGL2) {
-        prepareTerrain(view);
+        prepareTerrain(view, scene);
         const overlays = drawWorldLayers(packet.renderData, frame, shadows);
         presentFrame(frame, shadows, overlays, packet.player, packet.combatFeedback);
     }
@@ -1144,7 +1149,7 @@ function prepareEnvironment(frame, packet) {
     return {skyOptions, inspect, shadowSurface, shadowScene};
 }
 
-function prepareTerrain(view) {
+function prepareTerrain(view, scene) {
     frameReadsTerrain = rendererExtensions?.readsTerrain?.(frameExtensions) === true;
     // WebKit can defer decoding each crop of an ImageBitmap until the night
     // palette reads its pixels. Rasterize the sheet once for pixel-reading maps.
@@ -1160,8 +1165,11 @@ function prepareTerrain(view) {
         frameTileAppearance = new Map(tileAppearance.map(tile => [tile.x + ',' + tile.y + ',' + tile.from, tile]));
         frameTileAppearanceKey = appearanceKey;
     }
-    frameCutouts = rendererExtensions?.terrainCutouts?.(frameExtensions, {...view,
-        viewportWidth: canvases.background.width, viewportHeight: canvases.background.height}) || [];
+    const viewport = {...view, viewportWidth: canvases.background.width, viewportHeight: canvases.background.height};
+    frameTerrainLayers = rendererExtensions?.terrainLayers?.(frameExtensions, {...viewport, scene, tileset, tileAppearance, lightEmittingTiles, terrainPadding,
+        footsteps: frameExtensions?.footsteps});
+    if (frameTerrainLayers?.lights) tileLights.push(...frameTerrainLayers.lights);
+    frameCutouts = rendererExtensions?.terrainCutouts?.(frameExtensions, viewport) || [];
     frameCutoutKey = JSON.stringify(frameCutouts);
 }
 
@@ -1652,15 +1660,24 @@ function drawEntities(drawEntitiesData, skyOptions, shadowSurface, scene) {
     ctx.save();
     if (composingWorld) {
         rendererExtensions?.draw('background', ctx, frameExtensions, {...drawEntitiesData, scale: 1});
+        if (frameTerrainLayers) {
+            // The retained terrain can supply its lighting during palette preparation.
+            frameTerrainLayers.render?.();
+            ctx.drawImage(frameTerrainLayers.ground, 0, 0);
+        }
         ctx.drawImage(canvases.background, 0, 0);
-        waterPainter?.ground(ctx, drawEntitiesData, tileset, drawEntitySprite);
+        waterPainter?.ground(ctx, drawEntitiesData, tileset, drawEntitySprite, frameTerrainLayers?.ocean);
         const terrain = terrainDefinitions.get('background');
         const banks = terrain?.walkable?.bankTiles;
         if (waterPainter && banks?.length) restoreBanks(ctx, banks, cameraX, cameraY);
+        // Low foliage sits behind harvestable plants and ground decorations.
+        if (frameTerrainLayers?.plants) ctx.drawImage(frameTerrainLayers.plants, 0, 0);
         rendererExtensions?.draw('ground', ctx, frameExtensions, {...drawEntitiesData, scale: 1,
             sources: {background: canvases.background, tiles: terrain?.tiles, getSprite: loadedSprite,
-                walkable: terrain?.walkable, groundAt: snow?.groundAt},
+                walkable: terrain?.walkable, groundAt: snow?.groundAt, terrainLayers: frameTerrainLayers},
             fireLights: lights.concat(tileLights)});
+        // Flowers and grass belong at the roots, behind the trunks.
+        if (frameTerrainLayers?.trunks) ctx.drawImage(frameTerrainLayers.trunks, 0, 0);
         if (snow?.animatedProps?.length) drawTileAnimation('background', snow.animatedProps, cameraX, cameraY, ctx);
         if (shadowSurface || snow) shadeTerrain(ctx, shadowSurface, scene, cameraX, cameraY, snow);
         ctx.scale(1 / scale, 1 / scale);
@@ -1668,6 +1685,7 @@ function drawEntities(drawEntitiesData, skyOptions, shadowSurface, scene) {
     highCtx.clearRect(0, 0, highCanvas.width, highCanvas.height);
     highCtx.save();
     if (composingWorld) {
+        if (frameTerrainLayers?.canopy) highCtx.drawImage(frameTerrainLayers.canopy, 0, 0);
         highCtx.drawImage(canvases.high, 0, 0);
         if (shadowSurface || snow) shadeTerrain(highCtx, shadowSurface, scene, cameraX, cameraY, snow);
         highCtx.scale(1 / scale, 1 / scale);
@@ -1694,7 +1712,7 @@ function drawEntities(drawEntitiesData, skyOptions, shadowSurface, scene) {
 
     const scenery = composingWorld ? rendererExtensions?.sorted?.(frameExtensions, {
         ...drawEntitiesData, viewportWidth: canvas.width, viewportHeight: canvas.height,
-        waterArea: id => waterPainter?.byId.get(id)?.area
+        waterArea: id => waterPainter?.byId.get(id)?.area, terrainLayers: frameTerrainLayers
     }) || [] : [];
     let foreground;
     const foregroundSurface = () => foreground ??= pointForeground(drawEntitiesData, scenery);

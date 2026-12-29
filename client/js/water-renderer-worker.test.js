@@ -105,6 +105,26 @@ test('actors and scenery share the surface displacement, stay anchored and lose 
     expect(rain.scenery).toBeLessThan(calm.scenery);
 });
 
+test('external ocean keeps reflections and pond details, then restores the standard ocean on toggle', () => {
+    const pool = {...pond, id:'pool', x:14, width:5};
+    const {draw, ctx, painter} = scene([ocean, pool]);
+    draw(0); // Start with the standard ocean already cached.
+    const sea = jest.spyOn(painter.ocean, 'draw');
+    const details = jest.spyOn(painter, 'surfaceDetails');
+    const actor = {waterX:48, waterY:128, translateX:40, translateY:113, waterMirror:true, drawData:[]};
+    const view = {cameraX:0, cameraY:128, scale:1, healthTime:500, parallaxTime:500, entityData:[actor]};
+    ctx.drawImage = jest.fn();
+    painter.ground(ctx, view, {}, undefined, true);
+    expect(sea).not.toHaveBeenCalled();
+    expect(details.mock.calls.map(([,area]) => area.id)).toEqual(['pool']);
+    expect(ctx.drawImage.mock.calls.some(([image]) => image === painter.actorMirror)).toBe(true);
+
+    details.mockClear();
+    draw(550);
+    expect(sea).toHaveBeenCalledTimes(1);
+    expect(details.mock.calls.map(([,area]) => area.id)).toEqual(['sea', 'pool']);
+});
+
 test('only the current draws a covered reflection and a ripple can cross a dry bank', () => {
     const source = {area:{x:1,y:6,width:1,height:2}, cells:[{x:0,y:0,layers:[1]}]};
     const current = {...ocean, id:'brook', flow:'east', y:8, height:1, rows:[[0,3]]};

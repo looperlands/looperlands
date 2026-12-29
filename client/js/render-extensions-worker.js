@@ -72,6 +72,21 @@
             }
             return false;
         },
+        // A terrain provider owns both its replacement surfaces and the decision
+        // to omit the corresponding tiles. Until it is ready, keep the full atlas.
+        terrainLayers(data = {}, view) {
+            for (const [id, extension] of extensions) {
+                if (!extension.terrainLayers || data[id] == null) continue;
+                try {
+                    const layers = extension.terrainLayers(data[id], view);
+                    if (layers?.ground?.width === view.viewportWidth && layers.ground.height === view.viewportHeight &&
+                        typeof layers.replaces === 'function') return layers;
+                } catch (error) {
+                    extensions.delete(id);
+                    console.error('Disabled render extension ' + id + ': ' + error.message);
+                }
+            }
+        },
         // A map can crossfade its static raster into one alternate palette.
         // The source is read-only and replaced on each terrain revision.
         terrainVariant(data = {}, view) {
