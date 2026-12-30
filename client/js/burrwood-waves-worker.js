@@ -10,7 +10,7 @@ struct Step {
     inset: vec2i,  // camera relative to the field
     count: i32,
     reset: i32,
-    rain: f32, tick: f32, troutTime: f32, troutDelta: f32,
+    rain: f32, tick: f32,
     hits: array<vec4f, ${maxHits}>
 }
 @group(0) @binding(0) var<uniform> s: Step;
@@ -65,7 +65,7 @@ fn propagate(@builtin(global_invocation_id) id: vec3u) {
     let lap=neighbor(q+vec2i(1,0),h)+neighbor(q-vec2i(1,0),h)+
         neighbor(q+vec2i(0,1),h)+neighbor(q-vec2i(0,1),h)-4.*h;
     let world=vec2f(s.origin+q*cell);
-    var force=troutStrike(world,s.troutTime,s.troutDelta);
+    var force=0.;
     for(var n=0;n<s.count;n++){
         let hit=s.hits[n];
         force+=hit.z*impact(world-hit.xy,hit.w);
@@ -123,20 +123,6 @@ fn blocked(p:vec2i) -> bool {
     return vec4f(color+band*tint*strength,base.a);
 }
 `;
-    const strike = `
-fn troutStrike(w:vec2f,t:f32,dt:f32) -> f32 {
-    let site=troutSite(w);
-    if(site>=9u || dt<=0.){return 0.;}
-    let path=round(troutRuns[site]*16.);
-    let timing=troutTiming[site];
-    let events=timing.w+vec2f(0.,timing.y);
-    let at=floor((t-events)/timing.z);
-    let before=floor((t-dt-events)/timing.z);
-    if(at.x>before.x){return .84*impact(w-path.xy,3.);}
-    if(at.y>before.y){return 1.12*impact(w-path.zw,3.7);}
-    return 0.;
-}
-`;
     class BurrwoodWaves {
         constructor(gpu) {
             this.gpu = gpu;
@@ -147,20 +133,16 @@ fn troutStrike(w:vec2f,t:f32,dt:f32) -> f32 {
             this.geometry = new Int32Array(this.values.buffer,0,8);
         }
 
-        prepare(trout) {
-            if (this.propagate && this.trout === trout) return;
-            this.trout = trout;
+        prepare() {
+            if (this.propagate) return;
             const {device} = this.gpu;
-            // Original-art mode has no procedural trout. The landscape mode
-            // shares both its actual flight schedule and its animation clock.
-            const code = trout ? trout+strike : 'fn troutStrike(w:vec2f,t:f32,dt:f32) -> f32 {return 0.;}';
-            const module = device.createShaderModule({label:'Burrwood wave field',code:shader+code});
+            const module = device.createShaderModule({label:'Burrwood wave field',code:shader});
             this.propagate = device.createComputePipeline({layout:'auto',compute:{module,entryPoint:'propagate'}});
             this.refract = device.createRenderPipeline({layout:'auto',vertex:{module,entryPoint:'vertex'},
                 fragment:{module,entryPoint:'refractWater',targets:[{format:'rgba8unorm'}]}});
             // Queue updates precede submission. Each substep must retain its
             // own camera offset and only the first receives queued impacts.
-            this.uniforms ??= Array.from({length:maxSteps+1},()=>device.createBuffer({
+            this.uniforms = Array.from({length:maxSteps+1},()=>device.createBuffer({
                 label:'Wave step',size:this.values.byteLength,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST
             }));
         }
@@ -210,8 +192,7 @@ fn troutStrike(w:vec2f,t:f32,dt:f32) -> f32 {
                 this.time = undefined;
                 return false;
             }
-            const trout = inputs.landscape?.trout;
-            this.prepare(trout?.code);
+            this.prepare();
             const columns = Math.floor(width/2)+1, rows = height+1;
             const x = -Math.round(-view.cameraX), y = -Math.round(-view.cameraY);
             const now = view.parallaxTime;
@@ -230,25 +211,29 @@ fn troutStrike(w:vec2f,t:f32,dt:f32) -> f32 {
             if (reset) {
                 this.left = x & ~1;
                 this.top = y;
-                this.troutTime = trout?.time;
                 this.swimmers.clear();
                 this.pending.length = 0;
                 this.pointer = null;
             }
             this.scene = view.sceneId;
             this.time = now;
+            // A jump can cross the surface between two fixed simulation steps.
+            // Queue visible impacts with the other one-shot disturbances.
+            if (!reset && inputs.landscape?.troutHits) {
+                for (const hit of inputs.landscape.troutHits) {
+                    if (hit[0] >= x && hit[0] < x+width && hit[1] >= y && hit[1] < y+height) this.pending.push(hit);
+                }
+            }
             this.collect(view,packet,x,y,now);
             this.remaining = reset ? stepMs : Math.min(maxSteps*stepMs,this.remaining+elapsed);
             const steps = Math.floor(this.remaining/stepMs);
             this.remaining -= steps*stepMs;
             const field = this.fields;
-            const troutTime = trout?.time ?? 0;
-            const dt = Math.min(.25, Math.max(0, troutTime-(this.troutTime ?? troutTime)));
             for (let n=0;n<steps;n++) {
                 const left = x & ~1;
                 const count = Math.min(maxHits,this.pending.length);
                 geometry.set([left,y,(left-this.left)/2,y-this.top,x-left,0,count,+(reset && !n)]);
-                values.set([view.rain || 0,this.tick++,troutTime,n ? 0 : dt],8);
+                values.set([view.rain || 0,this.tick++],8);
                 for (let j=0;j<count;j++) values.set(this.pending[j],12+j*4);
                 this.pending.length = 0;
                 const params = this.uniforms[n];
@@ -261,7 +246,6 @@ fn troutStrike(w:vec2f,t:f32,dt:f32) -> f32 {
                 this.phase = 1-this.phase;
                 this.left = left;
                 this.top = y;
-                this.troutTime = troutTime;
             }
             // On displays faster than the simulation, render the last field
             // in the new camera coordinates without advancing physics.
