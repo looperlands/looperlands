@@ -38,7 +38,7 @@ fn villageEdge(w:vec2f) -> f32 {
 
 // Wide weathered oak boards. Vary the cut lengths and let the grain run
 // around the occasional eye in the wood. Each detail is a whole art pixel.
-fn timber(uv:vec2f, copper:bool) -> vec3f {
+fn timber(uv:vec2f, copper:bool, exposed:bool) -> vec3f {
     let course=floor(uv.y/8.);
     let row=hash(vec2f(course,41.));
     let span=64.+16.*floor(row*3.);
@@ -58,6 +58,18 @@ fn timber(uv:vec2f, copper:bool) -> vec3f {
     if(streak<.09){c-=vec3f(.053,.036,.012);}
     if(r>.81 && eye<2. && st.y>1. && st.y<7.){
         c*=select(1.09,.73,eye<1. || eye>=1.8);
+    }
+    // Sun-bleached fibres follow the grain of exposed decking. A split
+    // starts at the end of an occasional board, fading into the next knot.
+    if(exposed && st.y>1. && st.y<7.){
+        let silver=smoothstep(.35,.8,wear)*select(.18,.48,streak>.74);
+        c=mix(c,vec3f(.82,.66,.47),silver);
+        let split=select(st.x,span-st.x,r<.41);
+        if(curl>.55 && split<6.+curl*17.){
+            let taper=floor(split/10.)*select(1.,-1.,r>.45);
+            if(grain==3.+taper){c*=.68;}
+            if(grain==4.+taper && split<15.){c+=vec3f(.12,.08,.04);}
+        }
     }
     let lip=hash(floor(uv/vec2f(5.,1.)));
     if(st.y==0.){c=mix(vec3f(.292,.146,.148),c,.16+lip*.22);}
@@ -128,7 +140,7 @@ fn bridge(w:vec2f, p:vec2i, gid:u32, base:vec3f) -> DeckPixel {
         return DeckPixel(frame.rgb,false);
     }
     let plane=boardPlane(q,w);
-    var plank=timber(plane,false);
+    var plank=timber(plane,false,true);
     // Keep the bevel visible where diagonal edge pixels form a staircase.
     if(all(plane!=w) && all(plane!=w.yx)){
         let row=i32(plane.y)&7;
@@ -152,7 +164,9 @@ fn bridge(w:vec2f, p:vec2i, gid:u32, base:vec3f) -> DeckPixel {
     }else if((gid>=50u&&gid<=56u)||(gid>=64u&&gid<=70u)){
         return vec4f(mycelium(w,gid),1.);
     }else if((gid>=92u&&gid<=98u)||(gid>=13045u&&gid<=13048u)){
-        c=timber(w,gid>98u);
+        let bank=gid<=98u && (wet(w+vec2f(16.,0.)) || wet(w-vec2f(16.,0.))
+            || wet(w+vec2f(0.,16.)) || wet(w-vec2f(0.,16.)));
+        c=timber(w,gid>98u,bank);
     }else if(cell.g==0u){return vec4f(0.);}
     if(cell.g!=0u){
         let deck=bridge(w,vec2i(pixel.xy),cell.g,c);

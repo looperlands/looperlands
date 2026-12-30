@@ -32,8 +32,11 @@ test('wallet gates exclude unique private enemies; public quest doors and replac
 
 test('all books are offered initially; an existing wildlife book occupies the only active slot', () => {
     const {quest: sky} = require('./sky-in-pieces');
-    const guide = questFor(map), residents = villagePortraits(map,wildlife), tree = irisDialogue([wildlife,guide,residents,sky]);
-    expect(tree.nodes.hello.options.map(o=>o.goto)).toEqual(['BURR_PHOTOS',id,'BURR_PORTRAITS',sky.id]);
+    const {quest: moments} = require('./a-quiet-second');
+    const guide = questFor(map), residents = villagePortraits(map,wildlife), tree = irisDialogue([wildlife,guide,residents,sky,moments]);
+    expect(tree.nodes.hello.options.map(o=>o.goto)).toEqual(['BURR_PHOTOS',id,'BURR_PORTRAITS',sky.id,moments.id]);
+    expect(activeBook({quests: {IN_PROGRESS: [{questKey: moments.id}]}})).toBe(true);
+    expect(tree.nodes[moments.id + '_return'].text).toBe(moments.endText);
     expect(activeBook({quests: {IN_PROGRESS: [{questKey: sky.id}]}})).toBe(true);
     expect(tree.nodes[sky.id + '_return'].text).toBe(sky.endText);
     expect(tree.nodes[id + '_return'].text).toContain('empty frame');

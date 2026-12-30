@@ -139,7 +139,8 @@ test('production validates the native renderer worker chain and keeps the text a
     for (const helper of ['burrwood-wildlife-worker.js', 'burrwood-surface-map.js','burrwood-simulation-worker.js',
         'burrwood-flock-worker.js','burrwood-window-worker.js','burrwood-waves-worker.js','burrwood-weather-worker.js',
         'burrwood-shrubs-worker.js', 'burrwood-wind-worker.js', 'burrwood-fauna-worker.js',
-        'burrwood-canopy-worker.js', 'burrwood-trees.js']) {
+        'burrwood-canopy-worker.js', 'burrwood-trees.js', 'burrwood-woodland-worker.js',
+        'burrwood-koi-worker.js', 'burrwood-encounters-worker.js', 'burrwood-flight-worker.js', 'burrwood-waterside-worker.js']) {
         write('js/' + helper, fs.readFileSync(path.join(scripts, helper)));
     }
     write('js/burrwood-light-worker.js');

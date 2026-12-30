@@ -143,3 +143,13 @@ test('indoor rooms, night, severe weather and disabled ambience skip both GPU pa
     render();
     expect(passes).toEqual([]);
 });
+
+test('the passing shadow joins the local player as a contact and clears when the flight leaves', () => {
+    const {frame,render,uploads} = fixture();
+    frame.flyover = {x:1300,y:1770};
+    render();
+    expect(uploads.at(-1).slice(12,15)).toEqual([1308,1804,48]);
+    delete frame.flyover;
+    render();
+    expect(uploads.at(-1)[14]).toBe(0);
+});

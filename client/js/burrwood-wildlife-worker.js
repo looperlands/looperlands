@@ -138,6 +138,10 @@
     }
 
     class BurrwoodWildlife {
+        static sheltering(view) {
+            return view.storm > .05 || view.rain > .5 || view.snowfall > .02;
+        }
+
         constructor(gpu) {
             this.gpu = gpu;
             this.flock = finches.concat(originalArtFinches).map(([x,y,a,b], i) => ({

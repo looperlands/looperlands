@@ -2,6 +2,7 @@ const Types = require('../../shared/js/gametypes');
 const {completedIds} = require('../js/quests/queststate');
 const {books, activeBook, paused} = require('../js/quests/burrwood-bestiary');
 const sky = require('../../client/js/burrwoodsky-worker');
+const moments = require('../../client/js/burrwood-moments-worker');
 const {placements} = require('../../tools/tiles/burrwood.json');
 const {passages} = require('./burrwood-passages');
 const couriers = require('../js/quests/burrwood-couriers');
@@ -38,6 +39,7 @@ const starts = {
     BURR_PHOTOS: 'Ask Iris on the north bank of Stump Pond for the wildlife book.',
     BURR_FIELD_GUIDE: 'Ask Iris by Stump Pond for the traveller’s guide.',
     [sky.id]: 'Ask Iris on the north bank of Stump Pond for The Sky in Pieces.',
+    [moments.id]: 'Ask Iris on the north bank of Stump Pond for ' + moments.title + '.',
     BURR_PORTRAITS: 'Ask Iris by Stump Pond for the village portrait book.'
 };
 
@@ -87,6 +89,7 @@ function hints(data, quests, world, player) {
             return {x: step.x, y: step.y, radius: 1, clue: 'Camera [P] · ' + step.label};
         }
         const [type, id] = step.target.split(':');
+        if (type === 'moment') return {x: step.x, y: step.y, radius: 1, clue: 'Camera [P] · ' + step.label};
         if (type === 'mob') return habitat(id, 'Camera [P] · ' + step.label);
         if (type === 'npc' || type === 'portrait') {
             return npcGoal(Number(id), 'Photograph ' + step.photoName + ' [P]' +

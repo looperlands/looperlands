@@ -68,6 +68,7 @@ struct BirdVertex {
 }
 
 @fragment fn songbird(input:BirdVertex) -> @location(0) vec4f {
+    if (s.shelter>.5) { discard; }
     let d=floor(input.position.xy)-input.pose.xy;
     let lift=input.pose.z;
     let x=d.x*input.pose.w;

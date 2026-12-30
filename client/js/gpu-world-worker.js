@@ -60,8 +60,7 @@
             const surfaces = packet.surfaceMode && (!inputs.surfaceMap || frame.surfaceGround);
             frame.persistentTracks = !!surfaces && packet.surfaceMode === 1;
             if (!frame.persistentTracks) simulation = undefined;
-            simulation?.prepare(frame, packet);
-            simulation?.fauna?.draw(frame);
+            simulation?.prepare(frame, packet, inputs);
             const foreground = this.actors.draw(frame, packet, inputs,
                 request && new self.GpuActorBatch(gpu, 'uiForeground'));
             if (frame.persistentTracks) this.surfaces.wildlife?.draw(frame, inputs.landscape, simulation?.flocking, !!simulation?.fauna);

@@ -326,7 +326,8 @@ define(['christmaspostcard-art', 'mapnames', 'memoryhandoff', 'photostore', 'pho
             const ownId = this.game.player && String(this.game.player.id);
             // Keep the photographer and scene markers when a crowded frame is capped.
             const ids = framed.filter(subject => subject.id !== ownId).map(subject => subject.id);
-            ids.sort((a, b) => Number(String(b).startsWith('sky:')) - Number(String(a).startsWith('sky:')));
+            const composition = id => /^(?:sky|moment):/.test(id);
+            ids.sort((a, b) => Number(composition(b)) - Number(composition(a)));
             if (framed.some(subject => subject.id === ownId)) ids.unshift(ownId);
             const shot = this.shot;
             this.pendingCaptions ||= new Map();

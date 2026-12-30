@@ -17,7 +17,10 @@ struct Scene {
     breeze: vec4f,   // direction, strength (-1 for baseline), time
     branches: array<vec4f,4>, // roots, spring displacement, rebound
     directSun: f32, // native canopy pass supplies daylight shafts
+    shelter: f32, // birds retreat during bad weather
     trout: array<TroutLeap,9>,
+    koi: array<vec4f,3>, // world position, heading and visibility
+    dive: vec4f, // kingfisher contact point and influence
 }
 struct Particle {
     pos: vec2f,

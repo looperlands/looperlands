@@ -148,6 +148,7 @@ fn riverFish(bed: vec3f, w: vec2f, t: f32) -> vec3f {
         if (s.flags.y < .5) {
             var escape = riverAvoid(pos, s.hero.xy);
             if (mouse) {escape += riverAvoid(pos, s.aim.xy);}
+            if (s.dive.z > 0.) {escape += 1.8 * s.dive.z * riverAvoid(pos, s.dive.xy);}
             alert = min(1., length(escape));
             if (alert > .001) {
                 escape /= max(1., length(escape));
@@ -210,6 +211,37 @@ fn riverFish(bed: vec3f, w: vec2f, t: f32) -> vec3f {
     return c;
 }
 
+// An ivory longfin with a red crown. The caudal fin trails the spine as
+// the fish turns. It sinks into the blue when a visitor comes too close.
+fn longfin(bed:vec3f, w:vec2f, fish:vec4f, pattern:u32) -> vec3f {
+    let d = w-fish.xy;
+    if (fish.w==0. || dot(d,d)>30.*30.) {return bed;}
+    let heading = polar(fish.z);
+    let x = dot(d,heading);
+    let flick = sin(s.clock.x*4.+x*.17);
+    let y = dot(d,vec2f(-heading.y,heading.x))-flick*pow(max(0.,(10.-x)*.055),2.);
+    let side = abs(y);
+    let body = length(vec2f((x-2.)*.074,y*.16));
+    let tail = x < -7. && x > -20.-side*.6 && abs(side+.24*x+1.) < .14*(-x);
+    let fins = abs(x+.9*side-10.)<3. && side<10.+flick;
+    let depth = fish.w;
+    var c = bed*(1.-.32*depth*(1.-smoothstep(.76,1.1,length(vec2f((x-2.)*.07,(y-6.)*.14)))));
+    if (body>1. && !tail && !fins) {return c;}
+    var ink = vec3f(1.,.96,.79);
+    if (body>1.) {
+        ink = mix(vec3f(1.,.59,.18),ink,.5+.5*cos(side*2.7+x*.5));
+    } else {
+        if (length(vec2f(x-8.,y))<3.8 || (x<2. && sin(x*.58)+.7*cos(y*.85)>.36)) {
+            ink = select(vec3f(1.,.29,.07),vec3f(1.,.72,.09),pattern==1u);
+            if (pattern==2u && x<2.) {ink=vec3f(.17,.13,.29);}
+        }
+        if (x<4. && side<1.) {ink=mix(ink,vec3f(1.,1.,.81),.69);}
+        if (body>.84){ink*=.68;}
+        if (abs(x-10.)<1. && abs(side-3.)<1.) {ink=vec3f(.09,.08,.19);}
+    }
+    return mix(c,ink,depth*select(.97,.72,body>1.));
+}
+
 // Two slow, crossing swells continue to refract the bed between impacts.
 // The same waves focus light into broken curves, as in the original ocean.
 fn riverRefraction(w: vec2f, t: f32, grad: vec2f, shore: f32) -> vec3f {
@@ -253,6 +285,9 @@ fn river(w: vec2f, p: vec2i) -> vec3f {
     let level = shelf + ripple + crest + bank + floor(4. * min(length(grad), 1.));
     var c = riverFish(riverInk(level), w + .42 * lens.xy, s.clock.x);
     let sky = mix(vec3f(.43, .73, .94), vec3f(.72, 1., .94), day);
+    for (var i=0u;i<3u;i++) {
+        if (s.koi[i].w>0.) {c = longfin(c,w+.42*lens.xy,s.koi[i],i);}
+    }
     c = mix(c, sky, lens.z);
     let foam = abs(shore - 2. - round(wave * .64)) <= .55 && wave > .93;
     if (foam || length(grad) > .56) {
