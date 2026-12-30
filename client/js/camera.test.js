@@ -81,3 +81,18 @@ test('a map bounds override preserves scene changes until normal following resum
     view.checkBounds();
     expect([view.gridX, view.gridY]).toEqual([20, 26]);
 });
+
+test.each([false, true])('a native cinematic frame stays within the map and restores the gameplay viewport (mobile=%s)', mobile => {
+    const view = camera();
+    view.renderer.mobile = mobile;
+    view.rescale();
+    const normal = [view.gridW, view.gridH];
+    view.boundsOverride = {x: 0, y: 0, w: 56, h: 48};
+    view.renderer.cinematicFrame = {w: 56, h: 26};
+    view.rescale();
+    view.setPosition(-7, 1000);
+    expect([view.gridX, view.gridY, view.gridW, view.gridH]).toEqual([0, 22, 56, 26]);
+    view.renderer.cinematicFrame = null;
+    view.rescale();
+    expect([view.gridW, view.gridH]).toEqual(normal);
+});

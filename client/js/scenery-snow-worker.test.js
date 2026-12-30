@@ -8,8 +8,8 @@ vm.runInNewContext(fs.readFileSync(require.resolve('./mapassets'), 'utf8'), {
 
 function landscape(mapId = 'main') {
     // Use the native sheet layout with just the pixels used in the test.
-    const columns = {burrwood:64, taikotown:294}[mapId] || 20;
-    const tileset = {width: columns * 16, height: {burrwood:3312, taikotown:688}[mapId] || 2608};
+    const columns = {burrwood:64, taikotown:294, relaygate:80}[mapId] || 20;
+    const tileset = {width: columns * 16, height: {burrwood:3312, taikotown:688, relaygate:320}[mapId] || 2608};
     const rgba = new Uint8ClampedArray(tileset.width * tileset.height * 4);
     let left = 0, top = 0;
     const read = jest.fn((x, y, width, height) => {
@@ -39,11 +39,11 @@ function landscape(mapId = 'main') {
         const top = Math.floor((id - 1) / columns) * 16;
         rgba.set([red, green, blue, alpha], ((top + y) * tileset.width + left + x) * 4);
     }
-    function stamp(col, row, id, red = 120, green = 75, draw = () => true) {
+    function stamp(col, row, id, red = 120, green = 75, draw = () => true, blue = 55) {
         const cell = row * map.width + col;
         (map.data[cell] ||= []).push(id);
         for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-            if (draw(x, y)) pixel(id, x, y, red, green, 55);
+            if (draw(x, y)) pixel(id, x, y, red, green, blue);
         }
     }
     function slope(x, y, width, height) {
@@ -60,6 +60,28 @@ function landscape(mapId = 'main') {
     const materials = (x, y, world = map) => snow.materials(world, tileset, x, y, 128, 96);
     return {read, paint, stamp, pixel, slope, draw, materials};
 }
+
+test('snow reaches exposed quay paving under solid props but misses the lights, vertical faces and water', () => {
+    const {draw, stamp, slope} = landscape('relaygate');
+    stamp(0, 0, 44, 64, 59);
+    stamp(0, 0, 1361, 25, 30, x => x >= 6 && x < 10);
+    slope(6, 0, 4, 16);
+    stamp(1, 0, 45, 70, 220);
+    stamp(2, 0, 46, 245, 100);
+    stamp(3, 0, 43);
+    stamp(4, 0, 44 + 13 * 80);
+    stamp(5, 0, 47, 225, 178, undefined, 141); // reflected lantern light
+    stamp(6, 0, 48, 171, 142, undefined, 202); // platform lettering
+    const {groundAt} = draw();
+    expect(groundAt(2, 7, false)).toBe(true);
+    expect(groundAt(7, 7, true)).toBe(false);
+    expect(groundAt(23, 7, true)).toBe(false);
+    expect(groundAt(39, 7, true)).toBe(false);
+    expect(groundAt(55, 7, false)).toBe(false);
+    expect(groundAt(71, 7, false)).toBe(false);
+    expect(groundAt(87, 7, true)).toBe(true);
+    expect(groundAt(103, 7, true)).toBe(false);
+});
 
 test.each(['main','fhf'])('%s shares its material crop with the GPU, without painting snow on a canvas', mapId => {
     const {draw, materials, stamp, read, paint} = landscape(mapId);

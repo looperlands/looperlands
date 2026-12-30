@@ -1,0 +1,152 @@
+/* Keep the radio beside the camera and outside the movement area. */
+.relay-log-button, .relay-caption, dialog.relay-log {
+    color: #fff6ea;
+    font: 16px/1.35 GraphicPixel, sans-serif;
+    text-align: left;
+    text-shadow: none;
+    background: #18132a;
+    border: 2px solid #906fae;
+    box-shadow: 0 0 0 2px #100b21, 0 4px 0 #100b21;
+    box-sizing: border-box;
+}
+.relay-log-button {
+    position: absolute;
+    top: 10px;
+    left: 124px;
+    z-index: 3;
+    padding: 4px 6px 4px 9px;
+    cursor: pointer;
+    color: #ffda84;
+    font-size: 15px;
+}
+.relay-log-button kbd, .relay-log kbd {
+    color: #fff1cb;
+    font: 14px GraphicPixel, sans-serif;
+}
+.relay-log-button kbd {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 1px 4px;
+    border: 1px solid #bd8f68;
+    background: #402738;
+}
+.relay-caption {
+    position: absolute;
+    z-index: 3;
+    width: min(510px, 92%);
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 16px;
+    pointer-events: none;
+    background: #160f26f5;
+    border-left: 4px solid #ffd076;
+}
+.relay-caption[hidden], .relay-feedback:empty {display: none;}
+.relay-portrait {
+    flex: none;
+    width: 64px;
+    height: 64px;
+    image-rendering: pixelated;
+    background-size: 400% 600%;
+}
+.relay-portrait[data-actor=Alice] {background-image: url('../img/3/relay_chief.png');}
+.relay-portrait[data-actor=Ohm] {background-image: url('../img/3/relay_scope.png');}
+.relay-portrait:not([data-actor=Alice],[data-actor=Ohm]) {display: none;}
+.relay-byline {
+    color: #66f7e3;
+    font-size: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 12px;
+    margin-bottom: 4px;
+}
+.relay-byline span {color: #ffda84;}
+.relay-copy p, .relay-task p {margin: 0; padding: 0; color: inherit; font: inherit;}
+.relay-copy .relay-note {color: #d3bfeb;}
+dialog.relay-log {
+    margin: auto;
+    padding: 0;
+    width: min(568px, 94vw);
+    max-height: min(630px, 90dvh);
+    overflow: auto;
+    cursor: auto;
+    scrollbar-color: #936eba #110c20;
+    overscroll-behavior: contain;
+}
+.relay-log[open] {display: flex; flex-direction: column;}
+.relay-log::backdrop {background: #090521b0;}
+.relay-log header, .relay-entry, .relay-task {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 18px;
+}
+.relay-log header {
+    background: linear-gradient(90deg, #1d1029ed, #28174399), url('../img/parallax/relay-harbor.png') center 53% / cover;
+    border-bottom: 2px solid #906fae;
+}
+.relay-log h2 {margin: 0; font: 28px/1.15 GraphicPixel, sans-serif; color: #ffda84;}
+.relay-count {margin-left: auto; font-size: 15px; color: #78ffe7;}
+.relay-log button {
+    background: #3a2a57;
+    color: #fff5ea;
+    border: 1px solid #9a7cc1;
+    border-bottom-width: 3px;
+    font: 16px GraphicPixel, sans-serif;
+    min-height: 36px;
+    cursor: pointer;
+    flex: none;
+}
+.relay-log button:hover, .relay-log-button:hover {filter: brightness(1.2);}
+.relay-log :focus-visible, .relay-log-button:focus-visible {outline: 2px solid white; outline-offset: 2px;}
+.relay-log .relay-close {width: 36px; font: 23px/1 sans-serif;}
+.relay-task {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px 12px;
+    background: #322443;
+    border-bottom: 1px solid #725588;
+}
+.relay-task div {color: #ffda84; font-size: 14px;}
+.relay-task p {grid-row: 2;}
+.relay-task kbd {grid-column: 2; grid-row: 1 / 3; color: #dec7f3;}
+.relay-feedback {padding: 8px 18px; color: #ffcb87; background: #492138;}
+.relay-entries {overflow-y: auto; min-height: 82px; scrollbar-color: #936eba #110c20; overscroll-behavior: contain;}
+.relay-entry {border-bottom: 1px solid #45365e; justify-content: space-between;}
+.relay-entry:last-child {border-bottom: 0;}
+.relay-log .relay-play {width: 66px; color: #15132a; background: #65e9db; border-color: #359897;}
+.relay-log .playing {background: #ffcf82; border-color: #c7885e;}
+.relay-log .relay-tip {
+    display: block;
+    position: static;
+    width: auto;
+    height: auto;
+    color: #d9c9e8;
+    background: #241a37;
+    border-top: 1px solid #664a80;
+    padding: 10px 18px;
+    font: 14px/1.4 GraphicPixel, sans-serif;
+}
+@media (min-width: 1001px) {
+    .relay-log-button:has(~ #now-playing:not([hidden])) {left: 10px; top: 60px;}
+    .relay-caption.relay-beside-guide {left: 16px; transform: none; width: min(510px, calc(100% - 310px));}
+}
+@media (max-width: 1000px) {
+    .relay-log-button {top: 6px; left: 105px; font-size: 13px;}
+    .relay-log-button kbd, .relay-portrait {display: none;}
+    .relay-caption {font-size: 13px; padding: 5px 9px; bottom: 8px; width: min(440px, 92%);}
+    #canvasborder:has(#bar-status .showing) .relay-caption:not(.relay-beside-guide) {bottom: 46px;}
+    .relay-caption.relay-beside-guide {top: 42px; bottom: auto;}
+    .relay-byline {font-size: 14px; margin-bottom: 2px;}
+    .relay-log header, .relay-task, .relay-entry {padding: 7px 10px; gap: 6px;}
+    .relay-log h2 {font-size: 21px;}
+    .relay-task kbd {display: none;}
+    .relay-log .relay-tip {padding: 6px 10px; font-size: 13px;}
+}
+@media (max-width: 800px), (max-width: 1000px) and (pointer: coarse) {
+    #canvasborder:has(.relay-beside-guide) #bar-status {right: calc(100% - 184px);}
+}

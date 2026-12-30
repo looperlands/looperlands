@@ -1,0 +1,120 @@
+PXA 2
+SIZE 81 35
+NAME "Relay-07 / Night Dispatch / Postal courier"
+PAL #0a061c #544576 #b1a3e6 #4cffff #faffff #ffbf40 #9b4c42 #ef9442 #fff3cd #1c3954 #2d8399 #ffe29b #ea5a46
+LAYER layer-bridge "Motor frame" 1 0
+LAYER layer-port "Left rotor and pod" 1 0
+LAYER layer-starboard "Right rotor and pod" 1 0
+LAYER layer-shell "Brass body" 1 0
+LAYER layer-mask "Visor and cheek lights" 1 0
+LAYER layer-letter "Sealed envelope" 1 0
+PART bridge 65 9
+RECT 0 0 65 9 0
+RECT 1 1 63 5 1
+RECT 1 1 63 1 2
+ENDPART
+PART port 25 23
+RECT 6 4 13 16 0
+RECT 7 5 11 11 2
+RECT 8 6 9 8 1
+RECT 9 8 7 3 3
+RECT 10 8 5 1 4
+RECT 0 2 25 2 4
+RECT 10 0 5 5 0
+RECT 11 1 3 2 5
+RECT 9 18 7 3 3
+RECT 11 18 3 5 4
+ENDPART
+PART starboard 25 23
+RECT 6 4 13 16 0
+RECT 7 5 11 11 2
+RECT 8 6 9 8 1
+RECT 9 8 7 3 3
+RECT 10 8 5 1 4
+RECT 0 2 25 2 4
+RECT 10 0 5 5 0
+RECT 11 1 3 2 5
+RECT 9 18 7 3 3
+RECT 11 18 3 5 4
+ENDPART
+PART shell 35 23
+RECT 0 5 35 16 0
+RECT 3 2 29 21 0
+RECT 6 0 23 4 0
+RECT 1 7 33 12 1
+RECT 1 7 33 4 2
+RECT 3 6 29 15 6
+RECT 4 4 27 15 7
+RECT 6 3 23 16 5
+RECT 8 1 19 3 5
+RECT 9 1 16 1 8
+RECT 8 3 6 1 8
+ENDPART
+PART mask 27 13
+RECT 1 1 25 9 0
+RECT 3 0 21 11 0
+RECT 4 1 19 2 9
+RECT 6 2 3 7 10
+RECT 6 3 3 5 3
+RECT 6 3 2 2 4
+RECT 1 11 3 2 6
+RECT 1 11 2 1 8
+RECT 18 2 3 7 10
+RECT 18 3 3 5 3
+RECT 18 3 2 2 4
+RECT 23 11 3 2 6
+RECT 23 11 2 1 8
+ENDPART
+PART letter 21 15
+RECT 0 0 21 14 0
+RECT 1 14 19 1 0
+RECT 2 2 17 11 11
+RECT 2 2 17 5 8
+RECT 2 12 17 1 7
+RECT 2 2 2 1 6
+RECT 2 11 1 1 7
+RECT 4 3 2 1 6
+RECT 3 10 1 1 7
+RECT 6 4 2 1 6
+RECT 4 9 1 1 7
+RECT 8 5 2 1 6
+RECT 5 8 1 1 7
+RECT 17 2 2 1 6
+RECT 18 11 1 1 7
+RECT 15 3 2 1 6
+RECT 17 10 1 1 7
+RECT 13 4 2 1 6
+RECT 16 9 1 1 7
+RECT 11 5 2 1 6
+RECT 15 8 1 1 7
+RECT 8 5 5 4 6
+RECT 9 5 3 3 12
+RECT 9 5 2 1 8
+ENDPART
+ANIM idle "Hover" 4
+FRAME hover 250 CLEAR KEY
+CEL layer-bridge
+USE bridge bridge 8 9
+PIVOT bridge 32 4
+CEL layer-port
+USE port port 0 1
+PIVOT port 12 11
+CEL layer-starboard
+USE starboard starboard 56 1
+PIVOT starboard 12 11
+CEL layer-shell
+USE shell shell 23 0
+PIVOT shell 17 11
+CEL layer-mask
+USE mask mask 27 6
+PIVOT mask 13 6
+CEL layer-letter
+USE letter letter 30 19
+PIVOT letter 10 7
+BONE bridge layer-bridge bridge PARENT - NAME "Motor frame"
+BONE port layer-port port PARENT bridge NAME "Left rotor and pod"
+BONE starboard layer-starboard starboard PARENT bridge NAME "Right rotor and pod"
+BONE shell layer-shell shell PARENT bridge NAME "Brass body"
+BONE mask layer-mask mask PARENT bridge NAME "Visor and cheek lights"
+BONE letter layer-letter letter PARENT bridge NAME "Sealed envelope"
+END

@@ -1,0 +1,386 @@
+PXA 2
+SIZE 32 32
+NAME "Relay-07 / Cargo hauler"
+PAL #0b0921 #241c46 #544b79 #958fb6 #d1d7ec #353998 #555dd6 #7596ff #bedffc #a34f25 #ffb020 #ffe486 #f5781e #ffc64d #fffbea
+LAYER chassis "Chassis" 1 0
+OUTLINE 0
+PART tread 5 5
+SPAN 0 0 .232.
+SPAN 0 1 32553
+SPAN 0 2 14AA1
+SPAN 0 3 32552
+SPAN 0 4 .111.
+ENDPART
+PART caster 5 5
+SPAN 0 0 .323.
+SPAN 0 1 22552
+SPAN 0 2 34AA2
+SPAN 0 3 22552
+SPAN 0 4 .111.
+ENDPART
+PART chest 8 7
+SPAN 0 0 .111111.
+SPAN 0 1 28777665
+SPAN 0 2 17555561
+SPAN 0 3 159AB951
+SPAN 0 4 16555561
+SPAN 0 5 17666651
+SPAN 0 6 .111111.
+ENDPART
+PART back 8 7
+SPAN 0 0 .111111.
+SPAN 0 1 28777665
+SPAN 0 2 17555551
+SPAN 0 3 12222221
+SPAN 0 4 13133131
+SPAN 0 5 21233212
+SPAN 0 6 .111111.
+ENDPART
+PART profile 7 7
+SPAN 0 0 111111.
+SPAN 0 1 2887765
+SPAN 0 2 2566655
+SPAN 0 3 1512599
+SPAN 0 4 2122556
+SPAN 0 5 6655661
+SPAN 0 6 .111111
+ENDPART
+PART gauntlet 6 8
+SPAN 0 0 .8887.
+SPAN 0 1 8E7776
+SPAN 0 2 877765
+SPAN 0 3 766651
+SPAN 0 4 655551
+SPAN 0 5 231121
+SPAN 0 6 433432
+SPAN 0 7 .2..2.
+ENDPART
+PART mask 12 10
+SPAN 0 0 ..88777776..
+SPAN 0 1 .8877666665.
+SPAN 0 2 876665555565
+SPAN 0 3 761111111165
+SPAN 0 4 610000000015
+SPAN 0 5 610000000015
+SPAN 0 6 510000000015
+SPAN 0 7 651111111155
+SPAN 0 8 .7666666655.
+SPAN 0 9 ..55555555..
+ENDPART
+PART helm 12 10
+SPAN 0 0 ..88777776..
+SPAN 0 1 .8877666665.
+SPAN 0 2 876655555565
+SPAN 0 3 762333333265
+SPAN 0 4 761111111165
+SPAN 0 5 761211112165
+SPAN 0 6 661211112155
+SPAN 0 7 651222222155
+SPAN 0 8 .7666666655.
+SPAN 0 9 ..55555555..
+ENDPART
+PART side 12 10
+SPAN 0 0 ..8877777...
+SPAN 0 1 .887766665..
+SPAN 0 2 87766555565.
+SPAN 0 3 762331111165
+SPAN 0 4 762343100015
+SPAN 0 5 662312100015
+SPAN 0 6 652211100015
+SPAN 0 7 655111111155
+SPAN 0 8 .7666666655.
+SPAN 0 9 ..55555555..
+ENDPART
+PART eyes 6 3
+SPAN 0 0 9AAAA9
+SPAN 0 1 BEEEEB
+SPAN 0 2 9AAAA9
+ENDPART
+PART eye 3 3
+SPAN 0 0 AAA
+SPAN 0 1 EEB
+SPAN 0 2 9AA
+ENDPART
+PART lamp 4 1
+SPAN 0 0 1991
+ENDPART
+PART luma 4 1
+SPAN 0 0 1AB1
+ENDPART
+PART cap 14 5
+SPAN 0 0 ...888DD887...
+SPAN 0 1 ..8877DC7776..
+SPAN 0 2 .87777DC77665.
+SPAN 0 3 88888888877776
+SPAN 0 4 56666666666655
+ENDPART
+PART meter 6 3
+SPAN 0 0 122221
+SPAN 0 1 1EDDA1
+SPAN 0 2 111111
+ENDPART
+PART charge 6 3
+SPAN 0 0 122221
+SPAN 0 1 1DC911
+SPAN 0 2 111111
+ENDPART
+ANIM idle_down "idle down" 4
+FRAME idle_down_0 250 CLEAR
+CEL chassis
+USE leg-r tread 17 21
+PIVOT leg-r 1 0
+USE leg-l tread 11 21
+PIVOT leg-l 1 0
+USE body chest 12 15
+PIVOT body 3 3
+USE arm-l gauntlet 6 15
+PIVOT arm-l 1 0
+USE arm-r gauntlet 20 15 FX
+PIVOT arm-r 1 0
+USE head mask 10 7
+PIVOT head 5 9
+USE eyes eyes 13 11
+PIVOT eyes 1 1
+USE hat cap 9 6
+PIVOT hat 6 4
+USE badge meter 13 17
+PIVOT badge 2 0
+FRAME idle_down_1 250 FROM idle_down_0
+CEL chassis
+AT arm-r 20 14
+FRAME idle_down_2 250 FROM idle_down_0
+CEL chassis
+AT body 12 16
+AT arm-l 6 16
+AT arm-r 20 16
+AT head 10 8
+AT eyes 13 12
+AT hat 9 7
+AT badge 13 18
+FRAME idle_down_3 250 FROM idle_down_0
+CEL chassis
+SWAP badge charge
+ANIM walk_down "walk down" 10
+FRAME walk_down_0 100 CLEAR
+CEL chassis
+USE leg-r tread 17 21
+PIVOT leg-r 1 0
+USE leg-l tread 11 21
+PIVOT leg-l 1 0
+USE body chest 12 15
+PIVOT body 3 3
+USE arm-l gauntlet 6 14
+PIVOT arm-l 1 0
+USE arm-r gauntlet 20 16 FX
+PIVOT arm-r 1 0
+USE head mask 10 7
+PIVOT head 5 9
+USE eyes eyes 13 11
+PIVOT eyes 1 1
+USE hat cap 9 6
+PIVOT hat 6 4
+USE badge meter 13 17
+PIVOT badge 2 0
+FRAME walk_down_1 100 FROM walk_down_0
+CEL chassis
+SWAP leg-r caster
+SWAP leg-l caster
+AT body 12 16
+AT arm-l 6 16
+AT head 10 8
+AT eyes 13 12
+AT hat 9 7
+AT badge 13 18
+FRAME walk_down_2 100 FROM walk_down_0
+CEL chassis
+AT arm-l 6 16
+AT arm-r 20 14
+FRAME walk_down_3 100 FROM walk_down_0
+CEL chassis
+SWAP leg-r caster
+SWAP leg-l caster
+AT body 12 16
+AT arm-l 6 16
+AT head 10 8
+AT eyes 13 12
+AT hat 9 7
+AT badge 13 18
+ANIM idle_right "idle right" 4
+FRAME idle_right_0 250 CLEAR
+CEL chassis
+USE arm-r gauntlet 15 15 FX
+PIVOT arm-r 1 0
+USE leg-r tread 16 21
+PIVOT leg-r 1 0
+USE leg-l tread 12 21
+PIVOT leg-l 1 0
+USE body profile 12 15
+PIVOT body 3 3
+USE head side 11 7
+PIVOT head 5 9
+USE eyes eye 19 11
+PIVOT eyes 1 1
+USE hat cap 11 6
+PIVOT hat 6 4
+USE badge meter 15 17
+PIVOT badge 2 0
+USE arm-l gauntlet 11 15
+PIVOT arm-l 1 0
+FRAME idle_right_1 250 FROM idle_right_0
+CEL chassis
+AT arm-r 15 14
+FRAME idle_right_2 250 FROM idle_right_0
+CEL chassis
+AT arm-r 15 16
+AT body 12 16
+AT head 11 8
+AT eyes 19 12
+AT hat 11 7
+AT badge 15 18
+AT arm-l 11 16
+FRAME idle_right_3 250 FROM idle_right_0
+CEL chassis
+SWAP badge charge
+ANIM walk_right "walk right" 10
+FRAME walk_right_0 100 CLEAR
+CEL chassis
+USE arm-r gauntlet 17 15 FX
+PIVOT arm-r 1 0
+USE leg-r tread 16 21
+PIVOT leg-r 1 0
+USE leg-l tread 12 21
+PIVOT leg-l 1 0
+USE body profile 12 15
+PIVOT body 3 3
+USE head side 11 7
+PIVOT head 5 9
+USE eyes eye 19 11
+PIVOT eyes 1 1
+USE hat cap 11 6
+PIVOT hat 6 4
+USE badge meter 15 17
+PIVOT badge 2 0
+USE arm-l gauntlet 9 15
+PIVOT arm-l 1 0
+FRAME walk_right_1 100 FROM walk_right_0
+CEL chassis
+AT arm-r 15 16
+SWAP leg-r caster
+SWAP leg-l caster
+AT body 12 16
+AT head 11 8
+AT eyes 19 12
+AT hat 11 7
+AT badge 15 18
+AT arm-l 11 16
+FRAME walk_right_2 100 FROM walk_right_0
+CEL chassis
+AT arm-r 13 15
+AT arm-l 13 15
+FRAME walk_right_3 100 FROM walk_right_0
+CEL chassis
+AT arm-r 15 16
+SWAP leg-r caster
+SWAP leg-l caster
+AT body 12 16
+AT head 11 8
+AT eyes 19 12
+AT hat 11 7
+AT badge 15 18
+AT arm-l 11 16
+ANIM idle_up "idle up" 4
+FRAME idle_up_0 250 CLEAR
+CEL chassis
+USE leg-r tread 17 21
+PIVOT leg-r 1 0
+USE leg-l tread 11 21
+PIVOT leg-l 1 0
+USE body back 12 15
+PIVOT body 3 3
+USE arm-l gauntlet 6 15
+PIVOT arm-l 1 0
+USE arm-r gauntlet 20 15 FX
+PIVOT arm-r 1 0
+USE head helm 10 7
+PIVOT head 5 9
+USE led luma 14 12
+PIVOT led 1 0
+USE hat cap 9 6
+PIVOT hat 6 4
+USE badge meter 13 17
+PIVOT badge 2 0
+FRAME idle_up_1 250 FROM idle_up_0
+CEL chassis
+AT arm-r 20 14
+FRAME idle_up_2 250 FROM idle_up_0
+CEL chassis
+AT body 12 16
+AT arm-l 6 16
+AT arm-r 20 16
+AT head 10 8
+SWAP led lamp
+AT led 14 13
+AT hat 9 7
+AT badge 13 18
+FRAME idle_up_3 250 FROM idle_up_0
+CEL chassis
+SWAP badge charge
+SWAP led lamp
+ANIM walk_up "walk up" 10
+FRAME walk_up_0 100 CLEAR
+CEL chassis
+USE leg-r tread 17 21
+PIVOT leg-r 1 0
+USE leg-l tread 11 21
+PIVOT leg-l 1 0
+USE body back 12 15
+PIVOT body 3 3
+USE arm-l gauntlet 6 14
+PIVOT arm-l 1 0
+USE arm-r gauntlet 20 16 FX
+PIVOT arm-r 1 0
+USE head helm 10 7
+PIVOT head 5 9
+USE led luma 14 12
+PIVOT led 1 0
+USE hat cap 9 6
+PIVOT hat 6 4
+USE badge meter 13 17
+PIVOT badge 2 0
+FRAME walk_up_1 100 FROM walk_up_0
+CEL chassis
+SWAP leg-r caster
+SWAP leg-l caster
+AT body 12 16
+AT arm-l 6 16
+AT head 10 8
+AT led 14 13
+AT hat 9 7
+AT badge 13 18
+FRAME walk_up_2 100 FROM walk_up_0
+CEL chassis
+AT arm-l 6 16
+AT arm-r 20 14
+SWAP led lamp
+FRAME walk_up_3 100 FROM walk_up_0
+CEL chassis
+SWAP leg-r caster
+SWAP leg-l caster
+AT body 12 16
+AT arm-l 6 16
+AT head 10 8
+SWAP led lamp
+AT led 14 13
+AT hat 9 7
+AT badge 13 18
+BONE leg-r chassis leg-r PARENT body
+BONE leg-l chassis leg-l PARENT body
+BONE body chassis body PARENT -
+BONE arm-l chassis arm-l PARENT body
+BONE arm-r chassis arm-r PARENT body
+BONE head chassis head PARENT body
+BONE eyes chassis eyes PARENT head
+BONE hat chassis hat PARENT head
+BONE badge chassis badge PARENT body
+BONE led chassis led PARENT head
+END

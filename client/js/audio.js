@@ -71,11 +71,14 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
                 "bitcorncornsino", "bit_sludgeriver", "bit_portal",
                 // ROBITS MUSIC
                 "ROBITSMAIN1", "MOONBASES", "cclobby", "CCSPOOKY", "CCHAUNTEDBOSS", "CCLIBRARY", "CCMANSION",
+                // RELAY-07 MUSIC
+                "relayfactory", "relaylabs",
                 // BURRWOOD
                 "burrwoodpost", "burrwoodgrove", "burrwoodmill", "burrwoodcanopy", "burrwoodunder", "burrwoodhearth", "burrwoodflight",
                 "burrwoodpostmark", "burrwoodbramble", "burrwoodcogs", "burrwoodwillow", "burrwoodsupper",
                 "burrwoodkites", "burrwoodthermal", "burrwoodmirror", "burrwoodshift", "burrwoodspores",
                 "burrwoodvelvet", "burrwoodprism", "burrwoodkiln", "burrwoodunsent",
+                "relayeast",
             ];
 
             this.soundNames = [

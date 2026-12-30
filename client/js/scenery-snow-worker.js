@@ -59,6 +59,16 @@
         return natural;
     }
 
+    // Relay Quay packs the apron, bridge and platform together at the top
+    // right of its native sheet. Only the luminous paint cuts through snow.
+    function quaySurface(id, x, y, red, green, blue) {
+        if (x < 43 * 16 || x >= 80 * 16 || y >= 13 * 16) return -1;
+        // Distinguish the amber and cyan strips and violet lettering from lamp spill.
+        const strip = (red >= 235 && blue < 130) || (green >= 200 && red < 125);
+        const lettering = red >= 128 && blue > red && red > green;
+        return strip || lettering ? upright : soil;
+    }
+
     // Tideline crosses the boundary in both directions. Its grass and sand
     // extend over channel tiles, and its bank faces and foam cut into land.
     // Only the waterline uses these inks, even where trims share atlas rows.
@@ -263,8 +273,8 @@
         // The first 105 rows share Main's material layout, including the alternate Looporia arch.
         const classic = ['fhf', 'wk', 'crimsonspace', 'kbb'].includes(mapId);
         const burrwood = mapId === 'burrwood';
-        if (!classic && !burrwood && mapId !== 'main') return;
-        const classify = burrwood ? burrwoodSurface : mainSurface;
+        if (!classic && !burrwood && mapId !== 'main' && mapId !== 'relaygate') return;
+        const classify = burrwood ? burrwoodSurface : mapId === 'relaygate' ? quaySurface : mainSurface;
         const width = tileset.width, height = classic ? 105 * 16 : tileset.height;
         const reader = new OffscreenCanvas(width, height).getContext('2d', {willReadFrequently: true});
         reader.drawImage(tileset, 0, 0);

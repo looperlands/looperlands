@@ -1,0 +1,75 @@
+dialog.relay-pass {
+    width: min(386px, 92vw);
+    max-height: 92dvh;
+    margin: auto;
+    padding: 0;
+    overflow: auto;
+    box-sizing: border-box;
+    background: #19132d;
+    border: 2px solid #936eba;
+    box-shadow: 0 0 0 3px #100b21, 0 14px 42px #0502189e;
+    color: #fff5ea;
+    font: 16px/1.4 GraphicPixel, monospace;
+    text-align: left;
+    text-shadow: none;
+    cursor: auto;
+}
+.relay-pass::backdrop { background: #06051c9e; }
+.relay-pass .relay-pass-art {
+    position: relative;
+    height: clamp(72px, 24vh, 166px);
+    border-bottom: 2px solid #876699;
+    background:
+        url(../img/common/relay-07-works.png) center 60% / 100% auto no-repeat,
+        url(../img/parallax/relay-harbor.png) center top / 180% auto;
+    image-rendering: pixelated;
+}
+.relay-pass-art span {
+    display: inline-block;
+    margin: 10px;
+    padding: 4px 8px;
+    color: #71fff0;
+    background: #150f2b;
+    font-size: 13px;
+}
+.relay-pass section { padding: 18px 22px 22px; }
+.relay-pass h2 { margin: 0; color: #ffda84; font: 25px/1.1 GraphicPixel, monospace; }
+.relay-pass p { margin: 10px 0 17px; color: #eee5fa; font: 16px/1.37 GraphicPixel, monospace; }
+.relay-pass-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.relay-pass button, .relay-pass a {
+    flex: auto;
+    display: grid;
+    place-items: center;
+    min-height: 40px;
+    padding: 6px 10px;
+    box-sizing: border-box;
+    border: 1px solid #886ca3;
+    border-bottom-width: 3px;
+    color: #f5ebff;
+    font: 16px GraphicPixel, monospace;
+    background: #36294b;
+    text-decoration: none;
+    cursor: pointer;
+}
+.relay-pass a, .relay-pass button:only-child { background: #61f5e7; color: #0c1930; border-color: #3ea5b8; }
+.relay-pass .relay-pass-close {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    padding: 0;
+    width: 34px;
+    min-height: 34px;
+    z-index: 1;
+    font: 24px/1 sans-serif;
+    background: #180e2f;
+}
+.relay-pass :is(button,a):hover { filter: brightness(1.17); }
+.relay-pass :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (max-height: 390px) {
+    .relay-pass section { padding: 10px 16px 14px; }
+    .relay-pass p { margin: 8px 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .relay-pass[open] { animation: relay-board 170ms ease-out; }
+    @keyframes relay-board { from { opacity: 0; transform: translateY(9px); } }
+}

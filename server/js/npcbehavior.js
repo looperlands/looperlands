@@ -54,9 +54,10 @@ class NpcBehavior {
         }
         const routine = {definition, npc, waypoint: 0, path: [], nextStep: this.now() + 2000,
             pauseUntil: 0, speechUntil: 0, lastReaction: 0, lineIndexes: {}, blockedSince: 0, listeners: new Map()};
+        const interactionLabel = npc.behaviorState?.interactionLabel || definition.interactionLabel;
         npc.behaviorState = {key: definition.key, label: definition.label, preset: definition.preset,
             activity: 'resting', orientation: Types.Orientations.DOWN, moveSpeed: definition.stepMs - 100,
-            ...(npc.behaviorState?.interactionLabel ? {interactionLabel: npc.behaviorState.interactionLabel} : {})};
+            ...(interactionLabel ? {interactionLabel} : {})};
         if (definition.schedule) {
             try { routine.schedule = new NpcSchedule(this, routine); }
             catch (error) { console.warn(error.message); return false; }
@@ -240,19 +241,7 @@ class NpcBehavior {
 
     observePlayer(player, time) {
         let state = this.playerStates.get(player.id);
-        if (!state) { state = {near: new Set(), greeted: new Map(), ambience: undefined}; this.playerStates.set(player.id, state); }
-        const ambience = this.ambienceFor(player);
-        const active = Boolean(ambience?.effects.length);
-        const ambienceKey = JSON.stringify(ambience);
-        const features = this.world.scenes?.packet(player) || {};
-        const snapshot = JSON.stringify([ambienceKey, features]);
-        if (state.snapshot !== snapshot) {
-            this.world.pushToPlayer(player, new Messages.WorldAmbience(ambience || Object.keys(features).length ?
-                {...ambience, ...features, epoch: 0, serverTime: time} : null));
-            state.snapshot = snapshot;
-        }
-        state.ambience = active;
-        state.ambienceKey = ambienceKey;
+        if (!state) { state = {near: new Set(), greeted: new Map()}; this.playerStates.set(player.id, state); }
         for (const [key, routine] of this.routines) {
             if (routine.sceneOwner || this.world.entities[routine.npc.id] !== routine.npc || routine.schedule?.sleeping()) continue;
             if (distance(player, routine.npc) > 3) { state.near.delete(key); continue; }

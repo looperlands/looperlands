@@ -7,7 +7,7 @@ const {validateScenes, applyScenes} = require('./localworldscenes');
 const {validateDialogue} = require('./localquestdialogue');
 const DialogueFormat = require('../../shared/js/dialogueformat');
 const fail = (message, status = 400) => {throw Object.assign(new Error(message), {status});};
-const tools = {events: 'rules', dialogues: 'dialogues', atmosphere: 'atmosphere', scenes: 'scenes', sequences: 'sequences', ambient: 'ambientSounds', fx: 'placedFx', water: 'waterSurfaces'};
+const tools = {mechanisms: 'mechanisms', events: 'rules', dialogues: 'dialogues', atmosphere: 'atmosphere', scenes: 'scenes', sequences: 'sequences', ambient: 'ambientSounds', fx: 'placedFx', water: 'waterSurfaces'};
 const empty = () => ({version: 1, rules: [], dialogues: [], atmosphere: [], sequences: [], ambientSounds: [], placedFx: []});
 const object = value => value && typeof value === 'object' && !Array.isArray(value);
 const hash = value => crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -37,7 +37,7 @@ function readDocument(root, mapId) {
     const raw = fs.readFileSync(file, 'utf8');
     checkDocumentSize(raw);
     let value;try {value = JSON.parse(raw);} catch (_) {fail('Repair tools/worlds/' + mapId + '.json: invalid JSON.', 422);}
-    fields(value, ['version','rules','dialogues','atmosphere','scenes','sceneBaseline','sequences','weather','ambientSounds','placedFx','waterSurfaces','midwayStations','chessChairs'], 'World authoring source');
+    fields(value, ['version','rules','mechanisms','dialogues','atmosphere','scenes','sceneBaseline','sequences','weather','ambientSounds','placedFx','waterSurfaces','midwayStations','chessChairs'], 'World authoring source');
     if (value.midwayStations !== undefined) {
         if (mapId !== 'duckville') fail('Midway stations require Duckville.');
         list(value.midwayStations, 100, 'Midway stations');
@@ -148,7 +148,7 @@ function validateAtmosphere(entries, catalog) {
     }
     return entries;
 }
-const validate = {water:require('../../client/js/watersurfaces').validate,fx:PlacedFx.validate,ambient:require('../../client/js/ambientconfig').validate,events:validateRules,dialogues:validateDialogues,atmosphere:validateAtmosphere,sequences:require('./scriptedsequenceconfig').validate};
+const validate = {mechanisms:require('./mechanisms').validate,water:require('../../client/js/watersurfaces').validate,fx:PlacedFx.validate,ambient:require('../../client/js/ambientconfig').validate,events:validateRules,dialogues:validateDialogues,atmosphere:validateAtmosphere,sequences:require('./scriptedsequenceconfig').validate};
 let baseline;
 function bundled() {return baseline ||= require('../world-definitions').register(new (require('./worlddefinitions').WorldDefinitions)(), {local:false});}
 // A placed seasonal actor has a stable interaction key even when it stands still.
@@ -178,10 +178,10 @@ async function catalog(root, mapId) {
         const names=new Set((match?.[1].replace(/\/\/[^\n]*/g,'').match(/["'][^"']+["']/g)||[]).map(s=>s.slice(1,-1)));
         return [...groups.values()].filter(row=>names.has(row.id)).sort((a,b)=>a.name.localeCompare(b.name));
     }
-    return {...assets,mapId,customSounds:require('./localambientassets').catalog(root),quests:[...new Map(quests.map(q=>[q.id,q])).values()],routines:routines.map(r=>({id:r.key,name:r.label,npc:Types.getKindFromString(r.kind),x:r.origin.x,y:r.origin.y})).concat(seasonalActors(root, mapId)),
+    return {...assets,mapId,...require('./mechanisms').catalog(server,bundled().signals(mapId)),customSounds:require('./localambientassets').catalog(root),quests:[...new Map(quests.map(q=>[q.id,q])).values()],routines:routines.map(r=>({id:r.key,name:r.label,npc:Types.getKindFromString(r.kind),x:r.origin.x,y:r.origin.y})).concat(seasonalActors(root, mapId)),
         // Dialogue checks inventory keys, including catches. Loot event triggers require numeric item kinds.
         inventory: [...assets.items, ...assets.fish],
-        triggers:[...new Set([...(server.triggers||[]).map(t=>String(t.trigger)),...doors.doors.map(d=>String(d.properties.tid||'').replace(/^!/,''))].filter(Boolean))].map(id=>({id,name:id})),
+        triggers:[...new Set([...(doc.mechanisms||[]).filter(m=>m.output?.type==='trigger').map(m=>m.output.id),...(server.triggers||[]).map(t=>String(t.trigger)),...doors.doors.map(d=>String(d.properties.tid||'').replace(/^!/,''))].filter(Boolean))].map(id=>({id,name:id})),
         doors:doors.doors.map(d=>({id:d.id,name:(d.type==='portal'?'Portal #':'Door #')+d.id,trigger:String(d.properties.tid||'').replace(/^!/,''),inverted:String(d.properties.tid||'').startsWith('!'),x:d.tileX,y:d.tileY})),
         scenes:client.scenes||[],builtScenes:builtClient.scenes||[],width:client.width,height:client.height,collisions:server.collisions||[],music:audio('music'),sounds:audio('sounds'),bundledDialogues:bundled().dialogues(mapId).map(d=>({npc:d.npc,name:d.name||String(d.npc),start:d.start,nodeCount:Object.keys(d.nodes).length}))};
 }
@@ -305,4 +305,4 @@ function install(app,toolbox) {
     app.post('/local/api/world-authoring',async(req,res)=>{try{if(toolbox.closed)fail('The toolbox is shutting down.',503);if(toolbox.job?.status==='running')fail('Wait for the build to finish before saving.',409);res.json(await saveTool(toolbox.root,req.body,()=>{if(toolbox.closed)fail('The toolbox is shutting down.',503);if(toolbox.job?.status==='running')fail('Wait for the build to finish before saving.',409);}));}catch(error){res.status(error.status||500).json({error:error.message});}});
     app.use('/audio',require('express').static(path.join(toolbox.root,'client/audio')));
 }
-module.exports={readDocument,readTool,saveTool,catalog,validateRules,validateDialogues,validateAtmosphere,loadFlows,registerDialogues,applyAtmosphere,installRuntime,install};
+module.exports={maps,readDocument,readTool,saveTool,catalog,validateRules,validateDialogues,validateAtmosphere,loadFlows,registerDialogues,applyAtmosphere,installRuntime,install};

@@ -669,6 +669,27 @@ test('area music waits for the spawn tile before loading the first scene', () =>
     expect(media[0].play).toHaveBeenCalledTimes(1);
 });
 
+test('crossing the East Works bridge switches scores and returning restores the lab theme', () => {
+    const {manager, media} = setup();
+    const {game} = manager;
+    const {width, height} = require('../../server/maps/world_server_relaylabs.json');
+    const labs = require('../../server/world-definitions/relay-labs').createScene({map: {width, height}});
+    const {musicAreas} = labs.packet({x: 78, y: 48});
+    game.map = {mapId: 'relaylabs', getCurrentScene: () => ({authoringMusic: 'relaylabs'})};
+    for (const area of musicAreas) manager.addArea(area.x, area.y, area.width, area.height, area.track);
+    game.worldMusicAreas = manager.areas;
+    function move(gridX, gridY) {
+        game.player = {gridX, gridY};
+        manager.updateMusic();
+        return media[0].src;
+    }
+    expect(move(78, 48)).toBe('audio/music/relaylabs.mp3');
+    expect(move(79, 48)).toBe('audio/music/relayeast.mp3');
+    expect(move(146, 112)).toBe('audio/music/relayeast.mp3');
+    expect(move(78, 48)).toBe('audio/music/relaylabs.mp3');
+    expect(media[0].load).toHaveBeenCalledTimes(3);
+});
+
 test('scene music overrides ordinary areas, supports silence/inheritance and preserves scripted priority', () => {
     const {manager} = setup();
     const entity = {gridX: 2, gridY: 2};

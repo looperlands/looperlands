@@ -36,6 +36,7 @@ function fixture() {
 
 test('tickets contain server-authored position, health, quests and absolute buff/cooldown expiries', async () => {
     const f = fixture();
+    f.player.sceneProgress = {relayFactoryTapes: [1, 3], relayRail: {issued: true}};
     f.player.consumableBuff = {buff: {stat: 'atk', percent: 15}, expireTime: Date.now() + 60000,
         buffTimeout: setTimeout(() => {}, 60000)};
     // Real Node timers are circular objects and must never enter the snapshot.
@@ -43,6 +44,7 @@ test('tickets contain server-authored position, health, quests and absolute buff
         const id = await f.controller.ticket(f.player, REVISION);
         expect(id).toMatch(/^[a-f0-9]{40}$/);
         const session = f.server.cache.get(id);
+        expect(session.sceneProgress).toEqual(f.player.sceneProgress);
         expect(session).toMatchObject({x: 12, y: 23, checkpointId: 8, isDirty: false, xp: 150,
             gameData: {items: {potion: 3}}, resumeState: {revision: REVISION, hp: 41, dead: false, orientation: 2,
                 consumableBuff: {buff: {stat: 'atk', percent: 15}, expireTime: f.player.consumableBuff.expireTime},

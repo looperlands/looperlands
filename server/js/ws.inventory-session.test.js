@@ -11,7 +11,7 @@ function fixture(busyAtStart) {
     vm.runInNewContext(source.slice(source.indexOf('        async function newSession('),
         source.indexOf("        app.post('/session/:sessionId/teleport'")), {
         app: {post: (url, handler) => {createSession = handler;}}, cache,
-        dao: {walletHasNFT: async () => true}, platformClient,
+        canEnterMap: require('./mapaccess').canEnterMap, dao: {walletHasNFT: async () => true}, platformClient,
         inventoryExchanges: {isPending: () => busy}, self: {
             socialChat: {isOnline: wallet => wallet === 'wallet' && sessions.has('old')},
             worldsMap: {main: {getPlayerById: () => ({connection: {close}})}}

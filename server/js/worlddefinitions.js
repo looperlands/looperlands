@@ -26,6 +26,9 @@ class WorldDefinitions {
         for (const listener of this.listeners) listener();
     }
     dialogues(map) {const all=(this.maps.get(map)||[]).flatMap(entry=>entry.dialogues||[]);return [...all.filter(d=>d.localBuilder).sort((a,b)=>Number(!!b.key)-Number(!!a.key)),...all.filter(d=>!d.localBuilder)];}
+    signals(map) {
+        return (this.maps.get(map) || []).flatMap(entry => (entry.signals || []).map(key => entry.id + '.' + key));
+    }
     behavior(map) {
         const sources = (this.maps.get(map) || []).map(entry => entry.npcBehavior).filter(Boolean);
         if (!sources.length) return null;
@@ -76,16 +79,24 @@ class WorldScenes {
         }
     }
     tick() {for (const entry of this.entries) entry.scene.tick?.();}
-    // NPC behavior normally sends the combined ambience packet. Maps without
-    // that engine still need scene presentation, including parallax layers.
-    sync(world) {
-        if (!this.entries.length) return;
+    sync(world, now = Date.now()) {
+        if (!this.entries.length && !world.npcBehavior) return;
         const Messages = require('./message');
         for (const player of Object.values(world.players || {})) {
-            const packet = this.packet(player), snapshot = JSON.stringify(packet);
-            if (this.snapshots.get(player) === snapshot) continue;
-            world.pushToPlayer(player, new Messages.WorldAmbience({...packet, epoch: 0, serverTime: Date.now()}));
-            this.snapshots.set(player, snapshot);
+            if (world.npcBehavior && (!player.hasEnteredGame || player.isBot())) continue;
+            const state = this.snapshots.get(player) || {};
+            if (state.nextCheck > now) continue;
+            const features = this.packet(player);
+            const ambience = world.npcBehavior?.ambienceFor(player);
+            const packet = ambience ? {...ambience, ...features} : features;
+            // Keep the NPC refresh rate for ambient scenes. Step-sensitive scenes
+            // must publish updated gates and controls on the same world tick.
+            state.nextCheck = world.npcBehavior && !packet.reportTileSteps ? now + 200 : 0;
+            const snapshot = JSON.stringify(packet);
+            if (state.snapshot === snapshot) continue;
+            world.pushToPlayer(player, new Messages.WorldAmbience({...packet, epoch: 0, serverTime: now}));
+            state.snapshot = snapshot;
+            this.snapshots.set(player, state);
         }
     }
     event(player, type, data) {for (const entry of this.entries) entry.scene.event?.(player, type, data);}

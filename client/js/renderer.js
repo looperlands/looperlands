@@ -273,6 +273,15 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 if (this.mobile) this.rescale();
             },
 
+            // Scripted establishing shot: keep the HUD and interaction layout,
+            // but give the scene its own native-pixel viewport until reset.
+            setCinematicFrame: function(frame) {
+                this.cinematicFrame = frame;
+                this.canvas.parentElement.classList.toggle('cinematic-framing', !!frame);
+                this.rescale();
+                this.game.visibleTileArea = null;
+            },
+
             getCameraMode: function() {
                 if (this.mobile) return 'standard';
                 return this.cameraMode ?? this.game.app?.settings?.getCameraMode?.() ?? 'smooth';
@@ -284,8 +293,8 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 // Native fullscreen can reset page zoom. Keep a wide shot in
                 // landscape even when the phone now uses the 480px canvas.
                 const landscape = this.viewportHeight && window.innerWidth > window.innerHeight;
-                if (this.mobile && (this.wideView || landscape)) this.scale = 1;
-                if (this.getCameraMode() === 'wide') this.scale--;
+                if (this.cinematicFrame || (this.mobile && (this.wideView || landscape))) this.scale = 1;
+                else if (this.getCameraMode() === 'wide') this.scale--;
                 // Fit more tiles in the same canvas when drawing smaller sprites.
                 this.gridZoom = displayScale / this.scale;
     
@@ -314,7 +323,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 }
     
                 var width = this.camera.gridW * this.tilesize * this.scale,
-                    height = this.viewportHeight || this.camera.gridH * this.tilesize * this.scale;
+                    height = (!this.cinematicFrame && this.viewportHeight) || this.camera.gridH * this.tilesize * this.scale;
                 // Setting canvas dimensions clears every layer, even when unchanged.
                 if (this.canvasSizeInitialized && this.canvas.width === width && this.canvas.height === height) return;
                 this.canvas.width = width;

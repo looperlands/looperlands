@@ -206,6 +206,9 @@
       ]
     }
   },
+  "relaygate": {
+    "height": "relaygate.png"
+  },
   "rl": {
     "height": "rl.png",
     "outdoors": {

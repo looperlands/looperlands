@@ -50,6 +50,10 @@ function validate(root = projectRoot) {
         for(const cp of fishingMap.checkpoints||[]){if(!Number.isSafeInteger(cp.id)||cp.id<1||checkpointIds.has(cp.id))throw new Error('Checkpoint IDs must be unique positive whole numbers in '+mapId);checkpointIds.add(cp.id);}
         const doc = World.readDocument(root, mapId), tileDoc = Tiles.document(root, mapId);
         World.validateRules(doc.rules);
+        if (doc.mechanisms?.length) {
+            const mechanisms = require('./mechanisms');
+            mechanisms.validate(doc.mechanisms, {...fishingMap, ...mechanisms.catalog(fishingMap, registry.signals(mapId))});
+        }
         require('./scriptedsequenceconfig').validate(doc.sequences);
         require('./scriptedsequenceloader').validateDefinitions(root,mapId,doc.sequences,registry);
         World.validateDialogues(doc.dialogues);

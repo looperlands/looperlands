@@ -34,7 +34,7 @@ function setup() {
     ), {
         app: {post: (path, handler) => {createSession = handler;}},
         self: {socialChat: {isOnline: () => false}},
-        cache, dao, Types, platformClient: {}, crypto: require('crypto'),
+        canEnterMap: require('./mapaccess').canEnterMap, cache, dao, Types, platformClient: {}, crypto: require('crypto'),
         process: {env: {LOOPWORMS_API_KEY: 'test-key'}}, console: {error: jest.fn()}
     });
 

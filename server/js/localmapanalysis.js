@@ -128,6 +128,24 @@ async function analyze(root, mapId, options = {}) {
     if(doorsResult.status==='rejected')finding('warning','door-source','Entrance source checks are unavailable: '+doorsResult.reason.message,null,link('doors',{map:mapId}));
     const doors=sourceDoors?sourceDoors.doors.map(d=>({id:d.id,x:d.tileX,y:d.tileY,portal:d.type==='portal',properties:d.properties})): (map.doors||[]).map((d,i)=>({id:'built-'+i,x:d.x,y:d.y,portal:!!d.p,properties:Object.fromEntries(Object.entries(d).filter(([k])=>k.startsWith('t')).map(([k,v])=>[k.slice(1),v]))}));
     const destinations=new Map([[mapId,terrain]]);
+    const mechanismTriggers = new Set();
+    try {
+        const authoring = require('./localworldauthoring');
+        const entries = authoring.readDocument(root,mapId).mechanisms;
+        if (entries?.length) {
+            require('./mechanisms').validate(entries,await authoring.catalog(root,mapId));
+            for (const {id,name,inputs,output} of entries) {
+                if (output.type === 'trigger') mechanismTriggers.add(output.id);
+                inputs.forEach((point,i) => {
+                    if (point.x == null) return;
+                    add('mechanism',id+'-'+i,name,point,{editor:link('mechanisms',{map:mapId,mechanism:id}),tiledLayer:'Floor controls'});
+                });
+            }
+            checks.push('Floor control placement, scene signals and mechanism outputs');
+        }
+    } catch (error) {
+        finding('error','mechanism-source',error.message,null,link('mechanisms',{map:mapId}));
+    }
     for(const d of doors) {
         const p=d.properties,row=add('door',d.id,(d.portal?'Portal #':'Door #')+d.id,d,{properties:p,tiledLayer:'doors',editor:sourceDoors?link('doors',{map:mapId,object:d.id}):null,source:sourceDoors?'Tiled source':'Built map'});
         if(!terrain.inside(row))finding('error','door-bounds','Entrance is outside playable map bounds.',row);
@@ -139,7 +157,7 @@ async function analyze(root, mapId, options = {}) {
             if(p.x===undefined||p.y===undefined||!other.walkable(dest))finding('error','door-destination','Destination '+target+' at '+p.x+', '+p.y+' is missing, blocked or outside playable bounds.',row);
         }catch(error){finding('error','door-map-file','Destination map could not be checked: '+target,row);}
         if(gates.filter(k=>Object.hasOwn(p,k)).length>1)finding('warning','door-priority','Several main conditions are set; only the first condition in runtime priority applies.',row);
-        const tid=String(p.tid||'').replace(/^!/, '');if(tid&&!(map.triggers||[]).some(t=>String(t.trigger)===tid))finding('warning','door-trigger','No exported trigger matches '+tid+'. It may be set by a scripted flow.',row);
+        const tid=String(p.tid||'').replace(/^!/, '');if(tid&&!mechanismTriggers.has(tid)&&!(map.triggers||[]).some(t=>String(t.trigger)===tid))finding('warning','door-trigger','No exported trigger matches '+tid+'. It may be set by a scripted flow.',row);
     }
     checks.push('Built map bounds, collision tiles, checkpoints, entity assets, spawn areas and entrance destinations');
     const reach=reachable(map,terrain,mapId);

@@ -100,6 +100,7 @@ class ClientReloadController {
             const id = crypto.randomBytes(20).toString('hex');
             const session = JSON.parse(JSON.stringify({...current, entityId: undefined, botSessionId: undefined, isDirty: false,
                 x: player.x, y: player.y, checkpointId: player.lastCheckpoint?.id ?? current.checkpointId,
+                sceneProgress: player.sceneProgress,
                 resumeState: {revision, reboot, expiresAt: this.now() + 180000, hp: player.hitPoints, dead: player.isDead,
                     orientation: player.orientation,
                     consumableBuff: {buff: player.consumableBuff?.buff, expireTime: player.consumableBuff?.expireTime},

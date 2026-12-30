@@ -39,6 +39,7 @@ const Collectables = require('./collectables.js');
 const Properties = require('./properties.js')
 const Types = require("../../shared/js/gametypes");
 const platform = require('./looperlandsplatformclient.js');
+const {canEnterMap} = require('./mapaccess');
 const luckyfunkz = require('../apps/luckyfunkz/luckyfunkz');
 const MinigameController = require('./minigamecontroller.js');
 const DialogueController = require('./dialoguecontroller.js');
@@ -336,7 +337,10 @@ WS.socketIOServer = Server.extend({
             const id = crypto.randomBytes(20).toString('hex');
             // this prevents failed logins not being able to login again
             body.isDirty = false;
-            if (!teleport) delete body.holidayPreview;
+            if (!teleport) {
+                delete body.holidayPreview;
+                delete body.sceneProgress;
+            }
             //console.log("New Session", id, body);
             if (body.mapId === undefined) {
                 body.mapId = "main";
@@ -389,6 +393,18 @@ WS.socketIOServer = Server.extend({
             ;
 
             if (this.inventoryExchanges?.isPending(body.nftId)) return res.status(503).json({status: false, error: 'An inventory exchange is finishing. Please retry shortly.'});
+            // A saved checkpoint may outlive collection access. Let the player
+            // sign in on Main without granting access to the saved destination.
+            try {
+                if (!await canEnterMap(body.mapId, body, platformClient)) {
+                    body.mapId = 'main';
+                    body.checkpointId = 1;
+                    delete body.x;
+                    delete body.y;
+                }
+            } catch {
+                return res.status(503).json({error: 'Ownership could not be checked. Please try again.'});
+            }
             await platformClient.prepareSession?.(body);
 
             let nftId = body.nftId.replace("0x", "NFT_");
@@ -454,7 +470,7 @@ WS.socketIOServer = Server.extend({
             }
 
             const {x, y, map} = req.body;
-            if (x === undefined || y === undefined || map === undefined) {
+            if (x === undefined || y === undefined || typeof map !== 'string') {
                 res.status(400).json({
                     status: false,
                     error: "Invalid teleport request",
@@ -462,6 +478,17 @@ WS.socketIOServer = Server.extend({
                 });
                 return;
             }
+
+            try {
+                if (!await canEnterMap(map, sessionData, platformClient, sessionData.mapId)) {
+                    return res.status(403).json({error: 'Collection access required.'});
+                }
+            } catch {
+                return res.status(503).json({error: 'Ownership could not be checked. Please try again.'});
+            }
+
+            // A new login can revoke the source while the collection lookup is pending.
+            if (!cache.get(sessionId)) return res.status(404).json({status: false, error: 'Session expired', user: null});
 
             // Only the destination comes from the browser. In particular, never
             // accept a save, recovery state or source-session id in the payload.
@@ -478,7 +505,9 @@ WS.socketIOServer = Server.extend({
                 wallGrant: sessionData.wallGrant,
                 movementSpeedLimit: sessionData.movementSpeedLimit,
                 avatar: sessionData.avatar,
-                holidayPreview: sourcePlayer ? sourcePlayer.holidayPreview : sessionData.holidayPreview
+                holidayPreview: sourcePlayer ? sourcePlayer.holidayPreview : sessionData.holidayPreview,
+                // A retry can use a destination ticket before its player has joined.
+                sceneProgress: sourcePlayer?.sessionId === sessionId ? sourcePlayer.sceneProgress : sessionData.sceneProgress
             };
 
             let responseJson = await newSession(body, true);

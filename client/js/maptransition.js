@@ -1,4 +1,4 @@
-define(['map', 'storage', 'map-splash'], function (Mapx, Storage, mapSplash) {
+define(['map', 'storage', 'map-splash', 'relayarrival'], function (Mapx, Storage, mapSplash, relayArrival) {
     class MapTransition {
         constructor(game, options = {}) {
             this.game = game;
@@ -13,7 +13,9 @@ define(['map', 'storage', 'map-splash'], function (Mapx, Storage, mapSplash) {
         start(destination) {
             if (this.pending || this.active) return this.pending || Promise.resolve(false);
             this.active = true;
-            this.context = {destination: {...destination}, sourceSessionId: this.game.sessionId};
+            const {mapId, player} = this.game;
+            this.context = {destination: {...destination}, sourceSessionId: this.game.sessionId,
+                origin: {map: mapId, x: player?.gridX, y: player?.gridY}};
             this.game.pauseForMapTransition();
             return this.retry();
         }
@@ -113,9 +115,12 @@ define(['map', 'storage', 'map-splash'], function (Mapx, Storage, mapSplash) {
                 context.client = this.game.client;
             }), 20000);
             this.welcomeReject = null;
+            await this.game.app.setMapTransition(false);
             this.active = false;
             this.game.initAchievements();
-            await this.game.app.setMapTransition(false);
+            if (context.client === this.game.client && !this.game.disconnected) {
+                relayArrival(this.game, context.origin, context.destination);
+            }
             timings.socketMs = Math.round(performance.now() - started);
             console.debug('[map] Transition timings', context.destination.map, timings);
             return true;

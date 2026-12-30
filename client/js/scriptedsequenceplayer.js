@@ -19,7 +19,7 @@ define(['sequencecaptions', '../../shared/js/gametypes'], function (SequenceCapt
             socket.on('disconnect', this.disconnect);
         }
 
-        start(packet) {
+        start(packet, cameraOnly = false) {
             this.reset();
             this.runId = packet.runId;
             this.locked = !!packet.cinematic;
@@ -31,8 +31,10 @@ define(['sequencecaptions', '../../shared/js/gametypes'], function (SequenceCapt
                 this.game.client?.receiveSequenceActor(actor);
             }
             if (this.locked) {
-                this.game.player?.stop();
-                this.game.player?.disengage();
+                if (!cameraOnly) {
+                    this.game.player?.stop();
+                    this.game.player?.disengage();
+                }
                 this.game.keyboardHandler?.handleBlur();
                 this.game.touchListener?.reset();
             }
@@ -42,6 +44,27 @@ define(['sequencecaptions', '../../shared/js/gametypes'], function (SequenceCapt
                 review: shot => this.review(shot),
                 reducedMotion: () => this.reducedMotion()
             });
+        }
+
+        playReveal(shot) {
+            const {map, player, renderer} = this.game;
+            if (this.runId || !player || this.reducedMotion() || !renderer.setCinematicFrame ||
+                shot.frame.w > map.width || shot.frame.h > map.height) return false;
+
+            const {x, y} = renderer.camera;
+            this.start({runId: 'local-reveal', name: shot.name, cinematic: true, skippable: true}, true);
+            this.reveal = {map, player, x, y, stage: 'pan', hold: shot.holdSeconds, returnSeconds: shot.returnSeconds};
+            try {
+                this.takeCamera();
+                renderer.setCinematicFrame(shot.frame);
+                renderer.camera.lookAt(player);
+                this.step({type: 'camera', ...shot.focus, seconds: shot.panSeconds});
+                return true;
+            } catch (error) {
+                this.reset();
+                console.warn('[sequence] Could not start camera reveal', error);
+                return false;
+            }
         }
 
         packet(packet) {
@@ -185,6 +208,9 @@ define(['sequencecaptions', '../../shared/js/gametypes'], function (SequenceCapt
         }
 
         tick(time) {
+            const reveal = this.reveal;
+            if (reveal && (reveal.map !== this.game.map || reveal.player !== this.game.player ||
+                reveal.player.isDead || this.reducedMotion())) return this.reset();
             if (this.runId && time - this.lastPacket > 15000) {
                 this.reset();
                 return;
@@ -204,13 +230,28 @@ define(['sequencecaptions', '../../shared/js/gametypes'], function (SequenceCapt
                 if (t >= 1) this.finishPan();
                 else {
                     const eased = t * t * (3 - 2 * t);
-                    this.game.renderer.camera.setPosition(x + (target.x - x) * eased, y + (target.y - y) * eased);
+                    const a = x + (target.x - x) * eased, b = y + (target.y - y) * eased;
+                    this.game.renderer.camera.setPosition(reveal ? Math.round(a) : a, reveal ? Math.round(b) : b);
                 }
             }
+            if (reveal && !this.pan) this.advanceReveal(reveal, time);
             if (this.followActor) {
                 const actor = this.game.getEntityById(this.followActor.id);
                 this.game.renderer.camera.lookAt(actor || this.followPosition(time));
             }
+        }
+
+        advanceReveal(reveal, now) {
+            if (reveal.stage === 'pan') {
+                reveal.stage = 'hold';
+                reveal.until = now + reveal.hold * 1000;
+            } else if (reveal.stage === 'hold' && now >= reveal.until) {
+                reveal.stage = 'return';
+                this.focus = null;
+                const {gridW, gridH} = this.game.renderer.camera;
+                const center = this.tilePosition({x: Math.floor(gridW / 2), y: Math.floor(gridH / 2)});
+                this.panTo({x: reveal.player.x - center.x, y: reveal.player.y - center.y}, reveal.returnSeconds);
+            } else if (reveal.stage === 'return') this.reset();
         }
 
         followPosition(time) {
@@ -248,6 +289,7 @@ define(['sequencecaptions', '../../shared/js/gametypes'], function (SequenceCapt
         skip() {
             if (!this.runId || !this.skippable) return;
             this.skippable = false;
+            if (this.reveal) return this.reset();
             this.captions.skipping();
             this.socket?.emit('sequence-skip', {runId: this.runId});
         }
@@ -266,11 +308,17 @@ define(['sequencecaptions', '../../shared/js/gametypes'], function (SequenceCapt
         }
 
         reset() {
+            const reveal = this.reveal;
+            this.reveal = null;
             this.captions?.destroy();
             this.captions = null;
             this.runId = null;
             this.locked = false;
+            if (reveal) this.game.renderer.setCinematicFrame(null);
             this.restoreCamera();
+            if (reveal && reveal.map === this.game.map && reveal.player === this.game.player) {
+                this.game.renderer.camera.setPosition(reveal.x, reveal.y);
+            }
             const actors = this.actorIds();
             this.actors.clear();
             if (actors.length) this.game.client?.releaseSequenceActors(actors);

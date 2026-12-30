@@ -1,0 +1,3176 @@
+<?xml version='1.0' encoding='utf-8'?>
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="56" height="48" tilewidth="16" tileheight="16" infinite="0" nextlayerid="15" nextobjectid="703" backgroundcolor="#18102e">
+ <tileset firstgid="1" name="tilesheet" tilewidth="16" tileheight="16" tilecount="5280" columns="80">
+  <image source="../../../client/img/1/tilesheet_relaygate.png" width="1280" height="1056" />
+  <tile id="2015">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="2095">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="2016">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="2096">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="2176">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="2017">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="2097">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="2032">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="2112">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="2192">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="2033">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="2113">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="2193">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="2009">
+   <properties>
+    <property name="action" value="relay_kiosk" />
+   </properties>
+  </tile>
+  <tile id="2010">
+   <properties>
+    <property name="action" value="relay_kiosk" />
+   </properties>
+  </tile>
+  <tile id="3712">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="3720">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="3728">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="3736">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="3744">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="3752">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="3760">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="3768">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="3776">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="3784">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="3792">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="3800">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="3808">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="3816">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="3824">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="3832">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="3840">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="3848">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="3856">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="3864">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="3872">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="3880">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="3888">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="3896">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="3904">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="3912">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="3920">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="3928">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="3936">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="3944">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="3952">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="3960">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="3968">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="3976">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="3984">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="3992">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4000">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4008">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4016">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4024">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4032">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4040">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4048">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4056">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4064">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4072">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4080">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4088">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4096">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4104">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4112">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4120">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4128">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4136">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4144">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4152">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4160">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4168">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4176">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4184">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4192">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4200">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4208">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4216">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4224">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4232">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4240">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4248">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4256">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4264">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4272">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4280">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4288">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4296">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4304">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4312">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4320">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4328">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4336">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4344">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4352">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4360">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4368">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4376">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4384">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4392">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4400">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4408">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4416">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4424">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4432">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4440">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4448">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4456">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4464">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4472">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4480">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4488">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4496">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4504">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4512">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4520">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4528">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4536">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4544">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4552">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4560">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4568">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4576">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4584">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4592">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4600">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4608">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4616">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4624">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4632">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4640">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4648">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4656">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4664">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4672">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4680">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4688">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4696">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4704">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4712">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4720">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4728">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4736">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4744">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4752">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4760">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4768">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4776">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4784">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4792">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4800">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4808">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4816">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4824">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4832">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4840">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4848">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4856">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4864">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4872">
+   <properties>
+    <property name="length" value="8" />
+    <property name="delay" value="154" />
+   </properties>
+  </tile>
+  <tile id="4880">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4881">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4882">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4883">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4884">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4885">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4886">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4887">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4888">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4889">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4890">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4891">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4892">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4893">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4894">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4895">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4896">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4897">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4898">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4899">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4900">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4901">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4902">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4903">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4904">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4905">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4906">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4907">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4908">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4909">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4910">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4911">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4912">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4913">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4914">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4915">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4916">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4917">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4918">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4919">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4920">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4921">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4922">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4923">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4924">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4925">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4926">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4927">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4928">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4929">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4930">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4931">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4932">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4933">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4934">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4935">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4936">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4937">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4938">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4939">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4940">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4941">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4942">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4943">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4944">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4945">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4946">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4947">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4948">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4949">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4950">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4951">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4952">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4953">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4954">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4955">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4956">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4957">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4958">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4959">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4960">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4961">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4962">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4963">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4964">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4965">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4966">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4967">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4968">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4969">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4970">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4971">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4972">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4973">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4974">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4975">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4976">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4977">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4978">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4979">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4980">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4981">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4982">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4983">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4984">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4985">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4986">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4987">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4988">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4989">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4990">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4991">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4992">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4993">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4994">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4995">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4996">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4997">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4998">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="4999">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5000">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5001">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5002">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5003">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5004">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5005">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5006">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5007">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5008">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5009">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5010">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5011">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5012">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5013">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5014">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5015">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5016">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5017">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5018">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5019">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5020">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5021">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5022">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5023">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5024">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5025">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5026">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5027">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5028">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5029">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5030">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5031">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5032">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5033">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5034">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5035">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5036">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5037">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5038">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5039">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5040">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5041">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5042">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5043">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5044">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5045">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5046">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5047">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5048">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5049">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5050">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5051">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5052">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5053">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5054">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5055">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5056">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5057">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5058">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5059">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5060">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5061">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5062">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5063">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5064">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5065">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5066">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5067">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5068">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5069">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5070">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5071">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5072">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5073">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5074">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5075">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5076">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5077">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5078">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5079">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5080">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5081">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5082">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5083">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5084">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5085">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5086">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5087">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5088">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5089">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5090">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5091">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5092">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5093">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5094">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5095">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5096">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5097">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5098">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5099">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5100">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5101">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5102">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5103">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5104">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5105">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5106">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5107">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5108">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5109">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5110">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5111">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5112">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5113">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5114">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5115">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5116">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5117">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5118">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5119">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5120">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5121">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5122">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5123">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5124">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5125">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5126">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5127">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5128">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5129">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5130">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5131">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5132">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5133">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5134">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5135">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5136">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5137">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5138">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5139">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5140">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5141">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5142">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5143">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5144">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5145">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5146">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5147">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5148">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5149">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5150">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5151">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5152">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5153">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5154">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5155">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5156">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5157">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5158">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5159">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5160">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5161">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5162">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5163">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5164">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5165">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5166">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5167">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5168">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5169">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5170">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5171">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5172">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5173">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5174">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5175">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5176">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5177">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5178">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5179">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5180">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5181">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5182">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5183">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5184">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5185">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5186">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5187">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5188">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5189">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5190">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5191">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5192">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5193">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5194">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5195">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5196">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5197">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5198">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5199">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5200">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5201">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5202">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5203">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5204">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5205">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5206">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5207">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5208">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5209">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5210">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5211">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5212">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5213">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5214">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5215">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5216">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5217">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5218">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5219">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5220">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5221">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5222">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5223">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5224">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5225">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+  <tile id="5226">
+   <properties>
+    <property name="v" value="" />
+   </properties>
+  </tile>
+ </tileset>
+ <layer id="1" name="don't remove this layer" width="56" height="48" visible="0">
+  <data encoding="csv">
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+</data>
+ </layer>
+ <layer id="2" name="Substructure" width="56" height="48">
+  <data encoding="csv">
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,1416,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,1494,1495,1496,1497,1498,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,1572,1573,1574,1575,1576,1577,1578,1579,1580,0,0,0,2802,2803,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2804,0,0,0,0,0,0,0,1589,0,0,0,0,0,
+0,1651,1652,1653,1654,1655,1656,1657,1658,1659,1660,1661,0,0,2805,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2806,0,0,1664,0,1666,1667,1668,1669,1670,1671,0,0,0,
+0,1731,1732,1733,1734,1735,1736,1737,1738,1739,1740,1741,0,2807,2808,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2809,2810,0,1744,1745,1746,1747,1748,1749,1750,1751,1752,1753,0,
+0,1811,1812,1813,1814,1815,1816,1817,1818,1819,1820,1821,1822,2811,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2812,1823,1824,1825,1826,1827,1828,1829,1830,1831,1832,1833,1834,
+0,0,1892,1893,0,1895,1896,1897,1898,1899,1900,1901,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1903,1904,1905,1906,1907,1908,1909,1910,1911,1912,1913,1914,
+0,0,1972,1973,1974,1975,1976,1977,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1984,1985,1986,1987,1988,1989,1990,1991,1992,1993,1994,
+0,0,0,0,0,2055,2056,2057,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2067,2068,2069,2070,0,2072,2073,0,
+0,2131,2132,2133,2134,2135,2136,2137,2138,2139,2140,2141,2142,2813,2814,2815,2816,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2817,2818,2819,2820,2143,2144,2145,2146,2147,2148,2149,2150,2151,2152,2153,2154,
+0,2211,2212,2213,2214,2215,2216,2217,2218,2219,2220,2221,2222,2821,2822,2823,2824,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2825,2826,2827,2828,2223,2224,2225,2226,2227,2228,2229,2230,2231,2232,2233,2234,
+0,2291,2292,2293,2294,2295,2296,2297,2298,2299,2300,2301,2302,2829,2830,2831,2832,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2833,2834,2835,2836,2303,2304,2305,2306,2307,2308,2309,2310,2311,2312,2313,2314,
+0,2371,2372,2373,2374,2375,2376,2377,2378,2379,2380,2381,2382,2837,2838,2839,2840,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2841,2842,2843,2844,2383,2384,2385,2386,2387,2388,2389,2390,2391,2392,2393,2394,
+0,2451,2452,2453,2454,2455,2456,2457,2458,2459,2460,2461,2462,2845,2846,2847,2848,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2849,2850,2851,2852,2463,2464,2465,2466,2467,2468,2469,2470,2471,2472,2473,2474,
+0,0,2532,2533,2534,2535,2536,2537,2538,2539,0,0,0,2853,2854,2855,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2856,2857,0,0,0,2546,2547,2548,2549,2550,2551,2552,2553,0,
+0,0,2858,2859,2860,2861,2862,2863,2864,2865,0,2866,0,2867,2868,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2869,2870,0,2871,0,2861,2872,2873,2874,2865,2875,2876,2877,0,
+0,0,2878,2879,2880,2881,2882,2883,2884,2885,0,2886,0,2887,2888,2889,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2890,2891,0,2892,0,2893,2894,2895,2896,2897,2898,2899,2900,0,
+0,0,2901,2902,2903,0,2904,2905,0,0,2906,2907,0,2908,2909,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2910,2911,0,2912,2913,0,0,2904,2905,0,2914,2915,2916,0,
+0,0,2917,2918,2919,0,2920,2921,2922,0,2923,2924,0,2925,2926,2927,2928,2929,2930,0,2931,0,2932,0,2933,2934,2935,2936,2937,2938,0,2939,0,2940,2941,2942,2943,2944,2945,0,2946,0,2947,2948,2949,2950,2951,0,0,2920,2952,2953,2954,2955,2956,0,
+0,0,2957,2958,2959,0,2960,2961,2962,2963,2964,2965,2966,2967,2968,2969,2970,2971,2972,2973,2974,2975,2976,2977,2978,2979,2980,2981,2982,2983,2984,2985,2986,2987,2988,2989,2990,2991,2992,2993,2994,2995,2996,2997,2998,2999,3000,3001,0,3002,3003,3004,3005,3006,3007,0,
+0,0,3008,3009,3010,0,3011,3012,3013,3014,3015,3016,3017,3018,3019,3020,3021,3022,3023,3024,3025,3026,3027,3028,3029,3030,3031,3032,3033,3034,3035,3036,3037,3038,3039,3040,3041,3042,3043,3044,3045,3046,3047,3048,3049,3050,3051,3052,0,3053,3054,3055,3056,3057,3058,0,
+0,0,3059,3060,3061,0,3062,3063,3064,3065,0,3066,3067,3068,3069,3070,3071,3072,3073,3074,3075,3076,3077,3078,3079,3080,3081,3082,3083,3084,3085,3086,3087,3088,3089,3090,3091,3092,3093,3094,3095,3096,3097,3098,3099,3100,0,3101,3102,3103,3104,3105,3106,3107,3108,0,
+0,0,3109,3110,3111,3112,3113,3114,3115,3116,0,3117,3118,3119,3120,0,3121,3122,0,0,0,0,3123,3124,0,3125,3126,3127,3128,3129,3130,3131,0,3132,3133,0,0,0,0,3134,3135,0,3136,3137,0,3138,0,3139,3140,3141,3142,3143,3144,3145,3146,0,
+0,0,0,0,0,3147,3148,3149,3150,0,0,3151,3152,0,0,0,3153,3154,0,0,0,0,3155,3156,0,3157,3158,3159,3160,3161,3162,3163,0,3164,3165,0,0,0,0,3166,3167,0,0,0,0,3168,0,0,3169,3170,3171,3172,0,0,0,0,
+0,0,3173,3174,3175,3175,3176,0,0,0,0,3177,3178,0,0,0,3179,3180,0,0,0,0,3181,3182,0,3183,3184,3185,3186,3187,3188,3189,0,3190,3191,0,0,0,0,3192,3193,0,0,0,0,3194,0,0,0,3195,3175,3175,3175,3196,0,0,
+0,0,3197,3198,3199,3200,3201,0,0,0,3202,0,3203,0,3204,3205,3206,3207,0,3208,0,3209,0,3210,3211,3212,3213,3214,3215,0,3216,0,3217,3218,3219,3220,3221,3222,0,3223,0,3224,0,3225,3226,3227,3228,0,0,3229,3230,3231,3232,3233,0,0,
+3234,3235,3236,3237,3238,3239,3240,3241,3242,3243,3244,3245,3246,3247,3248,3249,3250,3251,3252,3253,3254,3255,3256,3257,3258,3259,3260,3261,3262,3263,3264,3265,3266,3267,3268,3269,3270,3271,3272,3273,3274,3275,3276,3277,3278,3279,3280,3281,3282,3283,3284,3285,3286,3287,3288,3289,
+3290,3291,3292,3293,3294,3295,3296,3297,3298,3299,3300,3301,3302,3303,3304,3305,3306,3307,3308,3309,3310,3311,3312,3313,3314,3315,3316,3317,3318,3319,3320,3321,3322,3323,3324,3325,3326,3327,3328,3329,3330,3331,3332,3333,3334,3335,3336,3337,3338,3339,3340,3341,3342,3343,3344,3345,
+3346,3347,3348,3349,3350,3351,3352,3353,3354,3355,3356,3357,3358,3359,3360,3361,3362,3363,3364,3365,3366,3367,3368,3369,3370,3371,3372,3373,3374,3375,3376,3377,3378,3379,3380,3381,3382,3383,3384,3385,3386,3387,3388,3389,3390,3391,3392,3393,3394,3395,3396,3397,3286,3398,3399,3400,
+3401,3347,3402,3403,3404,3405,3406,3407,3408,3409,3410,3411,3412,3413,3414,3415,3416,3417,3418,3419,3420,3421,3422,3423,3424,3425,3426,3400,3427,3428,3429,3430,3431,3432,3433,3434,3435,3436,3437,3438,3439,3440,3441,3442,3443,3444,3445,3446,3447,3448,3449,3450,3451,3452,3453,3454,
+3455,3456,3457,3458,3459,3460,3461,3462,3463,3464,3465,3466,3467,3468,3469,3470,3471,3472,3473,3474,3475,3476,3477,3478,3479,3480,3481,3482,3483,3484,3485,3486,3487,3488,3489,3490,3491,3492,3493,3494,3495,3496,3497,3498,3499,3500,3501,3502,3503,3504,3505,3506,3507,3508,3509,3510,
+3511,3512,3513,3514,3515,3516,3517,3518,3512,3519,3520,3521,3522,3523,3524,3525,3526,3527,3528,3522,3529,3530,3531,3532,3533,3534,3535,3536,3537,3538,3539,3540,3541,3542,3543,3544,3545,3539,3546,3547,3548,3549,3550,3551,3552,3553,3554,3555,3549,3556,3557,3558,3559,3560,3561,3562,
+3563,3564,3565,3566,3567,3568,3569,3570,3571,3572,3573,3574,3575,3576,3577,3578,3579,3580,3581,3582,3583,3584,3585,3586,3587,3588,3589,3590,3591,3592,3593,3594,3595,3596,3597,3598,3599,3600,3601,3602,3603,3604,3605,3606,3607,3608,3609,3610,3611,3612,3613,3614,3615,3616,3617,3618,
+3619,3620,0,3621,3622,3623,3624,3625,3626,3627,3628,3629,3630,3631,3632,0,3633,3619,3634,3635,3636,3637,3638,0,3639,3640,3641,3642,3643,3630,3644,3645,0,3646,3619,3647,3648,3649,3650,3651,0,3652,3653,3627,3654,3655,3630,3656,3657,3658,3659,3660,3661,3662,3663,3637,
+3664,0,0,3665,3666,3667,0,3668,3669,3670,3671,0,3672,3673,0,0,3674,3664,0,0,3665,3666,3675,0,3668,3669,3670,3676,0,3672,3673,0,0,3677,3664,0,0,3665,3678,3679,0,3668,3669,3670,3680,0,3672,3673,0,0,3681,3664,0,0,3665,3666,
+3682,3683,0,3684,3685,3686,0,3687,3688,3689,0,3690,3691,3692,0,0,3693,3682,3683,0,3684,3685,3686,0,3687,3688,3689,0,3690,3691,3692,0,0,3693,3682,3683,0,3684,3685,3686,0,3687,3688,3689,0,3690,3691,3692,0,0,3693,3682,3683,0,3684,3685,
+3694,0,0,3695,3696,3667,0,3697,3698,3699,0,0,3700,3701,0,0,3702,3694,0,0,3695,3696,3667,0,3697,3698,3699,0,0,3700,3701,0,0,3702,3694,0,0,3695,3696,3667,0,3697,3698,3699,0,0,3700,3701,0,0,3702,3694,0,0,3695,3696,
+3703,0,0,3704,3705,3706,0,3707,3708,3709,0,0,3710,3711,0,0,3712,3703,0,0,3704,3705,3706,0,3707,3708,3709,0,0,3710,3711,0,0,3712,3703,0,0,3704,3705,3706,0,3707,3708,3709,0,0,3710,3711,0,0,3712,3703,0,0,3704,3705,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+</data>
+ </layer>
+ <layer id="3" name="Quay and platform" width="56" height="48">
+  <data encoding="csv">
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,53,54,55,56,57,58,59,60,61,62,0,64,65,66,67,68,69,70,71,72,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,152,153,154,155,156,157,158,159,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,205,206,207,208,209,210,211,212,213,214,215,216,217,218,219,220,221,222,223,224,225,226,227,228,229,230,231,232,233,234,235,236,237,238,239,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,285,286,287,288,289,290,291,292,293,294,295,296,297,298,299,300,301,302,303,304,305,306,307,308,309,310,311,312,313,314,315,316,317,318,319,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,365,366,367,368,369,370,371,372,373,374,375,376,377,378,379,380,381,382,383,384,385,386,387,388,389,390,391,392,393,394,395,396,397,398,399,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,445,446,447,448,449,450,451,452,453,454,455,456,457,458,459,460,461,462,463,464,465,466,467,468,469,470,471,472,473,474,475,476,477,478,479,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,539,540,541,542,543,544,545,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,619,620,621,622,623,624,625,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,699,700,701,702,703,704,705,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,764,765,766,767,768,769,770,771,772,773,774,775,776,777,778,779,780,781,782,783,784,785,786,787,788,789,790,791,792,793,794,795,796,797,798,799,800,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,844,845,846,847,848,849,850,851,852,853,854,855,856,857,858,859,860,861,862,863,864,865,866,867,868,869,870,871,872,873,874,875,876,877,878,879,880,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,924,925,926,927,928,929,930,931,932,933,934,935,936,937,938,939,940,941,942,943,944,945,946,947,948,949,950,951,952,953,954,955,956,957,958,959,960,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,1004,1005,1006,1007,1008,1009,1010,1011,1012,1013,1014,1015,1016,1017,1018,1019,1020,1021,1022,1023,1024,1025,1026,1027,1028,1029,1030,1031,1032,1033,1034,1035,1036,1037,1038,1039,1040,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+</data>
+ </layer>
+ <layer id="4" name="Factory" width="56" height="48">
+  <data encoding="csv">
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,16,17,18,0,0,0,22,0,0,0,26,27,28,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,89,90,91,0,0,94,0,96,97,98,0,100,101,102,103,104,0,106,107,108,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,167,168,169,170,171,0,0,174,0,176,177,178,179,180,181,182,183,184,185,186,187,188,0,0,191,192,193,194,195,196,197,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,242,243,244,245,246,247,248,249,250,251,252,253,254,255,256,257,258,259,260,261,262,263,264,265,266,267,268,269,270,271,272,273,274,275,276,277,278,279,280,281,282,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,322,323,324,325,326,327,328,329,330,331,332,333,334,335,336,337,338,339,340,341,342,343,344,345,346,347,348,349,350,351,352,353,354,355,356,357,358,359,360,361,362,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,402,403,404,405,406,407,408,409,410,411,412,413,414,415,416,417,418,419,420,421,422,423,424,425,426,427,428,429,430,431,432,433,434,435,436,437,438,0,440,0,442,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,482,483,484,485,486,487,488,489,490,491,492,493,494,495,496,497,498,499,500,501,502,503,504,505,506,507,508,509,510,511,512,513,514,515,516,517,518,0,520,0,522,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,561,562,563,564,565,566,567,568,569,570,571,572,573,574,575,576,577,578,579,580,581,582,583,584,585,586,587,588,589,590,591,592,593,594,595,596,597,598,599,600,601,602,603,0,0,0,0,0,0,
+0,0,0,0,0,0,0,641,642,643,644,645,646,647,648,649,650,651,652,653,654,655,656,657,658,659,660,661,662,663,664,665,666,667,668,669,670,671,672,673,674,675,676,677,678,679,680,681,682,683,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,722,723,724,725,726,727,728,729,730,731,732,733,734,735,736,737,738,739,740,741,742,743,744,745,746,747,748,749,750,751,752,753,754,755,756,757,758,759,760,761,762,763,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,802,803,804,805,806,807,808,809,810,811,812,813,814,815,816,817,818,819,820,821,822,823,824,825,826,827,828,829,830,831,832,833,834,835,836,837,838,839,840,841,842,843,0,0,0,0,0,0,
+0,0,0,0,0,0,0,881,882,883,884,885,886,887,888,889,890,891,892,893,894,895,896,897,898,899,900,901,902,903,904,905,906,907,908,909,910,911,912,913,914,915,916,917,918,919,920,921,922,923,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,962,963,964,965,966,967,968,969,970,971,972,973,974,975,976,977,978,979,980,981,982,983,984,985,986,987,988,989,990,991,992,993,994,995,996,997,998,999,1000,1001,1002,1003,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,1042,1043,1044,1045,1046,1047,1048,1049,1050,1051,1052,1053,1054,1055,1056,1057,1058,1059,1060,1061,1062,1063,1064,1065,1066,1067,1068,1069,1070,1071,1072,1073,1074,1075,1076,1077,1078,1079,1080,1081,1082,1083,0,0,0,0,0,0,
+0,0,0,0,0,0,0,1121,1122,1123,1124,1125,1126,1127,1128,1129,1130,1131,1132,1133,1134,1135,1136,1137,1138,1139,1140,1141,1142,1143,1144,1145,1146,1147,1148,1149,1150,1151,1152,1153,1154,1155,1156,1157,1158,1159,1160,1161,1162,1163,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,1202,1203,1204,1205,1206,1207,1208,1209,1210,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1234,1235,1236,1237,1238,1239,1240,1241,1242,1243,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,1282,1283,1284,1285,1286,1287,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1317,1318,1319,1320,1321,1322,1323,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+</data>
+ </layer>
+ <layer id="5" name="Station" width="56" height="48">
+  <data encoding="csv">
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1376,1377,1378,1379,0,0,0,0,0,0,0,0,0,0,0,1391,1392,1393,1394,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1455,1456,1457,1458,1459,0,0,0,0,0,0,0,0,0,0,0,1471,1472,1473,1474,1475,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1535,1536,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1554,1555,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,1608,1609,0,1611,1612,0,1614,1615,1616,1617,1618,0,1620,1621,0,0,0,0,0,0,0,1629,1630,0,1632,1633,1634,1635,1636,0,1638,1639,0,1641,1642,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,1687,1688,1689,1690,1691,1692,1693,1694,1695,1696,1697,1698,1699,1700,1701,1702,0,0,0,0,0,1708,1709,1710,1711,1712,1713,1714,1715,1716,1717,1718,1719,1720,1721,1722,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,1767,1768,1769,1770,1771,1772,1773,1774,1775,1776,1777,1778,1779,1780,1781,1782,0,0,0,0,0,1788,1789,1790,1791,1792,1793,1794,1795,1796,1797,1798,1799,1800,1801,1802,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,1850,1851,1852,1853,1854,0,0,0,0,0,0,1861,1862,0,0,0,0,0,1868,1869,0,0,0,0,0,0,1876,1877,1878,1879,1880,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,1927,1928,1929,1930,1931,1932,1933,1934,1935,1936,1937,1938,1939,1940,1941,1942,0,0,0,0,0,1948,1949,1950,1951,1952,1953,1954,1955,1956,1957,1958,1959,1960,1961,1962,1963,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,2007,2008,2009,2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,0,0,0,0,0,2028,2029,2030,2031,2032,2033,2034,2035,2036,2037,2038,2039,2040,2041,2042,2043,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,2089,2090,2091,2092,0,0,0,2096,2097,2098,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2113,2114,0,0,0,2118,2119,2120,2121,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2177,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2193,2194,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2257,0,0,0,0,0,2263,2264,0,2266,2267,0,0,0,0,0,2273,2274,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,2321,2322,2323,2324,2325,2326,2327,2328,2329,2330,2331,2332,2333,2334,2335,2336,2337,2338,2339,2340,2341,2342,2343,2344,2345,2346,2347,2348,2349,2350,2351,2352,2353,2354,2355,2356,2357,2358,2359,2360,2361,2362,2363,2364,2365,2366,2367,2368,2369,0,0,0,
+0,0,0,0,2401,2402,2403,2404,2405,2406,2407,2408,2409,2410,2411,2412,2413,2414,2415,2416,2417,2418,2419,2420,2421,2422,2423,2424,2425,2426,2427,2428,2429,2430,2431,2432,2433,2434,2435,2436,2437,2438,2439,2440,2441,2442,2443,2444,2445,2446,2447,2448,2449,0,0,0,
+0,0,0,0,2481,2482,2483,2484,2485,2486,2487,2488,2489,2490,2491,2492,2493,2494,2495,2496,2497,2498,2499,2500,2501,2502,2503,2504,2505,2506,2507,2508,2509,2510,2511,2512,2513,2514,2515,2516,2517,2518,2519,2520,2521,2522,2523,2524,2525,2526,2527,2528,2529,0,0,0,
+0,0,0,0,2561,2562,2563,2564,2565,2566,2567,2568,2569,2570,2571,2572,2573,2574,2575,2576,2577,2578,2579,2580,2581,2582,2583,2584,2585,2586,2587,2588,2589,2590,2591,2592,2593,2594,2595,2596,2597,2598,2599,2600,2601,2602,2603,2604,2605,2606,2607,2608,2609,0,0,0,
+0,0,0,0,0,2642,2643,2644,2645,2646,2647,2648,2649,2650,2651,2652,2653,2654,2655,2656,2657,2658,2659,2660,2661,2662,2663,2664,2665,2666,2667,2668,2669,2670,2671,2672,2673,2674,2675,2676,2677,2678,2679,2680,2681,2682,2683,2684,2685,2686,2687,2688,0,0,0,0,
+0,0,0,0,0,2722,2723,2724,2725,2726,2727,2728,2729,2730,2731,2732,2733,2734,2735,2736,2737,2738,2739,2740,2741,2742,2743,0,0,0,2747,2748,2749,2750,2751,2752,2753,2754,2755,2756,2757,2758,2759,2760,2761,2762,2763,2764,2765,2766,2767,2768,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+</data>
+ </layer>
+ <layer id="6" name="Steam and signals" width="56" height="48">
+  <data encoding="csv">
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3713,3721,3729,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3737,3745,3753,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3761,3769,3777,3785,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3793,3801,3809,3817,3825,3833,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3841,3849,3857,3865,3873,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3881,3889,3897,3905,3913,3921,3929,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3937,3945,3953,3961,3969,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3977,3985,3993,4001,4009,4017,0,4025,4033,0,0,0,0,0,0,0,4041,4049,4057,0,0,4065,4073,4081,4089,4097,4105,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4113,4121,0,4129,4137,4145,0,4153,0,0,0,0,0,0,0,0,0,4161,4169,0,0,4177,4185,4193,4201,4209,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4217,4225,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4233,4241,4249,4257,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4265,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4273,4281,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4289,4297,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4305,4313,0,0,0,0,0,0,0,0,0,0,0,4321,4329,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4337,4345,4353,0,0,0,0,0,0,0,0,0,4361,4369,4377,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4385,4393,0,0,0,0,0,0,0,0,0,0,0,4401,4409,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4417,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4425,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4433,0,0,0,0,0,4441,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,4449,4457,0,4465,0,0,0,4473,4481,0,4489,0,0,0,4497,0,0,0,0,0,4505,0,0,0,4513,4521,0,4529,0,0,0,4537,4545,0,4553,4561,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,4569,4577,4585,4593,4601,4609,4617,4625,4633,4641,4649,4657,4665,4673,4681,0,4689,0,0,0,0,0,4697,0,4705,4713,4721,4729,4737,4745,4753,4761,4769,4777,4785,4793,4801,4809,4817,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4825,0,0,0,0,0,4833,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4841,0,0,0,0,0,4849,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4857,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4865,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4873,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+</data>
+ </layer>
+ <layer id="7" name="Overhead" width="56" height="48">
+  <data encoding="csv">
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,4881,4882,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4883,4884,0,0,
+0,0,4885,4886,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4887,4888,0,0,
+0,0,4889,4890,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4891,4892,0,0,
+0,0,4893,4894,4895,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4896,4897,4898,0,0,
+0,0,4899,4900,4901,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4902,4903,4904,0,0,
+0,0,4905,4906,4907,4908,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4909,4910,4911,4912,0,0,
+0,0,4913,4914,4915,4916,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4917,4918,4919,4920,0,0,
+0,0,4921,4922,4923,4924,4925,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4926,4927,4928,4929,4930,0,0,
+0,0,4931,4932,0,4933,4934,4935,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4936,4937,0,4938,4939,0,0,
+0,0,4940,4941,4942,4943,4944,4945,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4946,4947,4948,4949,4950,4951,0,0,
+0,0,4952,4953,4954,4955,4956,4957,4958,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4959,4960,4961,4962,4963,4964,4965,0,0,
+0,0,4966,4967,4968,4969,4970,4971,4972,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4973,4974,4975,4976,4977,4978,4979,0,0,
+0,0,4980,4981,0,4982,4983,4984,4985,4986,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4987,4988,4989,4990,4991,0,4992,4993,0,0,
+0,0,4994,4995,0,4996,4997,0,4998,4999,5000,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5001,5002,0,5003,5004,0,5005,5006,0,0,
+0,0,4966,5007,0,5008,5009,5010,0,5011,5012,5013,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5014,5015,5016,5017,5018,5019,0,4978,4979,0,0,
+0,0,5020,5021,0,5022,5023,5024,5025,0,5026,5027,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5028,5029,5030,0,5031,5032,5033,0,5034,5035,0,0,
+0,0,5036,5037,0,5038,5039,5040,5041,0,5042,5043,5044,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5045,5046,5047,0,5048,5049,5050,5051,0,5052,5053,0,0,
+0,0,4966,4967,0,5054,5055,5056,5057,5058,0,5059,5060,5061,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5062,5063,0,5064,5065,0,5066,5067,0,4978,4979,0,0,
+0,0,5068,5069,5070,5071,5072,5073,0,5074,5075,0,5076,5077,5078,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5079,5080,5081,5082,5083,0,5084,5085,5086,0,5087,5088,0,0,
+0,0,5089,5090,5091,5092,5093,5094,0,0,5095,5096,0,5097,5098,5099,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5100,5101,5102,0,5103,0,5104,5105,5106,5107,5108,5109,5110,0,0,
+0,0,0,5111,5112,5113,5114,5115,0,0,0,5116,5117,0,5118,5119,5120,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5121,5122,5102,0,5123,5081,0,5124,5125,5126,5127,5128,0,0,0,0,
+0,0,0,5129,5130,5131,5132,5133,0,0,0,0,5134,5135,0,5136,5137,5138,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5139,5140,5102,0,5141,5142,0,0,5143,5144,5145,5146,5147,0,0,0,0,
+0,0,0,0,5148,5149,5150,5151,0,0,0,0,0,5152,5153,0,5154,5155,5156,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5157,5158,5159,5160,5161,5162,5163,0,0,0,0,5164,5165,5166,5142,0,0,0,0,
+0,0,0,0,0,5167,5168,5169,0,0,0,0,0,0,5170,5171,0,5172,5173,5174,5175,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5176,5177,5178,0,5179,5180,0,0,0,0,0,0,0,5181,5182,0,0,0,0,0,
+0,0,0,0,0,5183,5184,0,0,0,0,0,0,0,0,5185,5186,5187,0,5188,5189,5190,5191,5192,0,0,0,0,5193,0,0,0,0,5194,5195,5196,5197,5160,5198,5199,5200,0,0,0,0,0,0,0,0,5201,5202,0,0,0,0,0,
+0,0,0,0,0,5203,5204,5205,0,0,0,0,0,0,0,0,0,5206,5207,5208,5192,5209,5210,5211,5212,5213,5214,5215,5216,5217,5218,5219,5220,5221,5222,0,5223,5224,5225,0,0,0,0,0,0,0,0,0,0,5226,5227,0,0,0,0,0
+</data>
+ </layer>
+ <layer id="8" name="blocking" width="56" height="48" visible="0">
+  <data encoding="csv">
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,0,0,0,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,0,0,0,0,0,0,0,0,0,0,2801,0,0,0,0,0,0,0,0,0,0,0,0,0,2801,0,0,0,0,0,0,0,0,0,0,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,0,0,0,0,0,0,0,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,0,0,0,0,0,0,0,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,0,0,0,0,0,0,0,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,0,0,2801,2801,2801,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2801,2801,2801,0,0,0,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,0,0,0,0,0,0,0,0,0,0,2801,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2801,0,0,0,0,0,0,0,0,0,0,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,0,0,0,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,
+2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801,2801
+</data>
+ </layer>
+ <objectgroup id="13" name="checkpoints">
+  <object id="1" name="Line 07 platform" x="448" y="496" width="16" height="16" type="start" />
+  <object id="2" name="Factory forecourt" x="448" y="384" width="16" height="16" />
+ </objectgroup>
+ <objectgroup id="10" name="doors">
+  <object id="27" name="Relay-07 Works" x="432" y="336" width="16" height="16">
+   <properties>
+    <property name="map" value="relayfactory" />
+    <property name="x" value="56" />
+    <property name="y" value="42" />
+    <property name="o" value="d" />
+    <property name="collection" value="Relay-07" />
+    <property name="collection_message" value="A Relay-07 is required to enter the factory." />
+   </properties>
+  </object>
+  <object id="37" name="Metro to Main" x="432" y="544" width="16" height="16">
+   <properties>
+    <property name="map" value="main" />
+    <property name="x" value="60" />
+    <property name="y" value="231" />
+    <property name="o" value="d" />
+   </properties>
+  </object>
+  <object id="28" name="Relay-07 Works" x="448" y="336" width="16" height="16">
+   <properties>
+    <property name="map" value="relayfactory" />
+    <property name="x" value="56" />
+    <property name="y" value="42" />
+    <property name="o" value="d" />
+    <property name="collection" value="Relay-07" />
+    <property name="collection_message" value="A Relay-07 is required to enter the factory." />
+   </properties>
+  </object>
+  <object id="38" name="Metro to Main" x="448" y="544" width="16" height="16">
+   <properties>
+    <property name="map" value="main" />
+    <property name="x" value="60" />
+    <property name="y" value="231" />
+    <property name="o" value="d" />
+   </properties>
+  </object>
+  <object id="29" name="Relay-07 Works" x="464" y="336" width="16" height="16">
+   <properties>
+    <property name="map" value="relayfactory" />
+    <property name="x" value="56" />
+    <property name="y" value="42" />
+    <property name="o" value="d" />
+    <property name="collection" value="Relay-07" />
+    <property name="collection_message" value="A Relay-07 is required to enter the factory." />
+   </properties>
+  </object>
+  <object id="39" name="Metro to Main" x="464" y="544" width="16" height="16">
+   <properties>
+    <property name="map" value="main" />
+    <property name="x" value="60" />
+    <property name="y" value="231" />
+    <property name="o" value="d" />
+   </properties>
+  </object>
+ </objectgroup>
+ <objectgroup id="11" name="scenes">
+  <object id="702" name="Relay Quay" x="0" y="0" width="896" height="768">
+   <properties>
+    <property name="daynight" value="0" />
+    <property name="weatherExposure" value="outdoor" />
+   </properties>
+  </object>
+ </objectgroup>
+</map>

@@ -1,0 +1,456 @@
+{
+  "bodies": [
+    {
+      "name": "Headworks upper tower",
+      "bounds": [
+        228,
+        0,
+        460,
+        134
+      ],
+      "front": 129,
+      "depth": 17,
+      "slope": 0
+    },
+    {
+      "name": "Entrance marquee",
+      "bounds": [
+        228,
+        134,
+        460,
+        240
+      ],
+      "front": 103,
+      "depth": 13,
+      "slope": 0
+    },
+    {
+      "name": "Metro car 1",
+      "bounds": [
+        15,
+        466,
+        189,
+        549
+      ],
+      "front": 63,
+      "depth": 14,
+      "slope": 0.18
+    },
+    {
+      "name": "Metro car 2",
+      "bounds": [
+        193,
+        466,
+        367,
+        549
+      ],
+      "front": 63,
+      "depth": 14,
+      "slope": 0.18
+    },
+    {
+      "name": "Metro car 3",
+      "bounds": [
+        417,
+        466,
+        591,
+        549
+      ],
+      "front": 63,
+      "depth": 14,
+      "slope": 0.18
+    },
+    {
+      "name": "Metro car 4",
+      "bounds": [
+        595,
+        466,
+        769,
+        549
+      ],
+      "front": 63,
+      "depth": 14,
+      "slope": 0.18
+    },
+    {
+      "name": "West upper pipe bank",
+      "bounds": [
+        0,
+        40,
+        104,
+        125
+      ],
+      "front": 79,
+      "depth": 10,
+      "slope": 0
+    },
+    {
+      "name": "West boiler drums",
+      "bounds": [
+        0,
+        122,
+        104,
+        272
+      ],
+      "front": 146,
+      "depth": 11,
+      "slope": 0
+    },
+    {
+      "name": "West stack",
+      "bounds": [
+        104,
+        18,
+        228,
+        155
+      ],
+      "front": 130,
+      "depth": 13,
+      "slope": 0
+    },
+    {
+      "name": "West balcony",
+      "bounds": [
+        104,
+        143,
+        228,
+        256
+      ],
+      "front": 110,
+      "depth": 10,
+      "slope": 0
+    },
+    {
+      "name": "West quay fence",
+      "bounds": [
+        108,
+        334,
+        334,
+        356
+      ],
+      "front": 21,
+      "depth": 2,
+      "slope": 1
+    },
+    {
+      "name": "West platform fence",
+      "bounds": [
+        94,
+        383,
+        347,
+        405
+      ],
+      "front": 21,
+      "depth": 2,
+      "slope": 1
+    },
+    {
+      "name": "West bridge rail",
+      "bounds": [
+        335,
+        342,
+        346,
+        415
+      ],
+      "front": 72,
+      "depth": 2,
+      "slope": 1
+    },
+    {
+      "name": "West dock lantern",
+      "bounds": [
+        236,
+        291,
+        256,
+        357
+      ],
+      "front": 64,
+      "depth": 5,
+      "slope": 1,
+      "raisedAbove": 18
+    },
+    {
+      "name": "West rail lantern",
+      "bounds": [
+        199,
+        339,
+        219,
+        405
+      ],
+      "front": 64,
+      "depth": 5,
+      "slope": 1,
+      "raisedAbove": 18
+    },
+    {
+      "name": "West entry sign",
+      "bounds": [
+        244,
+        272,
+        304,
+        300
+      ],
+      "front": 27,
+      "depth": 3,
+      "slope": 1,
+      "raisedAbove": 21
+    },
+    {
+      "name": "West ticket reader",
+      "bounds": [
+        140,
+        370,
+        180,
+        420
+      ],
+      "front": 49,
+      "depth": 9,
+      "slope": 1
+    },
+    {
+      "name": "West metro pylon",
+      "bounds": [
+        250,
+        405,
+        278,
+        467
+      ],
+      "front": 61,
+      "depth": 3,
+      "slope": 1,
+      "raisedAbove": 23
+    },
+    {
+      "name": "West train indicator",
+      "bounds": [
+        284,
+        463,
+        354,
+        489
+      ],
+      "front": 25,
+      "depth": 5,
+      "slope": 1
+    },
+    {
+      "name": "West crane control",
+      "bounds": [
+        868,
+        309,
+        907,
+        334
+      ],
+      "front": 22,
+      "depth": 5,
+      "slope": 1
+    },
+    {
+      "name": "West crane beam",
+      "bounds": [
+        808,
+        323,
+        966,
+        355
+      ],
+      "front": 29,
+      "depth": 4,
+      "slope": 1
+    },
+    {
+      "name": "East upper pipe bank",
+      "bounds": [
+        584,
+        40,
+        688,
+        125
+      ],
+      "front": 79,
+      "depth": 10,
+      "slope": 0
+    },
+    {
+      "name": "East boiler drums",
+      "bounds": [
+        584,
+        122,
+        688,
+        272
+      ],
+      "front": 146,
+      "depth": 11,
+      "slope": 0
+    },
+    {
+      "name": "East stack",
+      "bounds": [
+        460,
+        18,
+        584,
+        155
+      ],
+      "front": 130,
+      "depth": 13,
+      "slope": 0
+    },
+    {
+      "name": "East balcony",
+      "bounds": [
+        460,
+        143,
+        584,
+        256
+      ],
+      "front": 110,
+      "depth": 10,
+      "slope": 0
+    },
+    {
+      "name": "East quay fence",
+      "bounds": [
+        444,
+        334,
+        675,
+        356
+      ],
+      "front": 21,
+      "depth": 2,
+      "slope": 1
+    },
+    {
+      "name": "East platform fence",
+      "bounds": [
+        430,
+        383,
+        688,
+        405
+      ],
+      "front": 21,
+      "depth": 2,
+      "slope": 1
+    },
+    {
+      "name": "East bridge rail",
+      "bounds": [
+        443,
+        342,
+        454,
+        415
+      ],
+      "front": 72,
+      "depth": 2,
+      "slope": 1
+    },
+    {
+      "name": "East dock lantern",
+      "bounds": [
+        528,
+        291,
+        548,
+        357
+      ],
+      "front": 64,
+      "depth": 5,
+      "slope": 1,
+      "raisedAbove": 18
+    },
+    {
+      "name": "East rail lantern",
+      "bounds": [
+        565,
+        339,
+        585,
+        405
+      ],
+      "front": 64,
+      "depth": 5,
+      "slope": 1,
+      "raisedAbove": 18
+    },
+    {
+      "name": "East entry sign",
+      "bounds": [
+        480,
+        272,
+        540,
+        300
+      ],
+      "front": 27,
+      "depth": 3,
+      "slope": 1,
+      "raisedAbove": 21
+    },
+    {
+      "name": "East ticket reader",
+      "bounds": [
+        604,
+        370,
+        644,
+        420
+      ],
+      "front": 49,
+      "depth": 9,
+      "slope": 1
+    },
+    {
+      "name": "East metro pylon",
+      "bounds": [
+        510,
+        405,
+        538,
+        467
+      ],
+      "front": 61,
+      "depth": 3,
+      "slope": 1,
+      "raisedAbove": 23
+    },
+    {
+      "name": "East train indicator",
+      "bounds": [
+        430,
+        463,
+        500,
+        489
+      ],
+      "front": 25,
+      "depth": 5,
+      "slope": 1
+    },
+    {
+      "name": "East crane control",
+      "bounds": [
+        1078,
+        341,
+        1117,
+        366
+      ],
+      "front": 22,
+      "depth": 5,
+      "slope": 1
+    },
+    {
+      "name": "East crane beam",
+      "bounds": [
+        1018,
+        355,
+        1176,
+        387
+      ],
+      "front": 29,
+      "depth": 4,
+      "slope": 1
+    },
+    {
+      "name": "Train access",
+      "bounds": [
+        362,
+        461,
+        423,
+        545
+      ],
+      "front": 83,
+      "depth": 4,
+      "slope": 1
+    }
+  ]
+}

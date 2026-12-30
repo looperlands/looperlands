@@ -13,6 +13,7 @@ const Types = require('../../shared/js/gametypes');
 require('../world-definitions').register();
 const {NpcBehavior, validateConfig, loadConfig} = require('./npcbehavior');
 const {NpcMemory} = require('./npcmemory');
+const {WorldScenes} = require('./worlddefinitions');
 
 function setup(options = {}) {
     let time = 1000000;
@@ -39,8 +40,15 @@ function setup(options = {}) {
     const memory = options.memory || new NpcMemory();
     const controller = new NpcBehavior(world, {enabled: true, npcs: definitions, speech: options.speech, conversations: options.conversations || [],
         ambience: {scene: 'Town', cycleSeconds: 180, nightOpacity: 0.12, particles: 'fireflies', particleCount: 12}}, memory, () => time);
+    world.npcBehavior = controller;
+    world.scenes = new WorldScenes([]);
     return {controller, world, player, blocked, session, memory, npc: npcs[100],
-        advance: milliseconds => {time += milliseconds; controller.tick();}};
+        advance: milliseconds => {
+            time += milliseconds;
+            controller.tick();
+            world.scenes.tick();
+            world.scenes.sync(world, time);
+        }};
 }
 
 const chatTexts = world => world.pushToPlayer.mock.calls.map(([, message]) => message.serialize())
@@ -157,7 +165,6 @@ test('supper guests respond on the map, then return to their outside routines', 
     let hour = 20;
     controller.worldTime = () => hour / 24 * 3600000;
     const visitor = controller.routines.get('burrwood-tansy');
-    world.npcBehavior = controller;
     world.map.getSceneAt = (x, y) => map.scenes.find(s => x >= s.x && y >= s.y && x < s.x + s.w && y < s.y + s.h);
     const supper = require('../world-definitions/burrwood-supper').createScene(world);
     const guest = {x: 43, y: 765};
@@ -245,7 +252,6 @@ test('a cutscene follows a real NPC route and starts the next step after its fin
     const {SequenceDirector} = require('./scriptedsequence');
     const S = require('../../shared/js/scriptedsequences');
     const h = setup(), packets = [];
-    h.world.npcBehavior = h.controller;
     h.player.x = 30; h.player.y = 30;
     h.player.connection = {_connection: {emit: (event, packet) => packets.push(packet), on() {}, off() {}}};
     const definition = {...S.create('follow'), steps: [
@@ -517,6 +523,7 @@ test('pilot configuration is valid and rejects duplicate keys, invalid routes an
     expect(config.npcs).toHaveLength(4);
     expect(() => validateConfig({...config, npcs: [config.npcs[0], config.npcs[0]]})).toThrow();
     expect(() => validateConfig({...config, npcs: [{...config.npcs[0], stepMs: 10}]})).toThrow();
+    expect(() => validateConfig({...config, npcs: [{...config.npcs[0], interactionLabel: '<b>Talk</b>'}]})).toThrow();
     for (const activationMargin of [-1, 0.5, '6']) {
         expect(() => validateConfig({...config, npcs: [{...config.npcs[0], activationMargin}]})).toThrow();
     }
@@ -548,13 +555,16 @@ test('all pilot routes are connected on the actual map and avoid doors', async (
 
 
 test('Town and Forest retain the same clock and tint in a world with the picnic controller', () => {
-    const {controller, world, player, advance} = setup();
-    world.scenes = {packet: () => ({story: {goal: "Preparing"}})};
+    const {world, player, advance} = setup();
+    const packet = jest.fn(() => ({story: {goal: 'Preparing'}}));
+    world.scenes = new WorldScenes([{id: 'picnic', scene: {packet}}]);
     advance(200);
     const town = world.pushToPlayer.mock.calls.map(([, message]) => message.serialize()).find(packet => packet[0] === Types.Messages.WORLD_AMBIENCE)[1];
     world.pushToPlayer.mockClear();
     world.map.getSceneAt = () => ({name: 'Forest'}); player.y = 8;
-    advance(200);
+    advance(20);
+    expect(packet).toHaveBeenCalledTimes(1);
+    advance(180);
     const forest = world.pushToPlayer.mock.calls.map(([, message]) => message.serialize()).find(packet => packet[0] === Types.Messages.WORLD_AMBIENCE)[1];
     expect(forest.nightOpacity).toBe(town.nightOpacity);
     expect(forest.epoch).toBe(town.epoch);
@@ -564,7 +574,29 @@ test('Town and Forest retain the same clock and tint in a world with the picnic 
     expect(forest.particles).toBe('none');
     world.pushToPlayer.mockClear(); advance(200);
     expect(world.pushToPlayer).not.toHaveBeenCalled();
-    expect(controller.playerStates.get(player.id).ambience).toBe(false);
+    expect(forest).toMatchObject({effects: [], story: {goal: 'Preparing'}});
+});
+
+test('a tile step updates a gate between NPC ticks in a single combined packet', () => {
+    const {world, player, advance} = setup();
+    world.players[2] = {...player, id: 2, isBot: () => true};
+    world.players[3] = {...player, id: 3, hasEnteredGame: false};
+    let open;
+    world.scenes = new WorldScenes([{id: 'gate', scene: {
+        tick() { open = player.x === 13; },
+        packet() { return {reportTileSteps: true, blockedSteps: open ? [] : [[13, 12, 14, 12]]}; }
+    }}]);
+    advance(2000);
+    player.x = 13;
+    advance(20);
+    advance(20);
+    const calls = world.pushToPlayer.mock.calls;
+    expect(calls.map(([recipient]) => recipient.id)).toEqual([player.id, player.id]);
+    const [closed, opened] = calls.map(([, message]) => message.serialize()[1]);
+    expect(closed).toMatchObject({reportTileSteps: true, blockedSteps: [[13, 12, 14, 12]], particles: 'fireflies'});
+    expect(opened).toMatchObject({reportTileSteps: true, blockedSteps: [], particles: 'fireflies'});
+    expect(opened.serverTime - closed.serverTime).toBe(20);
+    expect(world.moveNpc).toHaveBeenCalledTimes(1);
 });
 
 test('Pike works only at each existing outdoor stop and leaves quest dialogue in charge', () => {

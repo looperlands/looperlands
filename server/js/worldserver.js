@@ -328,7 +328,7 @@ module.exports = World = cls.Class.extend({
             self.beachWaves?.tick();
             self.pianoRoom?.tick();
             self.band?.tick();
-            if (!self.npcBehavior) self.scenes?.sync(self);
+            self.scenes?.sync(self);
             self.server.tileActionsController?.localSequences?.tick(self).catch(error => console.error('Interaction timer failed:', error.message));
             if (self.turtleBerth) {
                 const now = Date.now();

@@ -163,3 +163,16 @@ body:has(.cutscene.cinematic) :is(#bubbles .bubble, #chat-mini, #christmas-postc
 @media (max-width: 800px) {
     .cutscene-frame { bottom: 16%; }
 }
+
+/* Fit the wider establishing shot without stretching the 1× render or
+   moving the gameplay HUD. The usual layout is restored with the camera. */
+#canvas.cinematic-framing { background: #10101e; }
+#canvas.cinematic-framing > #background,
+#canvas.cinematic-framing > #entities,
+#canvas.cinematic-framing > #foreground {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    image-rendering: pixelated;
+}
