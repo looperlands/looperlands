@@ -454,6 +454,7 @@ function setupControls() {
     }
     const pad = element(), controls = element();
     pad.getBoundingClientRect = () => ({left: 0, top: 0, width: 150, height: 150});
+    controls.getBoundingClientRect = () => ({left: 0, top: 0, right: 600, bottom: 150, width: 600, height: 150});
     pad.setPointerCapture = jest.fn();
     pad.hasPointerCapture = () => true;
     pad.releasePointerCapture = jest.fn();
@@ -462,7 +463,7 @@ function setupControls() {
     const fixture = setup(controls);
     const {game, touch} = fixture;
     game.player = {};
-    game.app.menuNavigation = {isSuspended: jest.fn(() => false)};
+    game.app.menuNavigation = {isSuspended: jest.fn(() => false), back: jest.fn(() => false)};
     game.app.settings = {getOnScreenControls: jest.fn(() => true)};
     Object.assign(game.keyboardHandler, {
         inputHasFocus: () => false, hasOpenPanel: () => false, attack: jest.fn(), interact: jest.fn(),
@@ -470,6 +471,61 @@ function setupControls() {
     touch.layoutControls(true, 1, 1);
     return {...fixture, pad, controls};
 }
+
+test.each([
+    ['in the D-pad center', 75, 75],
+    ['in a D-pad corner', 25, 25],
+    ['just outside an arrow', 155, 75],
+    ['between the action buttons', 525, 95],
+])('a canvas tap %s cannot move the player', (_, clientX, clientY) => {
+    const {game, fire} = setupControls();
+    const point = {clientX, clientY};
+    fire('pointerdown', point);
+    fire('pointerup', point);
+    fire('click', point);
+    expect(game.click).not.toHaveBeenCalled();
+    expect(game.keyboardHandler.handleMovement).not.toHaveBeenCalled();
+    expect(game.app.enterFullscreenOnFirstTap).not.toHaveBeenCalled();
+});
+
+test('a tap that crosses the edge of the controls stays consumed in either direction', () => {
+    const {game, fire} = setupControls();
+    fire('pointerdown', {clientX: 160});
+    fire('pointerup', {clientX: 170});
+    fire('touchstart', nativeTouch([contact(7, 170)]));
+    endNative(fire, 7, 160);
+    expect(game.click).not.toHaveBeenCalled();
+});
+
+test.each([
+    ['touch', 'touch'],
+    ['untyped', undefined],
+])('a standalone %s click in the action area cannot reach foreground navigation', (_, pointerType) => {
+    const {game, fire} = setupControls();
+    const stopImmediatePropagation = jest.fn();
+    fire('click', {pointerType, clientX: 525, stopImmediatePropagation});
+    expect(stopImmediatePropagation).toHaveBeenCalled();
+    expect(game.click).not.toHaveBeenCalled();
+});
+
+test('only the current control areas block taps after resizing or hiding the controls', () => {
+    const {game, fire, touch, controls} = setupControls();
+    const tap = (clientX, clientY) => {
+        fire('pointerdown', {clientX, clientY});
+        fire('pointerup', {clientX, clientY});
+    };
+    tap(300, 75);
+    expect(game.click).toHaveBeenCalledTimes(1);
+    controls.getBoundingClientRect = () => ({left: 0, top: 200, right: 400, bottom: 350, width: 400, height: 150});
+    tap(75, 75);
+    expect(game.click).toHaveBeenCalledTimes(2);
+    tap(300, 275);
+    expect(game.click).toHaveBeenCalledTimes(2);
+    game.app.settings.getOnScreenControls.mockReturnValue(false);
+    touch.layoutControls(true, 1, 1);
+    tap(300, 275);
+    expect(game.click).toHaveBeenCalledTimes(3);
+});
 
 test('the D-pad walks immediately, slides diagonally, rests in the center and releases without a world click', () => {
     const {pad, touch, game, setInterval, clearInterval} = setupControls();
