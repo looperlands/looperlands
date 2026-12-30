@@ -470,3 +470,23 @@ test('reapplying unchanged mobile preferences never re-enters browser fullscreen
     expect(app.setBrowserFullscreen.mock.calls).toEqual([[false], [true]]);
     expect(app.resizeUi).toHaveBeenCalledTimes(2);
 });
+
+test('low graphics only changes on Save and preserves personal lighting settings across reloads', () => {
+    const {settings, elements, values} = setup({renderShadows: 'true', renderPlayerShadow: 'false'});
+    const toggle = elements.get('lowGraphics');
+    expect(toggle.checked).toBe(false);
+    toggle.checked = true;
+    settings.setSettings();
+    settings.resetLowGraphics();
+    expect(toggle.checked).toBe(false);
+    toggle.checked = true;
+    settings.setSettings({savePreview: true});
+    const next = setup(Object.fromEntries(values));
+    expect(next.settings.getLowGraphics()).toBe(true);
+    expect(next.elements.get('lowGraphics').checked).toBe(true);
+    next.elements.get('lowGraphics').checked = false;
+    next.settings.setSettings({savePreview: true});
+    expect(next.settings.getLowGraphics()).toBe(false);
+    expect(next.settings.getRenderShadows()).toBe(true);
+    expect(next.settings.getRenderPlayerShadow()).toBe(false);
+});

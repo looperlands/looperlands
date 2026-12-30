@@ -29,7 +29,9 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
             init: function(game, canvas, background, foreground) {
                 this.game = game;
     
-                const tryWebGPU = !game.forceOriginalRenderer && !!globalThis.navigator?.gpu;
+                // Keep the backend and lighting policy fixed for the lifetime of these canvases.
+                this.lowGraphics = !game.compareRenderers && !game.forceOriginalRenderer && game.app.settings.getLowGraphics();
+                const tryWebGPU = !this.lowGraphics && !game.forceOriginalRenderer && !!globalThis.navigator?.gpu;
                 this.context = !tryWebGPU && canvas?.getContext ? canvas.getContext('2d') : null;
                 this.foreground = !tryWebGPU && foreground?.getContext ? foreground.getContext('2d') : null;
     
@@ -1348,11 +1350,11 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                   "scale": this.scale,
                   "clear": false,
                   "options": {
-                      'shadows': this.game.app.settings.getRenderShadows(),
-                      'playerShadow': this.game.app.settings.getRenderPlayerShadow(),
+                      'shadows': !this.lowGraphics && this.game.app.settings.getRenderShadows(),
+                      'playerShadow': !this.lowGraphics && this.game.app.settings.getRenderPlayerShadow(),
                       inspectShadowProxies: this.inspectShadowProxies === true,
-                      'dynamicLights': this.game.app.settings.getEnableDynamicLights(),
-                      emissiveGlow: this.game.app.settings.getEmissiveGlowEnabled?.() !== false,
+                      'dynamicLights': !this.lowGraphics && this.game.app.settings.getEnableDynamicLights(),
+                      emissiveGlow: !this.lowGraphics && this.game.app.settings.getEmissiveGlowEnabled?.() !== false,
                       reducedMotion: this.game.app.settings.getReducedMotion?.() === true,
                       'ambience': this.game.worldFx?.enabled('ambience', false) !== false,
                   }
@@ -1429,8 +1431,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 this.redrawTerrain = false;
 
                 const worldInput = this.game.started && !this.game.arcadeSession && !this.game.scriptedSequence?.locked && !$("#minigame").hasClass("active");
-                // Only the local preview can force Canvas. Ordinary play selects the available backend.
-                const enhancedLighting = this.previewEnhancedLighting !== false;
+                const enhancedLighting = !this.lowGraphics && this.previewEnhancedLighting !== false;
                 const webgpu = enhancedLighting && this.webgpu?.ready && this.webgpu.enabled && !this.inspectShadowProxies;
                 this.gpuOverlay = webgpu ? [] : undefined;
                 if (!captureOnly) {

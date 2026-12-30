@@ -649,7 +649,7 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
                 let choice = $('<button type="button" class="choice" disabled></button>');
                 if (readingTitle) choice.text(option.text);
                 else choice.html(option.text);
-                DialogueText.presentInstant(choice[0]);
+                if (!this.game?.renderer?.lowGraphics) DialogueText.presentInstant(choice[0]);
                 if (isComplete?.(option)) {
                     choice.prepend('<span class="choice-taken" role="img" aria-label="Fully explored" title="Fully explored"></span>');
                 }
@@ -670,6 +670,7 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             const reveal = playerChoicePopup.find('#dialogue-reveal').prop('hidden', false);
             playerChoicePopup.find('#dialogue-ready').prop('hidden', true);
             this.dialogueText = new DialogueText(question[0], {
+                instant: this.game?.renderer?.lowGraphics,
                 onSpeaking: speaking => avatarDiv.toggleClass('dialogue-speaking', speaking),
                 onComplete: () => {
                     playerChoicePopup.find('.choice').prop('disabled', false);
@@ -1598,6 +1599,7 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
         closeSettings: function () {
             this.settings.resetCompanionHealing();
             this.settings.resetCameraMode();
+            this.settings.resetLowGraphics();
             document.getElementById('onScreenControls').checked = this.settings.getOnScreenControls();
             $('body').removeClass('settings');
             if (!this.game.player) {

@@ -113,3 +113,30 @@ test('dialogue bubbles stay inside both edges of the game viewport', () => {
     expect(style.setProperty).toHaveBeenLastCalledWith('--dialogue-tail-x', '9px');
     expect(element.toggleClass).toHaveBeenLastCalledWith('dialogue-below', false);
 });
+
+test.each([true, false])('moving speech reuses its size until a resize or new message (dialogue=%s)', dialogue => {
+    const {game} = fixture();
+    const element = {
+        0: {style: {setProperty: jest.fn()}}, hasClass: () => true,
+        outerWidth: jest.fn(() => 100), outerHeight: jest.fn(() => 30),
+        css: jest.fn(), toggleClass: jest.fn()
+    };
+    const bubble = {element, dialogueText: dialogue ? {} : null, resize: {}};
+    game.bubbleManager = {container: [{clientWidth: 480, clientHeight: 224}], getBubbleById: () => bubble};
+    game.camera = {x: 0, y: 0};
+    const speaker = {id: 1, x: 100, y: 100};
+    game.assignBubbleTo(speaker);
+    for (let i = 1; i <= 60; i++) {
+        game.camera.x = i;
+        game.positionBubble(bubble);
+    }
+    expect(element.outerWidth).toHaveBeenCalledTimes(1);
+    expect(element.outerHeight).toHaveBeenCalledTimes(1);
+    expect(element.css).toHaveBeenCalledWith('left', '46px');
+    element.outerWidth.mockReturnValue(120);
+    bubble.assignedTo.size = null;
+    game.positionBubble(bubble);
+    expect(element.css).toHaveBeenCalledWith('left', '36px');
+    game.assignBubbleTo(speaker);
+    expect(element.outerWidth).toHaveBeenCalledTimes(3);
+});

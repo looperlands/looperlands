@@ -118,3 +118,15 @@ test('the Toolbox can load the same renderer directly without an AMD loader', ()
     expect(typeof context.DialogueText.presentInstant).toBe('function');
     expect(context.DialogueText.graphemes('Hi 👩🏽‍🚀')).toEqual(['H', 'i', ' ', '👩🏽‍🚀']);
 });
+
+test('instant dialogue keeps the original markup and completes once without typing work', () => {
+    const {DialogueText} = load();
+    const prepare = jest.spyOn(DialogueText.prototype, 'prepare');
+    const onComplete = jest.fn(), onSpeaking = jest.fn();
+    const text = new DialogueText({classList: classes()}, {instant: true, onComplete, onSpeaking});
+    text.finish();
+    expect(prepare).not.toHaveBeenCalled();
+    expect(onSpeaking).not.toHaveBeenCalled();
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(jest.getTimerCount()).toBe(0);
+});

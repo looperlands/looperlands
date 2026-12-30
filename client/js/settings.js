@@ -105,6 +105,7 @@ class GameSettings {
         document.getElementById('cameraMode').addEventListener('change', updateCameraHint);
         document.getElementById('centeredCamera').addEventListener('change', updateCameraHint);
         this.reducedMotionQuery?.addEventListener?.('change', updateCameraHint);
+        this.resetLowGraphics();
         document.getElementById('animatedTiles').checked = this.getAnimatedTiles();
         document.getElementById('highlightTargetTiles').checked = this.getHighlightTargetTiles();
         document.getElementById('fullscreen').checked = this.getFullscreen();
@@ -281,6 +282,14 @@ class GameSettings {
         localStorage.setItem('cameraMode', mode);
         this.cameraMode = mode;
         if (wasWide !== (mode === 'wide')) this.app.resizeUi();
+    }
+
+    getLowGraphics() {
+        return localStorage.getItem('lowGraphics') === 'true';
+    }
+
+    resetLowGraphics() {
+        document.getElementById('lowGraphics').checked = this.getLowGraphics();
     }
 
     getAnimatedTiles() {
@@ -467,6 +476,7 @@ class GameSettings {
                 this.app.game.client.sendCompanionHealing(enabled);
             }
             localStorage.setItem('showMusicPlayer', String(document.getElementById('showMusicPlayer').checked));
+            localStorage.setItem('lowGraphics', String(document.getElementById('lowGraphics').checked));
             localStorage.setItem('onScreenControls', String(document.getElementById('onScreenControls').checked));
             const joinAlerts = document.getElementById('playerJoinAlertsEnabled').checked;
             localStorage.setItem('playerJoinAlertsEnabled', String(joinAlerts));
