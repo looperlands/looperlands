@@ -146,12 +146,23 @@ class TouchListener {
         });
     }
 
+    inControlArea({clientX, clientY}) {
+        if (!this.controls || this.controls.hidden) return false;
+        const {left, right, top, bottom, height} = this.controls.getBoundingClientRect();
+        if (!height || clientY < top - this.moveThreshold || clientY > bottom + this.moveThreshold) return false;
+
+        // The HUD reserves one pad width at each end. Allow the same drift as
+        // a tap around both clusters while keeping the map between them usable.
+        const reach = this.pad.getBoundingClientRect().width + this.moveThreshold;
+        return clientX <= left + reach || clientX >= right - reach;
+    }
+
     // Suppress duplicate clicks, but retain an unhandled wallet-browser tap.
     handleCanvasClick(event) {
         const touchClick = event.pointerType === 'touch' || event.pointerType === 'pen'
             || event.sourceCapabilities?.firesTouchEvents;
         const recentPointer = Date.now() - this.lastTouchTime < 700;
-        if (!touchClick && !recentPointer) return;
+        if (!touchClick && !recentPointer && !this.inControlArea(event)) return;
         event.preventDefault();
         event.stopImmediatePropagation();
         if (event.target.tagName !== 'CANVAS' || event.isPrimary === false) return;
@@ -184,7 +195,7 @@ class TouchListener {
         if (surface === this.pad) {
             if (this.controls.hidden || this.game.app.menuNavigation.isSuspended()) return;
         } else if (event.target.tagName !== 'CANVAS') return;
-        else if (this.game.app.menuNavigation?.back({toWorld: true})) {
+        else if (this.inControlArea(event) || this.game.app.menuNavigation?.back({toWorld: true})) {
             event.preventDefault();
             return;
         }
@@ -268,6 +279,7 @@ class TouchListener {
     }
 
     tap(event) {
+        if (this.inControlArea(event)) return;
         this.game.app.setMouseCoordinates(event);
         this.game.click();
         this.game.app.enterFullscreenOnFirstTap();

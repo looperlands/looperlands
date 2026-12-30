@@ -502,7 +502,9 @@ define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation', 'object
                     }
                 }
                 
-                if(game.started && !game.renderer.mobile && game.player && !hasClosedParchment) {
+                if (game.started && !game.renderer.mobile && game.player && !hasClosedParchment) {
+                    // On wide touch screens the controls can sit outside the canvas.
+                    if (game.touchListener?.inControlArea(event)) return;
                     game.click();
                 }
             });

@@ -11,7 +11,7 @@ vm.runInNewContext(fs.readFileSync(require.resolve('./map-splash'), 'utf8'), {
 });
 
 async function setup(mapId = 'first', location = {search: ''}) {
-    let started, clickWorld;
+    let started, clickWorld, clickBody;
     const game = {
         renderer: {tablet: false}, client: {connection: {map: 'first'}},
         setup: jest.fn(), setStorage: jest.fn(),
@@ -36,6 +36,9 @@ async function setup(mapId = 'first', location = {search: ''}) {
     const resizeBindings = new Map();
     const $ = selector => selector === document ? {ready: callback => callback(),
         mousemove: () => chain, keydown: () => chain, bind: () => chain}
+        : selector === 'body' ? {click(callback) {clickBody = callback;}, unbind: jest.fn(), addClass: jest.fn(),
+            hasClass: name => name === 'started'}
+        : selector === '#parchment' ? {hasClass: () => false}
         : selector === '#welcomeMessage' ? welcome
         : selector === '#foreground' ? {click(callback) {clickWorld = callback;}}
         : selector === '#resize-check' ? {bind(type, callback) {resizeBindings.set(type, callback);}} : chain;
@@ -61,7 +64,7 @@ async function setup(mapId = 'first', location = {search: ''}) {
         }, FieldMenu, MenuNavigation, ObjectiveGuide, {}, NowPlaying, mapSplash),
     });
     await Promise.resolve();
-    return {started, clickWorld, game, app, window, resizeBindings, KeyBoardHandler, TouchListener, GamePadListener, startUpdates, welcome, splash};
+    return {started, clickWorld, clickBody, game, app, window, resizeBindings, KeyBoardHandler, TouchListener, GamePadListener, startUpdates, welcome, splash};
 }
 
 test('a local Canvas comparison pins the original path without changing ordinary play', async () => {
@@ -180,4 +183,21 @@ test('a map click dismisses the HUD without click-through and the next click rea
     expect(app.setMouseCoordinates).toHaveBeenCalledWith(event);
     expect(game.click).toHaveBeenCalledTimes(1);
     expect(event.stopPropagation).toHaveBeenCalledTimes(2);
+});
+
+test('wide touch layouts ignore body clicks in controls outside the game frame', async () => {
+    const {app, game, started, clickBody} = await setup();
+    started();
+    app.christmasPostcards = null;
+    app.menuNavigation.activePanel = () => false;
+    game.started = true;
+    game.player = {};
+    game.renderer.mobile = false;
+    game.click = jest.fn();
+    const gap = {clientX: 162, clientY: 443};
+    game.touchListener.inControlArea = event => event === gap;
+    clickBody(gap);
+    expect(game.click).not.toHaveBeenCalled();
+    clickBody({clientX: 162, clientY: 100});
+    expect(game.click).toHaveBeenCalledTimes(1);
 });
