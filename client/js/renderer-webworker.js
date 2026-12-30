@@ -1078,7 +1078,7 @@ function renderFrame(packet) {
                 tileAppearance: rendererExtensions?.tileAppearance?.(frameExtensions) || [],
                 cutouts: rendererExtensions?.terrainCutouts?.(frameExtensions, {...view,
                     viewportWidth: viewport.width, viewportHeight: viewport.height}) || [],
-                helpers: {lightIntersectsView, glowSourcesForTiles, animatedGlow, updateAnimatedLightSource,
+                helpers: {lightIntersectsView, glowSourcesForTiles, animatedGlow, samplePointLight,
                     emitterRadius, playerLantern, drawWorldAmbience, drawSceneWeather}};
             inputs.landscape = rendererExtensions?.terrainLayers?.(frameExtensions, {
                 ...view, viewportWidth: viewport.width, viewportHeight: viewport.height, scene, tileset: inputs.tileset,
@@ -2071,6 +2071,22 @@ function insideScene(scene, x, y) {
         y >= scene.y * tilesize && y < (scene.y + scene.height) * tilesize;
 }
 
+// Broad radial lights fill a room. Reduce the cast in proportion to the
+// lit area beyond a five-tile lantern, before flicker changes the radius.
+function pointShadowStrength(source) {
+    const strength = source.shadow ?? DEFAULT_POINT_SHADOW_STRENGTH;
+    if (source.owner || (source.spread > 0 && source.spread < 360)) return strength;
+    const radius = Math.max(5, source.radius || 0);
+    return strength * (5 / radius) ** 2;
+}
+
+function samplePointLight(source, time, animated) {
+    const light = animated && source.animation ? updateAnimatedLightSource(source, time) : source;
+    if (source.global) return light;
+    const shadow = pointShadowStrength(source);
+    return shadow === light.shadow ? light : {...light, shadow};
+}
+
 function pointContribution(light, x, y) {
     const dx = x - light.x, dy = y - light.y, range = (light.radius || 1) * tilesize;
     const spread = Number(light.spread);
@@ -2078,7 +2094,7 @@ function pointContribution(light, x, y) {
         const angle = Math.atan2(dy, dx) - ((Number(light.angle) || 0) + 90) * Math.PI / 180;
         if (Math.cos(angle) < Math.cos(spread * Math.PI / 360)) return 0;
     }
-    return Math.max(0, 1 - Math.hypot(dx, dy) / range) * (light.intensity ?? 1) * (light.shadow ?? DEFAULT_POINT_SHADOW_STRENGTH);
+    return Math.max(0, 1 - Math.hypot(dx, dy) / range) * (light.intensity ?? 1) * pointShadowStrength(light);
 }
 
 function contactCastStrength(entity, view, skyOptions, scene, state) {
@@ -2307,9 +2323,8 @@ function renderLightOverlay(lightSources, cameraX, cameraY, scale, serverTime, s
                 panelY = 9 * dy / distance;
             }
         }
-        if (!source.global && source.shadow == null) source = {...source, shadow: DEFAULT_POINT_SHADOW_STRENGTH};
-        const light = source.animation && OPTION_DYNAMIC_LIGHTS ? updateAnimatedLightSource(source, time) : source;
-        const pointPass = !source.global && source.shadow > 0 ? preparePointShadows(framePointShadows) : null;
+        const light = samplePointLight(source, time, OPTION_DYNAMIC_LIGHTS);
+        const pointPass = !light.global && light.shadow > 0 ? preparePointShadows(framePointShadows) : null;
         drawLightSource(ctx, light, cameraX, cameraY, pointPass, source, ground);
     }
 
@@ -2615,7 +2630,7 @@ function drawLightSource(ctx, light, cameraX, cameraY, pointPass, source = light
                     ctx.globalCompositeOperation = 'destination-in';
                     ctx.drawImage(gradientCanvas, screenX - x, screenY - y);
                     ground.ctx.globalCompositeOperation = 'multiply';
-                    ground.ctx.globalAlpha = ground.weight * Math.min(1, light.shadow * 2);
+                    ground.ctx.globalAlpha = ground.weight * Math.min(.7, light.shadow * 1.5);
                     ground.ctx.drawImage(canvas, 0, 0, w, h, x, y, w, h);
                 }
             }

@@ -487,7 +487,9 @@ fn shadow(p: vec2i, cloud: f32) -> f32 {
         let y = vec2i(0, 1);
         let cross = occlusion(p + x) + occlusion(p - x) + occlusion(p + y) + occlusion(p - y);
         let corners = occlusion(p + x + y) + occlusion(p - x + y) + occlusion(p + x - y) + occlusion(p - x - y);
-        let soft = (4.*a + 2.*cross + corners) / 16.;
+        // Extend the ground penumbra to two pixels without sampling a full 5x5 grid.
+        let outer = occlusion(p + 2*x) + occlusion(p - 2*x) + occlusion(p + 2*y) + occlusion(p - 2*y);
+        let soft = (4.*a + 3.*cross + 2.*corners + 2.*outer) / 32.;
         // Shadows stay sharper near an animated body than under tall trees.
         let body = scene.sunlight.x > 0. && (at(p).shade & 2u) != 0u;
         a = mix(soft, a, select(0., .44, body));
@@ -496,12 +498,13 @@ fn shadow(p: vec2i, cloud: f32) -> f32 {
 }
 // A five-pixel tent filter on just the light keeps the paving and sprites
 // crisp. Bilinear taps at 4/3 combine the outer weights (2,1) on each side.
-fn softGroundLight(uv: vec2f) -> vec4f {
+fn softGroundLight(source: texture_2d<f32>, p: vec2i) -> vec4f {
+    let uv = (vec2f(p) + .5) / scene.size;
     let d = (4. / 3.) / scene.size;
     var pool = vec4f(0.);
     for (var y = -1; y <= 1; y++) {
         for (var x = -1; x <= 1; x++) {
-            pool += textureSampleLevel(groundLight, bilinear, uv + vec2f(f32(x), f32(y)) * d, 0.);
+            pool += textureSampleLevel(source, bilinear, uv + vec2f(f32(x), f32(y)) * d, 0.);
         }
     }
     return pool / 9.;
@@ -664,7 +667,11 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
         let pool = vec4f(1., .604, .243, 1.) * spillStrength;
         ambient += pool * (1. - ambient);
     }
-    let lamp = textureLoad(lamps, p, 0);
+    var lamp = textureLoad(lamps, p, 0);
+    // Direct light also reaches actors and roofs. Only filter exposed ground.
+    if (lamp.a > 0. && actor.a == 0. && canopy.a == 0. && skyActor.a == 0. && at(p).face == 0u) {
+        lamp = softGroundLight(lamps, p);
+    }
     // The night garden sits above ground drifts and emits its own light.
     var gardenCover = 0.;
     if (scene.snow.w > 0.) { gardenCover = scene.snow.w * textureLoad(garden, p + vec2i(scene.gardenOffset), 0).a; }
@@ -689,9 +696,10 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
     var paint = vec4f(.047, .084, .205, 1.) * (shadow(p, cover) * (1. - .72 * canopySun.x));
     var highPaint = paint;
     if (scene.weather.y < 1. && at(p).face == 0u) {
-        let pool = softGroundLight(uv);
+        let pool = softGroundLight(groundLight, p);
         let prelit = 1. - scene.weather.y;
-        let shade = min(.61, pool.a * 2.25) * prelit;
+        // Limit the combined cast where several light pools overlap.
+        let shade = min(.44, pool.a * 1.5) * prelit;
         paint = over(vec4f(.023, .039, .1, 1.) * shade, paint);
         let reflected = pool.rgb * (terrain.rgb * .69 + vec3f(.38, .235, .09) * terrain.a);
         paint = vec4f(paint.rgb + reflected * prelit * (1. - shade), paint.a);
@@ -934,7 +942,7 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
 
         function point(source) {
             if ((source.intensity ?? 1) <= 0 || !inside(source) || !helpers.lightIntersectsView(source, x, y, width, height)) return false;
-            const lamp = source.animation && animated ? helpers.updateAnimatedLightSource(source, time) : source;
+            const lamp = helpers.samplePointLight(source, time, animated);
             append(lamp, lamp.global ? -2 : -1, lamp.color, lamp.intensity ?? 1, (lamp.radius || 1) * 16);
             return true;
         }

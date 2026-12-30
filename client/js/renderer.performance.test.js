@@ -175,7 +175,7 @@ describe('native WebGPU world renderer', () => {
         lighting.options = {dynamicLights: true, reducedMotion: false};
         worker.send(packet);
         const {helpers, lights} = gpu.draw.mock.lastCall[2];
-        expect(helpers.updateAnimatedLightSource(lights[0], 0).intensity).toBeLessThan(lamp.intensity);
+        expect(helpers.samplePointLight(lights[0], 0, true).intensity).toBeLessThan(lamp.intensity);
 
         draw.mockClear();
         worker.send({...packet, backend: undefined});
@@ -2094,6 +2094,23 @@ test('a prelit road receives a clipped lantern pool and cast without darkening f
     worker.drawLightSource(target.ctx, held, 0, 0, pass, held, ground);
     worker.drawLightSource(target.ctx, lamp, 0, 0, pass);
     expect(ground.ctx.drawImage).toHaveBeenCalledTimes(2);
+});
+
+test('broad pools darken the prelit road less, even when flicker changes their rendered radius', () => {
+    const worker = setup(), ctx = worker.canvases.lighting.ctx;
+    const ground = {ctx: worker.canvases.entities.ctx, weight: .92};
+    const pass = {pointFrame: {}, pointMask: () => ({canvas: new worker.Canvas(32, 32), x: 24, y: 32})};
+    const lamp = {x: 40, y: 48, radius: 5, shadow: .62};
+    function cast(radius, animated = false) {
+        const source = {...lamp, radius, animation: 'fire'};
+        const light = worker.sandbox.samplePointLight(source, 0, animated);
+        worker.drawLightSource(ctx, light, 0, 0, pass, source, ground);
+        return ground.ctx.globalAlpha;
+    }
+    const broad = cast(10);
+    expect(broad).toBeGreaterThan(0);
+    expect(broad).toBeLessThan(cast(5) / 2);
+    expect(cast(10, true)).toBe(broad);
 });
 
 test('a half-pixel Desert lamp blits only its active scratch pixels at the viewport edge', () => {
