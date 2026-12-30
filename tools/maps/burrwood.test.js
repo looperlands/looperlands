@@ -1921,8 +1921,12 @@ test.each(['Fern', 'Marigold', 'Heather', 'RootLight', 'Orb'])('%s covers a play
     }
 });
 
-test.each([['Clubhouse', 74], ['OakHall', 86]])('%s leaves a lit, visible doorway under its roof', (name, x) => {
-    const rows = stamp('Long Table ' + name);
+test.each([
+    ['Long Table Clubhouse', 74],
+    ['Long Table OakHall', 86],
+    ['Rye Bakery', 98]
+])('%s leaves a lit, visible doorway under its roof', (name, x) => {
+    const rows = stamp(name);
     const left = x - Math.floor(rows[0].length / 2);
     const sheet = fs.readFileSync(path.join(__dirname, '../../client/img/1/tilesheet_burrwood.png'));
     expect(Math.max(...rows.flat())).toBeLessThanOrEqual(client.tilesetColumns * sheet.readUInt32BE(20) / client.tilesize);
