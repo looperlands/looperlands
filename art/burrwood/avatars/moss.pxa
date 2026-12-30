@@ -233,7 +233,7 @@ AT arm-r 13 16
 AT forearm-r 14 15
 AT ear-r 16 5
 AT head 9 5
-AT ear-l 7 5
+AT ear-l 7 6
 AT cap 9 2
 FRAME atk_right_2 55 FROM atk_right_1 KEY
 CEL figure
@@ -251,7 +251,7 @@ SWAP forearm-r fist
 AT forearm-r 26 18
 AT ear-r 20 6
 AT head 13 6
-AT ear-l 11 8
+AT ear-l 11 7
 AT cap 13 3
 AT leaf 18 3
 FRAME atk_right_3 80 FROM atk_right_2 BREAKDOWN
@@ -266,7 +266,7 @@ AT arm-r 20 19
 AT forearm-r 23 20
 AT ear-r 18 6
 AT head 11 6
-AT ear-l 9 8
+AT ear-l 9 7
 AT cap 11 3
 AT leaf 16 3
 FRAME atk_right_4 150 FROM atk_right_3 KEY
@@ -338,6 +338,7 @@ AT arm-r 12 18
 AT forearm-r 12 21
 AT ear-r 17 6
 AT head 10 6
+AT ear-l 8 7
 AT cap 10 3
 FRAME walk_right_2 110 FROM walk_right_1 KEY
 CEL figure
@@ -354,6 +355,7 @@ AT arm-r 14 17
 AT forearm-r 16 19
 AT ear-r 17 5
 AT head 10 5
+AT ear-l 8 6
 AT cap 10 2
 FRAME walk_right_3 90 FROM walk_right_2 BREAKDOWN
 CEL figure
@@ -370,7 +372,7 @@ AT arm-r 12 18
 AT forearm-r 12 21
 AT ear-r 17 6
 AT head 10 6
-AT ear-l 8 8
+AT ear-l 8 7
 AT cap 10 3
 AT leaf 15 3
 
@@ -420,6 +422,7 @@ AT arm-r 12 17
 AT forearm-r 13 20
 AT ear-r 17 5
 AT head 10 5
+AT ear-l 8 6
 AT cap 10 2
 
 ANIM atk_up "Attack up" 10

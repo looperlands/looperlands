@@ -200,11 +200,11 @@ USE arm-r sleeve 10 18 FX
 PIVOT arm-r 1 0
 USE forearm-r cuff 9 20
 PIVOT forearm-r 1 0
-USE ear-r ear 16 3 FX
+USE ear-r ear 16 4 FX
 PIVOT ear-r 1 8
 USE head profile 9 7
 PIVOT head 6 10
-USE ear-l ear 10 2
+USE ear-l ear 10 3
 PIVOT ear-l 2 8
 USE blossom flower 7 5
 PIVOT blossom 3 2
@@ -218,8 +218,9 @@ AT body 11 15
 AT collar 10 16
 AT arm-r 13 16
 AT forearm-r 14 15
+AT ear-r 16 3
 AT head 9 6
-AT ear-l 9 2
+AT ear-l 10 2
 AT blossom 7 4
 FRAME atk_right_2 55 FROM atk_right_1 KEY
 CEL figure
@@ -235,9 +236,9 @@ AT collar 13 17
 AT arm-r 22 18
 SWAP forearm-r fist
 AT forearm-r 26 18
-AT ear-r 20 3
+AT ear-r 20 4
 AT head 13 7
-AT ear-l 15 3
+AT ear-l 14 3
 AT blossom 11 5
 FRAME atk_right_3 80 FROM atk_right_2 BREAKDOWN
 CEL figure
@@ -249,9 +250,9 @@ AT body 13 16
 AT collar 12 17
 AT arm-r 20 19
 AT forearm-r 23 20
-AT ear-r 18 3
+AT ear-r 18 4
 AT head 11 7
-AT ear-l 13 3
+AT ear-l 12 3
 AT blossom 9 5
 FRAME atk_right_4 150 FROM atk_right_3 KEY
 CEL figure
@@ -268,7 +269,7 @@ SWAP forearm-r cuff
 AT forearm-r 17 19
 AT ear-r 17 3
 AT head 10 6
-AT ear-l 11 3
+AT ear-l 11 2
 AT blossom 8 4
 
 ANIM walk_right "Walk right" 10
@@ -300,7 +301,7 @@ USE ear-r ear 17 3 FX
 PIVOT ear-r 1 8
 USE head profile 10 6
 PIVOT head 6 10
-USE ear-l ear 11 3
+USE ear-l ear 11 2
 PIVOT ear-l 2 8
 USE blossom flower 8 4
 PIVOT blossom 3 2
@@ -317,8 +318,9 @@ AT body 12 16
 AT collar 11 17
 AT arm-r 12 18
 AT forearm-r 12 21
+AT ear-r 17 4
 AT head 10 7
-AT ear-l 10 2
+AT ear-l 11 3
 AT blossom 8 5
 FRAME walk_right_2 110 FROM walk_right_1 KEY
 CEL figure
@@ -333,8 +335,9 @@ AT body 12 15
 AT collar 11 16
 AT arm-r 14 17
 AT forearm-r 16 19
+AT ear-r 17 3
 AT head 10 6
-AT ear-l 11 3
+AT ear-l 11 2
 AT blossom 8 4
 FRAME walk_right_3 90 FROM walk_right_2 BREAKDOWN
 CEL figure
@@ -349,8 +352,9 @@ AT body 12 16
 AT collar 11 17
 AT arm-r 12 18
 AT forearm-r 12 21
+AT ear-r 17 4
 AT head 10 7
-AT ear-l 12 3
+AT ear-l 11 3
 AT blossom 8 5
 
 ANIM idle_right "Idle right" 2
@@ -378,11 +382,11 @@ USE arm-r sleeve 12 18 FX
 PIVOT arm-r 1 0
 USE forearm-r cuff 13 21
 PIVOT forearm-r 1 0
-USE ear-r ear 17 3 FX
+USE ear-r ear 17 4 FX
 PIVOT ear-r 1 8
 USE head profile 10 7
 PIVOT head 6 10
-USE ear-l ear 11 2
+USE ear-l ear 11 3
 PIVOT ear-l 2 8
 USE blossom flower 8 5
 PIVOT blossom 3 2
@@ -395,8 +399,9 @@ AT body 12 15
 AT collar 11 16
 AT arm-r 12 17
 AT forearm-r 13 20
+AT ear-r 17 3
 AT head 10 6
-AT ear-l 12 4
+AT ear-l 11 2
 AT blossom 8 4
 
 ANIM atk_up "Attack up" 10
