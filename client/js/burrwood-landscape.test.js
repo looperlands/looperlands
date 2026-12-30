@@ -3,7 +3,7 @@ const WaterSurfaces = require('./watersurfaces');
 const map = require('../maps/world_client_burrwood.json');
 const {waterSurfaces} = require('../../tools/worlds/burrwood.json');
 const self = {WaterSurfaces};
-for (const name of ['burrwood-trees', 'burrwood-landscape']) {
+for (const name of ['burrwood-trees', 'burrwood-landscape', 'burrwood-wind-worker']) {
     vm.runInNewContext(fs.readFileSync(require.resolve('./' + name), 'utf8'), {self});
 }
 let assets;
@@ -196,18 +196,43 @@ test('songbirds forage and land on open ground or a deck, including the edges of
     }
 });
 
-test('a close pass sways the suspended light gently at different frame rates, then reduced motion holds the hinge still', () => {
+test.each([[0, 0, 2], [-1, 1, 3]])('outdoor lanterns swing past vertical with wind %s and storm %s, even without a passing player', (wind, storm, reach) => {
+    const post = {...plan.casterOffsets.get(120 * map.width + 100).motion};
+    const mask = {posts: [post], pendulums: new Float32Array(4)};
+    const scene = new Float32Array(32), lights = [], offsets = [];
+    for (let frame = 0; frame < 8 * 30; frame++) {
+        const time = frame / 30;
+        const breeze = new self.BurrwoodWind({parallaxTime: time * 1000, storm}, {wind});
+        scene.set([480, 224, 1328, 1856, 0, 0, 0, 0, time, 1 / 30, 0, storm]);
+        self.BurrwoodLandscape.swingLamps(mask, scene, map.lightTiles[9344], lights, true, breeze);
+        offsets.push(mask.pendulums[3]);
+        expect(lights[0].x).toBe(post.x + post.offset);
+    }
+    expect(Math.max(...offsets)).toBeGreaterThan(0);
+    expect(Math.min(...offsets)).toBeLessThan(0);
+    expect(Math.max(...offsets.map(Math.abs))).toBe(reach);
+    expect(lights[0].overhead).toBe(true);
+});
+
+test.each([
+    ['east on the square', 76, 119, 123, 0, 1],
+    ['west under the glass', 76, 120, -123, 0, -1],
+    ['south one tile to the right', 77, 120, 0, 123, -1]
+])('walking %s swings the lamp further than the wind, then it rebounds and settles', (_, x, y, vx, vy, direction) => {
     function crossing(fps) {
         const scene = new Float32Array(32), lights = [], offsets = [];
-        const post = {x:1607, y:1919};
+        const post = {...plan.casterOffsets.get(119 * map.width + 76).motion};
         const mask = {posts:[post],pendulums:new Float32Array(4)};
         for (let frame=0; frame<fps*3; frame++) {
             const t = frame/fps;
-            scene.set([480,224,1328,1856,post.x+(t-1)*90,post.y+38,90,0,t+8,1/fps]);
-            self.BurrwoodLandscape.swingLamps(mask,scene,map.lightTiles[9344],lights,true);
-            const dx = lights[0].x-post.x;
-            expect(Math.abs(dx-mask.pendulums[3])).toBeLessThan(.59);
-            if (post.offset!==offsets.at(-1)) offsets.push(post.offset);
+            const breeze = new self.BurrwoodWind({parallaxTime: (t + 8) * 1000});
+            const px = x * 16 + 8 + (t - 1) * vx, py = y * 16 + 12 + (t - 1) * vy;
+            scene.set([480, 224, 1000, 1800, px, py, vx, vy, t + 8, 1 / fps]);
+            self.BurrwoodLandscape.swingLamps(mask, scene, map.lightTiles[9344], lights, true, breeze);
+            expect(lights[0].x).toBe(post.x + mask.pendulums[3]);
+            expect(lights[0].y).toBe(post.y + 15);
+            const dx = lights[0].x - post.x;
+            if (dx !== offsets.at(-1)) offsets.push(dx);
         }
         scene[25] = 1;
         self.BurrwoodLandscape.swingLamps(mask,scene,map.lightTiles[9344],lights,true);
@@ -215,18 +240,19 @@ test('a close pass sways the suspended light gently at different frame rates, th
         return offsets;
     }
     const motion = crossing(60);
-    expect(motion).toContain(1);
-    expect(motion).toContain(-1);
-    expect(Math.max(...motion.map(Math.abs))).toBeLessThanOrEqual(2);
+    expect(motion).toContain(4 * direction);
+    expect(motion.slice(motion.indexOf(4 * direction))).toContain(-direction);
+    expect(Math.max(...motion.map(Math.abs))).toBeLessThanOrEqual(5);
+    expect(motion.at(-1)).toBe(0);
     expect(crossing(30)).toEqual(motion);
     expect(crossing(120)).toEqual(motion);
-    expect(plan.casterOffsets.get(120*map.width+100).motion).toBe(plan.casterOffsets.get(121*map.width+100).motion);
-    expect(plan.casterOffsets.has(120*map.width+99)).toBe(false);
 });
 
 test('only the hanging part of each post swings and the moving light stays inside the glass', () => {
     const light = map.lightTiles[9344], lamps = [], scene = new Float32Array(32);
     expect(plan.posts.length).toBe(24);
+    expect(plan.casterOffsets.get(120*map.width+100).motion).toBe(plan.casterOffsets.get(121*map.width+100).motion);
+    expect(plan.casterOffsets.has(120*map.width+99)).toBe(false);
     scene.set([map.width * 16, map.height * 16, 0, 0, 0, 0, 0, 0, 0, 1 / 60]);
     for (let frame = 0; frame < 60; frame++) {
         scene[8] += scene[9];

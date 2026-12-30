@@ -5,6 +5,7 @@
 })(typeof self !== 'undefined' ? self : null, function () {
     const spacing = 4, blockShift = 4, blockSize = 1 << blockShift;
     const voxel = 2; // Two native pixels per height bit.
+    const surfaceLift = 2;
     const unmeasured = -1; // Zero is a measured, empty block.
 
     function sourcePosition(field, light) {
@@ -12,8 +13,8 @@
         const col = x - field.x, row = y - field.y;
         const surface = col >= 0 && col < field.width && row >= 0 && row < field.height ? field.face[row * field.width + col] : 0;
         // Move a mounted emitter just out from the visible face of its own wall.
-        const z = Math.max(light.animation === 'fire' ? 10 : 14, surface + 2);
-        return {x, y: y + z, z};
+        const z = Math.max(light.animation === 'fire' ? 10 : 14, surface + surfaceLift);
+        return {x, y: y + z, z, overhead: light.overhead};
     }
 
     // Measure only blocks reached by a light in the padded terrain patch.
@@ -70,6 +71,13 @@
             const {stamp, x: px, y: py, flip} = field.raised[p], elevated = stamp.elevated;
             if (elevated.minZ > ceiling || px + stamp.width < left - field.x || px > right - field.x ||
                 py + elevated.bottom < top - field.y || py + elevated.top > bottom - field.y) continue;
+            // Rays towards the back of a hanging lamp cross its own glass.
+            // Omit only the raised face supporting this emitter, keeping other depths.
+            const dx = source.x - field.x - px;
+            const localX = flip ? stamp.width - 1 - dx : dx;
+            const front = source.y - surfaceLift - field.y - py;
+            const mounted = source.overhead && localX >= 0 && localX < stamp.width && elevated.levels[source.z - surfaceLift]?.some(strip =>
+                strip.y + strip.depth === front && localX >= strip.x && localX < strip.x + strip.width);
             if (blocks) markBlocks(blocks.peaks, blocks.width, blocks.height, px, py + elevated.top, px + stamp.width - 1, py + elevated.bottom);
             bits ??= new Uint32Array(width * height * words);
             const lastZ = Math.min(elevated.levels.length - 1, ceiling);
@@ -79,6 +87,7 @@
                 const level = z >> 1, word = level >> 5, bit = 1 << (level & 31);
                 for (let i = 0; i < strips.length; i++) {
                     const strip = strips[i], sx = px + (flip ? stamp.width - strip.x - strip.width : strip.x);
+                    if (mounted && strip.y + strip.depth === front) continue;
                     const x0 = Math.max(0, Math.floor(sx / voxel) - x);
                     const x1 = Math.min(width - 1, Math.floor((sx + strip.width - 1) / voxel) - x);
                     const y0 = Math.max(0, Math.floor((py + strip.y) / voxel) - y);
@@ -327,6 +336,9 @@
                 const weight = a + b + c + d;
                 output[p] = weight ? (a * soft[i] + b * soft[i + 1] + c * soft[i + stride] + d * soft[i + stride + 1]) / weight :
                     255 * blocked(field, raised, source, bounds.x + x, bounds.y + y, z, null, 0, blocks);
+                // Alpha masks direct light at every height. White is neutral
+                // when the same mask multiplies shadows onto prelit ground.
+                output[p - 3] = output[p - 2] = output[p - 1] = z && output[p] ? 255 : 0;
             }
         }
         return true;
@@ -341,7 +353,7 @@
                 this.version = (this.version || 0) + 1;
             }
             const radius = Math.ceil((light.radius || 1) * 16), source = sourcePosition(frame.field, light);
-            const key = light.owner || [source.x, source.y, source.z, radius, light.spread || 0, light.angle || 0].join(',');
+            const key = light.owner || [source.x, source.y, source.z, radius, light.spread || 0, light.angle || 0, +!!source.overhead].join(',');
             let entry = this.lights.get(key);
             const baseX = source.x - radius, baseY = source.y - source.z - radius;
             const aligned = (v, origin) => origin + Math.floor((v - origin) / spacing) * spacing;
