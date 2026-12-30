@@ -70,6 +70,25 @@ test('keeps ground and foreground separate and reuses the decoded image across p
     expect(s.loadImage).toHaveBeenCalledTimes(1);
 });
 
+test('ground lighting keeps its map clip when the native renderer replaces the overlay', async () => {
+    const registry = require('./render-extensions-worker')();
+    const s = setup();
+    const clipGroundLight = jest.fn();
+    const image = '/img/parallax/burrwood-dapple.png';
+    Object.assign(s.layer, {image, plane: 'ground'});
+    registry.register('sunlight', {layer: 'foreground', mapId: 'burrwood', clipGroundLight, draw() {}});
+    registry.register('parallax-ground', {layer: 'ground', subpixel: true, draw: s.renderer.ground});
+    const paint = mapId => registry.draw('ground', s.ctx, {'parallax-ground': s.state}, {...s.view, mapId});
+    paint('burrwood');
+    await flush();
+    clipGroundLight.mockClear();
+    paint('burrwood');
+    expect(s.ctx.drawImage).toHaveBeenCalled();
+    expect(clipGroundLight).toHaveBeenCalledWith(s.ctx, expect.objectContaining({mapId: 'burrwood'}), image);
+    paint('main');
+    expect(clipGroundLight).toHaveBeenCalledTimes(1);
+});
+
 test('reduced motion fixes planes to world coordinates and disables ambient drift', async () => {
     const s = setup(); Object.assign(s.layer, {driftX: 3, driftY: -2}); await ready(s);
     const view = {...s.view, reducedMotion: true};

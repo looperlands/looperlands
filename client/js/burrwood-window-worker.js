@@ -7,7 +7,7 @@
     const shader = `
 struct Sun {
     camera: vec2f, slope: f32, lengthScale: f32,
-    day: f32, playerShadow: f32, foot: vec2f,
+    day: f32, occlusion: f32, dustTime: f32, air: f32,
 }
 @group(0) @binding(0) var<uniform> sun: Sun;
 @group(0) @binding(1) var room: texture_2d<f32>;
@@ -17,6 +17,7 @@ struct Sun {
 @group(0) @binding(5) var high: texture_2d<f32>;
 @group(0) @binding(6) var above: texture_2d<f32>;
 @group(0) @binding(7) var lamps: texture_2d<f32>;
+@group(0) @binding(8) var shadows: texture_2d<f32>;
 
 @vertex fn vertex(@builtin(vertex_index) id: u32) -> @builtin(position) vec4f {
     let v = vec2f(f32((id << 1u) & 2u), f32(id & 2u));
@@ -56,15 +57,24 @@ fn projection(world: vec2f) -> f32 {
     return .61 * aperture(pane);
 }
 
-fn playerShade(world: vec2f) -> f32 {
-    let d = world - sun.foot;
-    if (sun.playerShadow == 0. || d.y < 0. || d.y > 30.) { return 0.; }
-    let height = d.y / sun.lengthScale;
-    let x = d.x - height * sun.slope;
-    if (abs(x) > 11. || height > 24.) { return 0.; }
-    let q = vec2i(floor(sun.foot + vec2f(x,-height) - sun.camera));
-    if (any(q < vec2i(0)) || any(q >= vec2i(textureDimensions(actors)))) { return 0.; }
-    return textureLoad(actors,q,0).a * (1. - smoothstep(18.,24.,height));
+// Each sample looks through the room at another height. Trace it down
+// the sun ray to reuse the glass cutout, including the wooden dividers.
+fn scattering(w: vec2f) -> f32 {
+    if (sun.air == 0. || w.y < 753.*16. || w.y > 759.*16.) { return 0.; }
+    let ray = vec2f(sun.slope,1. + sun.lengthScale);
+    var veil = 0.;
+    for (var i = 0; i < 6; i++) {
+        veil += projection(w + ray * (2. + 3.5 * f32(i)));
+    }
+    if (veil == 0.) { return 0.; }
+    // At most one speck of dust per cell, within the beam itself.
+    let cellSize = vec2f(27.,21.);
+    let drift = w - vec2f(1.7,-2.1) * sun.dustTime;
+    let cell = floor(drift / cellSize);
+    let seed = dot(cell,vec2f(.173,.433));
+    let mote = cell * cellSize + floor(cellSize * fract(vec2f(seed,seed*4.18)));
+    let sparkle = select(0., .18, all(floor(drift) == mote));
+    return sun.air * (veil / 6.) * (.085 + sparkle);
 }
 
 @fragment fn fragment(@builtin(position) pixel: vec4f) -> @location(0) vec4f {
@@ -80,7 +90,8 @@ fn playerShade(world: vec2f) -> f32 {
     let warm = mix(vec3f(1.,.76,.39),vec3f(1.,.48,.16),grazing);
     let tint = mix(vec3f(.30,.58,.98)*.33, warm*.56, sun.day);
     let ink = smoothstep(.045,.30,max(base.r,base.b));
-    let ray = tint * direct * (1.-.94*playerShade(w));
+    var ray = tint * direct + warm * scattering(w);
+    if (sun.occlusion > 0.) { ray *= 1. - sun.occlusion * textureLoad(shadows,p,0).a; }
 
     // The existing fire and candle light field already contains their flicker
     // and occlusion. Let the floor pick up warm reflected light after sunset.
@@ -90,6 +101,10 @@ fn playerShade(world: vec2f) -> f32 {
     return vec4f(base.rgb + gain * (1.-base.rgb), base.a);
 }
 `;
+
+    // Sample the original 18–24 px penumbra in two-pixel bands. The strips
+    // share one sprite batch, so their fade needs no extra texture reads.
+    const shadowBands = [[18,1], [20,.93], [22,.5], [24,.07]];
 
     class BurrwoodWindowLight {
         constructor(gpu) {
@@ -107,6 +122,42 @@ fn playerShade(world: vec2f) -> f32 {
                 usage:GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST});
         }
 
+        // Project each animated body about its own feet. A single alpha mask
+        // keeps overlapping players from darkening the same ray twice.
+        playerShadows({view, scale, lightOptions}, sprites, slope, lengthScale) {
+            const {gpu} = this;
+            let casting = false;
+            for (const actor of view.entityData) {
+                const body = actor.drawData.find(part => part.shadowBody === 'player' || part.shadowBody === 'remotePlayer');
+                if (!body || lightOptions?.[body.shadowBody === 'player' ? 'playerShadow' : 'shadows'] === false) continue;
+                const sprite = sprites[body.spriteName];
+                const alpha = (actor.globalAlpha ?? 1) * (actor.dissolve?.visible ?? 1);
+                if (!sprite?.image || sprite.groundAnchorPending || alpha <= 0) continue;
+
+                const sx = (actor.scaleX ?? 1) / scale, sy = (actor.scaleY ?? 1) / scale;
+                const x = Math.round(actor.translateX / scale - view.cameraX) + body.dx * sx;
+                const y = Math.round(actor.translateY / scale - view.cameraY) + body.dy * sy;
+                const foot = Math.round(actor.depthY - view.cameraY) - 1;
+                const h = body.dH * sy, rise = foot - y;
+                // Sample from the feet up, clipping sprite padding below the floor.
+                let near = Math.max(0, Math.min(rise, rise - h));
+                const top = Math.max(rise, rise - h);
+                if (foot >= gpu.height || foot + top * lengthScale <= 0) continue;
+                const rows = body.sH / h;
+                for (const [end, opacity] of shadowBands) {
+                    if (near >= top) break;
+                    if (near >= end) continue;
+                    const far = Math.min(end, top), span = far - near;
+                    gpu.draw('windowShadows', sprite.image, body.sx, body.sy + (rise - near) * rows,
+                        body.sW, -span * rows, x + slope * (near + far) / 2, foot + near * lengthScale,
+                        body.dW * sx, span * lengthScale, {shear:slope * span, alpha:alpha * opacity});
+                    casting = true;
+                    near = far;
+                }
+            }
+            return casting ? gpu.flush('windowShadows') : null;
+        }
+
         draw(frame, packet, inputs, source, target) {
             const {mapId, scene, view, clock, surfaceGround, lightOptions} = frame;
             if (mapId !== 'burrwood' || scene?.id !== 599 || !surfaceGround ||
@@ -118,13 +169,16 @@ fn playerShade(world: vec2f) -> f32 {
             const day = root.BurrwoodLight.daylightAt(scene, clock);
             const angle = clock / root.WorldTime.duration * 2 * Math.PI;
             const slope = -.71 * Math.sin(angle + .25);
-            const shadow = view.player && lightOptions?.playerShadow !== false;
-            values.set([x,y,slope,.95 + .49*Math.abs(slope), day, +!!shadow,
-                shadow ? view.player.x+8 : 0, shadow ? view.player.y+15 : 0]);
+            const lengthScale = .95 + .49*Math.abs(slope);
+            const shadows = this.playerShadows(frame, inputs.sprites, slope, lengthScale);
+            const air = lightOptions?.dynamicLights === false ? 0 : day * (frame.weather?.directLight ?? 1);
+            const still = view.reducedMotion || lightOptions?.reducedMotion || !air;
+            values.set([x,y,slope,lengthScale, day, shadows ? .94 : 0,
+                still ? 0 : (view.parallaxTime || 0)/1000, air]);
             const {device} = gpu;
             device.queue.writeBuffer(this.sun,0,values);
             const layers = [source, gpu.image(inputs.tileset), surfaceGround, gpu.texture('actors'),
-                gpu.texture('high'), gpu.texture('above'), gpu.texture('illumination')];
+                gpu.texture('high'), gpu.texture('above'), gpu.texture('illumination'), shadows || gpu.white];
             const group = device.createBindGroup({layout:this.pipeline.getBindGroupLayout(0), entries:[
                 {binding:0,resource:{buffer:this.sun}},
                 ...layers.map((layer,i)=>({binding:i+1,resource:layer.createView()}))
@@ -141,6 +195,7 @@ fn playerShade(world: vec2f) -> f32 {
         }
 
         destroy() {
+            this.gpu.releaseLayer('windowShadows');
             this.sun?.destroy();
             this.sun = this.pipeline = undefined;
         }

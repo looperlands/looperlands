@@ -2,7 +2,7 @@
     if (typeof module === 'object' && module.exports) module.exports = factory;
     else root.RendererExtensions = factory();
 })(typeof self !== 'undefined' ? self : null, function () {
-    const extensions = new Map(), materials = new Map();
+    const extensions = new Map(), materials = new Map(), groundLightClips = new Map();
     // Delay allocating a native emission surface until a visible extension
     // actually requests one. Faulty effects cannot take down the renderer.
     const emission = method => (data = {}, view) => {
@@ -41,6 +41,7 @@
             if (!['background', 'ground', 'entities', 'lighting', 'foreground'].includes(layer) ||
                 typeof (layer === 'entities' ? extension.entries : extension.draw) !== 'function') throw new Error('Invalid render extension');
             extensions.set(id, extension);
+            if (extension.clipGroundLight) groundLightClips.set(extension.mapId, extension.clipGroundLight);
         },
         // One material may alter world sampling before labels and overhead art.
         // Shader code comes from a worker module. Packets supply only its data.
@@ -167,6 +168,11 @@
         },
         draw(layer, context, data = {}, view) {
             if (!view) return;
+            // Maps can keep moving light off raised scenery, even when a native
+            // renderer has already handled their own sunlight pass.
+            if (layer === 'ground' && groundLightClips.has(view.mapId)) {
+                view = {...view, clipGroundLight: groundLightClips.get(view.mapId)};
+            }
             for (const [id, extension] of extensions) {
                 // A feature can paint lit scenery and a foreground cue from the same frame data.
                 const draw = extension.layer === layer ? extension.draw : layer === 'ground' && extension.drawGround;

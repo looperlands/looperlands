@@ -151,7 +151,7 @@
             this.sheet = null;
         }
 
-        draw({mapId, view, scene, weather, lightOptions}, landscape, flocking = false) {
+        draw({mapId, view, scene, weather, lightOptions}, landscape, flocking = false, foraging = false) {
             if (mapId !== 'burrwood' || scene?.weatherExposure !== 'outdoor' ||
                 view.ambienceEnabled === false || lightOptions?.ambience === false ||
                 view.storm > .05 || view.rain > .5 || weather?.snow > .3) return;
@@ -164,7 +164,7 @@
                 this.sheet ??= atlas(gpu.device);
                 finch(gpu, this.sheet, bird, view, time, x, y);
             }
-            if (view.rain > .05 || weather?.snow > .02 || view.snowDepth > .1) return;
+            if ((day && foraging) || view.rain > .05 || weather?.snow > .02 || view.snowDepth > .1) return;
             for (const [a,b] of day ? butterflies : moths) {
                 const x = a * 16 + 8 + ox, y = b * 16 + 6 + oy;
                 if (x < -24 || y < -24 || x > gpu.width + 24 || y > gpu.height + 32) continue;

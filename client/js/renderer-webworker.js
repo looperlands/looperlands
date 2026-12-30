@@ -1822,7 +1822,7 @@ function drawEntities(drawEntitiesData, skyOptions, shadowSurface, scene) {
         // Low foliage sits behind harvestable plants and ground decorations.
         if (frameTerrainLayers?.plants) ctx.drawImage(frameTerrainLayers.plants, 0, 0);
         rendererExtensions?.draw('ground', ctx, frameExtensions, {...drawEntitiesData, scale: 1,
-            sources: {background: canvases.background, tiles: terrain?.tiles, getSprite: loadedSprite,
+            sources: {background: canvases.background, tiles: terrain?.tiles, tileset, getSprite: loadedSprite,
                 walkable: terrain?.walkable, groundAt: snow?.groundAt, terrainLayers: frameTerrainLayers},
             fireLights: lights.concat(tileLights)});
         // Flowers and grass belong at the roots, behind the trunks.

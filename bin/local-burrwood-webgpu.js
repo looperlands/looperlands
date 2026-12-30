@@ -18,6 +18,7 @@ const spots = {
     kite: {x: 85, y: 184, checkpointId: 7},
     pads: {x: 78, y: 519, checkpointId: 14},
     falls: {x: 132, y: 544, checkpointId: 15},
+    cascade: {x: 119, y: 534, checkpointId: 15},
     pier: {x: 134, y: 548, checkpointId: 15},
     mere: {x: 81, y: 533, checkpointId: 14},
     heron: {x: 130, y: 30, checkpointId: 5},
@@ -78,9 +79,9 @@ server.app.get(['/gpu/', '/gpu/:id', '/native/', '/native/:id', '/surfaces/', '/
                 art: req.query.art === 'original' ? 'original' : 'main'
             } : {burrwoodGPU: '1', landscape: '1', renderer: 'webgl2'}),
             ...(world && {
-                simulation: ['weather','waves','light','birds','foliage','lanterns'].includes(req.query.simulation) ? req.query.simulation : 'all',
+                simulation: ['weather','waves','light','birds','fauna','foliage','lanterns'].includes(req.query.simulation) ? req.query.simulation : 'all',
                 baseline: req.query.baseline === '1' ? '1' : '0',
-                sky: req.query.sky || (spot === 'square' && req.query.simulation !== 'birds' ? 'rain' : 'day')
+                sky: req.query.sky || (spot === 'square' && !['light','birds','fauna'].includes(req.query.simulation) ? 'rain' : 'day')
             }),
             ...(surfaces && {
                 surfaces: '1', mode: ['0', '2', '3'].includes(req.query.mode) ? req.query.mode : '1',

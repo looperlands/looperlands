@@ -20,13 +20,14 @@ function scene() {
         queue:{writeBuffer(buffer, offset, data) {
             buffer.layout = Array.from(new Int32Array(data.buffer,0,8));
             buffer.values = Array.from(data);
+            buffer.slides = Array.from(new Uint32Array(data.buffer,data.byteLength-64));
         }}
     };
     function pass(records) {
         return {setPipeline(){},draw(){},dispatchWorkgroups(){},end(){},
             setBindGroup(index,entries) {
                 const state = entries[0].resource.buffer;
-                records.push({layout:state.layout,values:state.values,params:state,
+                records.push({layout:state.layout,values:state.values,slides:state.slides,params:state,
                     resources:Object.fromEntries(entries.map(e=>[e.binding,e.resource.buffer || e.resource]))});
             }};
     }
@@ -128,4 +129,64 @@ test('no dry or reduced-motion work, old waves reset across teleports and all al
     expect(steps.every(step=>step.layout[7]===1)).toBe(true);
     waves.destroy();
     for (const block of blocks) expect(block.destroy).toHaveBeenCalledTimes(1);
+});
+
+test('Seven Falls follows the animated atlas on both tiers and stops when the camera leaves', () => {
+    const {view,frame,inputs,gpu,steps,draws,draw} = scene();
+    const map = require('../maps/world_client_burrwood.json');
+    frame.scene = map.scenes.find(s=>s.name==='Seven Falls');
+    const animation = [];
+    // Choose a different frame on each tile. A single global animation
+    // offset would displace rocks when stepping into the animated region.
+    for (let y=527;y<=540;y++) for (let x=123;x<=141;x++) {
+        const cellid = y*map.width+x;
+        const gid = map.data[cellid].at(-1);
+        const spec = map.animated[gid];
+        if (spec) animation.push({tileid:gid-1,cellid,slideOffsetX:((x+y)%spec.frames)*spec.slideAmount});
+    }
+    inputs.terrainDefinitions = new Map([['background',{animation}]]);
+    const atlas = gpu.texture('original materials');
+    inputs.surfaceMap = {atlas:jest.fn(()=>atlas)};
+    view.cameraX = 123*16;
+    view.cameraY = 527*16;
+    view.sceneId = frame.scene.id;
+    view.rain = 1;
+    frame.breeze = {x:-1,sample:()=>.7};
+    frame.waterMask = undefined; // Only the painted waterfall is in view.
+    gpu.white = gpu.texture('single pixel');
+    expect(draw(1000)).toBe(true);
+    expect(steps[0].resources[9]).toBe(atlas);
+    expect(draws[0].resources[9]).toBe(atlas);
+    expect(steps[0].values.at(-19)).toBeCloseTo(-.7);
+    expect(steps[0].values.at(-18)).toBeGreaterThan(1);
+    expect(animation.some(t=>t.cellid<532*map.width)).toBe(true);
+    expect(animation.some(t=>t.cellid>538*map.width)).toBe(true);
+    for (const tile of animation) {
+        const row = Math.floor(tile.cellid/map.width)-527;
+        const col = tile.cellid%map.width-123;
+        const phase = draws[0].slides[row] >>> (2*col) & 3;
+        expect(phase*256).toBe(tile.slideOffsetX);
+    }
+    // Next animation snapshot arrives between physics updates.
+    inputs.terrainDefinitions.get('background').animation = animation.map(t=>({...t,slideOffsetX:0}));
+    draw(1005);
+    expect(steps).toHaveLength(1);
+    expect(draws[1].slides.every(offset=>offset===0)).toBe(true);
+    view.cameraX += 512;
+    expect(draw(1050)).toBe(false);
+    frame.waterMask = gpu.texture('river');
+    expect(draw(1100)).toBe(true);
+    expect(steps.at(-1).values.at(-18)).toBe(0);
+    expect(draws.at(-1).resources[9]).not.toBe(atlas);
+});
+
+test('animal landings survive a sub-frame delay and join the same bounded wave field only once', () => {
+    const {frame,draw,steps} = scene();
+    draw(0);
+    frame.faunaSplashes = [[164,1970,.9,2.4]];
+    draw(5);
+    frame.faunaSplashes = undefined;
+    draw(54);
+    expect(steps.map(step=>step.layout[6])).toEqual([0,1,0,0]);
+    expect(steps[1].values.slice(12,14)).toEqual([164,1970]);
 });

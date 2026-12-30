@@ -94,6 +94,11 @@ test.each(['main', 'duckville'])('character and chest body draws honor shadow se
     expect(draws(player)).toEqual([['body', undefined]]);
     player.hasShadow = () => true;
     expect(draws(player)).toEqual([['shadow16', undefined], ['body', 'player']]);
+    const visitor = Object.assign(new Player(), player);
+    expect(draws(visitor)).toEqual([['shadow16', undefined], ['body', 'remotePlayer']]);
+    visitor.isDead = true;
+    expect(draws(visitor)).toEqual([['shadow16', undefined], ['body', undefined]]);
+    expect(draws(Object.assign(new Npc(), player))).toEqual([['shadow16', undefined], ['body', 'scenery']]);
     const chest = {...base, kind: 'chest'};
     expect(draws(chest)).toEqual([['body', 'scenery']]);
     chest.sprite = {...sprite, hasShadow: false};

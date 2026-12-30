@@ -183,14 +183,14 @@
 
     // Integrate an underdamped pendulum at each hinge. The light and the
     // lantern glass share the exact same transform, even between tile redraws.
-    function swingLamps(mask, scene, light, lights, suspended = false) {
+    function swingLamps(mask, scene, light, lights, suspended = false, breeze) {
         const [width, height, left, top, px, py, vx, vy, time, dt, , storm] = scene;
         lights.length = 0;
         for (let i = 0; i < mask.posts.length; i++) {
             const post = mask.posts[i], {x, y} = post;
             const phase = x * .027 + y * .003;
             const gust = .5 + .5*Math.sin(time*.49 + phase*1.73);
-            const wind = suspended ?
+            const wind = breeze ? .04*breeze.x*breeze.sample(x,y) : suspended ?
                 (.018 + .032*gust + .024*storm)*Math.sin(time*1.32 + phase) + .008*Math.sin(time*2.15-phase) :
                 (.038 + storm * .022) * Math.sin(time * 1.17 + phase) + .005 * Math.sin(time * 1.92 - phase);
             const distance = Math.hypot(x - px, y + 38 - py);

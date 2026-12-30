@@ -31,7 +31,11 @@ fn riverInk(level: f32) -> vec3f {
         vec3f(.079, .564, .602), vec3f(.148, .637, .615),
         vec3f(.237, .715, .654), vec3f(.364, .791, .719)
     );
-    return ramp[u32(clamp(level, 0., 9.))];
+    // Warm deep water in direct sun, before adding fish, foam and reflections.
+    // The shallow mint edge and the night palette keep their painted hues.
+    let base = ramp[u32(clamp(level, 0., 9.))];
+    let deep = 1. - smoothstep(.42, .78, base.g);
+    return base + vec3f(.043, .029, -.043) * s.directSun * deep;
 }
 
 // Draw a broken crest in three short runs of native pixels. Each row has its

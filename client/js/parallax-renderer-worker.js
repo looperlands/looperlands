@@ -568,6 +568,7 @@
                     else for (const sprite of sprites) drawQuad(ctx, spriteQuad(sprite, view.scale, batch));
                 } else {
                     ctx.save();
+                    if (plane === 'ground') view.clipGroundLight?.(ctx, view, layer.image);
                     ctx.globalAlpha *= layerOpacity;
                     drawLayer(ctx, layer, scene, view, clip, time, layerBrightness);
                     ctx.restore();

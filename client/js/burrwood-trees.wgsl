@@ -114,7 +114,8 @@ fn oakCrown(p:vec2f, model:vec4f, seed:f32, brush:vec2f) -> vec4f {
     if(p.y> -16.) {return vec4f(0.);}
     let phase=s.clock.x*.69+model.x*.014+model.y*.011;
     let wind=sin(phase)+.19*sin(phase*1.66+seed*6.);
-    let sway=wind*(.52+s.clock.w*.65)*(1.-s.flags.y);
+    var sway=wind*(.52+s.clock.w*.65)*(1.-s.flags.y);
+    if(s.breeze.z>=0.) {sway=s.breeze.x*gustAt(model.xy-vec2f(0,50),s.breeze)*.87;}
     let shape=i32(model.z)%3;
     let broad=shape==1;
     let peaked=shape==0;
@@ -219,7 +220,14 @@ fn tree(local:vec2f, model:vec4f, high:bool)->vec4f {
         let rustle=vec2f(sin(beat),cos(beat*1.41))*(.12+1.35*speed);
         brush=proximity*(rustle-vec2f(delta.x*.045,0.));
     }
+    if(s.breeze.z>=0.) {
+        brush=vec2f(0.);
+        for(var i=0;i<4;i++) {
+            let branch=s.branches[i];
+            if(all(branch.xy==model.xy)) {brush=branch.zw;break;}
+        }
+    }
     let crown=oakCrown(p,model,seed,brush);
-    if(proximity>0. && p.y> -50.) {return oakDrift(p,model.z,seed,proximity*proximity,crown);}
+    if(s.breeze.z<0. && proximity>0. && p.y> -50.) {return oakDrift(p,model.z,seed,proximity*proximity,crown);}
     return crown;
 }

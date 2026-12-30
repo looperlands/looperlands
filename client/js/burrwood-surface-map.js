@@ -126,11 +126,36 @@
         data[i+3] = 255;
     }
 
-    function classify(tileset, height) {
+    // Keep only the opaque runs of building art for ground-light cutouts.
+    // The WebGPU path already reads these pixels for its material texture.
+    const facades = new WeakMap();
+    function artwork(tileset, height) {
         const context = new OffscreenCanvas(width, height).getContext('2d', {willReadFrequently: true});
         context.imageSmoothingEnabled = false;
         context.drawImage(tileset, 0, 0, width, height);
         const {data} = context.getImageData(0, 0, width, height);
+        const masks = new Map();
+        rules.forEach((rule, id) => {
+            if (rule.sample !== building) return;
+            const left = (id % columns) * tile, top = (id >> 6) * tile;
+            const runs = [];
+            for (let y = 0; y < tile; y++) {
+                const offset = ((top + y) * width + left) * 4 + 3;
+                let start = 0;
+                for (let x = 0; x <= tile; x++) {
+                    if (x < tile && data[offset + x * 4] >= 128) continue;
+                    if (x > start) runs.push({y, start, end: x});
+                    start = x + 1;
+                }
+            }
+            masks.set(id, runs);
+        });
+        facades.set(tileset, masks);
+        return data;
+    }
+
+    function classify(tileset, height) {
+        const data = artwork(tileset, height);
         for (let y = 0; y < height; y++) {
             const row = (y >> 4) * columns;
             for (let x = 0, i = y * width * 4; x < width; x++, i += 4) {
@@ -155,6 +180,12 @@
     root.BurrwoodSurfaceMap = class {
         static plantStamp(data, index, bend) {
             encode(data, index, plant, bend);
+        }
+
+        static facadeRuns(tileset, id) {
+            if (rules[id]?.sample !== building) return;
+            if (!facades.has(tileset)) artwork(tileset, tileset.height * width / tileset.width);
+            return facades.get(tileset).get(id);
         }
 
         // A whole facade shares the same waterline even when its roof and
@@ -184,4 +215,4 @@
             this.texture = this.tileset = undefined;
         }
     };
-})(self);
+})(typeof self === 'undefined' ? module.exports : self);

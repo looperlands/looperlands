@@ -138,6 +138,9 @@
             const {extensions, terrainDefinitions, water, landscape} = inputs;
             // The terrain renderer already handled these sources in its ground pass.
             const data = {...frame.extensions, 'burrwood-night': null, 'burrwood-webgpu': null};
+            // The native canopy projects both the gaps on the ground and the
+            // shafts in the air. A second screen overlay washes out open water.
+            if (frame.sunlit) data['burrwood-sunlit'] = null;
             // The surface pass already draws the persistent snow prints.
             if (frame.persistentTracks && data.footsteps) {
                 data.footsteps = data.footsteps.filter(step => step.surface !== 'snow');
@@ -152,7 +155,7 @@
             extensions?.draw('ground', ground, data, {...view, scale:1,
                 sources:{background:gpu.texture('ground'), uploadPixels:this.uploadPixels, snow,
                     terrainLayers:landscape, groundAt:this.snowGround(frame,inputs),
-                    tiles:terrain?.tiles, walkable:terrain?.walkable, getSprite:loadedSprite},
+                    tiles:terrain?.tiles, tileset:inputs.tileset, walkable:terrain?.walkable, getSprite:loadedSprite},
                 fireLights:inputs.lights?.concat(inputs.tileLights || [])});
             // The roots cover ground decorations while actors can still pass in front.
             if (landscape?.trunks) ground.drawImage(landscape.trunks, 0, 0);

@@ -14,6 +14,9 @@ struct Scene {
     village: vec4f,  // limits of paved ground in Stump Square, in map tiles
     steps: array<vec4f,8>, // planted foot, stride progress, ground GID
     night: vec4f,    // world origin, sample pitch, night palette opacity
+    breeze: vec4f,   // direction, strength (-1 for baseline), time
+    branches: array<vec4f,4>, // roots, spring displacement, rebound
+    directSun: f32, // native canopy pass supplies daylight shafts
     trout: array<TroutLeap,9>,
 }
 struct Particle {
@@ -446,7 +449,7 @@ fn sky(w:vec2f,uv:vec2f) -> vec3f {
     let w=floor(pixel.xy)+s.viewport.zw;
     let c=sampleArt(p);
     let t=s.clock.x;
-    var glow=sky(w,pixel.xy/s.viewport.xy)*.42;
+    var glow=sky(w,pixel.xy/s.viewport.xy)*.42*(1.-.73*s.directSun);
     let hot=s.shift.w>.5;
     let signal=max(c.g,c.b);
     if(!hot){

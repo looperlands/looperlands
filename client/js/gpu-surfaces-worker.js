@@ -3,7 +3,9 @@
 (function (root) {
     'use strict';
     importScripts('gpu-tracks-worker.js');
+    if (!root.BurrwoodWind) importScripts('burrwood-wind-worker.js');
     const shader = `
+${root.BurrwoodWind.wgsl}
 struct Scene {
     size: vec2f, camera: vec2f,
     time: f32, day: f32, wet: f32, snow: f32,
@@ -12,7 +14,9 @@ struct Scene {
     waves: array<vec4f, 6>,
     sky: vec4f,
     reflectWater: f32,
-    localWeather: f32, rain: f32,
+    localWeather: f32, rain: f32, detail: f32,
+    breeze: vec4f,
+    branches: array<vec4f,4>,
 }
 @group(0) @binding(0) var<uniform> scene: Scene;
 @group(0) @binding(1) var paint: texture_2d<f32>;
@@ -62,8 +66,8 @@ fn noise(w: vec2f) -> f32 {
     return mix(mix(hash(a), hash(a+vec2f(1,0)), b.x),
                mix(hash(a+vec2f(0,1)), hash(a+vec2f(1)), b.x), b.y);
 }
-// Equal-sized world pixels at every camera zoom. The shoreline stays still
-// when the reflection breaks up beneath a raindrop or passing foot.
+// The open-water highlights share the simulation's two-by-one art pixels.
+// Keep puddle refraction continuous as a foot crosses a reflection.
 fn ripple(w: vec2f) -> f32 {
     var ring = 0.;
     for (var i = 0; i < 6; i++) {
@@ -160,7 +164,9 @@ fn reflection(p: vec2i, w: vec2f, base: vec3f, light: vec3f, damp: vec4f) -> vec
 }
 
 fn foliage(p: vec2i, w: vec2f, mat: vec4f, base: vec3f, light: vec3f) -> vec3f {
-    let wind = sin(w.x*.031+w.y*.012-scene.time*1.6) + .34*sin(w.y*.08-scene.time*2.2);
+    var wind = sin(w.x*.031+w.y*.012-scene.time*1.6) + .34*sin(w.y*.08-scene.time*2.2);
+    let tree = round(mat.r*255.)==5.;
+    if (scene.breeze.z>=0.) {wind = scene.breeze.x*gustAt(w,scene.breeze);}
     var bend = 0.;
     var brush = 0.;
     for (var i = 0; i < i32(scene.count); i++) {
@@ -170,7 +176,24 @@ fn foliage(p: vec2i, w: vec2f, mat: vec4f, base: vec3f, light: vec3f) -> vec3f {
         bend += influence * clamp(d.x*.19,-1.,1.)*3.;
         brush = max(brush, influence);
     }
-    let lean = mat.b * (wind*scene.gust + clamp(bend,-4.,4.)) * scene.motion;
+    var lean = mat.b * (wind*scene.gust + clamp(bend,-4.,4.)) * scene.motion;
+    if (scene.breeze.z>=0.) {
+        lean = mat.b*(wind+clamp(bend,-4.,4.));
+        if (tree) {
+            // Generated crowns already bend at the branch joints. Atlas
+            // crowns use the same impulse, tapering to zero at their roots.
+            lean = 0.;
+            if (scene.sky.z==0.) {
+                lean = mat.b*wind;
+                for (var i=0;i<4;i++) {
+                    let branch = scene.branches[i];
+                    if (branch.y==0.) {break;}
+                    let range = length((w-branch.xy+vec2f(0,51))*vec2f(1,.79));
+                    lean += branch.z*mat.b*(1.-smoothstep(24.,45.,range));
+                }
+            }
+        }
+    }
     let q = inside(p - vec2i(i32(round(lean)),i32(round(brush*mat.b*scene.motion*2.))));
     var leaf = base;
     if (material(q).r == mat.r && actor(q) < .1) { leaf = textureLoad(paint, q, 0).rgb; }
@@ -182,7 +205,7 @@ fn foliage(p: vec2i, w: vec2f, mat: vec4f, base: vec3f, light: vec3f) -> vec3f {
 // Tangent space points right, up and out of the screen. Derive relief from
 // the illustrated swatch and its current terrain (pavers, leaves or waves).
 // Using the layers before actors and lighting keeps shadows out of the relief.
-fn heightAt(p: vec2i, center: vec4f) -> f32 {
+fn heightAt(p: vec2i, center: vec4f, outside: f32) -> f32 {
     let front = textureLoad(canopy,p,0);
     let over = front.a > .48;
     let m = select(textureLoad(ground,p,0),textureLoad(crown,p,0),over);
@@ -190,7 +213,7 @@ fn heightAt(p: vec2i, center: vec4f) -> f32 {
     let luma = dot(art.rgb,vec3f(.21,.72,.07));
     let generated = scene.sky.z > 0. && (round(m.r*255.)==10. || (m.b==0. && m.r<=4./255.));
     let reliefHeight = select(mix(m.g,luma,.68),luma,generated);
-    return select(0.,reliefHeight,m.r==center.r);
+    return select(outside,reliefHeight,m.r==center.r);
 }
 @fragment fn relief(@builtin(position) pos: vec4f) -> @location(0) vec4f {
     let p = vec2i(pos.xy);
@@ -198,9 +221,24 @@ fn heightAt(p: vec2i, center: vec4f) -> f32 {
     let id = i32(round(mat.r*255.));
     let flat = vec4f(.5,.5,1.,0.);
     if (id == 0 || id >= 12) { return flat; }
-    let dx = heightAt(inside(p - vec2i(1,0)),mat) - heightAt(inside(p + vec2i(1,0)),mat);
-    let dy = heightAt(inside(p + vec2i(0,1)),mat) - heightAt(inside(p - vec2i(0,1)),mat);
+    let dx = heightAt(inside(p - vec2i(1,0)),mat,0.) - heightAt(inside(p + vec2i(1,0)),mat,0.);
+    let dy = heightAt(inside(p + vec2i(0,1)),mat,0.) - heightAt(inside(p - vec2i(0,1)),mat,0.);
     var slope = vec2f(dx,dy);
+    if (scene.detail>0. && (id==3 || id==4 || id==5 || id==6 || id==11)) {
+        // A second relief scale catches broad stone bevels and leaf clusters.
+        // Replicate the centre height across a material seam, avoiding a shiny
+        // line around an entire building. Retain the fine grain across boards.
+        let centre = heightAt(p,mat,0.);
+        var broad = vec2f(0.);
+        let axis = array<vec2i,2>(vec2i(2,0),vec2i(0,-2));
+        for (var k=0;k<2;k++) {
+            let a = inside(p-axis[k]);
+            let b = inside(p+axis[k]);
+            broad[k] = heightAt(a,mat,centre)-heightAt(b,mat,centre);
+        }
+        let weight = select(vec2f(.43),vec2f(.55,.21),id==4);
+        slope = mix(slope,broad,weight)*1.23;
+    }
     var gloss = .08;
     if (id == 10) {
         // The live river already contains the current and refracted ripples.
@@ -209,12 +247,16 @@ fn heightAt(p: vec2i, center: vec4f) -> f32 {
         let swell = noise(w/vec2f(21.,8.) + vec2f(.28,-.43)*scene.time) - .5;
         let chop = noise(w/vec2f(11.,3.7) + vec2f(-.19,.71)*scene.time + swell) - .5;
         slope = slope*1.35 + vec2f(.16*swell,.34*chop);
+        if (scene.breeze.z>0.) {
+            let gust = gustAt(w,scene.breeze);
+            slope += vec2f(scene.breeze.x,-scene.breeze.y)*gust*(.045+.15*chop);
+        }
         gloss = .70;
     } else if (id == 3) {
         slope *= 2.45;
         gloss = .19 + scene.wet*.45;
     } else if (id == 4 || id == 11) {
-        slope *= vec2f(1.42,2.1);
+        slope *= select(vec2f(1.42,2.1),vec2f(2.28,1.36),id==11 && scene.detail>0.);
         gloss = .14 + scene.wet*.26;
     } else if (id == 5 || id == 6) {
         slope *= 1.65;
@@ -272,7 +314,8 @@ fn relight(p: vec2i, packed: vec4f, light: vec3f, color: vec3f, id: i32) -> vec3
     if (id == 5 || id == 6 || (id == 9 && mat.b > 0.)) {
         color = foliage(p,w,mat,color,light);
     } else if (id == 10) {
-        let ring = ripple(w);
+        let cell = vec2f(2.*floor(w.x*.5)+.5,w.y);
+        let ring = round(ripple(cell)*3.)/3.;
         // Use the same normal for the reflected light and the glint.
         let wave = clamp((packed.g-.5)*6.,-1.,1.);
         let q = inside(p+vec2i(i32(round(2.4*ring)),i32(round(ring))));
@@ -316,13 +359,14 @@ fn relight(p: vec2i, packed: vec4f, light: vec3f, color: vec3f, id: i32) -> vec3
             this.gpu = gpu;
             this.mapId = mapId;
             if (mapId === 'burrwood') {
-                if (!root.BurrwoodSurfaceMap) importScripts('burrwood-surface-map.js', 'burrwood-wildlife-worker.js');
+                if (!root.BurrwoodSurfaceMap) importScripts('burrwood-surface-map.js');
+                if (!root.BurrwoodWildlife) importScripts('burrwood-wildlife-worker.js');
                 this.map = new root.BurrwoodSurfaceMap(gpu);
                 this.wildlife = new root.BurrwoodWildlife(gpu);
             }
             this.tracks = new root.GpuTracks(gpu);
             this.waves = [];
-            this.values = new Float32Array(20 + 4*(contacts + ripples));
+            this.values = new Float32Array(40 + 4*(contacts + ripples));
             const module = gpu.device.createShaderModule({label: 'World surfaces', code: shader});
             const pipeline = entryPoint => gpu.device.createRenderPipeline({label: 'Surface ' + entryPoint, layout: 'auto',
                 vertex: {module, entryPoint: 'vertex'},
@@ -430,8 +474,13 @@ fn relight(p: vec2i, packed: vec4f, light: vec3f, color: vec3f, id: i32) -> vec3
                 motion ? Math.floor(view.parallaxTime/90)*.09 : 0, view.daylight ?? 1, wet, snow,
                 packet.surfaceMode, +motion, .94 + (view.storm || 0)*.62]);
             const reflectWater = view.waterEffects?.reflections !== false && !!(frame.waterMask || landscape?.ocean);
+            const sky = 12 + 4*(contacts + ripples);
+            const detail = frame.sunlit || (this.map && packet.surfaceMode===3);
             values.set([frame.sky?.x ?? -.54, -(frame.sky?.y ?? -.67), +!!landscape, +!!this.map,
-                +reflectWater, +!!frame.localWeather, view.rain || 0],values.length-8);
+                +reflectWater, +!!frame.localWeather, view.rain || 0, detail ? 1 : 0],sky);
+            values[sky+10] = -1;
+            frame.wind?.write(values,sky+8);
+            if (frame.branches) values.set(frame.branches,sky+12);
             const source = gpu.texture('surfaceSource');
             if (!inspect) {
                 const reflective = wet > .01 || reflectWater || !!frame.localWeather;

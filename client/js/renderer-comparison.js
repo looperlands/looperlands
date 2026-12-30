@@ -6,9 +6,9 @@ define(function () {
         lamps: 'Village lights', campfire: 'Campfire', autumn: 'Autumn fire',
         woodland: 'Woodland', heron: 'The Heron Steps', jetty: 'Heron jetty',
         dam: 'Pike’s Dam', dock: 'The docks', brook: 'Brook', kite: 'Kite field', pads: 'Lily pads',
-        mere: 'Sundew Mere', falls: 'Seven Falls', pier: 'Falls pier', trail: 'Trout Run', orchard: 'Cinder Orchard', grove: 'Glowcap Basin'
+        mere: 'Sundew Mere', falls: 'Seven Falls', cascade: 'Upper falls', pier: 'Falls pier', trail: 'Trout Run', orchard: 'Cinder Orchard', grove: 'Glowcap Basin'
     };
-    const skies = {day: 12, dawn: 6.25, dusk: 17.5, night: 21.5, rain: 14, rainnight: 21.5, clearing: 15, storm: 20, snow: 11};
+    const skies = {day: 12, dawn: 6.25, morning: 8.5, afternoon: 15.5, dusk: 17.5, night: 21.5, rain: 14, rainnight: 21.5, clearing: 15, storm: 20, snow: 11};
     const surfaceModes = ['Surfaces off', 'Surfaces on', 'Materials', 'Normals'];
     const followModes = ['smooth', 'ahead'];
     const materials = {
@@ -52,9 +52,10 @@ define(function () {
               </button>
               <select class="gpu-isolate" aria-label="Simulation to compare">
                 <option value="all">All effects</option><option value="weather">Weather only</option>
-                <option value="foliage">Foliage &amp; shadows</option>
+                <option value="foliage">Wind, trees &amp; foliage</option>
                 <option value="lanterns">Lanterns only</option>
-                <option value="waves">Waves only</option><option value="light">Window light only</option>
+                <option value="waves">Waves &amp; waterfalls</option><option value="light">Sunlight &amp; windows</option>
+                <option value="fauna">Insects &amp; animals</option>
                 <option value="birds">Birds only</option>
               </select>` : ''}
               ${surfaces ? `<button class="gpu-surfaces" aria-keyshortcuts="Y">
@@ -72,7 +73,8 @@ define(function () {
               </select>
               <select aria-label="Start at a location in a fresh session" class="gpu-spot"></select>
               <select aria-label="Time and weather" class="gpu-sky">
-                <option value="day">Day</option><option value="dawn">Dawn</option>
+                <option value="dawn">Dawn</option><option value="morning">Morning</option>
+                <option value="day">Day</option><option value="afternoon">Afternoon</option>
                 <option value="dusk">Dusk</option><option value="night">Moonlight</option>
                 <option value="rain">Rain</option><option value="storm">Storm</option><option value="snow">Snow</option>
               </select>
@@ -104,7 +106,7 @@ define(function () {
             isolate.onchange = () => {
                 isolate.blur();
                 baseline = false;
-                if (isolate.value === 'birds') sky.value = 'day';
+                if (isolate.value === 'birds' || isolate.value === 'fauna') sky.value = 'day';
                 weather();
                 refresh();
             };
