@@ -8,6 +8,7 @@ define(['mapnames'], function (mapNames) {
         oainteriors: 'looporia', oatenkai: 'looporia', rl: 'looporia',
         cobsfarm: 'farm', cobsfarmcity: 'farm',
         robits: 'metro', bitcorn: 'metro', MRMlabs: 'metro', shortdestroyers: 'metro',
+        relaygate: 'metro', relayfactory: 'metro', relaylabs: 'metro',
         taikotown: 'taiko'
     };
 
