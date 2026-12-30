@@ -402,15 +402,30 @@ test('retains the original atlas layers across frames and updates animation, cam
     expect(gpu.draw.mock.calls.filter(([name]) => name === 'backgroundTiles')).toHaveLength(1);
 });
 
+test('only lights missing from the background palette need an overhead pool', async () => {
+    const {input, frame, draw, bank} = await scene();
+    frame.extensions['burrwood-night'] = {};
+    frame.atmosphere.daylight = 0;
+    input.terrainDefinitions.get('high').tiles = [{...bank, cellid: 10}];
+    const [above, ground] = draw();
+    expect(above).toMatchObject({x: 40, y: 24, overhead: true});
+    expect(ground.overhead).toBeFalsy();
+});
+
 test('night garden lights stay pinned during movement, and day restores the unshaded artwork', async () => {
     const {gpu,view,frame,draw,writes} = await scene();
     frame.extensions['burrwood-night'] = {};
     frame.atmosphere.daylight = 0;
     draw();
     expect(frame.nightOpacity).toBe(1);
+    expect(frame.prelit).toBeCloseTo(.92);
     expect(writes.backgroundIllumination.slice(8,10)).toEqual([57,57]);
     expect(writes.backgroundGrid.slice(0,6)).toEqual([0,0,32,32,13,256]);
     gpu.flush.mockClear();
+    view.snowDepth = 1;
+    draw();
+    expect(frame.prelit).toBeCloseTo(.12);
+    expect(gpu.flush).not.toHaveBeenCalled();
     view.cameraX = 5;
     draw();
     expect(writes.backgroundGrid.slice(0,6)).toEqual([5,0,37,32,13,256]);
@@ -419,6 +434,7 @@ test('night garden lights stay pinned during movement, and day restores the unsh
     gpu.draw.mockClear();
     draw();
     expect(frame.nightOpacity).toBe(0);
+    expect(frame.prelit).toBe(0);
     expect(gpu.draw.mock.calls.filter(([name]) => name === 'ground').map(([,texture]) => texture.label)).toEqual(['backgroundTiles']);
 });
 

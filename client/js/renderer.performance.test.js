@@ -2073,6 +2073,29 @@ test('point lights restrict their scratch work to the viewport and clip only for
     expect(target.ctx.drawImage.mock.calls.at(-1).slice(1)).toEqual([0, 0, 5, 4, 95, 76, 5, 4]);
 });
 
+test('a prelit road receives a clipped lantern pool and cast without darkening foreground gear or the carrier', () => {
+    const worker = setup(), target = worker.canvases.lighting;
+    target.width = 100; target.height = 80;
+    const foreground = new worker.Canvas(100, 80), mask = new worker.Canvas(64, 64);
+    const pass = {pointFrame: {foreground: () => ({canvas: foreground})},
+        pointMask: () => ({canvas: mask, x: -22, y: 3})};
+    const lamp = {x: 10, y: 35, radius: 2, shadow: .45, overhead: true};
+    const ground = {ctx: worker.canvases.entities.ctx, weight: .92};
+    worker.drawLightSource(target.ctx, lamp, 0, 0, pass, lamp, ground);
+    const [pool, cast] = ground.ctx.drawImage.mock.calls;
+    expect(pool.slice(5)).toEqual([-22, 3, 64, 64]);
+    expect(cast.slice(5)).toEqual([0, 3, 42, 64]);
+    const clips = cast[0].ctx.drawImage.mock.calls;
+    expect(clips.at(-2)).toEqual([foreground, 0, 3, 42, 64, 0, 0, 42, 64]);
+    expect(clips.at(-1).slice(1)).toEqual([-22, 0]);
+    expect(ground.ctx.globalCompositeOperation).toBe('multiply');
+    expect(ground.ctx.getImageData).not.toHaveBeenCalled();
+    const held = {...lamp, owner: 'player', overhead: false};
+    worker.drawLightSource(target.ctx, held, 0, 0, pass, held, ground);
+    worker.drawLightSource(target.ctx, lamp, 0, 0, pass);
+    expect(ground.ctx.drawImage).toHaveBeenCalledTimes(2);
+});
+
 test('a half-pixel Desert lamp blits only its active scratch pixels at the viewport edge', () => {
     const worker = setup(), target = worker.canvases.lighting;
     target.width = 480; target.height = 224;

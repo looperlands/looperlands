@@ -287,7 +287,10 @@
             const light = root.BurrwoodLight;
             const opacity = active ?
                 light.nightOpacity(light.daylightAt(frame.scene,frame.clock,frame.atmosphere?.daylight)) : 0;
-            if (id !== 'animation') frame.nightOpacity = opacity;
+            if (id !== 'animation') {
+                frame.nightOpacity = opacity;
+                frame.prelit = opacity ? light.prelitWeight(opacity, frame.view.snowDepth) : 0;
+            }
             if (!opacity && !cutouts.length) return texture;
             const {width, height} = gpu;
             const key = JSON.stringify([frame.scene?.id, !!opacity, cutouts, frame.lightOptions?.emissiveGlow]);

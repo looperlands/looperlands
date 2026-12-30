@@ -698,10 +698,10 @@ function applyCanvasSize() {
 }
 
 // Tile artwork and animation frames share one emitter at the center of the map cell.
-function tileLightAt(tile) {
+function tileLightAt(tile, layer) {
     const source = lightEmittingTiles?.[tile.tileid + 1];
     if (!source) return;
-    return {...source, x: (getX(tile.cellid + 1, tile.gridW) + .5) * tilesize,
+    return {...source, overhead: layer === 'high', x: (getX(tile.cellid + 1, tile.gridW) + .5) * tilesize,
         y: (Math.floor(tile.cellid / tile.gridW) + .5) * tilesize};
 }
 
@@ -848,7 +848,7 @@ function drawStaticTerrain(id, tiles, cameraX, cameraY, revision, animation, fra
             if (replaced && !tile.decoration) continue;
             const tx = getX(tile.cellid + 1, tile.gridW) * tilesize;
             const ty = Math.floor(tile.cellid / tile.gridW) * tilesize;
-            const source = !replaced && tileLightAt(tile);
+            const source = !replaced && tileLightAt(tile, id);
             if (source) tileSources.push(source);
             if (copied && copied(tx, ty)) continue;
             if (tx + 16 > x && ty + 16 > y && tx < x + buffer.width && ty < y + buffer.height) {
@@ -873,10 +873,11 @@ function drawStaticTerrain(id, tiles, cameraX, cameraY, revision, animation, fra
     }
     const dx = Math.round(cached.x - cameraX), dy = Math.round(cached.y - cameraY);
     const variant = composingWorld && rendererExtensions?.terrainVariant?.(frameExtensions, {
-        mapId, scene: frame.scene, worldTime: frame.clock, daylight: frame.atmosphere?.daylight,
+        mapId, scene: frame.scene, worldTime: frame.clock, daylight: frame.atmosphere?.daylight, snowDepth: frame.view?.snowDepth,
         layer: id, canvas: cached.canvas, x: cached.x, y: cached.y, tiles, lights, tileLights: cached.lights,
         emissiveGlow: frame.lightOptions?.emissiveGlow !== false, terrainLayers: frameTerrainLayers
     });
+    cached.prelit = variant?.prelit;
     const paletteChanged = cached.variant !== variant?.image || cached.opacity !== variant?.opacity;
     if (paletteChanged) {
         cached.variant = variant?.image;
@@ -957,7 +958,7 @@ function drawTileAnimation(id, tiles, cameraX, cameraY, ctx = contexes[id]) {
         if (tile.tileid === -1 || frameTerrainLayers?.replaces(tile)) continue;
         drawTile(ctx, tile.tileid, tileset, tile.setW, tile.setH, tile.gridW, tile.cellid, 1,
             tile.slideOffsetX, tile.slideOffsetY, tile.colorShift, id === 'background' ? frameCutouts : []);
-        const source = tileLightAt(tile);
+        const source = tileLightAt(tile, id);
         if (source) sources.push(source);
     }
     ctx.restore();
@@ -2289,6 +2290,12 @@ function renderLightOverlay(lightSources, cameraX, cameraY, scale, serverTime, s
         panelX = -frameSky.x * 7;
         panelY = -frameSky.y * 12;
     }
+    const weight = composingWorld && terrainCache.get('background')?.prelit;
+    const ground = weight && {ctx: contexes.entities, weight};
+    if (ground) {
+        ground.ctx.save();
+        if (bounded) clipToScene(ground.ctx, scene, cameraX, cameraY);
+    }
     function drawSource(source) {
         if (samplePanels && !source.global && !source.owner) {
             const x = playerPosition.x + 8, y = playerPosition.y + tilesize;
@@ -2303,7 +2310,7 @@ function renderLightOverlay(lightSources, cameraX, cameraY, scale, serverTime, s
         if (!source.global && source.shadow == null) source = {...source, shadow: DEFAULT_POINT_SHADOW_STRENGTH};
         const light = source.animation && OPTION_DYNAMIC_LIGHTS ? updateAnimatedLightSource(source, time) : source;
         const pointPass = !source.global && source.shadow > 0 ? preparePointShadows(framePointShadows) : null;
-        drawLightSource(ctx, light, cameraX, cameraY, pointPass, source);
+        drawLightSource(ctx, light, cameraX, cameraY, pointPass, source, ground);
     }
 
     if(lightSources) {
@@ -2326,6 +2333,7 @@ function renderLightOverlay(lightSources, cameraX, cameraY, scale, serverTime, s
 
     const lantern = playerLantern();
     if (inScene(lantern) && lightIntersectsView(lantern, cameraX, cameraY, canvas.width, canvas.height)) drawSource(lantern);
+    if (ground) ground.ctx.restore();
     if (samplePanels) {
         nextPanelSample = time + 200;
         const x = Math.round(panelX), y = Math.round(panelY);
@@ -2492,7 +2500,24 @@ function scratchCanvas(scratch, width, height) {
     return {canvas: scratch.canvas, ctx};
 }
 
-function drawLightSource(ctx, light, cameraX, cameraY, pointPass, source = light) {
+// The background palette doesn't contain emitters from the high layer.
+// Square the gradient falloff and keep the warm pool behind the actors.
+function lightPrelitGround(ground, gradient, {x, y, width, height}) {
+    const pool = scratchCanvas(pointMaskScratch, width, height);
+    pool.ctx.drawImage(gradient, 0, 0);
+    pool.ctx.globalCompositeOperation = 'destination-in';
+    pool.ctx.drawImage(gradient, 0, 0);
+    const foreground = frameEmissionForeground?.();
+    if (foreground) {
+        pool.ctx.globalCompositeOperation = 'destination-out';
+        pool.ctx.drawImage(foreground.canvas, -x, -y);
+    }
+    ground.ctx.globalCompositeOperation = 'screen';
+    ground.ctx.globalAlpha = .68 * ground.weight;
+    ground.ctx.drawImage(pool.canvas, 0, 0, width, height, x, y, width, height);
+}
+
+function drawLightSource(ctx, light, cameraX, cameraY, pointPass, source = light, ground) {
     const innerRadius = (light.innerRadius || 0) * tilesize;
     const outerRadius = (light.radius || 1) * tilesize;
     // Blit the active rectangle of shared scratch canvases on the terrain's pixel grid.
@@ -2559,6 +2584,7 @@ function drawLightSource(ctx, light, cameraX, cameraY, pointPass, source = light
 
     let output = gradientCanvas;
     const region = {x: screenX, y: screenY, width, height};
+    if (ground && light.overhead) lightPrelitGround(ground, gradientCanvas, region);
     if (pointPass && !light.global && light.shadow > 0 && (OPTION_SHADOWS || OPTION_PLAYER_SHADOW)) {
         const mask = pointPass.pointMask(source, beamBounds(source));
         const frame = pointPass.pointFrame;
@@ -2581,7 +2607,17 @@ function drawLightSource(ctx, light, cameraX, cameraY, pointPass, source = light
                 scratch.ctx.restore();
             }
             if (mask) {
-                subtractPointMask(scratch.ctx, mask, frame, light, region, offsetX, offsetY);
+                const cast = subtractPointMask(scratch.ctx, mask, frame, light, region, offsetX, offsetY, ground && !light.owner);
+                if (cast) {
+                    // Reuse the clipped mask and the real beam falloff, without
+                    // tracing the light again or reading pixels from the canvas.
+                    const {canvas, ctx, x, y, w, h} = cast;
+                    ctx.globalCompositeOperation = 'destination-in';
+                    ctx.drawImage(gradientCanvas, screenX - x, screenY - y);
+                    ground.ctx.globalCompositeOperation = 'multiply';
+                    ground.ctx.globalAlpha = ground.weight * Math.min(1, light.shadow * 2);
+                    ground.ctx.drawImage(canvas, 0, 0, w, h, x, y, w, h);
+                }
             }
             output = scratch.canvas;
         }
@@ -2619,7 +2655,7 @@ function drawLightSource(ctx, light, cameraX, cameraY, pointPass, source = light
         region.x, region.y, region.width, region.height);
 }
 
-function subtractPointMask(ctx, mask, frame, light, region, offsetX, offsetY) {
+function subtractPointMask(ctx, mask, frame, light, region, offsetX, offsetY, retainCast) {
     // The mask includes elevated receivers such as tree crowns. Keep those pixels
     // registered to the artwork while the flame changes radius, position and opacity.
     const x = mask.x + offsetX - region.x, y = mask.y + offsetY - region.y;
@@ -2635,16 +2671,21 @@ function subtractPointMask(ctx, mask, frame, light, region, offsetX, offsetY) {
     const flameOpacity = light.animation === 'fire' ? .78 + .055 * (light.flamePulse || 0) : 1;
     ctx.globalCompositeOperation = 'destination-out';
     ctx.globalAlpha = Math.min(1, light.shadow * flameOpacity);
-    if (overlap) {
+    let cast;
+    if (overlap || retainCast) {
         const clipped = scratchCanvas(pointMaskScratch, cw, ch);
         clipped.ctx.drawImage(mask.canvas, left - x, top - y, cw, ch, 0, 0, cw, ch);
-        clipped.ctx.globalCompositeOperation = 'destination-out';
-        clipped.ctx.drawImage(foreground.canvas, screenLeft, screenTop, cw, ch, 0, 0, cw, ch);
+        if (overlap) {
+            clipped.ctx.globalCompositeOperation = 'destination-out';
+            clipped.ctx.drawImage(foreground.canvas, screenLeft, screenTop, cw, ch, 0, 0, cw, ch);
+        }
         ctx.drawImage(clipped.canvas, 0, 0, cw, ch, left, top, cw, ch);
+        if (retainCast) cast = {...clipped, x: screenLeft, y: screenTop, w: cw, h: ch};
     } else {
         ctx.drawImage(mask.canvas, left - x, top - y, cw, ch, left, top, cw, ch);
     }
     ctx.globalAlpha = 1;
+    return cast;
 }
 
 function polygonIntersectsLight(polygon, light, radius) {

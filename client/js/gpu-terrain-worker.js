@@ -34,7 +34,11 @@
             const left = x * size, top = y * size;
             const gid = tile.tileid + 1;
             const light = lights && !replaced && lightEmittingTiles?.[gid];
-            if (light) lights.push({...light, x: left + 8, y: top + 8});
+            if (light) {
+                const source = {...light, x: left + 8, y: top + 8};
+                if (layer === 'highTiles' || layer === 'high') source.overhead = true;
+                lights.push(source);
+            }
             const dx = left - x0, dy = top - y0;
             const override = variants.size && variants.get(appearanceKey(x, y, gid));
             // A replacement may extend beyond its anchor tile. Queue it at the

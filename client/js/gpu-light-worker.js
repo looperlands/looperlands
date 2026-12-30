@@ -160,7 +160,7 @@ struct Lamp {
     rect: vec4f,           // origin and size
     color: vec4f,          // RGB, intensity
     settings: vec4f,       // inner radius, shadow, flame, carried
-    glow: vec4f,           // -1 point, -2 global, 0 radial glow, >0 atlas index
+    glow: vec4f,           // kind (-1 point, -2 global, 0 radial, >0 atlas), sprite size, overhead
     beam: vec4f,           // direction, half angles
     tint: vec4f,           // reflected color and aperture radius
 }
@@ -214,6 +214,7 @@ struct Targets {
     @location(0) light: vec4f,
     @location(1) emission: vec4f,
     @location(2) bounce: vec4f,
+    @location(3) groundLight: vec4f,
 }
 @fragment fn fragment(in: Vertex) -> Targets {
     let lamp = lamps[in.lamp];
@@ -244,7 +245,7 @@ struct Targets {
         result.emission = vec4f(lamp.color.rgb * (halo * amount), halo * amount);
     } else {
         let t = clamp((r - lamp.settings.x) / max(.001, radius - lamp.settings.x), 0., 1.);
-        var power = amount * (1. - t);
+        var power = lamp.color.a * (1. - t);
         if (lamp.beam.z > 0. && r > .001) {
             let angle = acos(clamp(dot(delta/r, lamp.beam.xy), -1., 1.));
             power *= clamp((lamp.beam.z - angle) / max(.001, lamp.beam.z - lamp.beam.w), 0., 1.);
@@ -252,7 +253,13 @@ struct Targets {
         // Keep firelight amber near the flame. Neutral light belongs to
         // the few hottest pixels in the artwork, even at peak flicker.
         let core = lamp.settings.z * (1. - smoothstep(0., 9., r));
-        result.light = vec4f(mix(lamp.color.rgb, vec3f(1., .86, .54), core), 1.) * power;
+        result.light = vec4f(mix(lamp.color.rgb, vec3f(1., .86, .54), core), 1.) * (power * visible);
+        if (scene.weather.y < 1. && lamp.settings.w == 0.) {
+            // Overhead tiles illuminate their own layer in the night palette,
+            // not the road below. All point sources can lose light to a caster.
+            let spill = lamp.glow.z * power * (1. - t) * max(0., 2. * visible - 1.);
+            result.groundLight = vec4f(lamp.color.rgb * spill, power * (1. - visible));
+        }
     }
     // A compact falloff approximates indirect light inside a tagged emitter's
     // footprint. The palette shader bounds its contribution to painted surfaces.
@@ -353,6 +360,7 @@ fn wetTile(p: vec2i, mask: texture_2d<f32>) -> bool {
 @group(0) @binding(15) var groundEmission: texture_2d<f32>;
 @group(0) @binding(16) var groundMask: texture_2d<f32>;
 @group(0) @binding(17) var snowSurface: texture_2d<f32>;
+@group(0) @binding(18) var groundLight: texture_2d<f32>;
 const luma = vec3f(.24, .65, .11);
 
 // Match the living-magma material on Main. Displace only the hot centre
@@ -485,6 +493,18 @@ fn shadow(p: vec2i, cloud: f32) -> f32 {
         a = mix(soft, a, select(0., .44, body));
     }
     return min(1., 1.32 * scene.sky.z * a) * (1. - .68 * cloud);
+}
+// A five-pixel tent filter on just the light keeps the paving and sprites
+// crisp. Bilinear taps at 4/3 combine the outer weights (2,1) on each side.
+fn softGroundLight(uv: vec2f) -> vec4f {
+    let d = (4. / 3.) / scene.size;
+    var pool = vec4f(0.);
+    for (var y = -1; y <= 1; y++) {
+        for (var x = -1; x <= 1; x++) {
+            pool += textureSampleLevel(groundLight, bilinear, uv + vec2f(f32(x), f32(y)) * d, 0.);
+        }
+    }
+    return pool / 9.;
 }
 fn skylight(p: vec2f) -> f32 {
     let axis = vec2f(p.x) + vec2f(-.52, .52) * p.y;
@@ -668,6 +688,14 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
     let spill = vec4f(indirect.rgb * indirect.rgb, indirect.a);
     var paint = vec4f(.047, .084, .205, 1.) * (shadow(p, cover) * (1. - .72 * canopySun.x));
     var highPaint = paint;
+    if (scene.weather.y < 1. && at(p).face == 0u) {
+        let pool = softGroundLight(uv);
+        let prelit = 1. - scene.weather.y;
+        let shade = min(.61, pool.a * 2.25) * prelit;
+        paint = over(vec4f(.023, .039, .1, 1.) * shade, paint);
+        let reflected = pool.rgb * (terrain.rgb * .69 + vec3f(.38, .235, .09) * terrain.a);
+        paint = vec4f(paint.rgb + reflected * prelit * (1. - shade), paint.a);
+    }
     if (scene.snow.x > 0.) {
         let z = i32(at(p).face);
         let surface = materialAt(p);
@@ -892,7 +920,7 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
             const channel = value => kind === -1 ? 1 - (1 - value / 255) * night : value / 255;
             const rgb = color ? [channel(color.r), channel(color.g), channel(color.b)] : [1, 1, 1];
             data.push(left, top, w, h, ...rgb, intensity, (light.innerRadius || 0) * 16, shadow, +flame,
-                +(light.owner === 'player'), kind, size, 0, 0, Math.cos(angle), Math.sin(angle),
+                +(light.owner === 'player'), kind, size, +!!light.overhead, 0, Math.cos(angle), Math.sin(angle),
                 spread < 360 ? spread * radians : 0, (parseInt(light.innerSpread) || 0) * radians);
             const aperture = bloom && exposure && !global && !light.owner && helpers.emitterRadius(light);
             const key = aperture && light.x + ',' + light.y;
@@ -953,7 +981,7 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
             const screen = {color: {srcFactor: 'one', dstFactor: 'one-minus-src'},
                 alpha: {srcFactor: 'one', dstFactor: 'one-minus-src-alpha'}};
             this.light = renderPipeline(device, 'Light pools', lampShader, 'triangle-strip',
-                [0, 1, 2].map(() => ({format: 'rgba8unorm', blend: screen})));
+                [0, 1, 2, 3].map(() => ({format: 'rgba8unorm', blend: screen})));
             this.composite = renderPipeline(device, 'World palette', compositeShader);
             this.scene = device.createBuffer({size: sceneFloats * 4, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST});
             this.atlas = new GlowAtlas(device);
@@ -1068,9 +1096,7 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
             const cloud = weather?.cloudLight;
             const atmosphere = sky && view.ambienceEnabled !== false && frame.lightOptions?.ambience !== false;
             const skyShadow = frame.shadowScene && input.proxyAtlas ? sky?.strength || 0 : 0;
-            // The alternate Burrwood palette is already lit. Keep enough of the
-            // original overlay for moving lights and snow on top of that artwork.
-            const weight = 1 - (frame.nightOpacity || 0) * (.92 - .8 * (view.snowDepth || 0));
+            const weight = 1 - (frame.prelit || 0);
             const garden = frame.nightGarden;
             const surface = surfaceLayers(gpu, frame, input.extensions);
             const bounds = sourceBounds(frame.scene);
@@ -1117,7 +1143,8 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
             const output = (label, targets) => encoder.beginRenderPass({label, colorAttachments: targets.map(view =>
                 ({view, loadOp: 'clear', clearValue: [0, 0, 0, 0], storeOp: 'store'}))});
             const targets = ['illumination', 'glow', 'bounce'].map(texture);
-            const lights = output('Light pools and glow', targets);
+            const groundLight = texture('groundLight');
+            const lights = output('Light pools and glow', [...targets, groundLight]);
             if (lampCount) {
                 this.reserve('lamps', Math.max(4096, quadData.byteLength));
                 device.queue.writeBuffer(this.lamps, 0, quadData);
@@ -1143,7 +1170,7 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
             fullscreen('Lit world', this.composite, texture(target), [texture('actors'), high, texture('above'),
                 ...targets, this.cloudField(cloud).createView(), this.bilinear, texture('snow'), water,
                 (garden?.overlay || gpu.white).createView(), (surface.background || gpu.white).createView(),
-                (surface.ground || gpu.white).createView(), mask, this.snowSurface(patch).createView()]);
+                (surface.ground || gpu.white).createView(), mask, this.snowSurface(patch).createView(), groundLight]);
             if (classify) {
                 this.materials ??= renderPipeline(device, 'Visible materials', materialShader);
                 const visible = gpu.texture('surfaceVisible');

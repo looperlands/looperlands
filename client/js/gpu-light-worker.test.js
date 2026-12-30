@@ -384,7 +384,7 @@ test('light quads are scene clipped, preserve tile glow offsets and leave prelit
     const lamp = {x: 80, y: 32, radius: 2, intensity: .8, color: {r: 255, g: 0, b: 0}};
     input.lights.push(lamp, {...lamp, x: -8}, {...lamp, y: 96});
     input.tileLights.push({x: 16, y: 16, intensity: 0, glow: {offsetX: 2, glowRadius: 6, glowIntensity: .8}});
-    frame.nightOpacity = 1;
+    frame.prelit = .92;
     draw();
     expect(pass.draw).toHaveBeenCalledWith(4, 2);
     const data = writes.lamps[0].data;
@@ -393,9 +393,32 @@ test('light quads are scene clipped, preserve tile glow offsets and leave prelit
     expect(writes.scene[0].data[13]).toBeCloseTo(.08);
     frame.lightOptions.emissiveGlow = false;
     frame.view.snowDepth = 1;
+    frame.prelit = .12;
     draw();
     expect(writes.lamps[1].data).toHaveLength(24);
     expect(writes.scene[1].data[13]).toBeCloseTo(.88);
+});
+
+test('prelit ground gets the swinging pool without doubling placed lights or the player light', () => {
+    const {frame, input, gpu, writes, draw} = renderer();
+    frame.prelit = .92;
+    const source = {x: 40, y: 48, radius: 4, shadow: .45};
+    input.lights.push(source);
+    input.tileLights.push({...source, overhead: true});
+    frame.view.player = {};
+    input.helpers.playerLantern = () => ({...source, owner: 'player'});
+    draw();
+    const quads = writes.lamps[0].data;
+    const pool = i => ({carried: quads[i*24+11], overhead: quads[i*24+14]});
+    expect([pool(0), pool(1), pool(2)]).toEqual([
+        {carried: 0, overhead: 0}, {carried: 0, overhead: 1}, {carried: 1, overhead: 0}
+    ]);
+    const pools = gpu.encoder.beginRenderPass.mock.calls[0][0].colorAttachments;
+    expect(pools.at(-1).view).toBe('groundLight');
+    expect(gpu.device.createBindGroup.mock.calls.at(-1)[0].entries.at(-1).resource).toBe('groundLight');
+    frame.lightOptions = {shadows: false, playerShadow: false};
+    draw();
+    expect(writes.lamps.at(-1).data[24+9]).toBe(0);
 });
 
 test('Burrwood keeps its snow mask when the night palette changes and the camera moves', () => {

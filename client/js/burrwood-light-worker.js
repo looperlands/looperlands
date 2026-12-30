@@ -30,5 +30,11 @@
         return daylightAt(scene, time) <= .5;
     }
 
-    return {daylightAt, nightOpacity, nightAt};
+    // The alternate palette already contains the ambient tint and static pools.
+    // Snow sits above that artwork and still needs the ordinary lighting pass.
+    function prelitWeight(opacity, snowDepth = 0) {
+        return opacity * (.92 - .8 * snowDepth);
+    }
+
+    return {daylightAt, nightOpacity, nightAt, prelitWeight};
 });

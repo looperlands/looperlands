@@ -3,7 +3,7 @@
     importScripts('burrwood-night-palette-worker.js');
     importScripts('burrwood-lava-worker.js');
     const { shade, hash, parseColor, rgb } = self.BurrwoodPalette;
-    const { daylightAt, nightOpacity } = self.BurrwoodLight;
+    const { daylightAt, nightOpacity, prelitWeight } = self.BurrwoodLight;
     const gameMinute = self.WorldTime.duration / (24 * 60);
     const previewRows = 32;
     const folder = '../img/burrwood/light-nights/';
@@ -710,7 +710,7 @@
                 ground = { patch, opacity };
                 view.terrainLayers?.setNightLighting?.(patch.field, opacity, patch.overlay);
             }
-            return { image: patch.image, opacity };
+            return { image: patch.image, opacity, prelit: prelitWeight(opacity, view.snowDepth) };
         },
         drawGround(ctx, data, view) {
             if (!placements || view.mapId !== 'burrwood') return;
@@ -743,10 +743,8 @@
             // applies it in the compositor and treats this pass as emitted light.
             if (!ground || view.sources?.maskInCompositor) return;
             const { patch, opacity, snowDepth = 0 } = ground;
-            // The alternate palette is pre-shaded. Settled snow is painted on
-            // top, so keep more of the sky tint and lanterns as it builds up.
             ctx.globalCompositeOperation = 'destination-out';
-            ctx.globalAlpha = opacity * (0.92 - 0.8 * snowDepth);
+            ctx.globalAlpha = prelitWeight(opacity, snowDepth);
             ctx.fillStyle = '#fff';
             ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
             if (snowDepth > 0) {

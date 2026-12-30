@@ -190,13 +190,18 @@
             const post = mask.posts[i], {x, y} = post;
             const phase = x * .027 + y * .003;
             const gust = .5 + .5*Math.sin(time*.49 + phase*1.73);
-            const wind = breeze ? .04*breeze.x*breeze.sample(x,y) : suspended ?
+            // The shared wind mostly pushes downwind. Centre the swing near
+            // its steady pressure so the return stroke clears a whole pixel.
+            const wind = breeze ? .13 * breeze.x * (breeze.sample(x, y) - .33 * breeze.strength) : suspended ?
                 (.018 + .032*gust + .024*storm)*Math.sin(time*1.32 + phase) + .008*Math.sin(time*2.15-phase) :
                 (.038 + storm * .022) * Math.sin(time * 1.17 + phase) + .005 * Math.sin(time * 1.92 - phase);
-            const distance = Math.hypot(x - px, y + 38 - py);
-            const brush = Math.max(0, 1 - distance / (suspended ? 36 : 47));
-            const side = Math.max(-1,Math.min(1,(x-px)/12));
-            const push = suspended ? vx + Math.abs(vy)*side*.85 : vx + vy*.4;
+            const arm = suspended ? 15 : 14;
+            // Player coordinates are near the feet. Aim the brush one tile
+            // above them, at the shoulder, and fade across the next lane.
+            const distance = Math.hypot(x - px, y + (suspended ? arm + 16 : 38) - py);
+            const brush = Math.max(0, 1 - (suspended ? (distance / 44) ** 2 : distance / 47));
+            const side = px > x ? -1 : 1;
+            const push = suspended ? vx + Math.abs(vy) * side * .85 : vx + vy * .4;
             const nudge = Math.max(-1, Math.min(1, push / 88)) * brush;
             if (scene[25]) {
                 post.angle = post.speed = 0;
@@ -204,20 +209,19 @@
                 post.angle = wind;
                 post.speed = 0;
             } else if (suspended) {
-                // A passing player displaces the lantern briefly. Substeps
-                // keep the same small return swing at lower frame rates.
+                // Substeps keep the same return swing at lower frame rates.
                 const steps = Math.ceil(dt*120);
                 for (let j=0; j<steps; j++) {
-                    post.speed += ((wind+nudge*.145-post.angle)*30 - post.speed*4.4)*dt/steps;
+                    post.speed += ((wind + nudge * .4 - post.angle) * 30 - post.speed * 4.4) * dt / steps;
                     post.angle += post.speed*dt/steps;
                 }
             } else {
                 post.speed += ((wind + nudge * .045 - post.angle) * 18 - post.speed * 5.2) * dt;
                 post.angle += post.speed * dt;
             }
-            const limit = suspended ? .132 : .08;
+            // Five art pixels at the glass keep the five chain links connected.
+            const limit = suspended ? .35 : .08;
             const angle = Math.max(-limit, Math.min(limit, post.angle));
-            const arm = suspended ? 15 : 14;
             const shift = arm*Math.sin(angle);
             // Hysteresis stops a bright pane rapidly alternating between two
             // adjacent pixels when the wind is just at the rounding threshold.
@@ -233,7 +237,7 @@
             mask.pendulums[j + 3] = suspended ? post.offset : angle;
             if (!light || x < left - 100 || x > left + width + 100 || y < top - 120 || y > top + height + 100) continue;
             const power = scene[25] ? 1 : 1 + .015 * Math.sin(3 * time + phase) + .006 * Math.sin(7 * time);
-            lights.push({...light, x: x + shift, y: y + arm * Math.cos(angle),
+            lights.push({...light, overhead: true, x: x + (suspended ? post.offset : shift), y: y + (suspended ? arm : arm * Math.cos(angle)),
                 intensity: light.intensity * power, glow: {...light.glow, offsetY: 0}});
         }
     }

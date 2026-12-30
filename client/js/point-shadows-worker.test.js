@@ -1,5 +1,5 @@
 const {Pass, sourcePosition, makeMask} = require('./point-shadows-worker');
-const {readProxyTile, place} = require('./height-shadows-worker');
+const {makeActorStamp, readProxyTile, place} = require('./height-shadows-worker');
 
 const scene = () => ({x: 0, y: 0, width: 112, height: 80, ground: new Uint8Array(112 * 80), face: new Uint8Array(112 * 80)});
 function sample(field, light, x, y) {
@@ -19,6 +19,17 @@ test('independent torches on opposite sides of a wall have opposite occlusion', 
     expect(sample(field, west, 32, 40)).toBe(0);
 });
 
+test('a cast masks direct light at all heights but only multiplies the prelit ground', () => {
+    const field = scene();
+    for (let y = 12; y < 68; y++) field.ground.fill(20, y * field.width + 48, y * field.width + 53);
+    const ground = 40 * field.width + 72, raised = ground + 1;
+    field.face[raised] = 8;
+    const rgba = new Uint8ClampedArray(field.width * field.height * 4);
+    makeMask(field, sourcePosition(field, {x: 24, y: 30}), 100,
+        {x: 0, y: 0, right: field.width, bottom: field.height}, rgba);
+    expect(Array.from(rgba.subarray(ground * 4, (raised + 1) * 4))).toEqual([0,0,0,255, 255,255,255,255]);
+});
+
 test('a short blocker casts a finite shadow and an emitter inside its own solid stays lit', () => {
     const field = scene();
     for (let y = 24; y <= 52; y++) {
@@ -29,6 +40,27 @@ test('a short blocker casts a finite shadow and an emitter inside its own solid 
     expect(sample(field, lamp, 32, 40)).toBe(0);
     expect(sample(field, lamp, 48, 40)).toBeGreaterThan(50);
     expect(sample(field, lamp, 72, 40)).toBe(0);
+});
+
+test('a hanging lamp projects the player shadow through its own glass while blocking light from the side', () => {
+    const field = scene(), atlas = {width: 16, height: 16, data: new Uint8Array(16 * 16 * 4)};
+    // The oak lantern has a six-pixel deep raised pane projecting to the post's base.
+    for (let y = 4; y < 16; y++) for (let x = 2; x < 14; x++) {
+        const z = 47 - y;
+        atlas.data.set([3 * z - 1, z, 249, 255], (y * 16 + x) * 4);
+    }
+    place(field, readProxyTile(atlas, 1), 16, 24);
+    const lamp = {x: 24, y: 32, overhead: true};
+    expect(sample(field, {...lamp, overhead: false}, 56, 16)).toBeGreaterThan(200);
+    expect(sample(field, lamp, 56, 16)).toBe(0);
+
+    // A separate light looking across the pane is still blocked.
+    field.face[28 * field.width + 8] = field.face[28 * field.width + 40] = 39;
+    expect(sample(field, {x: 8, y: 28}, 40, 28)).toBeGreaterThan(200);
+    const actor = makeActorStamp(new Uint8Array(16 * 24 * 4).fill(255), 16, 24, 'upright');
+    place(field, actor, 32, 16, false, true, false);
+    expect(sample(field, lamp, 56, 16)).toBeGreaterThan(200);
+    expect(sample(field, lamp, 24, 16)).toBe(0);
 });
 
 test('light travels under an elevated plank and is blocked on its way up to a raised receiver', () => {
