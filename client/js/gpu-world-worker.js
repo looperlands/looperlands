@@ -64,8 +64,8 @@
                 request && new self.GpuActorBatch(gpu, 'uiForeground'));
             if (frame.persistentTracks) this.surfaces.wildlife?.draw(frame, inputs.landscape, simulation?.flocking);
             gpu.flush('actors');
-            if (simulation?.flocking) simulation.flock.draw(frame,inputs);
             gpu.flush('above');
+            if (simulation?.flocking) simulation.flock.draw(frame);
             this.light.draw(frame, packet, inputs, surfaces ? 'surfaceSource' : 'lit');
             if (surfaces) this.surfaces.draw(frame, packet, inputs);
             simulation?.composite(frame, packet, inputs);

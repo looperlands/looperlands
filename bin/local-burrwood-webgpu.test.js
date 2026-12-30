@@ -54,6 +54,8 @@ test('each link starts a fresh local session on open ground in its own Burrwood 
 
 test.each([
     ['square', {}, 'rain', 'all','0'],
+    ['square', {simulation:'birds'}, 'day','birds','0'],
+    ['square', {simulation:'birds',sky:'night'}, 'night','birds','0'],
     ['toothmark', {simulation:'waves'}, 'day','waves','0'],
     ['shrubs', {simulation:'foliage'}, 'day','foliage','0'],
     ['lamps', {simulation:'lanterns',sky:'night'}, 'night','lanterns','0'],
@@ -66,6 +68,18 @@ test.each([
     expect(Object.fromEntries(params)).toMatchObject({sky,simulation,baseline,spot,renderer:'webgpu',art:'main'});
     expect(params.has('living')).toBe(false);
     expect(params.has('camera')).toBe(false);
+});
+
+test.each([
+    ['square', {}, '12:00'],
+    ['shrubs', {}, '12:00'],
+    ['shrubs', {sky:'night'}, '21:30'],
+    ['lamps', {}, '21:30'],
+    ['dock', {sky:'day'}, '12:00']
+])('regular %s walk starts at the requested time without comparison controls (%j)', async (spot,query,timeOfDay) => {
+    const {res,request} = await open(spot, {sessionId:'local'}, '/play/'+spot, query);
+    expect(JSON.parse(request.mock.calls[1][1].body)).toMatchObject({mapId:'burrwood',timeOfDay});
+    expect(res.redirect).toHaveBeenCalledWith(303, '/?sessionId=local');
 });
 
 test('ordinary clubhouse play uses saved gameplay defaults without any renderer or camera overrides', async () => {
