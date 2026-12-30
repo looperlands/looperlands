@@ -1,4 +1,4 @@
-define(['../../shared/js/placedfxconfig', 'new-year-showtime-worker'], function (Config, ShowTime) {
+define(['../../shared/js/placedfxconfig', 'new-year-showtime-worker', 'burrwood-trout-sprites'], function (Config, ShowTime, placeTrout) {
     // Match the playable PixelFX preview's cropped, game-sized impact animations.
     const hitAppearance = {
         'pickups/collect-burst': {duration:320, end:1150, scale:.27, palette:'gold'},
@@ -70,9 +70,11 @@ define(['../../shared/js/placedfxconfig', 'new-year-showtime-worker'], function 
                 // Tile-based water has no area.depth. The sampled depth already caps wading at .3.
                 if (!wet || wet.depth > .3) visitor = {x, y, waterArea: wet?.area.id};
             }
+            const burrwood = this.mapId === 'burrwood' || this.mapId === 'world_burrwood';
             effects.forEach((effect, index) => {
                 if (!effect.sprite) return;
                 effect.id = rows[index].id;
+                if (burrwood && !rows[index].hazard) placeTrout(effect, reduced ? 0 : effect.seed);
                 if (effect.sprite.avoid && !reduced) {
                     effect.react = true;
                     if (visitor && (visitor.waterArea != null) === (effect.sprite.avoid === 'swim') &&

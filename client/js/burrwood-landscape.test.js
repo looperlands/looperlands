@@ -128,6 +128,58 @@ test('footsteps keep game timing, use deck material over water and leave snow an
     expect(records.some(Boolean)).toBe(false);
 });
 
+test('each trout moves between leaps, keeping takeoff and landing in open water through the whole splash', () => {
+    const runs = plan.trout.map(run => ({...run}));
+    const records = new Float32Array(9 * 8), hits = [];
+    const spots = runs.map(() => new Set());
+    let seed = 63;
+    const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    for (let frame = 0; frame < 60 * 30; frame++) {
+        const previous = records.slice();
+        self.BurrwoodLandscape.packTrout(runs, frame / 30, (frame + 1) / 30, records, hits, random);
+        for (let i = 0; i < runs.length; i++) {
+            const offset = i * 8;
+            const [x, y, endX, endY, height, duration, launch] = records.subarray(offset, offset + 8);
+            if (previous[offset + 6] === launch) continue;
+            const last = previous.subarray(offset, offset + 8);
+            if (frame) {
+                expect(frame / 30).toBeGreaterThan(last[6] + last[5] + .88);
+                expect([x, y]).not.toEqual(Array.from(last.slice(0, 2)));
+                expect([endX, endY]).not.toEqual(Array.from(last.slice(2, 4)));
+            }
+            spots[i].add([x, y].join(','));
+            expect(height).toBeGreaterThan(0);
+            expect(duration).toBeLessThan(1.2);
+            for (const [px, py] of [[x, y], [endX, endY]]) {
+                for (const dx of [-8, 0, 8]) for (const dy of [-4, 4]) {
+                    const cell = Math.floor((py + dy) / 16) * map.width + Math.floor((px + dx) / 16);
+                    expect(plan.wet(cell)).toBe(true);
+                    expect(plan.terrain[cell * 2 + 1]).toBe(0);
+                }
+            }
+        }
+    }
+    expect(spots).toHaveLength(9);
+    for (const positions of spots) expect(positions.size).toBeGreaterThan(8);
+});
+
+test('both water impacts use the rendered path exactly once, including a pause and a slow frame', () => {
+    const run = {...plan.trout[0]}, records = new Float32Array(8), hits = [];
+    let last = 0;
+    function advance(time) {
+        self.BurrwoodLandscape.packTrout([run], last, time, records, hits, () => .5);
+        last = time;
+        return hits.map(hit => hit.slice(0, 2));
+    }
+    expect(advance(.1)).toEqual([]);
+    const [x, y, endX, endY, , duration, launch] = records;
+    expect(advance(launch + .01)).toEqual([[x, y]]);
+    expect(advance(launch + .01)).toEqual([]);
+    expect(advance(launch + duration - .02)).toEqual([]);
+    expect(advance(launch + duration + .03)).toEqual([[endX, endY]]);
+    expect(advance(launch + duration + .05)).toEqual([]);
+});
+
 test('songbirds forage and land on open ground or a deck, including the edges of their hops', () => {
     const blocked = new Set(map.collisions);
     expect(plan.birds.length).toBeGreaterThan(0);

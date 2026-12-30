@@ -1,4 +1,8 @@
 // Burrwood · Starfall. Coordinates are native art pixels, positive Y down.
+struct TroutLeap {
+    path: vec4f, // waterline endpoints in world pixels
+    height: f32, duration: f32, launch: f32, padding: f32,
+}
 struct Scene {
     viewport: vec4f, // extent, camera
     hero: vec4f,     // feet, velocity
@@ -13,6 +17,7 @@ struct Scene {
     breeze: vec4f,   // direction, strength (-1 for baseline), time
     branches: array<vec4f,4>, // roots, spring displacement, rebound
     directSun: f32, // native canopy pass supplies daylight shafts
+    trout: array<TroutLeap,9>,
 }
 struct Particle {
     pos: vec2f,

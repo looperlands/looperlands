@@ -79,7 +79,7 @@
         // Literal worker-relative URLs let the production build validate the full shader set.
         const shaderFiles = [
             'burrwood-webgpu.wgsl', 'burrwood-meadow.wgsl', 'burrwood-river.wgsl', 'burrwood-trees.wgsl',
-            'burrwood-botany.wgsl', 'burrwood-mycelium.wgsl', 'burrwood-falls.wgsl', 'burrwood-trout.wgsl', 'burrwood-jump.wgsl',
+            'burrwood-botany.wgsl', 'burrwood-mycelium.wgsl', 'burrwood-falls.wgsl', 'burrwood-jump.wgsl',
             'burrwood-birds.wgsl', 'burrwood-steps.wgsl', 'burrwood-puddles.wgsl', 'burrwood-landscape.wgsl'
         ];
         const shaders = await Promise.all(shaderFiles.map(async file => {
@@ -116,8 +116,7 @@
         mask = self.BurrwoodLandscape.plan(data);
         const infoDevice = adapter?.info ?? device.adapterInfo;
         const name = [infoDevice?.vendor, infoDevice?.architecture].filter(Boolean).join(' ') || 'WebGPU';
-        const trout = shaders[shaderFiles.indexOf('burrwood-trout.wgsl')];
-        engine = new Garden(device, format, {module, trout, waves, swarm, terrain, light, sparks, blur, finish, landscape, trunks, crowns, forage, birds}, name);
+        engine = new Garden(device, format, {module, waves, swarm, terrain, light, sparks, blur, finish, landscape, trunks, crowns, forage, birds}, name);
     }
 
     function surface(device, format, width, height, alphaMode = 'opaque', gpu) {
@@ -165,9 +164,12 @@
             this.time = 0;
             this.age = 100;
             this.resources = [];
-            this.uniforms = new Float32Array(92);
+            // Scene.trout starts on the next vec4 boundary after directSun at index 88.
+            const troutOffset = 92;
+            this.uniforms = new Float32Array(troutOffset + 9 * 8);
             this.footprints = this.uniforms.subarray(32, 64);
-            this.night = this.uniforms.subarray(64,68);
+            this.night = this.uniforms.subarray(64, 68);
+            this.flights = this.uniforms.subarray(troutOffset);
         }
 
         clear() {
@@ -197,7 +199,7 @@
             this.layers = {ground: image(this.land), plants: image(this.plants), trunks: image(this.trunks), canopy: image(this.crowns),
                 ...(gpu && {resolve: view => this.resolveGround(view), halo: this.halo.texture,
                     roadMaterials: source => this.roadMaterials(source)}),
-                trout: {code: p.trout, time: 0},
+                troutHits: [],
                 treeSites: mask.models.subarray(0, mask.treeCount * 4),
                 branches: this.uniforms.subarray(72,88),
                 ocean: true, puddles: true, lights: [], handledSteps: new Set(), replaces: mask.replaces,
@@ -321,8 +323,8 @@
             const dx = reset ? 0 : x - prev.x, dy = reset ? 0 : y - prev.y;
             const vx = reset || !dt ? 0 : (px - prev.px) / dt;
             const vy = reset || !dt ? 0 : (py - prev.py) / dt;
+            self.BurrwoodLandscape.packTrout(mask.trout, this.time, this.time + dt, this.flights, this.layers.troutHits);
             this.time += dt;
-            this.layers.trout.time = this.time;
             // Only a completed night palette for this frame may turn the field on.
             this.night[3] = 0;
             if (reset || reducedMotion) this.age = 100;

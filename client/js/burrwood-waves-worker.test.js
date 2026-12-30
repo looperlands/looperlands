@@ -62,24 +62,25 @@ test('camera pans keep the old field in world space, even between physics steps'
     expect(draws[2].resources[6].label).toBe('actors');
 });
 
-test('one click between updates creates just one impact, even on a slow frame with trout and rain', () => {
+test('a click and a trout splash between updates each reach only the first physics step on a slow frame', () => {
     const {inputs,view,draw,steps,packet} = scene();
-    const trout = {code:fs.readFileSync(require.resolve('./burrwood-trout.wgsl'),'utf8'),time:.68};
-    inputs.landscape = {trout};
+    const troutHits = [];
+    inputs.landscape = {troutHits};
     view.rain = .6;
     draw(0);
     packet.surfaceClick = [290,1950,1];
+    troutHits.push([156,1960,.84,2.5], [900,1960,1.12,3.1]);
     draw(4);
-    trout.time = .73;
+    troutHits.length = 0;
     draw(52);
     expect(steps).toHaveLength(4);
     expect(new Set(steps.map(step=>step.params)).size).toBe(3);
-    expect(steps.map(step=>step.layout[6])).toEqual([0,1,0,0]);
+    expect(steps.map(step=>step.layout[6])).toEqual([0,2,0,0]);
     expect(steps[1].values[8]).toBeCloseTo(.6);
-    expect(steps[1].values[10]).toBeCloseTo(.73);
-    expect(steps[1].values[11]).toBeCloseTo(.05);
-    expect(steps[2].values[11]).toBe(0);
     expect(steps[1].values.slice(12,14)).toEqual([290,1950]);
+    expect(steps[1].values.slice(16,18)).toEqual([156,1960]);
+    expect(steps[1].values[18]).toBeCloseTo(.84);
+    expect(steps[1].values[19]).toBe(2.5);
     packet.surfaceClick[2]++;
     draw(69);
     expect(steps.at(-1).layout[6]).toBe(1);
