@@ -46,9 +46,9 @@ function createApp(reducedMotion = true) {
     const foreground = document.createElement('canvas');
     viewport.appendChild(foreground);
     document.activeElement = foreground;
-    const bodyClasses = {removeClass: jest.fn(), addClass: jest.fn(), hasClass: jest.fn(() => false)};
+    const bodyClasses = {removeClass: jest.fn().mockReturnThis(), addClass: jest.fn(), hasClass: jest.fn(() => false)};
     vm.runInNewContext(source, {
-        document, setTimeout, clearInterval,
+        document, setTimeout, clearInterval, console: {error: jest.fn()},
         Class: {extend: value => value},
         define: (names, factory) => {app = factory(...names.map(name => ({
             jquery: () => bodyClasses, diagonalwipe: playDiagonalWipe,
@@ -194,18 +194,100 @@ test('ending travel before it starts does not mount an overlay or move focus', (
     expect(document.activeElement).toBe(foreground);
 });
 
-test('ordinary startup keeps its intro delay', () => {
-    jest.useFakeTimers();
-    try {
-        const {app, bodyClasses} = createApp();
-        const start = jest.fn();
-        app.hideIntro(start);
-        jest.advanceTimersByTime(999);
-        expect(start).not.toHaveBeenCalled();
-        jest.advanceTimersByTime(1);
-        expect(start).toHaveBeenCalledTimes(1);
-        expect(bodyClasses.addClass).toHaveBeenCalledWith('game');
-    } finally {
-        jest.useRealTimers();
-    }
+test.each([true, false])('starts loading immediately behind the splash (desktop=%s)', desktop => {
+    const {app, bodyClasses} = createApp();
+    app.isDesktop = desktop;
+    app.start = jest.fn();
+    app.game.loadMap = jest.fn();
+    app.startGame('Looper', 'burrwood');
+    expect(app.game.loadMap).toHaveBeenCalledTimes(desktop ? 0 : 1);
+    expect(app.start).toHaveBeenCalledWith('Looper');
+    expect(bodyClasses.addClass).toHaveBeenCalledWith('game');
+    expect(bodyClasses.addClass).not.toHaveBeenCalledWith('started');
+});
+
+function boot() {
+    const fixture = createApp();
+    const {app, document, container} = fixture;
+    container.inert = true;
+    const splash = document.createElement('section');
+    splash.id = 'welcome';
+    splash.querySelectorAll = () => ['splash-camp', 'splash-logo'].map(className => ({
+        cloneNode: () => ({...document.createElement('div'), className}),
+    }));
+    splash.getAnimations = () => [];
+    splash.remove = jest.fn();
+    document.body.appendChild(splash);
+    app.clientUpdates = {completeRecovery: jest.fn(), failRecovery: jest.fn()};
+    app.showDeath = jest.fn();
+    const frame = Promise.withResolvers();
+    app.game.renderer.whenTilesetReady = () => Promise.resolve();
+    app.game.renderer.whenNextFrameDrawn = () => frame.promise;
+    return {...fixture, splash, frame};
+}
+
+test('the travel dialog reuses only the art and clears the scene on failure, reveal and local doors', async () => {
+    const {app, frame} = boot();
+    frame.resolve();
+    await app.revealGame();
+    await app.setMapTransition(true, 'Traveling to Burrwood…', 'burrwood');
+    const {overlay, status, panel, retry} = app.mapTransition;
+    const decorations = overlay.children.filter(child => child !== panel);
+    expect(decorations.map(node => node.className)).toEqual(['splash-camp', 'splash-logo']);
+    expect(decorations.every(node => node.attributes['aria-hidden'] === 'true')).toBe(true);
+    expect(overlay.attributes['data-splash']).toBe('burrwood');
+    expect(status.textContent).toBe('Traveling to Burrwood…');
+    app.showMapTransitionFailure(() => app.setMapTransition(true, 'Traveling to Burrwood…', 'burrwood'));
+    expect(overlay.attributes['data-splash']).toBeUndefined();
+    expect(status.attributes.role).toBe('alert');
+    retry.onclick();
+    expect(overlay.attributes['data-splash']).toBe('burrwood');
+    await app.setMapTransition(false);
+    expect(overlay.attributes['data-splash']).toBeUndefined();
+    await app.setMapTransition(true, '');
+    expect(overlay.attributes['data-splash']).toBeUndefined();
+    expect(panel.hidden).toBe(true);
+});
+
+test('the first composite releases input and recovery without waiting for the exit animation', async () => {
+    const {app, bodyClasses, container, frame, splash} = boot();
+    const exit = Promise.withResolvers();
+    splash.getAnimations = () => [{finished: exit.promise}];
+    const ready = app.revealGame();
+    await Promise.resolve();
+    expect(container.inert).toBe(true);
+    expect(bodyClasses.addClass).not.toHaveBeenCalled();
+    expect(app.clientUpdates.completeRecovery).not.toHaveBeenCalled();
+
+    frame.resolve();
+    expect(await ready).toBe(true);
+    expect(container.inert).toBe(false);
+    expect(bodyClasses.addClass).toHaveBeenCalledWith('started');
+    expect(app.clientUpdates.completeRecovery).toHaveBeenCalledTimes(1);
+    expect(splash.remove).not.toHaveBeenCalled();
+    exit.reject(new Error('Animation cancelled'));
+    await new Promise(setImmediate);
+    expect(splash.remove).toHaveBeenCalledTimes(1);
+});
+
+test.each([false, true])('a failed first frame keeps input locked and offers recovery (update=%s)', async recovering => {
+    const {app, bodyClasses, container, frame} = boot();
+    app.clientUpdates.recovering = recovering;
+    const ready = app.revealGame();
+    frame.reject(new Error('Frame timed out'));
+    expect(await ready).toBe(false);
+    expect(container.inert).toBe(true);
+    expect(bodyClasses.addClass).not.toHaveBeenCalled();
+    expect(app.clientUpdates.completeRecovery).not.toHaveBeenCalled();
+    expect(app.clientUpdates.failRecovery).toHaveBeenCalledTimes(recovering ? 1 : 0);
+    expect(app.showDeath).toHaveBeenCalledTimes(recovering ? 0 : 1);
+});
+
+test('a disconnect before the first frame keeps the reconnect controls in charge', async () => {
+    const {app, container, bodyClasses, frame} = boot();
+    const ready = app.revealGame();
+    bodyClasses.hasClass.mockImplementation(name => name === 'death');
+    frame.resolve();
+    expect(await ready).toBe(false);
+    expect(container.inert).toBe(true);
 });

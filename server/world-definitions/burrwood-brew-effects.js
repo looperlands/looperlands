@@ -8,7 +8,8 @@ const {beneficial} = require('../../shared/js/burrwood-brewing');
 // Opt in ordinary species explicitly. Boss tables can include the same
 // provisions, and their summons sometimes reuse ordinary species.
 const ordinary = new Set(['crustthief', 'sumpbeetle', 'rustmite', 'skipper', 'postmoth', 'galemoth',
-    'snapper', 'fiddlefrond', 'thornbuck', 'lanternwing', 'quartzback', 'puffcap', 'prismray', 'cindertail', 'kilnclaw']
+    'snapper', 'fiddlefrond', 'thornbuck', 'lanternwing', 'quartzback', 'puffcap', 'prismray', 'cindertail', 'kilnclaw',
+    'amberburrow', 'flarecoat', 'rifthorn']
     .map(id => entities.find(e => e.id === 'burrwood_' + id).kind));
 const classStats = new Set(['hpRegen', 'meleeDamageTaken', 'meleeDamageDealt', 'rangedDamageDealt', 'attackRate', 'stealth', 'xp', 'hate']);
 
@@ -131,6 +132,12 @@ function createEffects(world) {
         return {reroll, width: 1 + width / 100};
     }
 
+    function hazardDamage(player, id, damage) {
+        if (player.mapId !== 'burrwood' || !id.startsWith('orchard-vent-')) return damage;
+        const ward = active(player)?.stats.lavaWard || 0;
+        return Math.round(damage * (100 - ward) / 100);
+    }
+
     function meleeHit(player, mob, damage) {
         const brew = active(player);
         if (!brew?.stats.reflect || !eligible(mob) || mob.isDead || mob.hitPoints <= 0 ||
@@ -149,7 +156,7 @@ function createEffects(world) {
                 (effect.stat === 'fishing' ? brew.stats.targetWidth : brew.stats[effect.stat])));
     }
 
-    return {active, nearby, visuals, apply, conflict, emptyDrop, fishing, meleeHit, conflictsWithItem};
+    return {active, nearby, visuals, apply, conflict, emptyDrop, fishing, hazardDamage, meleeHit, conflictsWithItem};
 }
 
 module.exports = createEffects;

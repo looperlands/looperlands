@@ -27,8 +27,34 @@
         linear-gradient(to bottom, #556b66 0 32%, #849078 32% 37%, #a39679 37% 76%, #827559 76%);
     box-shadow: inset 2px 2px #fff0b566, inset -2px -2px #48343e55;
 }
+#beach-waves.beach-endless::before {
+    background: url(../img/1/ogre.png) -22px -786px / 576px 864px no-repeat,
+        linear-gradient(to bottom, #704952 0 66%, #4b3546 66%);
+}
+#beach-waves .beach-modes {
+    grid-column: 2;
+    display: flex;
+    border: 2px solid #211822;
+    background: #291d28;
+}
+#beach-waves .beach-modes button {
+    flex: 1;
+    cursor: pointer;
+    padding: 4px;
+    background: none;
+    border: 0;
+    font: inherit;
+    color: var(--panel-muted);
+}
+#beach-waves .beach-modes button[aria-pressed=true] {
+    color: var(--panel-gold);
+    background: #68484b;
+    box-shadow: inset 0 -2px var(--panel-gold), inset 0 2px #a57968;
+}
+#beach-waves .beach-modes button:focus-visible { outline: 2px solid #ffe29a; }
+#beach-waves .beach-modes + p { grid-column: 1 / -1; margin-top: 5px; }
 #beach-waves h2, #beach-waves p { grid-column: 2; overflow-wrap: anywhere; }
-#beach-waves p { font: inherit; margin: 0; padding: 0; color: var(--panel-text); }
+#beach-waves p { font: inherit; margin: 0; padding: 0; color: var(--panel-text); white-space: pre-line; }
 #beach-waves .beach-actions {
     grid-column: 1 / -1;
     display: flex;
@@ -54,11 +80,49 @@
     font: 16px/1.2 GraphicPixel, Pixel, monospace;
     user-select: none;
 }
-#beach-wave-readout { pointer-events: none; }
+#beach-wave-readout {
+    pointer-events: none;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    max-width: calc(100% - 44px);
+    gap: 0 10px;
+    background: #291d28e8;
+    box-shadow: 0 0 0 2px #84584c, 0 0 0 4px #251925;
+    padding: 4px 8px 7px;
+}
+#beach-wave-readout::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 3px;
+    background: linear-gradient(to right, #ffda88 var(--cleared), #674749 var(--cleared));
+}
+#beach-wave-readout .wave-detail {
+    grid-column: 1 / 3;
+    color: #ffda88;
+    font-size: 14px;
+}
+#beach-wave-readout .wave-detail:empty { display: none; }
+#beach-wave-readout button {
+    grid-area: 1 / 3 / 3;
+    pointer-events: auto;
+    background: none;
+    border: 0;
+    border-left: 2px solid #775044;
+    padding: 3px 0 3px 9px;
+    font: inherit;
+    color: #dec3ac;
+    cursor: pointer;
+}
+#beach-wave-readout button:hover { color: #fff3cc; }
+@media (pointer: coarse) {
+    #beach-wave-readout button, #beach-waves .beach-modes button { min-height: 36px; }
+}
 #graveyard-sign-invite { cursor: pointer; border: 0; background: transparent; padding: 4px; text-decoration: underline; }
 #graveyard-sign-invite[hidden], #beach-wave-readout[hidden] { display: none; }
-/* The visible clock is rendered as combat text. Retain its accessible timer. */
-#beach-wave-readout [role=timer] { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+#beach-wave-readout [role=timer] { color: #fff; }
+#beach-wave-readout .urgent { color: #ff997e; }
 
 #beach-wave-clear {
     position: absolute;

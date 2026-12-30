@@ -5,7 +5,7 @@
     const api = './api/shadow-profiles', clone = value => JSON.parse(JSON.stringify(value));
     const titles = {bodies: 'Shadow bodies', paint: 'Paint removal', outdoors: 'Outdoor areas'};
     const singular = {bodies: 'body', paint: 'paint region', outdoors: 'outdoor area'};
-    const shapeNames = {wall: 'Wall or solid object', gable: 'Gabled roof', rock: 'Rock', column: 'Column', glass: 'Glass',
+    const shapeNames = {wall: 'Wall or solid object', gable: 'Gabled roof', tower: 'Flat-roof tower', rock: 'Rock', column: 'Column', glass: 'Glass',
         'round-crown': 'Rounded tree crown', 'bare-tree': 'Branching tree', crown: 'Main oak', 'slate-house': 'Slate house', board: 'Event board'};
     pane.innerHTML = `<header class="pane-heading"><h2>Scenery shadows</h2><p>Edit height profiles for tilesheet objects to shape the shadows they cast in the game. <a href="#documentation/mapmaker-visuals">See visual recipes</a></p></header>
         <div class="world-toolbar"><div class="field"><label for="sp-map">Map</label><select id="sp-map"></select></div><button type="button" id="sp-save" class="primary" disabled>Save changes</button><button type="button" id="sp-reload">Reload</button><a id="sp-lights" href="#lighting">Lights &amp; shadows</a></div>
@@ -242,21 +242,29 @@
         form.replaceChildren(); fieldLimits = [];
         const row = entry();
         if (!row) {form.append(el('p', 'Add a ' + singular[type] + ' or drag a rectangle to start.', {className: 'field-hint'})); return;}
+        const bodyWidth = () => row.bounds[2] - row.bounds[0], bodyHeight = () => row.bounds[3] - row.bounds[1];
+        const towerFrontLimit = () => Math.min(255, bodyHeight() - 1);
         if (type === 'bodies') {
             field(form, 'Body name', row.name, v => {row.name = v;}, {text: true});
-            const known = ['wall', 'gable', 'rock', 'column', 'glass', 'round-crown'];
+            const known = ['wall', 'gable', 'tower', 'rock', 'column', 'glass', 'round-crown'];
             const shape = row.shape || 'wall';
             if (!known.includes(shape)) known.push(shape);
             field(form, 'Shape', shape, value => {
                 row.shape = value;
-                const w = row.bounds[2] - row.bounds[0], h = row.bounds[3] - row.bounds[1];
+                const w = bodyWidth(), h = bodyHeight();
                 if (value === 'round-crown' && !row.crownBottom) {
                     row.crownBottom = Math.max(1, Math.round(h * .72));
                     row.trunk ??= [Math.floor(w * .42), Math.ceil(w * .58)];
                     row.depth = Math.max(1, Math.min(255, Math.round(Math.min(w * .48, row.crownBottom * .6))));
                 }
-                row.front ??= Math.min(160, Math.round(h * .45));
-                row.slope ??= .5; row.depth ??= Math.min(255, Math.max(1, Math.round(w * .25)));
+                if (value === 'tower') {
+                    row.front = Math.max(1, Math.min(towerFrontLimit(), row.front ?? Math.round(h * .8)));
+                    delete row.slope;
+                } else {
+                    row.front = Math.min(160, row.front ?? Math.round(h * .45));
+                    row.slope ??= .5;
+                }
+                row.depth ??= Math.min(255, Math.max(1, Math.round(w * .25)));
                 inspector();
             }, {choices: known.map(v => [v, shapeNames[v] || v])});
         }
@@ -277,12 +285,19 @@
         if (type !== 'bodies') return;
         const parameters = section('Body geometry');
         const change = (key, v) => {if (v === '') delete row[key]; else row[key] = v;};
-        const bodyWidth = () => row.bounds[2] - row.bounds[0], bodyHeight = () => row.bounds[3] - row.bounds[1];
+        const tower = row.shape === 'tower';
         const specs = row.shape === 'bare-tree' ? [
             ['trunkX', 'Trunk center X', .5, 0, () => bodyWidth() - .5],
             ['trunkRadius', 'Trunk radius', .5, .5, bodyWidth], ['forkY', 'First fork Y', 1, 1, bodyHeight]
-        ] : [['front', 'Front height', 1, 0, 160], ['slope', 'Roof slope', .01, 0, 1], ['depth', 'Ground depth', 1, 0, 255]];
-        for (const [key, label, step, min, max] of specs) field(parameters, label, row[key], v => change(key, v), {step, min, max});
+        ] : [
+            ['front', 'Front height', 1, tower ? 1 : 0, tower ? towerFrontLimit : 160],
+            ['slope', 'Roof slope', .01, 0, 1], ['depth', 'Ground depth', 1, 0, 255]
+        ];
+        for (const [key, label, step, min, max] of specs) {
+            if (tower && key === 'slope') continue;
+            field(parameters, label, row[key], v => change(key, v), {step, min, max});
+        }
+        if (tower) form.append(el('p', 'Measure front height from the base to the front edge of the flat roof. The right wall recedes two pixels up for each pixel to the right.', {className: 'field-hint'}));
         if (row.shape === 'round-crown') {
             field(parameters, 'Crown bottom', row.crownBottom, v => change('crownBottom', v), {min: 1, max: bodyHeight});
             field(form, 'Foliage colors', (row.foliageColors || []).join(', '), v => {

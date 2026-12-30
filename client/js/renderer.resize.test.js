@@ -103,13 +103,14 @@ test('portrait adds rows and landscape retains a wide shot without stretching or
 });
 
 test.each([
-    [390, 844, 1005, 15, 32],
-    [844, 390, 188, 30, 12],
-])('the Line 07 reveal fits its own frame and restores the %ipx mobile viewport', (innerWidth, innerHeight, viewportHeight, gridW, gridH) => {
+    [390, 844, 1005, 15, 32, 480, 1005],
+    [844, 390, 188, 30, 12, 480, 188],
+    [1920, 1080, undefined, 45, 21, 1440, 672],
+])('the Line 07 reveal fits its own frame and restores the %ipx viewport', (innerWidth, innerHeight, viewportHeight, gridW, gridH, width, height) => {
     const {renderer, camera, sandbox} = setup();
     sandbox.window = {innerWidth, innerHeight};
     Object.assign(renderer, {game: {}, context: {}, foreground: {}, background: {},
-        initFont: jest.fn(), initFPS: jest.fn(), viewportHeight});
+        initFont: jest.fn(), initFPS: jest.fn(), viewportHeight, cameraMode: 'wide'});
     renderer.canvas.parentElement = {classList: {toggle: jest.fn()}};
     renderer.rescale();
 
@@ -120,6 +121,6 @@ test.each([
 
     renderer.setCinematicFrame(null);
     expect(camera).toMatchObject({gridW, gridH});
-    expect(renderer.canvas).toMatchObject({width: 480, height: viewportHeight});
-    expect(renderer.forecanvas).toEqual({width: 480, height: viewportHeight});
+    expect(renderer.canvas).toMatchObject({width, height});
+    expect(renderer.forecanvas).toEqual({width, height});
 });

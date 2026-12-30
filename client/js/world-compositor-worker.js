@@ -89,7 +89,8 @@
 
         // Diffuse sky in crevices, warm direct light on the exposed planes.
         // Authored local lights take over as their pools brighten.
-        vec3 color = rgb * illumination;
+        vec3 painted = rgb * illumination;
+        vec3 color = painted;
         color += sun * (1.0 - .48 * smoothstep(.57, .90, value)) * (shadow * vec3(-.085, -.05, .06)
             + lit * mix(vec3(.14, .072, -.055), vec3(.25, .085, -.105), lowSun)) * ink;
         color += moon * (sky * (.09 + .24 * value) - rgb * vec3(.10, .032, .0)) * ink;
@@ -107,6 +108,22 @@
         vec3 air = mix(sky * .56, gold, sun);
         color = mix(color, air * ink, .23 * skyLight * distanceFade);
         color *= 1.0 - .12 * atmosphere * dot(pos, pos);
+
+        // Keep the material's hue as moonlight rises. Attenuate only the
+        // extra ambient light, preserving lamp cores and warm pools of light.
+        float surface = 1.0 - light.a;
+        float warmth = smoothstep(.015, .23, illumination.r - illumination.b);
+        float dusk = smoothstep(.0, .68, night);
+        float litY = max(0., dot(color, luma));
+        float paintedY = max(0., dot(painted, luma));
+        vec3 hue = mix(vec3(1), painted / max(.012, paintedY), .89);
+        float ambient = max(0., litY - paintedY);
+        float weight = surface * (1. - .78 * warmth);
+        float lift = weight * mix(.47, .56, dusk);
+        color = mix(color, hue * litY, .73 * surface * dusk * mix(.89, .30, warmth));
+        color *= 1. - lift * ambient / max(.01, litY);
+        color = mix(color, hue * dot(color, luma), weight * sun * .29);
+        color *= 1. - weight * sun * .085 * smoothstep(.35, .76, litY);
 
         // Only tagged emitters add colour to neighbours. Bound the reflected
         // contribution before the shoulder so bright painted surfaces keep detail.
@@ -172,6 +189,7 @@
         const overhead = new Texture(gl, 2), lighting = new Texture(gl, 3);
         const lightField = skylightPass(gl);
         let cascades;
+        const paintSprites = root.WebGLDevice.spritePass(gl);
         let lastText, program, foreground;
         labels.resize(1, 1);
         function draw(layers, textVersion, night, sunlight, environment = {}) {
@@ -190,7 +208,8 @@
             gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
             world.upload(layers.entities);
             if (textVersion != null && textVersion !== lastText) {
-                labels.upload(layers.text);
+                if (environment.labelSprites) paintSprites(labels, environment.labelSprites, width, height);
+                else labels.upload(layers.text);
                 lastText = textVersion;
             } else labels.bind();
             overhead.upload(layers.highEntities);
@@ -217,7 +236,7 @@
             gl.uniform1i(u.cells, radiance ? 5 : 4);
             gl.uniform1i(u.probes, radiance ? 6 : 4);
             gl.uniform1f(u.skyX, skyX);
-            gl.uniform1f(u.atmosphere, atmosphere ? 1 : 0);
+            gl.uniform1f(u.atmosphere, atmosphere ? .75 : 0);
             gl.uniform1i(u.placed, false);
             gl.uniform1i(u.showLabels, textVersion != null);
             gl.uniform2i(u.outputSize, width, height);
@@ -228,10 +247,11 @@
 
         // Adjacent placed sprites share one group. Reuse this frame's lighting
         // and material program, preserving the world texture for the next draw.
-        function drawForeground(canvas) {
+        function drawForeground(canvas, sprites) {
             foreground ??= new Texture(gl, 0);
             gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-            foreground.upload(canvas);
+            if (sprites) paintSprites(foreground, sprites, canvas.width, canvas.height);
+            else foreground.upload(canvas);
             const u = program.begin(canvas.width, canvas.height);
             gl.uniform1i(u.placed, true);
             program.draw();
@@ -289,10 +309,14 @@
             }
         }
 
-        shadeForeground(canvas) {
+        shadeForegroundSprites(sprites) {
+            return this.shadeForeground(this.canvas, sprites);
+        }
+
+        shadeForeground(canvas, sprites) {
             if (this.failed || this.gl.isContextLost()) return;
             try {
-                this.passes.world.drawForeground(canvas);
+                this.passes.world.drawForeground(canvas, sprites);
                 if (!this.gl.isContextLost()) return this.canvas;
             } catch (error) {
                 this.disable(error);

@@ -44,13 +44,40 @@ test('light travels under an elevated plank and is blocked on its way up to a ra
     expect(sample(field, fire, 72, 24)).toBeGreaterThan(200);
 });
 
-test('visibility reuses an unchanging source and responds to moved caster geometry', () => {
+test('a ray at tower height hits the correct elevated or solid column', () => {
+    function roofShadow(x, z, raised) {
+        const width = 64, height = 280;
+        const field = {x: 0, y: 0, width, height, maxHeight: 210,
+            ground: new Uint8Array(width * height), face: new Uint8Array(width * height)};
+        const light = {x: 24, y: 12};
+        field.face[12 * width + 24] = 197; // The emitter sits two pixels above this ledge.
+        field.face[52 * width + 24] = 199;
+        const atlas = {width: 16, height: 16, data: new Uint8Array(16 * 16 * 4)};
+        atlas.data.set([Math.min(255, 3 * z) - Number(raised), z, 252, 255]);
+        place(field, readProxyTile(atlas, 1, field.maxHeight), x, 232 - z);
+        const rgba = new Uint8ClampedArray(width * 64 * 4);
+        makeMask(field, sourcePosition(field, light), 100, {x: 0, y: 0, right: width, bottom: 64}, rgba);
+        return rgba[(52 * width + 24) * 4 + 3];
+    }
+
+    // At two pixels per bit, Z=199 used to alias Z=6 in the next column.
+    expect(roofShadow(26, 6, true)).toBe(0);
+    expect(roofShadow(24, 199, true)).toBe(255);
+    expect(roofShadow(24, 190, false)).toBe(0);
+    expect(roofShadow(24, 204, false)).toBe(255);
+});
+
+function mockCanvas(putImageData = jest.fn()) {
     const previousCanvas = global.OffscreenCanvas;
-    const putImageData = jest.fn();
     global.OffscreenCanvas = class {
         constructor(width, height) { Object.assign(this, {width, height}); }
         getContext() { return {createImageData: (w, h) => ({data: new Uint8ClampedArray(w * h * 4)}), putImageData}; }
     };
+    return () => { global.OffscreenCanvas = previousCanvas; };
+}
+
+test('visibility reuses an unchanging source and responds to moved caster geometry', () => {
+    const putImageData = jest.fn(), restore = mockCanvas(putImageData);
     try {
         const field = scene(), pass = new Pass();
         const frame = {field, terrain: {}, dynamic: [], left: 0, top: 0, width: 112, height: 80, sceneShadows: true};
@@ -65,7 +92,7 @@ test('visibility reuses an unchanging source and responds to moved caster geomet
         frame.dynamic = [{...spot, x: 180}];
         field.ground.fill(0);
         expect(pass.mask(frame, light)).toBeNull();
-    } finally { global.OffscreenCanvas = previousCanvas; }
+    } finally { restore(); }
 });
 
 test('a carried source omits its own player while other lights and overlapping mobs keep casting', () => {
@@ -86,12 +113,48 @@ test('a carried source omits its own player while other lights and overlapping m
     expect(pass.pointField().ground[40 * field.width + 43]).toBe(8);
 });
 
+test('lights share only sampled terrain blocks, including partial blocks at the patch edge', () => {
+    const restore = mockCanvas();
+    try {
+        const width = 141, height = 119, left = -45, top = 200;
+        const pass = new Pass(), light = {x: left + width - 16, y: top + height - 16, radius: 1};
+        let reads = 0;
+        // The small light reaches only the bottom-right corner. Reject scans
+        // of unrelated padding, including a partial row wrapping to the next.
+        const tracked = pixels => new Proxy(pixels, {get(data, key) {
+            if (key !== 'length') {
+                if (key >= data.length || key % width < 96 || key < width * 80) throw new Error('Outside the light blocks');
+                reads++;
+            }
+            return data[key];
+        }});
+        function patch(wall, elevation) {
+            const field = {x: left, y: top, width, height, ground: new Uint8Array(width * height), face: new Uint8Array(width * height)};
+            for (let y = height - 32; y < height; y++) field.ground[y * width + wall] = 20;
+            field.face[field.face.length - 1] = elevation;
+            const terrain = {...field, face: tracked(field.face), ground: tracked(field.ground)};
+            return {field, terrain, left, top, width, height, sceneShadows: true, dynamic: []};
+        }
+        const first = patch(129, 25);
+        const result = pass.mask(first, light);
+        expect(result.highest).toBe(25);
+        expect(reads).toBeGreaterThan(0);
+        reads = 0;
+        const other = pass.mask(first, {...light, owner: 'player'});
+        expect(other.image.data).toEqual(result.image.data);
+        expect(reads).toBe(0);
+
+        const next = patch(112, 12);
+        const changed = pass.mask(next, light);
+        expect(changed.highest).toBe(12);
+        const expected = new Uint8ClampedArray(changed.image.data.length);
+        makeMask(next.field, sourcePosition(next.field, light), 16, changed, expected);
+        expect(changed.image.data).toEqual(expected);
+    } finally { restore(); }
+});
+
 test('moving a caster updates its old and new shadow with the same native pixels as tracing the full light', () => {
-    const previousCanvas = global.OffscreenCanvas, upload = jest.fn();
-    global.OffscreenCanvas = class {
-        constructor(width, height) { Object.assign(this, {width, height}); }
-        getContext() { return {createImageData: (w, h) => ({data: new Uint8ClampedArray(w * h * 4)}), putImageData: upload}; }
-    };
+    const upload = jest.fn(), restore = mockCanvas(upload);
     try {
         const {makeStamp} = require('./height-shadows-worker');
         const width = 180, height = 120, terrain = {x: 0, y: 0, width, height,
@@ -114,5 +177,5 @@ test('moving a caster updates its old and new shadow with the same native pixels
             expect(Buffer.from(result.image.data).equals(Buffer.from(expected))).toBe(true);
         }
         expect(upload.mock.calls.some(args => args.length === 7)).toBe(true);
-    } finally { global.OffscreenCanvas = previousCanvas; }
+    } finally { restore(); }
 });

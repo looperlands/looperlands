@@ -97,6 +97,49 @@ test('a new rounded crown takes editable defaults and field limits from its actu
         trunk: [16, 24], crownBottom: 43, depth: 19, foliageColors: ['#aabbcc', '#002233']});
 });
 
+test('flat-roof towers follow the crop and preserve tall fronts through save and reload', async () => {
+    const h = await setup();
+    h.get('#sp-add').click();
+    const shape = h.field('Shape');
+    expect(shape.options.map(option => option.value)).toContain('tower');
+    shape.value = 'tower'; shape.emit('change');
+    expect(h.field('Front height')).toMatchObject({min: '1', max: '15'});
+    expect(h.get('.sp-fields').all().some(el => el.textContent === 'Roof slope')).toBe(false);
+    const bottom = h.field('Bottom edge');
+    bottom.value = '320'; bottom.emit('input');
+    expect(h.field('Front height').max).toBe('255');
+    bottom.value = '254'; bottom.emit('input');
+    const front = h.field('Front height');
+    expect(front.max).toBe('253');
+    front.value = '199'; front.emit('input');
+    await h.get('#sp-save').click();
+    expect(h.posts[0].bodies.at(-1)).toEqual({name: 'New body', shape: 'tower', bounds: [0, 0, 16, 254], front: 199, depth: 4});
+    expect(h.field('Front height').value).toBe(199);
+    const savedShape = h.field('Shape');
+    savedShape.value = 'wall'; savedShape.emit('change');
+    expect(h.field('Front height')).toMatchObject({min: '0', max: '160', value: 160});
+    expect(h.field('Roof slope').value).toBe(.5);
+});
+
+test.each([120, 213])('the cast preview reserves enough space for a %i-pixel body', height => {
+    const Pass = jest.fn();
+    class Canvas {
+        getContext() {
+            return {drawImage() {}, putImageData() {}, getImageData: () => ({data: new Uint8ClampedArray([255, height, 240, 255])})};
+        }
+        transferToImageBitmap() {}
+    }
+    const context = {importScripts() {}, self: {HeightShadows: {Pass}}, OffscreenCanvas: Canvas};
+    vm.runInNewContext(fs.readFileSync(require.resolve('./shadowprofilepreview-worker'), 'utf8'), context);
+    const bitmap = {width: 16, height: 256, close() {}};
+    context.prepare({proxy: bitmap, artwork: bitmap, paint: []});
+    const [map] = Pass.mock.calls[0];
+    expect(map.profile?.maxHeight).toBe(height > 160 ? height : undefined);
+    const left = map.data.indexOf(1) % map.width;
+    expect(left * 16).toBeGreaterThan(height * 2.05);
+    expect(map.width - left - 1).toBe(left);
+});
+
 test('the cast preview includes distant branches, faint penumbra and the artwork with a clear border on every side', () => {
     const context = {importScripts() {}, self: {}};
     vm.runInNewContext(fs.readFileSync(require.resolve('./shadowprofilepreview-worker'), 'utf8'), context);

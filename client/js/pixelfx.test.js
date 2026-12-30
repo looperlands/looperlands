@@ -2,7 +2,8 @@ const fs=require('fs'),vm=require('vm'),Config=require('../../shared/js/placedfx
 const ShowTime = require('./new-year-showtime-worker');
 let PixelFx,localNow=1000;
 beforeEach(()=>{localNow=1000;});
-vm.runInNewContext(fs.readFileSync(require.resolve('./pixelfx'),'utf8'),{define:(_deps,factory)=>{PixelFx=factory(Config, ShowTime);},performance:{now:()=>localNow},Set,console});
+const placeTrout = vm.runInNewContext(fs.readFileSync(require.resolve('./burrwood-trout-sprites'), 'utf8'), {define: (_deps, factory) => factory()});
+vm.runInNewContext(fs.readFileSync(require.resolve('./pixelfx'),'utf8'),{define:(_deps,factory)=>{PixelFx=factory(Config, ShowTime, placeTrout);},performance:{now:()=>localNow},Set,console});
 const row={id:'camp',name:'Camp',effect:'fire/campfire',x:2,y:3,width:2,height:2,scale:.5,hazard:{warningMs:1500,activeMs:500,cooldownMs:2500,damage:10,tickMs:500,impactMs:0}};
 const setup=reduced=>{const renderer={registerExtension:jest.fn(),setExtensionData:jest.fn()},game={mapId:'main',started:true,renderer,app:{settings:{getReducedMotion:()=>reduced}}};return{fx:new PixelFx(game),game,renderer};};
 test('late packets from other maps are discarded, authoritative hit events deduplicate',()=>{const{fx}=setup(false);fx.receive({type:'hit',mapId:'world_oa',id:1,effect:'impacts/crit-hit'});expect(fx.hits).toHaveLength(0);for(let i=0;i<2;i++)fx.receive({type:'hit',mapId:'world_main',id:1,effect:'impacts/crit-hit',x:2,y:3});expect(fx.hits).toHaveLength(1);});
@@ -11,7 +12,65 @@ test('map transitions clear placements, pause retains the synchronized cycle',()
 test('disabling combat effects suppresses cosmetic hits while preserving map warnings',()=>{const{fx,game,renderer}=setup(false);game.app.settings.getCombatEffectsEnabled=()=>false;fx.receive({type:'map',mapId:'world_main',rows:[row],epoch:0,now:500});fx.receive({type:'hit',mapId:'world_main',id:1,effect:'impacts/crit-hit',x:2,y:3});fx.render(renderer);expect(renderer.setExtensionData).toHaveBeenCalledWith('pixel-fx',[]);expect(renderer.setExtensionData.mock.calls.findLast(c=>c[0]==='pixel-fx-tiles')[1]).toHaveLength(1);});
 test('saved palettes reach the game worker without changing hazard geometry or timing',()=>{const{fx,renderer}=setup(false);fx.receive({type:'map',mapId:'world_main',rows:[{...row,palette:'leaf'}],epoch:0,now:1600});fx.render(renderer);expect(renderer.setExtensionData.mock.calls.findLast(c=>c[0]==='pixel-fx')[1][0]).toMatchObject({palette:'leaf',time:100,x:48,y:64});expect(renderer.setExtensionData.mock.calls.findLast(c=>c[0]==='pixel-fx-tiles')[1][0]).toMatchObject({x:2,y:3,width:2,height:2,phase:{kind:'active'}});});
 
+test('a geyser sounds once per active phase, including reduced motion and map resync', () => {
+    const {fx, game, renderer} = setup(true);
+    game.audioManager = {playGeyser: jest.fn()};
+    const vent = {...row, effect: 'water/geyser'};
+    const packet = {type: 'map', mapId: 'world_main', rows: [vent], epoch: 0, now: 1499};
+    fx.receive(packet);
+    fx.render(renderer);
+    expect(game.audioManager.playGeyser).not.toHaveBeenCalled();
+    localNow++;
+    fx.render(renderer);
+    fx.receive({...packet, now: 1500});
+    fx.render(renderer);
+    expect(game.audioManager.playGeyser).toHaveBeenCalledTimes(1);
+    localNow += Config.cycleDuration(vent);
+    fx.render(renderer);
+    expect(game.audioManager.playGeyser).toHaveBeenCalledTimes(2);
+});
+
 const rendered=(observer,key)=>observer.renderer.setExtensionData.mock.calls.findLast(call=>call[0]===key)[1];
+
+test('original Burrwood trout vary between jumps and keep both splashes on water for the entire animation', () => {
+    const world = require('../../tools/worlds/burrwood.json');
+    const {Field} = require('./watersurfaces');
+    const water = new Field(world.waterSurfaces, require('../maps/world_client_burrwood.json'));
+    const rows = world.placedFx.filter(row => row.id.startsWith('trout'));
+    expect(rows).toHaveLength(6);
+    const observer = setup(false);
+    observer.game.mapId = 'burrwood';
+    observer.game.map = {waterSurfaces: water};
+    observer.fx.receive({type: 'map', mapId: 'world_burrwood', rows, epoch: 0, now: 0, seed: 123});
+    const frame = elapsed => {
+        localNow = 1000 + elapsed;
+        observer.fx.render(observer.renderer);
+        return rendered(observer, 'pixel-fx').map(({id, x, y}) => ({id, x, y}));
+    };
+    for (const row of rows) {
+        const spots = new Set();
+        for (let cycle = 0; cycle < 12; cycle++) {
+            const start = cycle * Config.cycleDuration(row) + 50;
+            const jump = frame(start).find(effect => effect.id === row.id);
+            expect(frame(start + 1500)).toContainEqual(jump);
+            spots.add([jump.x, jump.y].join(','));
+            for (const dx of [-18, 0, 16]) {
+                for (const dy of [-18, -14]) expect(water.sample(jump.x + dx, jump.y + dy)).toBeTruthy();
+            }
+        }
+        expect(spots.size).toBeGreaterThan(5);
+    }
+    observer.game.app.settings.getReducedMotion = () => true;
+    expect(frame(200)).toEqual(frame(12000));
+});
+
+test('a trout ID on a different map keeps its authored sprite position', () => {
+    const observer = setup(false);
+    const trout = require('../../tools/worlds/burrwood.json').placedFx.find(row => row.id === 'trout0');
+    observer.fx.receive({type: 'map', mapId: 'world_main', rows: [trout], epoch: 0, now: 0, seed: 123});
+    observer.fx.render(observer.renderer);
+    expect(rendered(observer, 'pixel-fx')[0]).toMatchObject({id: 'trout0', x: 81.5 * 16, y: 126 * 16});
+});
 
 test('only swimming in reach disturbs a flock, walking disturbs land animals, reduced motion keeps both still', () => {
     const observer = setup(false);

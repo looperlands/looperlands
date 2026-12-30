@@ -183,13 +183,13 @@ define(['jquery', 'area', 'mapassets', 'watersurfaces', 'waterreflections'], fun
             this.tilesize = map.tilesize;
             this.data = map.data;
             this.terrainDecorations = MapAssets.terrainDecorations(this.mapId, map);
-            this.waterTrim = MapAssets.waterTrim(this.mapId);
+            this.waterTrim = MapAssets.waterTrim(this.mapId, map.high);
             this.blocking = map.blocking || [];
             this.plateau = map.plateau || [];
             this.musicAreas = map.musicAreas || [];
             this.ambientSounds = map.ambientSounds || [];
             this.waterSurfaces = map.waterSurfaces?.length ? new WaterSurfaces.Field(map.waterSurfaces, map) : null;
-            // Render through gaps in vegetation without changing swimming, fishing or stone skips.
+            // Render through foreground gaps without changing swimming, fishing or stone skips.
             this.renderedWater = this.waterSurfaces && this.waterTrim?.foreground
                 ? new WaterSurfaces.Field(map.waterSurfaces, map, this.waterTrim.foreground) : this.waterSurfaces;
             for (const area of this.renderedWater?.wet || []) {

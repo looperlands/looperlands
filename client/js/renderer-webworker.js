@@ -177,6 +177,7 @@ async function loadImg(src) {
 
 async function setBodyMap(map) {
     bodyMap = map;
+    proxyAtlas = null;
     outdoorShadowAreas = [];
     heightShadows = null;
     bakedShadowMask = null;
@@ -207,7 +208,8 @@ async function setBodyMap(map) {
         weatherExposure: 'outdoor', authoringAtmosphere: {cycle: true, dayDarkness: 0, nightDarkness: 0,
             dayNight: self.SceneEnvironment.defaults.dayNight}}));
     bakedShadowMask = mask;
-    heightShadows = new self.HeightShadows.Pass(map, atlas);
+    proxyAtlas = atlas;
+    if (!gpuSession?.native) heightShadows = new self.HeightShadows.Pass(map, atlas);
     self.postMessage({type: 'shadowProxyAtlas', ready: true});
 }
 
@@ -302,7 +304,8 @@ function drawScaledImage(ctx, image, x, y, w, h, dx, dy, scale, colorShift = nul
     // Paint masks use the native artwork's full width and can end above the tilesheet's last row.
     const ratio = paint ? paint.width / image.width : 0;
     const masked = paint && y * ratio < paint.height;
-    const cacheKey = imageId(image) + ':' + getCacheKey(x, y, w, h, scale, colorShift) + ':' + cutoutColors.join(';') +
+    const terrainPixels = frameReadsTerrain && image === tileset;
+    const cacheKey = imageId(image) + (terrainPixels ? ':pixels:' : ':') + getCacheKey(x, y, w, h, scale, colorShift) + ':' + cutoutColors.join(';') +
         (masked ? ':paint:' + imageId(paint) : '');
 
     let dxs = dx * scale;
@@ -320,7 +323,7 @@ function drawScaledImage(ctx, image, x, y, w, h, dx, dy, scale, colorShift = nul
         // small surfaces CPU-readable to avoid a GPU stall per cache miss.
         const offCanvas = new OffscreenCanvas(dw, dh);
         const readsPixels = !!colorShift || cutoutColors.length > 0;
-        const offCtx = offCanvas.getContext('2d', readsPixels ? {willReadFrequently: true} : undefined);
+        const offCtx = offCanvas.getContext('2d', readsPixels || terrainPixels ? {willReadFrequently: true} : undefined);
 
         // Disable image smoothing
         offCtx.imageSmoothingEnabled = false;
@@ -381,7 +384,7 @@ function applyColorShift(imageData, colorShift) {
 
 function drawTile(ctx, tileid, tileset, setW, setH, gridW, cellid, scale, slideOffsetX, slideOffsetY, colorShift = null, cutouts = []) {
     if (tileid !== -1) { // -1 when tile is empty in Tiled. Don't attempt to draw it.
-        const appearance = frameTileAppearance.get((cellid % gridW) + ',' + Math.floor(cellid / gridW) + ',' + (tileid + 1));
+        const appearance = frameTileAppearance.size && frameTileAppearance.get((cellid % gridW) + ',' + Math.floor(cellid / gridW) + ',' + (tileid + 1));
         if (appearance) {
             // Retained static tiles only carry the column count.
             const rows = setH ?? tileset.height / tilesize;
@@ -392,7 +395,7 @@ function drawTile(ctx, tileid, tileset, setW, setH, gridW, cellid, scale, slideO
         const tileY = getY(tileid + 1, setW, setH, slideOffsetY) * tilesize;
         const destX = getX(cellid + 1, gridW) * tilesize;
         const destY = Math.floor(cellid / gridW) * tilesize;
-        const colors = cutouts.filter(area => destX >= area.x && destY >= area.y && destX < area.x + area.w && destY < area.y + area.h &&
+        const colors = !cutouts.length ? cutouts : cutouts.filter(area => destX >= area.x && destY >= area.y && destX < area.x + area.w && destY < area.y + area.h &&
             !(area.exclude || []).some(hole => destX >= hole.x && destY >= hole.y && destX < hole.x + hole.w && destY < hole.y + hole.h))
             .flatMap(area => area.colors);
         const scene = frameSkyTerrain;
@@ -422,11 +425,17 @@ function boundedScene(scene) {
 }
 let pendingCanvasSize;
 let composingWorld = false;
-let waterPainter;
+let waterPainter, waterData, proxyAtlas;
+let gpuSession, nativeWorld, comparison;
 let frameExtensions;
+let frameTerrainLayers;
+const terrainPadding = 80;
 let frameCutouts = [], frameCutoutKey = '';
+let frameReadsTerrain = false;
 let frameTileAppearance = new Map(), frameTileAppearanceKey = '';
 let framePending = false, nextFrameTime;
+let refreshState = 'idle';
+let pageVisible = false, pageRefresh = false, useFrameTimer = false, frameTimer;
 let frameMeter;
 const drawWaiters = [];
 let photoRequest;
@@ -435,32 +444,80 @@ let reportedPreviewWeather;
 const FRAME_INTERVAL = 1000 / 60;
 // Tolerate small timestamp jitter without moving the next 60 Hz deadline.
 const FRAME_SLACK = 1.5;
+const REFRESH_TIMEOUT = 250;
+
 function scheduleNextFrame() {
     if (framePending) return;
     framePending = true;
-    function ready(time) {
-        // RAF supplies a monotonic timestamp; a deadline prevents a second 50 FPS gate.
-        if (Number.isFinite(time) && nextFrameTime !== undefined && time < nextFrameTime - FRAME_SLACK) {
-            requestAnimationFrame(ready);
-            return;
-        }
-        framePending = false;
-        if (Number.isFinite(time)) {
-            if (nextFrameTime === undefined || time - nextFrameTime > 250) nextFrameTime = time;
-            do { nextFrameTime += FRAME_INTERVAL; } while (nextFrameTime <= time + FRAME_SLACK);
-        }
-        const message = {type: 'rendered'};
-        if (frameMeter && time - frameMeter.start >= 1000) {
-            message.fps = Math.round(frameMeter.draws * 1000 / (time - frameMeter.start));
-            frameMeter = {start: time, draws: 0};
-        }
-        if (pendingPanelShadow) {
-            message.panelShadow = pendingPanelShadow;
-            pendingPanelShadow = null;
-        }
-        postMessage(message);
+    requestRefresh();
+    armFrameTimer();
+}
+
+// Keep at most one native request outstanding, even if a WebView accepts it
+// but stops delivering refreshes. The next timely refresh takes over again.
+function requestRefresh(overlapDraw = false) {
+    if (refreshState !== 'idle') return;
+    try {
+        if (pageRefresh && overlapDraw && !useFrameTimer) {
+            // Share the cap in worker time so a fast display can't start a
+            // second simulation step on a refresh the worker would reject.
+            postMessage({type: 'requestRefresh', origin: performance.timeOrigin,
+                earliest: (nextFrameTime ?? 0) - FRAME_SLACK});
+        } else if (pageRefresh) postMessage({type: 'requestRefresh'});
+        else requestAnimationFrame(onRefresh);
+        refreshState = 'pending';
+    } catch {
+        // Avoid retrying a rejected worker API on every frame.
+        refreshState = 'unavailable';
+        useFrameTimer = true;
     }
-    requestAnimationFrame(ready);
+}
+
+function onRefresh(time) {
+    refreshState = 'idle';
+    if (!framePending) return;
+    if (Number.isFinite(time) && nextFrameTime !== undefined && time < nextFrameTime - FRAME_SLACK) {
+        // Repeated early or stale timestamps must not restart the timeout.
+        requestRefresh();
+        return;
+    }
+    useFrameTimer = false;
+    acknowledgeFrame(time);
+}
+
+function armFrameTimer() {
+    if (!pageVisible || !framePending || frameTimer !== undefined) return;
+    const delay = useFrameTimer ? Math.max(0, Math.ceil((nextFrameTime ?? 0) - performance.now())) : REFRESH_TIMEOUT;
+    frameTimer = setTimeout(() => {
+        useFrameTimer = true;
+        acknowledgeFrame(performance.now());
+    }, delay);
+}
+
+function cancelFrameTimer() {
+    if (frameTimer !== undefined) clearTimeout(frameTimer);
+    frameTimer = undefined;
+}
+
+function acknowledgeFrame(time) {
+    cancelFrameTimer();
+    framePending = false;
+    if (Number.isFinite(time)) {
+        if (nextFrameTime === undefined || time - nextFrameTime > 250) nextFrameTime = time;
+        // Slack admits an early callback. Using it to discard a future deadline
+        // as well makes rounded timestamps repeatedly skip the next refresh.
+        do { nextFrameTime += FRAME_INTERVAL; } while (nextFrameTime <= time);
+    }
+    const message = {type: 'rendered'};
+    if (frameMeter && time - frameMeter.start >= 1000) {
+        message.fps = Math.round(frameMeter.draws * 1000 / (time - frameMeter.start));
+        frameMeter = {start: time, draws: 0};
+    }
+    if (pendingPanelShadow) {
+        message.panelShadow = pendingPanelShadow;
+        pendingPanelShadow = null;
+    }
+    postMessage(message);
 }
 
 function finishDraw() {
@@ -539,9 +596,13 @@ function captureWorldPhoto(mapId, composite, player) {
 function drawWorldComposite(ctx, frame, includeUi) {
     const {width, height} = canvases.combined;
     const text = includeUi && hasLabels ? textFrameKey : null;
+    // Combat text shares the glyph cache and can evict a label between frames.
+    // The complete 2D text layer still survives for the original upload path.
+    if (text && labelSprites?.some(({image}) => !image.width || !image.height)) labelSprites = undefined;
     const night = Math.min(1, Math.max(0, 1 - GLOBAL_LIGHT_INTENSITY));
     if (!activeCompositor?.draw(ctx, canvases, text, night, frame.sunlight, {
         material: frame.material,
+        labelSprites: text && labelSprites?.length ? labelSprites : undefined,
         skyX: frameSky?.x,
         cameraX: frame.view?.cameraX, cameraY: frame.view?.cameraY,
         atmosphere: !!frameSky && frame.view?.ambienceEnabled !== false && frame.lightOptions?.ambience !== false,
@@ -594,6 +655,9 @@ function drawWorldEffects(ctx, frame, includeUi) {
     const foregroundView = {...view, scene, lightIntensity: GLOBAL_LIGHT_INTENSITY,
         photoSubjects: includeUi ? null : view?.photoSubjects};
     if (frameWeather?.cloudLight || (frameSky && activeCompositor?.shadeForeground)) {
+        if (!frameWeather?.cloudLight && activeCompositor?.shadeForegroundSprites) {
+            foregroundView.shadeForegroundSprites = sprites => activeCompositor.shadeForegroundSprites(sprites);
+        }
         foregroundView.shadePlacedForeground = group => {
             if (frameWeather?.cloudLight) drawFrameClouds(group, view.cameraX, view.cameraY, scale, 'source-atop');
             if (frameSky) return activeCompositor?.shadeForeground?.(group.canvas);
@@ -630,6 +694,7 @@ function applyCanvasSize() {
     }
     terrainCache.clear();
     textFrameKey = undefined;
+    labelSprites = undefined;
 }
 
 // Tile artwork and animation frames share one emitter at the center of the map cell.
@@ -723,20 +788,54 @@ function radianceInputs(frame, tiles) {
     return {field, sources, bounds};
 }
 
-function drawStaticTerrain(id, tiles, cameraX, cameraY, revision, animation, mapId) {
+// Camera scans replace the tile arrays even when the middle of the layer is
+// unchanged. Copy only complete cells with the same ordered artwork. Cutouts
+// need their per-pixel rain contacts rebuilt as part of drawing the tiles.
+function copyTerrainOverlap(ctx, cached, tiles, x, y) {
+    if (!tiles.length || !cached.tiles.length || frameCutouts.length || (cached.x === x && cached.y === y)) return;
+    const left = Math.max(x, cached.x), top = Math.max(y, cached.y);
+    const right = Math.min(x, cached.x) + Math.floor(cached.canvas.width / tilesize) * tilesize;
+    const bottom = Math.min(y, cached.y) + Math.floor(cached.canvas.height / tilesize) * tilesize;
+    if (left >= right || top >= bottom) return;
+    const inside = (tx, ty) => tx >= left && tx < right && ty >= top && ty < bottom;
+    const inOverlap = tile => inside(tile.cellid % tile.gridW * tilesize, Math.floor(tile.cellid / tile.gridW) * tilesize);
+    const before = cached.tiles.filter(inOverlap);
+    if (!before.length) return;
+    const after = tiles.filter(inOverlap);
+    if (before.length !== after.length) return;
+    for (let i = 0; i < before.length; i++) {
+        const a = before[i], b = after[i];
+        if (a.cellid !== b.cellid || a.tileid !== b.tileid || a.gridW !== b.gridW ||
+            a.setW !== b.setW || a.setH !== b.setH || a.colorShift !== b.colorShift ||
+            a.slideOffsetX !== b.slideOffsetX || a.slideOffsetY !== b.slideOffsetY ||
+            a.decoration?.tile !== b.decoration?.tile || a.decoration?.turns !== b.decoration?.turns ||
+            a.decoration?.mirror !== b.decoration?.mirror) return;
+    }
+    const w = right - left, h = bottom - top;
+    ctx.drawImage(cached.canvas, left - cached.x, top - cached.y, w, h, left, top, w, h);
+    return inside;
+}
+
+function drawStaticTerrain(id, tiles, cameraX, cameraY, revision, animation, frame) {
+    const mapId = frame?.mapId;
     const ctx = contexes[id], canvas = canvases[id];
     const key = revision === undefined ? JSON.stringify(tiles) : revision;
     let cached = terrainCache.get(id);
-    if (!cached || cached.key !== key || cached.tileset !== tileset || cached.cutoutKey !== frameCutoutKey || cached.appearanceKey !== frameTileAppearanceKey ||
-        cached.width !== canvas.width || cached.height !== canvas.height ||
+    const compatible = cached && cached.layers === frameTerrainLayers && cached.tileset === tileset && cached.readable === frameReadsTerrain &&
+        cached.cutoutKey === frameCutoutKey && cached.appearanceKey === frameTileAppearanceKey &&
+        cached.width === canvas.width && cached.height === canvas.height;
+    if (!compatible || cached.key !== key ||
         cameraX < cached.x || cameraY < cached.y ||
         cameraX + canvas.width > cached.x + cached.canvas.width ||
         cameraY + canvas.height > cached.y + cached.canvas.height) {
         const x = Math.floor(cameraX / 16) * 16 - 32, y = Math.floor(cameraY / 16) * 16 - 32;
-        const buffer = new OffscreenCanvas(canvas.width + 80, canvas.height + 80);
-        const bufferCtx = buffer.getContext('2d');
+        const buffer = new OffscreenCanvas(canvas.width + terrainPadding, canvas.height + terrainPadding);
+        // Keep both the source tiles and their assembled raster on the same side
+        // of the GPU boundary. A CPU raster fed by GPU tiles stalls once per tile.
+        const bufferCtx = buffer.getContext('2d', frameReadsTerrain ? {willReadFrequently: true} : undefined);
         bufferCtx.imageSmoothingEnabled = false;
         bufferCtx.translate(-x, -y);
+        const copied = compatible && copyTerrainOverlap(bufferCtx, cached, tiles, x, y);
         const tileSources = [];
         let contacts;
         if (id === 'background' && frameCutouts.length && tiles.length) {
@@ -744,12 +843,16 @@ function drawStaticTerrain(id, tiles, cameraX, cameraY, revision, animation, map
             contacts = self.SceneWeather.rainContacts(mapId, tiles[0].gridW);
         }
         for (const tile of tiles) {
+            // A map decoration shares the base tile's position but has its own artwork.
+            const replaced = frameTerrainLayers?.replaces(tile);
+            if (replaced && !tile.decoration) continue;
             const tx = getX(tile.cellid + 1, tile.gridW) * tilesize;
             const ty = Math.floor(tile.cellid / tile.gridW) * tilesize;
-            const source = tileLightAt(tile);
+            const source = !replaced && tileLightAt(tile);
             if (source) tileSources.push(source);
+            if (copied && copied(tx, ty)) continue;
             if (tx + 16 > x && ty + 16 > y && tx < x + buffer.width && ty < y + buffer.height) {
-                const rows = drawTile(bufferCtx, tile.tileid, tileset, tile.setW, tile.setH, tile.gridW, tile.cellid, 1, tile.slideOffsetX, tile.slideOffsetY, tile.colorShift, id === 'background' ? frameCutouts : []);
+                const rows = !replaced && drawTile(bufferCtx, tile.tileid, tileset, tile.setW, tile.setH, tile.gridW, tile.cellid, 1, tile.slideOffsetX, tile.slideOffsetY, tile.colorShift, id === 'background' ? frameCutouts : []);
                 if (tile.decoration && !frameTileAppearance.has(tx / tilesize + ',' + ty / tilesize + ',' + (tile.tileid + 1))) {
                     const {tile: sprite, turns, mirror} = tile.decoration;
                     bufferCtx.save();
@@ -764,22 +867,84 @@ function drawStaticTerrain(id, tiles, cameraX, cameraY, revision, animation, map
             }
         }
         if (cached) cached.canvas.width = cached.canvas.height = 0;
-        cached = {key, tileset, cutoutKey: frameCutoutKey, appearanceKey: frameTileAppearanceKey, x, y, width: canvas.width, height: canvas.height, canvas: buffer, lights: tileSources};
+        cached = {key, tiles, tileset, layers: frameTerrainLayers, readable: frameReadsTerrain, cutoutKey: frameCutoutKey, appearanceKey: frameTileAppearanceKey, x, y, width: canvas.width, height: canvas.height, canvas: buffer, lights: tileSources};
         cached.rainGroundAt = contacts?.has;
         terrainCache.set(id, cached);
     }
     const dx = Math.round(cached.x - cameraX), dy = Math.round(cached.y - cameraY);
+    const variant = composingWorld && rendererExtensions?.terrainVariant?.(frameExtensions, {
+        mapId, scene: frame.scene, worldTime: frame.clock, daylight: frame.atmosphere?.daylight,
+        layer: id, canvas: cached.canvas, x: cached.x, y: cached.y, tiles, lights, tileLights: cached.lights,
+        emissiveGlow: frame.lightOptions?.emissiveGlow !== false, terrainLayers: frameTerrainLayers
+    });
+    const paletteChanged = cached.variant !== variant?.image || cached.opacity !== variant?.opacity;
+    if (paletteChanged) {
+        cached.variant = variant?.image;
+        cached.opacity = variant?.opacity;
+        updateTerrainBlend(cached);
+    }
     // The target already contains both tile layers until the pixel-aligned
     // camera, static raster or animation snapshot changes. Lights still emit.
-    if (!animation || cached.animation !== animation || cached.dx !== dx || cached.dy !== dy) {
+    if (!animation || cached.animation !== animation || cached.dx !== dx || cached.dy !== dy || paletteChanged) {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(cached.canvas, dx, dy);
+        ctx.drawImage(terrainImage(cached), dx, dy);
         cached.dx = dx;
         cached.dy = dy;
         cached.animation = animation;
         cached.animationLights = null;
     }
     tileLights.push(...cached.lights);
+}
+
+function terrainImage(cached) {
+    return cached.blend?.canvas ?? cached.variant ?? cached.canvas;
+}
+
+// Blend once per step in world coordinates, shared by scrolling and water banks.
+function updateTerrainBlend(cached) {
+    if (!cached.variant || cached.opacity === 1) {
+        cached.blend = null;
+        return;
+    }
+    const {width, height} = cached.canvas;
+    const ctx = cached.blend ??= new OffscreenCanvas(width, height).getContext('2d');
+    // Sum premultiplied colours so translucent canopy edges keep their coverage.
+    ctx.clearRect(0, 0, width, height);
+    ctx.globalAlpha = 1 - cached.opacity;
+    ctx.drawImage(cached.canvas, 0, 0);
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = cached.opacity;
+    ctx.drawImage(cached.variant, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+}
+
+// Water effects cover whole cells. Restore just the bank artwork, including
+// gaps between reeds, in the same padded coordinates and palette as the ground.
+function restoreBanks(ctx, banks, cameraX, cameraY) {
+    const cached = terrainCache.get('background');
+    if (!cached?.variant) {
+        drawTileAnimation('background', banks, cameraX, cameraY, ctx);
+        return;
+    }
+    const {width, height} = cached.canvas;
+    if (cached.banks?.tiles !== banks) {
+        const mask = new OffscreenCanvas(width, height);
+        drawTileAnimation('background', banks, cached.x, cached.y, mask.getContext('2d'));
+        cached.banks = {tiles: banks, mask, image: new OffscreenCanvas(width, height)};
+    }
+    const layer = cached.banks;
+    if (layer.variant !== cached.variant || layer.opacity !== cached.opacity) {
+        const paint = layer.image.getContext('2d');
+        paint.clearRect(0, 0, width, height);
+        paint.drawImage(terrainImage(cached), 0, 0);
+        paint.globalCompositeOperation = 'destination-in';
+        paint.drawImage(layer.mask, 0, 0);
+        paint.globalCompositeOperation = 'source-over';
+        layer.variant = cached.variant;
+        layer.opacity = cached.opacity;
+    }
+    ctx.drawImage(layer.image, cached.dx, cached.dy);
 }
 
 let tileLights = [];
@@ -789,7 +954,7 @@ function drawTileAnimation(id, tiles, cameraX, cameraY, ctx = contexes[id]) {
     ctx.save();
     ctx.translate(Math.round(-cameraX), Math.round(-cameraY));
     for (const tile of tiles) {
-        if (tile.tileid === -1) continue;
+        if (tile.tileid === -1 || frameTerrainLayers?.replaces(tile)) continue;
         drawTile(ctx, tile.tileid, tileset, tile.setW, tile.setH, tile.gridW, tile.cellid, 1,
             tile.slideOffsetX, tile.slideOffsetY, tile.colorShift, id === 'background' ? frameCutouts : []);
         const source = tileLightAt(tile);
@@ -818,7 +983,7 @@ function render(command, frame) {
             terrainCache.delete(id);
             return;
         }
-        drawStaticTerrain(id, tiles ?? definition.tiles, cameraX, cameraY, revision, definition?.animation, frame?.mapId);
+        drawStaticTerrain(id, tiles ?? definition.tiles, cameraX, cameraY, revision, definition?.animation, frame);
         return;
     }
     if (terrainRevision === undefined) {
@@ -844,6 +1009,9 @@ function retainAnimations(commands) {
 // Only a fully presented frame can fulfil a photo or draw waiter. A skipped
 // frame still has to acknowledge the game loop and retain incoming tile data.
 function renderFrame(packet) {
+    // Let the page request the next display refresh while the worker draws.
+    // Its reply cannot run until this packet has finished synchronously.
+    if (pageRefresh) requestRefresh((reportedBackend?.backend === 'webgl2' || reportedBackend?.backend === 'webgpu') && !packet.captureOnly);
     retainAnimations(packet.renderData);
     if (!tileset) {
         scheduleNextFrame();
@@ -853,37 +1021,98 @@ function renderFrame(packet) {
     const actors = packet.renderData.find(data => data?.type === 'entities');
     const view = actors && {...filterReadyActors(actors), mapId: packet.mapId, player: packet.player,
         players: packet.ambience?.fx?.players, parallaxTime: frameTime, worldTime: packet.worldTime};
-    if (view && waterPainter) waterPainter.prepare(view, sprites);
+    const native = !!(gpuSession && !gpuSession.failed && packet.backend === 'webgpu' && view);
+    if (gpuSession) {
+        // The two backends accumulate exposures in incompatible targets.
+        if (native !== gpuSession.native && (photoRequest?.sample || photoRequest?.photo)) {
+            photoRequest.release?.();
+            photoRequest.port.postMessage(null);
+            photoRequest = null;
+        }
+        gpuSession.native = native;
+        if (native && !nativeWorld) {
+            scheduleNextFrame();
+            return;
+        }
+        if (!native) {
+            if (!contexes.combined) initOriginalLayers(gpuSession.canvas);
+            if (!heightShadows && proxyAtlas) heightShadows = new self.HeightShadows.Pass(bodyMap, proxyAtlas);
+            if (!waterPainter && waterData?.wet.length) waterPainter = new self.WaterPainter(waterData);
+        }
+    }
+    if (!native && view && waterPainter) waterPainter.prepare(view, sprites);
     if (view && photoRequest?.trackSubjects) view.photoSubjects = [];
     const scale = view?.scale || 1;
-    resizeWorkerLayers(scale);
+    if (!native) resizeWorkerLayers(scale);
+    const output = pendingCanvasSize || canvases.combined || gpuSession?.canvas;
+    const viewport = native ? {width: Math.ceil(output.width / scale), height: Math.ceil(output.height / scale)} : canvases.background;
     if (rendererExtensions?.ready?.(packet.extensions, {...view,
-        viewportWidth: canvases.background.width / scale, viewportHeight: canvases.background.height / scale}) === false) {
+        viewportWidth: native ? viewport.width : viewport.width / scale,
+        viewportHeight: native ? viewport.height : viewport.height / scale}) === false) {
         scheduleNextFrame();
         return;
     }
-    if (pendingCanvasSize) applyCanvasSize();
+    if (!native && pendingCanvasSize) applyCanvasSize();
     composingWorld = true;
     frameEmissionForeground = null;
     frameTerrainBounce.length = 0;
     frameGlowSources = lights;
-    frameExtensions = packet.extensions;
+    // Never use an extension backed by a lost device during fallback, even
+    // if the next game packet was sent before the failure notification.
+    frameExtensions = gpuSession?.failed ? {...packet.extensions, 'burrwood-webgpu': null} : packet.extensions;
     const scene = packet.scene;
     const lightOptions = packet.renderData.find(layer => layer?.id === 'lights')?.options;
     playerPosition = packet.player;
     const animationClock = (packet.serverTime ?? 0) + frameTime;
     const clock = packet.worldTime ?? animationClock;
     const frame = {view, scale, scene, lightOptions, clock, animationClock, captureOnly: packet.captureOnly, atmosphere: authoredLightAt(scene, clock),
-        serverTime: packet.serverTime, mapId: packet.mapId, extensions: packet.extensions, ambience: packet.ambience};
-    const shadows = prepareEnvironment(frame, packet);
+        serverTime: packet.serverTime, mapId: packet.mapId, extensions: frameExtensions, ambience: packet.ambience};
+    const shadows = prepareEnvironment(frame, packet, native, viewport);
+    if (native) {
+        activeCompositor = null;
+        try {
+            const inputs = {tileset: gpuSession.art || tileset, sprites, cursors, terrainDefinitions, lightEmittingTiles, water: waterData,
+                hasLoadedFont, proxyAtlas, bakedShadowMask: shadows.bakedShadowMask, lights, obstacles, bodyMap, extensions: rendererExtensions,
+                width: output.width, height: output.height, shadowScene: shadows.shadowScene,
+                tileAppearance: rendererExtensions?.tileAppearance?.(frameExtensions) || [],
+                cutouts: rendererExtensions?.terrainCutouts?.(frameExtensions, {...view,
+                    viewportWidth: viewport.width, viewportHeight: viewport.height}) || [],
+                helpers: {lightIntersectsView, glowSourcesForTiles, animatedGlow, updateAnimatedLightSource,
+                    emitterRadius, playerLantern, drawWorldAmbience, drawSceneWeather}};
+            inputs.landscape = rendererExtensions?.terrainLayers?.(frameExtensions, {
+                ...view, viewportWidth: viewport.width, viewportHeight: viewport.height, scene, tileset: inputs.tileset,
+                tileAppearance: inputs.tileAppearance, lightEmittingTiles, terrainPadding, footsteps: frameExtensions?.footsteps,
+                sky: frameSky, weather: frameWeather, gpu: nativeWorld.gpu, simulation: packet.simulation
+            });
+            const pending = nativeWorld.draw(frame, packet, inputs, photoRequest);
+            if (comparison) reportArtwork(!!inputs.landscape);
+            if (!pending) photoRequest = null;
+            reportSnowCover(view);
+            if (!packet.captureOnly && reportedBackend?.backend !== 'webgpu') {
+                reportedBackend = {type: 'renderBackend', backend: 'webgpu', unavailable: false};
+                self.postMessage(reportedBackend);
+            }
+        } catch (error) {
+            nativeFailed(error);
+            scheduleNextFrame();
+            return;
+        } finally {
+            composingWorld = false;
+        }
+        if (comparison) recordComparison(frameTime, 'webgpu', packet.captureOnly);
+        finishDraw();
+        return;
+    }
     if (activeCompositor) frame.material = rendererExtensions?.material?.(frame.extensions, view, frame.mapId);
     if (activeCompositor || !requireWebGL2) {
-        prepareTerrain(view);
+        prepareTerrain(view, scene);
         const overlays = drawWorldLayers(packet.renderData, frame, shadows);
         presentFrame(frame, shadows, overlays, packet.player, packet.combatFeedback);
     }
     if (activeCompositor || !requireWebGL2) reportSnowCover(view);
-    if (!shadows.inspect) reportBackend(requireWebGL2 || packet.enhancedLighting);
+    if (!packet.captureOnly && (!shadows.inspect || gpuSession)) {
+        reportBackend(!shadows.inspect && (requireWebGL2 || packet.enhancedLighting));
+    }
     if (requireWebGL2 && !activeCompositor) {
         composingWorld = false;
         framePointShadows = null;
@@ -893,6 +1122,10 @@ function renderFrame(packet) {
         }
         scheduleNextFrame();
         return;
+    }
+    if (comparison) {
+        reportArtwork(!!frameTerrainLayers);
+        recordComparison(frameTime, reportedBackend?.backend, packet.captureOnly);
     }
     finishDraw();
 }
@@ -908,13 +1141,13 @@ function reportSnowCover(view) {
     self.postMessage({type: 'snowCover', cover: lastSnowCover});
 }
 
-function prepareEnvironment(frame, packet) {
+function prepareEnvironment(frame, packet, native, viewport) {
     const {scene, view, lightOptions, clock, animationClock, atmosphere} = frame;
     // Legacy maps can pack an outdoor town and its interiors onto the same sheet
     // without defining gameplay scenes. Limit only the shadow pass to their authored areas.
     const shadowScene = boundedScene(scene) ? scene : packet.mapId === bodyMap?.mapId && outdoorShadowAreas.find(area =>
         insideScene(area, packet.player.x, packet.player.y));
-    const profileOptions = heightShadows && view && packet.mapId === bodyMap?.mapId && shadowScene ? lightOptions : null;
+    const profileOptions = (native ? proxyAtlas : heightShadows) && view && packet.mapId === bodyMap?.mapId && shadowScene ? lightOptions : null;
     const skyOptions = profileOptions && self.SceneEnvironment.outdoors(shadowScene) ? profileOptions : null;
     const inspect = profileOptions?.inspectShadowProxies === true;
     const activeScene = shadowScene || scene;
@@ -933,6 +1166,11 @@ function prepareEnvironment(frame, packet) {
             if (!self.createWeatherHistory) importScripts('weather-history-worker.js');
             weatherHistory ||= self.createWeatherHistory(self.SceneWeather.sample);
             view.groundWeather = weatherHistory(packet.mapId, config, frameWeather, weatherTime, view.parallaxTime, view.sceneId);
+            // A fixed comparison starts at the selected conditions. A seasonal
+            // frame during login must not leave snow on the rainy comparison.
+            if (comparison && packet.previewWeather && config.mode === 'fixed') {
+                view.groundWeather = {wet: frameWeather.rain > 0 ? 1 : 0, snow: frameWeather.snow > 0 ? 1 : 0};
+            }
             if (packet.extensions?.['living-ground']?.snowCover) view.snowDepth = view.groundWeather.snow;
             view.weatherBounds = frameWeatherScene;
         }
@@ -940,7 +1178,7 @@ function prepareEnvironment(frame, packet) {
         // Puddles still need the static surface after rain stops and when
         // reduced motion suppresses the falling drops.
         const wetGround = view.groundWeather?.wet > 0 && packet.extensions?.['living-ground']?.puddles;
-        if ((wetGround || view.rain && !view.reducedMotion) && heightShadows && packet.mapId === bodyMap?.mapId && boundedScene(frameWeatherScene)) {
+        if (!native && (wetGround || view.rain && !view.reducedMotion) && heightShadows && packet.mapId === bodyMap?.mapId && boundedScene(frameWeatherScene)) {
             const {width, height} = canvases.background;
             view.rainSurface = heightShadows.terrain(-Math.round(-view.cameraX), -Math.round(-view.cameraY), width, height, frameWeatherScene);
         }
@@ -968,31 +1206,53 @@ function prepareEnvironment(frame, packet) {
         frameSky = self.HeightShadows.skyLight(clock, cycle, daylight);
         if (frameSky.sun && frameWeather) frameSky.strength *= 1 - .45 * (frameWeather.rain + frameWeather.snow);
         if (outdoorClouds && frameSky.sun && daylight > 0) {
-            const viewport = {x: -Math.round(-view.cameraX), y: -Math.round(-view.cameraY),
-                width: canvases.background.width, height: canvases.background.height};
-            frameWeather.cloudLight = self.SceneWeather.prepareCloudLight(viewport, frameWeather, daylight, animationClock, view.reducedMotion);
+            const cloudView = {x: -Math.round(-view.cameraX), y: -Math.round(-view.cameraY),
+                width: viewport.width, height: viewport.height};
+            frameWeather.cloudLight = self.SceneWeather.prepareCloudLight(cloudView, frameWeather, daylight, animationClock, view.reducedMotion);
             frameSky.cloudField = frameWeather.cloudLight;
         }
+    }
+    frame.sunlight = frameSky?.sun ? Math.min(1, frameSky.strength / FULL_SUN_STRENGTH) * (frameWeather?.directLight ?? 1) : 0;
+    if (frameSky && view) view.sunlight = frame.sunlight;
+    if (native) {
+        frame.weather = frameWeather;
+        frame.weatherScene = frameWeatherScene;
+        frame.sky = frameSky;
+        frame.shadowScene = shadowScene;
+        frame.lightIntensity = sceneLightIntensity(scene, packet.mapId, clock, atmosphere, lightOptions, frameWeather);
+        return {shadowScene, bakedShadowMask: skyOptions && skyOptions.shadows !== false ? bakedShadowMask : null};
     }
     beginWorldFrame(!inspect && (requireWebGL2 || packet.enhancedLighting !== false));
     const shadowSurface = (inspect || skyOptions) && renderSkyShadows(view, shadowScene, frameSky, profileOptions);
     framePointShadows = !inspect && view && lightOptions && (lightOptions.shadows !== false || lightOptions.playerShadow !== false)
         ? {view, scene, mapId: packet.mapId, options: lightOptions, pass: skyOptions ? heightShadows : null} : null;
     setSkyTerrain(bakedShadowMask && skyOptions && skyOptions.shadows !== false ? shadowScene : null);
-    frame.sunlight = frameSky?.sun ? Math.min(1, frameSky.strength / FULL_SUN_STRENGTH) * (frameWeather?.directLight ?? 1) : 0;
-    if (frameSky && view) view.sunlight = frame.sunlight;
     return {skyOptions, inspect, shadowSurface, shadowScene};
 }
 
-function prepareTerrain(view) {
+function prepareTerrain(view, scene) {
+    frameReadsTerrain = rendererExtensions?.readsTerrain?.(frameExtensions) === true;
+    // WebKit can defer decoding each crop of an ImageBitmap until the night
+    // palette reads its pixels. Rasterize the sheet once for pixel-reading maps.
+    if (frameReadsTerrain && !(tileset instanceof OffscreenCanvas)) {
+        const sheet = new OffscreenCanvas(tileset.width, tileset.height);
+        sheet.getContext('2d', {willReadFrequently: true}).drawImage(tileset, 0, 0);
+        // Keep the decoded atlas for WebGPU if the original renderer starts first.
+        if (gpuSession && !gpuSession.failed) gpuSession.art = tileset;
+        else tileset.close();
+        tileset = sheet;
+    }
     const tileAppearance = rendererExtensions?.tileAppearance?.(frameExtensions) || [];
     const appearanceKey = JSON.stringify(tileAppearance);
     if (appearanceKey !== frameTileAppearanceKey) {
         frameTileAppearance = new Map(tileAppearance.map(tile => [tile.x + ',' + tile.y + ',' + tile.from, tile]));
         frameTileAppearanceKey = appearanceKey;
     }
-    frameCutouts = rendererExtensions?.terrainCutouts?.(frameExtensions, {...view,
-        viewportWidth: canvases.background.width, viewportHeight: canvases.background.height}) || [];
+    const viewport = {...view, viewportWidth: canvases.background.width, viewportHeight: canvases.background.height};
+    frameTerrainLayers = rendererExtensions?.terrainLayers?.(frameExtensions, {...viewport, scene, tileset, tileAppearance, lightEmittingTiles, terrainPadding,
+        footsteps: frameExtensions?.footsteps});
+    if (frameTerrainLayers?.lights) tileLights.push(...frameTerrainLayers.lights);
+    frameCutouts = rendererExtensions?.terrainCutouts?.(frameExtensions, viewport) || [];
     frameCutoutKey = JSON.stringify(frameCutouts);
 }
 
@@ -1098,6 +1358,63 @@ function reportBackend(requested) {
     self.postMessage(reportedBackend);
 }
 
+function reportArtwork(landscape) {
+    if (comparison.landscape === landscape) return;
+    comparison.landscape = landscape;
+    comparison.samples = [];
+    self.postMessage({type: 'comparisonArtwork', landscape});
+}
+
+function recordComparison(start, backend, captureOnly) {
+    if (captureOnly) return;
+    const end = performance.now();
+    // Batch samples to avoid a worker message on every draw. Count only
+    // completed frames and never pool numbers across renderer switches.
+    if (comparison.last !== backend) {
+        comparison.last = backend;
+        comparison.samples = [];
+    }
+    comparison.samples.push([end, end - start]);
+    if (comparison.samples.length >= 15) {
+        self.postMessage({type: 'rendererSamples', backend, samples: comparison.samples});
+        comparison.samples = [];
+    }
+}
+
+function nativeFailed(error) {
+    if (gpuSession.failed) return;
+    gpuSession.failed = true;
+    if (comparison) console.warn('WebGPU renderer unavailable', error);
+    self.postMessage({type: 'gpuUnavailable', message: error?.message || 'WebGPU could not render this scene'});
+    if (self.GpuWorld) self.GpuWorld.deviceReady = Promise.resolve(null);
+    nativeWorld?.gpu.device.destroy();
+    nativeWorld = null;
+}
+
+function initWebGPU(nativeCanvas) {
+    try {
+        importScripts('gpu-world-worker.js');
+        // Optional world extensions can share the same device without
+        // acquiring another adapter or owning its lifetime.
+        self.GpuWorld.deviceReady = self.GpuWorld.open(nativeCanvas, nativeFailed).then(world => {
+            if (gpuSession.failed) {
+                world.gpu.device.destroy();
+                return null;
+            }
+            nativeWorld = world;
+            self.postMessage({type: 'gpuReady'});
+            return world.gpu.device;
+        }).catch(nativeFailed);
+    } catch (error) {
+        nativeFailed(error);
+    }
+}
+
+function initOriginalLayers(canvas) {
+    attachLayer('combined', canvas);
+    for (const id of [...worldLayers, 'text']) attachLayer(id, new OffscreenCanvas(1, 1));
+}
+
 function attachLayer(id, canvas) {
     canvases[id] = canvas;
     const ctx = canvas.getContext('2d');
@@ -1106,6 +1423,21 @@ function attachLayer(id, canvas) {
 }
 
 onmessage = (e) => {
+    if (e.data.type === 'pageRefresh') {
+        if (pageRefresh && refreshState === 'pending' && Number.isFinite(e.data.time)) {
+            onRefresh(e.data.time - performance.timeOrigin);
+        }
+        return;
+    }
+    if (e.data.type === 'visibility') {
+        pageVisible = e.data.visible;
+        if (!pageVisible) cancelFrameTimer();
+        else {
+            if (refreshState === 'unavailable') refreshState = 'idle';
+            armFrameTimer();
+        }
+        return;
+    }
     if (e.data.type === 'requireWebGL2') {
         requireWebGL2 = true;
         return;
@@ -1118,10 +1450,11 @@ onmessage = (e) => {
     }
     if (e.data.type === 'setWaterSurfaces') {
         waterPainter = null;
+        if (gpuSession) waterData = e.data;
         if (e.data.wet.length) {
             if (!self.WaterSurfaces) importScripts('watersurfaces.js');
             if (!self.WaterPainter) importScripts('ocean-worker.js', 'water-renderer-worker.js');
-            waterPainter = new self.WaterPainter(e.data);
+            if (!gpuSession?.native) waterPainter = new self.WaterPainter(e.data);
         }
         return;
     }
@@ -1155,6 +1488,7 @@ onmessage = (e) => {
     if (e.data.type === 'notifyOnDraw') {
         drawWaiters.push(e.ports[0]);
     } else if (e.data.type === 'captureWorldPhoto') {
+        photoRequest?.release?.();
         photoRequest?.port.close();
         photoRequest = {port: e.ports[0], mapId: e.data.mapId, expiresAt: e.data.expiresAt,
             trackSubjects: e.data.trackSubjects, exposure: e.data.longExposure === true ? 200 : 0};
@@ -1162,12 +1496,17 @@ onmessage = (e) => {
         const generation = ++tilesetGeneration;
         const {requestId, src} = e.data;
         const previousTileset = tileset;
+        if (gpuSession?.art) {
+            gpuSession.art.close();
+            gpuSession.art = null;
+        }
         scenerySnow = null;
         tileset = undefined;
         clearImageCache();
         terrainCache.clear();
         terrainDefinitions.clear();
-        previousTileset?.close?.();
+        if (previousTileset && previousTileset instanceof OffscreenCanvas) previousTileset.width = 0;
+        else previousTileset?.close?.();
         loadImg(src).then((img) => {
             if (generation !== tilesetGeneration) {
                 img?.close?.();
@@ -1186,8 +1525,13 @@ onmessage = (e) => {
     } else if (e.data.type === "setCanvasSize") {
         pendingCanvasSize = e.data;
     } else if (e.data.type === 'initRenderer') {
-        attachLayer('combined', e.data.canvas);
-        for (const id of [...worldLayers, 'text']) attachLayer(id, new OffscreenCanvas(1, 1));
+        pageVisible = e.data.visible;
+        pageRefresh = e.data.pageRefresh === true;
+        if (e.data.compareRenderers) comparison = {};
+        if (e.data.nativeCanvas) {
+            gpuSession = {canvas: e.data.canvas, native: true};
+            initWebGPU(e.data.nativeCanvas);
+        } else initOriginalLayers(e.data.canvas);
     } else if (e.data.type === 'setCanvas') {
         attachLayer(e.data.id, e.data.canvas);
     } else if (e.data.type === "loadSprite") {
@@ -1230,10 +1574,11 @@ function renderCursor(renderData, clear = true) {
 
 const labelCache = new Map();
 const MAX_LABEL_BYTES = 2 * 1024 * 1024;
-let labelBytes = 0, textFrameKey, hasLabels = false;
+let labelBytes = 0, textFrameKey, labelSprites, hasLabels = false;
 function clearTextCache() {
     for (const label of labelCache.values()) label.canvas.width = label.canvas.height = 0;
     labelCache.clear(); labelBytes = 0; textFrameKey = undefined;
+    labelSprites = undefined;
 }
 
 function cachedLabel(text, fontSize, strokeSize, color, strokeColor, fontWeight = 'normal') {
@@ -1258,6 +1603,7 @@ function cachedLabel(text, fontSize, strokeSize, color, strokeColor, fontWeight 
     label = {canvas, x: left + pad, y: ascent + pad, advance: metrics.width};
     const bytes = canvas.width * canvas.height * 4;
     if (bytes <= MAX_LABEL_BYTES) {
+        label.cached = true;
         labelCache.set(key, label); labelBytes += bytes;
         while (labelCache.size > 256 || labelBytes > MAX_LABEL_BYTES) {
             const oldest = labelCache.keys().next().value, value = labelCache.get(oldest);
@@ -1278,6 +1624,7 @@ function drawText(renderData, clear = true) {
         if (key === textFrameKey) return;
         textFrameKey = key;
         hasLabels = textData.length > 0;
+        labelSprites = hasLabels ? [] : undefined;
         ctx.clearRect(0, 0, canvas.width, canvas.height);
     }
     ctx.save();
@@ -1292,6 +1639,7 @@ function drawText(renderData, clear = true) {
         const label = cachedLabel(text, fontSize, scale === 3 ? 5 : 3, entry.color || 'white', entry.strokeColor || '#373737', entry.fontWeight || 'normal');
         ctx.globalAlpha = entry.globalAlpha ?? 1;
         if (entry.textScale !== undefined || entry.rotation) {
+            if (clear) labelSprites = undefined;
             // Transform the cached bitmap so animation never allocates a label per frame.
             ctx.save();
             ctx.translate(screenX, screenY);
@@ -1300,7 +1648,13 @@ function drawText(renderData, clear = true) {
             ctx.drawImage(label.canvas, -label.x - (entry.centered ? label.advance / 2 : 0), -label.y);
             ctx.restore();
         } else {
-            ctx.drawImage(label.canvas, screenX - label.x - (entry.centered ? label.advance / 2 : 0), screenY - label.y);
+            const dx = screenX - label.x - (entry.centered ? label.advance / 2 : 0), dy = screenY - label.y;
+            ctx.drawImage(label.canvas, dx, dy);
+            if (clear && labelSprites) {
+                if (!label.cached) labelSprites = undefined;
+                else labelSprites.push({image: label.canvas, x: Math.round(dx), y: Math.round(dy),
+                    width: label.canvas.width, height: label.canvas.height, opacity: ctx.globalAlpha});
+            }
         }
     }
     ctx.restore();
@@ -1455,17 +1809,24 @@ function drawEntities(drawEntitiesData, skyOptions, shadowSurface, scene) {
     ctx.save();
     if (composingWorld) {
         rendererExtensions?.draw('background', ctx, frameExtensions, {...drawEntitiesData, scale: 1});
+        if (frameTerrainLayers) {
+            // The retained terrain can supply its lighting during palette preparation.
+            frameTerrainLayers.render?.();
+            ctx.drawImage(frameTerrainLayers.ground, 0, 0);
+        }
         ctx.drawImage(canvases.background, 0, 0);
-        waterPainter?.ground(ctx, drawEntitiesData, tileset, drawEntitySprite);
-        // Water effects are clipped to whole cells. Restore the opaque banks
-        // over reflections and wakes before the ground weather pass.
+        waterPainter?.ground(ctx, drawEntitiesData, tileset, drawEntitySprite, frameTerrainLayers?.ocean);
         const terrain = terrainDefinitions.get('background');
         const banks = terrain?.walkable?.bankTiles;
-        if (waterPainter && banks?.length) drawTileAnimation('background', banks, cameraX, cameraY, ctx);
+        if (waterPainter && banks?.length) restoreBanks(ctx, banks, cameraX, cameraY);
+        // Low foliage sits behind harvestable plants and ground decorations.
+        if (frameTerrainLayers?.plants) ctx.drawImage(frameTerrainLayers.plants, 0, 0);
         rendererExtensions?.draw('ground', ctx, frameExtensions, {...drawEntitiesData, scale: 1,
             sources: {background: canvases.background, tiles: terrain?.tiles, getSprite: loadedSprite,
-                walkable: terrain?.walkable, groundAt: snow?.groundAt},
+                walkable: terrain?.walkable, groundAt: snow?.groundAt, terrainLayers: frameTerrainLayers},
             fireLights: lights.concat(tileLights)});
+        // Flowers and grass belong at the roots, behind the trunks.
+        if (frameTerrainLayers?.trunks) ctx.drawImage(frameTerrainLayers.trunks, 0, 0);
         if (snow?.animatedProps?.length) drawTileAnimation('background', snow.animatedProps, cameraX, cameraY, ctx);
         if (shadowSurface || snow) shadeTerrain(ctx, shadowSurface, scene, cameraX, cameraY, snow);
         ctx.scale(1 / scale, 1 / scale);
@@ -1473,6 +1834,7 @@ function drawEntities(drawEntitiesData, skyOptions, shadowSurface, scene) {
     highCtx.clearRect(0, 0, highCanvas.width, highCanvas.height);
     highCtx.save();
     if (composingWorld) {
+        if (frameTerrainLayers?.canopy) highCtx.drawImage(frameTerrainLayers.canopy, 0, 0);
         highCtx.drawImage(canvases.high, 0, 0);
         if (shadowSurface || snow) shadeTerrain(highCtx, shadowSurface, scene, cameraX, cameraY, snow);
         highCtx.scale(1 / scale, 1 / scale);
@@ -1499,7 +1861,7 @@ function drawEntities(drawEntitiesData, skyOptions, shadowSurface, scene) {
 
     const scenery = composingWorld ? rendererExtensions?.sorted?.(frameExtensions, {
         ...drawEntitiesData, viewportWidth: canvas.width, viewportHeight: canvas.height,
-        waterArea: id => waterPainter?.byId.get(id)?.area
+        waterArea: id => waterPainter?.byId.get(id)?.area, terrainLayers: frameTerrainLayers
     }) || [] : [];
     let foreground;
     const foregroundSurface = () => foreground ??= pointForeground(drawEntitiesData, scenery);
@@ -1839,6 +2201,26 @@ function drawTerrainIllumination(ctx, setting, cameraX, cameraY) {
     ctx.restore();
 }
 
+function sceneLightIntensity(scene, mapId, clock, atmosphereLight, options, state) {
+    let intensity;
+    if (atmosphereLight) {
+        intensity = 1 - atmosphereLight.darkness;
+    } else if (scene?.dn_cycle && scene.dn_cycle !== 'false') {
+        const daylight = cycleDaylight(mapId, clock);
+        const min = mapId === 'main' ? MAIN_MAP_MIN_LIGHT_INTENSITY : MIN_GLOBAL_LIGHT_INTENSITY;
+        const max = mapId === 'main' ? MAIN_MAP_MAX_LIGHT_INTENSITY : MAX_GLOBAL_LIGHT_INTENSITY;
+        intensity = min + daylight * (max - min);
+    } else {
+        intensity = 1 - (parseFloat(scene?.darkness) || 0);
+    }
+    if (state && options?.ambience !== false) {
+        // Night haze gives way to the spatial daylight pass through dawn and dusk.
+        const haze = 1 - (state.cloudLight?.daylight || 0);
+        intensity = Math.max(0, intensity - state.darkness * haze);
+    }
+    return intensity;
+}
+
 function renderLightOverlay(lightSources, cameraX, cameraY, scale, serverTime, scene, tileLights, options, mapId, worldTime,
     atmosphereLight = authoredLightAt(scene, worldTime ?? serverTime + performance.now())) {
 
@@ -1846,27 +2228,13 @@ function renderLightOverlay(lightSources, cameraX, cameraY, scale, serverTime, s
     OPTION_PLAYER_SHADOW = options?.playerShadow ?? true;
     OPTION_DYNAMIC_LIGHTS = options?.dynamicLights !== false && options?.reducedMotion !== true;
 
-    if (atmosphereLight) {
-        GLOBAL_LIGHT_INTENSITY = 1 - atmosphereLight.darkness;
-    } else if(scene.dn_cycle && scene.dn_cycle !== "false") {
-        const daylight = cycleDaylight(mapId, worldTime ?? serverTime + performance.now());
-        const min = mapId === 'main' ? MAIN_MAP_MIN_LIGHT_INTENSITY : MIN_GLOBAL_LIGHT_INTENSITY;
-        const max = mapId === 'main' ? MAIN_MAP_MAX_LIGHT_INTENSITY : MAX_GLOBAL_LIGHT_INTENSITY;
-        GLOBAL_LIGHT_INTENSITY = min + daylight * (max - min);
-    } else {
-        GLOBAL_LIGHT_INTENSITY = 1 - parseFloat(scene.darkness);
-    }
     const weather = !composingWorld && sceneForecast(scene, mapId);
     let state = composingWorld ? frameWeather : null;
     if (weather && options?.ambience !== false) {
         if (!self.SceneWeather) importScripts('weather-worker.js');
         state = self.SceneWeather.sample(weather, worldTime ?? serverTime + performance.now());
     }
-    if (state && options?.ambience !== false) {
-        // Night haze gives way to the spatial daylight pass through dawn and dusk.
-        const haze = 1 - (state.cloudLight?.daylight || 0);
-        GLOBAL_LIGHT_INTENSITY = Math.max(0, GLOBAL_LIGHT_INTENSITY - state.darkness * haze);
-    }
+    GLOBAL_LIGHT_INTENSITY = sceneLightIntensity(scene, mapId, worldTime ?? serverTime + performance.now(), atmosphereLight, options, state);
     // Clear the light canvas
     let canvas = canvases['lighting'];
     let ctx = contexes['lighting'];
@@ -2090,11 +2458,8 @@ function subtractEmissiveOcclusion(ctx, source, region, options) {
 }
 
 function updateAnimatedLightSource(lightSource, time) {
-    if(!OPTION_DYNAMIC_LIGHTS) {
-        return lightSource
-    }
-
-    // Animation must not mutate the map light; repeated frames stay near its base size.
+    // Both renderers gate animation on this frame's settings. Canvas state
+    // may belong to a previous frame when WebGPU samples the same map light.
     lightSource = {...lightSource};
     if (lightSource.animation instanceof Function) {
         lightSource.animation(lightSource, time);

@@ -79,6 +79,11 @@ test('Burrwood charts stop at region borders and mark every quest giver on the r
     expect(at(86, 160)).toMatchObject({y: 160, height: 100});
     expect(at(28, 439)).toMatchObject({x: 0, y: 420, width: 57, height: 40});
     expect(at(140, 540)).toMatchObject({y: 500, height: 76});
+    expect(at(77, 715).markers[0].name).toContain('The Last Kiln');
+    expect(at(10, 942)).toMatchObject({
+        x: 0, y: 912, width: 86, height: 56,
+        markers: [{name: 'Lavaland · Cinder Orchard', style: 'area-name'}]
+    });
     const {staticEntities} = require('../../server/maps/world_server_burrwood.json');
     const entities = require('../../shared/js/mapmakerentities.json');
     const {quests} = require('../../tools/quests/burrwood.json');

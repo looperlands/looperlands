@@ -1,10 +1,11 @@
-define(['worldfxconfig', 'lunarmotion', 'living-world-effects'], function (Config, lunarMotion, LivingWorldEffects) {
+define(['worldfxconfig', 'lunarmotion', 'living-world-effects', 'burrwood-webgpu'], function (Config, lunarMotion, LivingWorldEffects, BurrwoodWebGPU) {
     const PARTICLE_LIMIT = 256;
     const trailColors = {"trail:golden-sparks": ["#ffe7af", "#f1cd85", "#b78b57"], "trail:blue-sparks": ["#c4efff", "#69c9ff", "#3986cf"], "trail:green-sparks": ["#d1ffd5", "#7fe89a", "#3aab70"], "trail:pink-sparks": ["#ffe0ef", "#ff9bcf", "#cd5b9b"], "trail:purple-sparks": ["#ecddff", "#c09aff", "#8658cd"]};
     class WorldFx {
         constructor(game, random = Math.random) {
             this.game = game;
             this.livingWorld = new LivingWorldEffects();
+            this.burrwoodGPU = new BurrwoodWebGPU();
             this.random = random;
             this.flags = {...Config.defaults};
             this.sceneFlags = {};
@@ -243,6 +244,7 @@ define(['worldfxconfig', 'lunarmotion', 'living-world-effects'], function (Confi
             }
             const scene = this.scene();
             this.livingWorld.select(renderer, this.mapId, scene?.id, this.effectiveFlags);
+            this.burrwoodGPU.sync(renderer, this.game.map);
             if (this.game.app?.settings?.getReducedMotion?.()) {
                 this.clear();
                 return;

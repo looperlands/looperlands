@@ -52,6 +52,17 @@ function setup() {
     return {nav, app, game, byId, element, document, window, root, press};
 }
 
+test('menu shortcuts and controller input wait until the splash releases the world', () => {
+    const {byId, nav, press, root} = setup();
+    byId('container').inert = true;
+    expect(nav.isSuspended('gamepad')).toBe(true);
+    press('Escape');
+    expect(root.hidden).toBe(true);
+    byId('container').inert = false;
+    press('Escape');
+    expect(root.hidden).toBe(false);
+});
+
 test('Escape moves focus from the world into the menu and arrow/Tab wrap around available actions', () => {
     const {app, game, element, document, root, press} = setup();
     const bag = element('bag'), journal = element('journal');
@@ -90,6 +101,23 @@ test.each([300, 600])('a %i px progression card opens at the top and keeps the f
         press('Tab');
     }
     expect(document.activeElement).toBe(flip);
+});
+
+test('the gamepad cycles camera styles while the keyboard keeps native select behavior', () => {
+    const {nav, document, byId, element, press} = setup();
+    const panel = byId('settings');
+    const camera = Object.assign(element('cameraMode'), {
+        tagName: 'SELECT', selectedIndex: 3, options: ['smooth', 'standard', 'ahead', 'wide'], editable: true
+    });
+    const changed = jest.fn();
+    camera.addEventListener('change', changed);
+    panel.children = [camera];
+    document.body.classList.add('settings');
+    camera.focus();
+    expect(press('ArrowDown')).toBe(false);
+    nav.select(panel);
+    expect(camera.selectedIndex).toBe(0);
+    expect(changed).toHaveBeenCalledTimes(1);
 });
 
 test('directional selection, direct slot assignment and Back respect the inventory picker', () => {

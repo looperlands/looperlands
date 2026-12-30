@@ -1,11 +1,11 @@
 define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animation', 'sprite', 'tile',
         'warrior', 'gameclient', 'audio', 'updater', 'transition', 'combatfeedback', 'toolimpactfeedback',
         'item', 'mob', 'npc', 'player', 'character', 'chest', 'mobs', 'exceptions', 'fieldeffect', 'config', 'float', 'projectile', 'tileactions',
-        'worldambience', 'worldscenery', 'conversationhold', 'worldfx', 'pixelfx', 'worldtime-worker', 'pickupfeedback', 'combatprototype', 'maptransition', 'scriptedsequenceplayer', 'ufochase', 'turtlesurfer', 'beachwaves', 'pinball', 'nexuspiano', 'taiko-band', 'dartsfeedback', 'darts-room-sound', 'pinball-room-audio', 'cabinet-audio', 'bowling-spectator', '../../shared/js/tilevisibility', 'skipping-stone', 'midway', 'woodland-access', 'relay-access', '../../shared/js/gametypes', '../../shared/js/altnames'],
+        'worldambience', 'worldscenery', 'conversationhold', 'worldfx', 'pixelfx', 'worldtime-worker', 'pickupfeedback', 'combatprototype', 'maptransition', 'scriptedsequenceplayer', 'ufochase', 'turtlesurfer', 'beachwaves', 'pinball', 'nexuspiano', 'taiko-band', 'dartsfeedback', 'darts-room-sound', 'pinball-room-audio', 'cabinet-audio', 'bowling-spectator', '../../shared/js/tilevisibility', 'skipping-stone', 'midway', 'woodland-access', 'motioncamera', 'relay-access', '../../shared/js/gametypes', '../../shared/js/altnames'],
 
     function (FootstepFeedback, InfoManager, BubbleManager, Renderer, Mapx, Animation, Sprite, AnimatedTile,
               Warrior, GameClient, AudioManager, Updater, Transition, CombatFeedback, ToolImpactFeedback,
-              Item, Mob, Npc, Player, Character, Chest, Mobs, Exceptions, Fieldeffect, Config, Float, Projectile, TileActions, WorldAmbience, WorldScenery, ConversationHold, WorldFx, PixelFx, WorldTime, PickupFeedback, CombatPrototype, MapTransition, SequencePlayer, UfoChase, TurtleSurfer, BeachWaves, Pinball, NexusPiano, TaikoBand, DartsFeedback, playDartsRoomSound, PinballRoomAudio, CabinetAudio, BowlingSpectator, TileVisibility, SkippingStone, Midway, WoodlandAccess, RelayAccess) {
+              Item, Mob, Npc, Player, Character, Chest, Mobs, Exceptions, Fieldeffect, Config, Float, Projectile, TileActions, WorldAmbience, WorldScenery, ConversationHold, WorldFx, PixelFx, WorldTime, PickupFeedback, CombatPrototype, MapTransition, SequencePlayer, UfoChase, TurtleSurfer, BeachWaves, Pinball, NexusPiano, TaikoBand, DartsFeedback, playDartsRoomSound, PinballRoomAudio, CabinetAudio, BowlingSpectator, TileVisibility, SkippingStone, Midway, WoodlandAccess, MotionCamera, RelayAccess) {
         const mainFish = [
             'pennyfin', 'lilyperch', 'millpondkoi', 'bottlefin',
             'brookdarter', 'copperbarbel', 'glasspike',
@@ -22,9 +22,17 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
             'riverwater', 'tinyfiddle', 'royalplunger',
             'flourfin', 'splinterbarb', 'stonesucker', 'risingsack', 'pikelunch',
             'spindleloach', 'paddleperch', 'pikepencil', 'rivetscale', 'clockduck',
-            'glasswingkoi', 'pocketmill', 'bellringer'
+            'glasswingkoi', 'pocketmill', 'bellringer',
+            'coalfin', 'glassjaw', 'sunforge', 'kilnkey'
         ];
+        const lavaLakes = new Set(['mainLava', 'burrwoodLava']);
         const vendingMachineLakes = new Set(['m88nDreamPond3', 'mrmchipmachine', 'mrmsodamachine']);
+
+        // The worker buffers two tiles before the snapped origin and three after
+        // the viewport. The last trailing tile covers fractional camera motion.
+        const retainedTileShift = 2;
+        const terrainMargin = 2 + retainedTileShift;
+        const lightMargin = 20 + retainedTileShift;
 
         function tileClipScene(game) {
             if (game.scriptedSequence?.cameraActive) return null;
@@ -6375,6 +6383,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.renderer.setExtensionData?.('darts', null);
                 this.dartsBoard = null;
                 this.mapId = mapId;
+                this.motionCamera = null;
                 this.tileStageRevisions = {};
                 this.combatFeedback.clear();
                 this.toolImpactFeedback.clear();
@@ -6948,6 +6957,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
             },
 
             focusPlayer: function () {
+                this.motionCamera = null;
                 this.renderer.camera.lookAt(this.player);
             },
 
@@ -7051,7 +7061,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
             castFloat: function (float) {
                 this.removeFloat(float.id);
-                float.isLava = this.map.getBaseLakeName(float.gridX, float.gridY) === 'mainLava';
+                float.isLava = lavaLakes.has(this.map.getBaseLakeName(float.gridX, float.gridY));
                 this.floats[float.id] = float;
                 this.scheduleFloatRemoval(float, float.despawnDuration);
 
@@ -7355,6 +7365,50 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 return this.app.settings.getCenteredCamera();
             },
 
+            updateCamera: function () {
+                if (this.arcadeSession?.updateView) {
+                    this.motionCamera = null;
+                    this.arcadeSession.updateView(this.currentTime);
+                    return;
+                }
+                if (this.penguinCrossing?.active) {
+                    this.motionCamera = null;
+                    this.penguinCrossing.updateView();
+                    return;
+                }
+                if (this.scriptedSequence?.cameraActive) {
+                    this.motionCamera = null;
+                    return;
+                }
+                const {renderer, player} = this;
+                const focus = this.band?.stageFocus();
+                if (focus || !this.canUseCenteredCamera()) {
+                    this.motionCamera = null;
+                    if (focus) renderer.camera.follow(focus);
+                    return;
+                }
+
+                const mode = this.map?.mapId && renderer.getCameraMode();
+                if (!player || player.isDead ||
+                    (mode !== 'smooth' && mode !== 'ahead') || this.app.settings.getReducedMotion()) {
+                    this.motionCamera = null;
+                    renderer.camera.follow(player);
+                    return;
+                }
+
+                if (this.motionCamera?.mode !== mode) this.motionCamera = new MotionCamera(mode);
+                const point = this.motionCamera.focus(player, this.currentTime);
+                // Easing can carry another tile under a stationary cursor after the player stops.
+                const {camera} = renderer;
+                const {x, y} = camera;
+                camera.follow(point);
+                if (this.mouse && (camera.x !== x || camera.y !== y)) {
+                    const before = this.mouseTileAt(x, y);
+                    const after = this.mouseTileAt(camera.x, camera.y);
+                    if (before.x !== after.x || before.y !== after.y) this.movecursor();
+                }
+            },
+
             tick: function () {
                 this.currentTime = new Date().getTime();
 
@@ -7367,19 +7421,15 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     if (this.movementSpeedLimitSync) this.flushMovementSpeedLimit();
                     this.scriptedSequence?.tick(this.currentTime);
                     this.objectiveGuide?.update();
+                    this.touchListener?.updateControls();
                     this.turtleSurfer?.render();
-                    if (this.arcadeSession?.updateView) this.arcadeSession.updateView(this.currentTime);
-                    else if (this.penguinCrossing?.active) this.penguinCrossing.updateView();
-                    else if (!this.scriptedSequence?.cameraActive) {
-                        const focus = this.band?.stageFocus();
-                        if (focus || this.canUseCenteredCamera()) this.renderer.camera.follow(focus || this.player);
-                    }
-                    // A step can change the scene before camera.follow moves the viewport.
-                    // Scan only the final grid so the worker can reuse unchanged terrain.
+                    this.updateCamera();
+                    // Measure from the last scan, after the camera and scene have settled.
                     const camera = this.renderer.camera, area = this.visibleTileArea;
                     if (camera && (!area || area.map !== this.map || area.tileset !== this.renderer.tileset ||
                         area.scene !== tileClipScene(this) ||
-                        area.x !== camera.gridX || area.y !== camera.gridY ||
+                        Math.abs(area.x - camera.gridX) > retainedTileShift ||
+                        Math.abs(area.y - camera.gridY) > retainedTileShift ||
                         area.w !== camera.gridW || area.h !== camera.gridH)) {
                         this.findVisibleTiles();
                     }
@@ -7478,7 +7528,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 const animatedTilesLength = animatedTiles.length;
                 for (let i = 0; i < animatedTilesLength; i++) {
                     let tile = animatedTiles[i];
-                    let extra = this.map.isLightTile(tile.id) ? 20 : 2;
+                    const extra = this.map.isLightTile(tile.id) ? lightMargin : terrainMargin;
 
                     if (this.camera && this.camera.isVisiblePosition(tile.x, tile.y, extra) && (!scene || !scene.isOutOfBounds(tile.x, tile.y))) {
                         visibleAnimatedTiles.push(tile);
@@ -7514,7 +7564,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     } else if (m.isHighTile(id) && !m.isAnimatedTile(id)) {
                         self.visibleHighTiles.push({tileid: id, setW: tilesetwidth, gridW: m.width, cellid: index});
                     }
-                }, 2);
+                }, terrainMargin);
 
                 this.forEachVisibleTile(function (id, index) {
                     if (!m.isLightTile(id)) {
@@ -7526,7 +7576,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     } else if (m.isHighTile(id) && !m.isAnimatedTile(id)) {
                         self.visibleHighTiles.push({tileid: id, setW: tilesetwidth, gridW: m.width, cellid: index});
                     }
-                }, 20);
+                }, lightMargin);
 
                 this.visibleTileArea = {
                     map: m, tileset: this.renderer.tileset, scene: tileClipScene(this),
@@ -9252,18 +9302,21 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.client.sendHello(this.player);
             },
 
+            mouseTileAt: function (cameraX, cameraY) {
+                const {scale, tilesize} = this.renderer;
+                // Include the fractional camera offset before snapping to the grid.
+                return {
+                    x: Math.floor((this.mouse.x / scale + cameraX) / tilesize),
+                    y: Math.floor((this.mouse.y / scale + cameraY) / tilesize)
+                };
+            },
+
             /**
              * Converts the current mouse position on the screen to world grid coordinates.
              * @returns {Object} An object containing x and y properties.
              */
             getMouseGridPosition: function () {
-                var c = this.renderer.camera,
-                    s = this.renderer.scale,
-                    ts = this.renderer.tilesize,
-                    // Camera easing leaves an offset within the current tile.
-                    // Convert through its full pixel position before snapping to the grid.
-                    x = Math.floor((this.mouse.x / s + c.x) / ts),
-                    y = Math.floor((this.mouse.y / s + c.y) / ts);
+                const c = this.renderer.camera;
 
                 // A hovering saucer can be a full tile above its targetable ground position.
                 for (const [actor, pose] of this.worldFx?.motion || []) {
@@ -9275,7 +9328,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         return {x: actor.gridX, y: actor.gridY};
                     }
                 }
-                return {x: x, y: y};
+                return this.mouseTileAt(c.x, c.y);
             },
 
             /**
@@ -10035,14 +10088,16 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 }
             },
 
+            getClosestTarget: function () {
+                return _.min(this.getMobDistances(), mobDistance => mobDistance.distance).entity;
+            },
+
             highlightClosestTarget: function () {
                 if (this.highlightedTarget) {
                     this.highlightedTarget.setHighlight(false);
                 }
 
-                this.highlightedTarget = _.min(this.getMobDistances(), (mobDistance) => {
-                    return mobDistance.distance;
-                }).entity;
+                this.highlightedTarget = this.getClosestTarget();
 
                 if (this.highlightedTarget) {
                     this.highlightedTarget.setHighlight(true);
@@ -10109,7 +10164,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 }
 
                 this.app.hideChat();
-                if (pos === undefined) {
+                const pointerClick = pos === undefined;
+                if (pointerClick) {
                     if (this.map?.photoWallTile && WorldScenery.inspectPhoto(this)) return;
                     pos = this.getMouseGridPosition();
                 }
@@ -10165,6 +10221,9 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     && (!this.hoveringPlateauTile || pos.keyboard)
                     && !hoveringPanel
                     && !(this.doorCheck)) {
+
+                    // A water tile can reject movement and still take a ripple.
+                    if (pointerClick) this.renderer?.queueSurfaceClick?.();
 
                     // A swimmer or item can occupy the same tile as our float.
                     if (this.player.isFishing) {
@@ -10380,23 +10439,9 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         this.app.setBackground('black');
                     }
 
-                    let self = this;
-                    setTimeout(() => {
-                        self.renderer.clearScreen(this.renderer.context);
-                        self.renderer.redrawTerrain = true;
-                        self.resetZone();
-                    }, 10)
-                    setTimeout(() => {
-                        self.renderer.clearScreen(this.renderer.context);
-                        self.renderer.redrawTerrain = true;
-                        self.resetZone();
-                    }, 100)
-                    setTimeout(() => {
-                        self.renderer.clearScreen(this.renderer.context);
-                        self.renderer.redrawTerrain = true;
-                        self.resetZone();
-                    }, 1000)
-
+                    // Animation instances already cover the entire map. The next
+                    // tick clips both layers to this scene after camera.follow.
+                    this.refreshScenePrompts();
                 }
             },
 
@@ -10854,10 +10899,14 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 return !_.isNull(this.currentZoning);
             },
 
-            resetZone: function () {
+            refreshScenePrompts: function () {
                 this.bubbleManager.clean();
                 // Scene redraws clear bubbles even when the player is still at the water.
                 if (this.playerPositionReady && this.gamepadListener) this.showArrivalPrompt();
+            },
+
+            resetZone: function () {
+                this.refreshScenePrompts();
                 this.initAnimatedTiles();
                 this.renderer.renderStaticCanvases();
             },
@@ -11629,7 +11678,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         if (distance === 2 && this.map.isDoor(gridX + dx, gridY + dy)) continue;
                         const baseLake = this.map.getBaseLakeName(x, y);
                         const offshore = baseLake === 'mainCoast' && dy === 1;
-                        if (!bank && !offshore && baseLake !== 'mainLava') continue;
+                        if (!bank && !offshore && !lavaLakes.has(baseLake)) continue;
                         if (this.map.isDoor(x, y) || !this.map.getLakeName(x, y)) continue;
                         return {gridX: x, gridY: y, baseLake};
                     }
@@ -11656,7 +11705,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 const spot = this.fishingInteractionSpot();
                 if (!spot) return;
 
-                const label = spot.baseLake === 'mainLava' ? 'Fish in lava' : 'Fish';
+                const label = lavaLakes.has(spot.baseLake) ? 'Fish in lava' : 'Fish';
                 const {gridX, gridY} = player;
                 const id = 'fishing-prompt';
                 this.createBubble(id, this.getInteractionPrompt(label), () =>

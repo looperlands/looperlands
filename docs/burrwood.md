@@ -39,6 +39,8 @@ For a local WebGL2-only test, keep the launcher’s sessionId and replace all ot
 
 Walk west from Oak Hall to the oak door beneath the teal roof. Step north from **74, 116** into the clubhouse. Owning a Woodland Folk avatar in the linked wallet is enough, whatever avatar you play. Walk south from the central rug to return to the square.
 
+Your companion follows you into the clubhouse and up and down the dungeon stairs. You can also summon one inside the clubhouse or on any dungeon floor.
+
 Tansy brings pie at 19:30, Purl brings a letter at 20:00 and Fenn follows at 20:30. They head home at 22:00. Allow time for the walk from the market. Visit the long table, greet a neighbour in world chat or ask about supper or the moths. The card table, knitting, star charts and tea blending are scenery for future games.
 
 Go east through the glasshouse and south to the stair lanterns. Follow the moths to the lantern court. Defeat the Velvet Matriarch and her guards for the first shared chest. Take the amber-lit stairs to Lost Post or use the western steps to return to the clubhouse. Each lower floor has one shared chest. Blue lights mark the way back up.
@@ -70,7 +72,7 @@ A green check identifies a reply you’ve already chosen. This history stays in 
 Press **M** to see your region, its area names and nearby quest givers. Look for **Iris** on the north bank of Stump Pond (**99, 82**). From Stump Square, walk east past the hot-air balloon, follow the road north along the pond and turn left above the orange tree. Press **E** beside the mouse in the yellow beret. Choose any of her four books. Only one can be active at a time.
 
 - **Hold Still, Burrwood!** has 16 wildlife portraits. Try the ducks on the pond first.
-- **A Traveller’s Guide to Burrwood** has 18 dangerous species on public routes. Photograph them alive. You can finish without entering the Woodland Folk dungeon.
+- **A Traveller’s Guide to Burrwood** has 21 dangerous species on public routes. Photograph them alive. Look for Amberburrow, Flarecoat and Rifthorn in [Lavaland](#training-and-party-routes). You can finish without entering the Woodland Folk dungeon.
 - **Faces of Burrwood** has 44 neighbours. Include your own avatar in each picture. Stand next to Iris for the first one.
 - **The Sky in Pieces** has 16 sketches. Match them in any order to bring a private panorama of Burrwood to life.
 
@@ -135,6 +137,23 @@ Touching gears reverse the spin. Blue pins take small gears. Select a belt and t
 
 Local Toolbox testers can start at **A Tooth Short · Pike**, **Gears** or **Millrace**. Use the same saved character in a normal local session to check persistence. Each new suite launch creates a fresh character. Free avatars keep the repair only for the current session.
 
+### Toothmark Dam · The Missing Chord
+
+Three little bowls of clover sit untouched by the ferry pond. Ask **Thistle** near **34, 143** who usually taps back. Walk east and ask **Zip**, the bird outside the Dry Sock Inn, about the rabbits. Take the copper lift southeast of the inn at **158, 144**. The public route passes level 12–40 patrols. You can follow **H** without a story key or a raid clear.
+
+Look for two gold glints above a large crystal. Start at the violet outcrop in northeast Copperroot, follow the trail to the teal one in southeast Glowcap Basin, then descend to the violet one in southeast Quartz Choir. Stand at the base and press **E** or tap the crystal. Watch the flash, then tap the same colours in any order. Keys **1–5** work too. **Replay** repeats the lights and sound. **Call back** keeps correct picks if you miss. A reply from each kit tells you where to go next.
+
+Ride the lift back to Kingfisher Reach and return to Thistle to call the three kits home and receive the hare quartz keepsake. You can replay the calls after the reunion. **Ambient** controls nearby tinkles. **Sound** controls the calls, and all three are playable while muted.
+
+The local playtest has six starts under **The Missing Chord** including the first conversation, Zip’s clue, each cave and the reunion.
+
+<details>
+<summary>See the first crystal’s visual cue in Copperroot</summary>
+
+![Copperroot shows the two colours to match and three empty kit portraits](images/burrwood-missing-chord.png)
+
+</details>
+
 ### Toothmark Dam · Two Tugs for Up
 
 After **A Tooth Short**, ask Pike about the dock behind the waterwheel. Test the red rope in the vise on the workshop’s left side at **19, 480**. Take the right hatch down to the millrace and ring the brass bell left of the north well at **48, 473**. Use **E** or tap the prompt. The checks work in either order. The lift stays bolted until you report back to Pike outside.
@@ -192,6 +211,9 @@ Long adds 10 seconds. Moonlit adds 20 seconds and slows attacks. Strong and Over
 
 | Try mixing | What to check |
 | --- | --- |
+| Coalfin + Velvetcap + Woodmint | Cindercoat prevents vent burns and reduces incoming melee damage by 8% for 90 seconds. |
+| Glassjaw + Reedheart + Cinderfig | Glasswater halves vent damage, widens the target by 12% and gives a 35% chance at a second fishing roll for 60 seconds. Matching rod perks take precedence. |
+| Sunforge koi + Emberbloom + Copperbulb | Forgeheart reflects 22% of ordinary melee hits and adds 12% melee damage. Attack speed drops 10% for 45 seconds. |
 | Sunplum + Alder dace | Silvercurrent has a 25% chance to roll twice and keep the rarer catch. The fishing target shrinks by 15%. |
 | Skipper Nut + Woodmint | Lucky Pockets adds haste and a 15% chance to retry an empty ordinary creature drop for provisions. You draw more aggro. |
 | Glow Morel + Woodmint | Foxfire marks ripe plants within six tiles and reduces stealth. Try a Wisp finish to extend its reach. |
@@ -200,9 +222,9 @@ Long adds 10 seconds. Moonlit adds 20 seconds and slows attacks. Strong and Over
 
 **Rare** shows the special plants. Tap an empty stack for a clue. Step beside a plant and use **E** or tap the prompt. Skim floating plants from the bank or dock directly beside them. After skimming, **E** casts again. No rod is needed to gather. Each avatar gets a personal patch per species. When the patch grows back it moves to another spot in the same area. Very rare plants take six hours to grow back. Dew halves drawbacks, rounded up in magnitude. Buoyant adds eight percentage points to the fishing target width bonus.
 
-Look for Goldthistle and Foamflower around Stump Square, Whorlweed at Kingfisher Reach, Lotus Berry in Sundew Mere, Fallstar at Seven Falls and Prismcap in Glowcap Basin. Trout Run has Rudderleaf and Minnow Pea. Look for rising drops under Rainbell and Batberry in The Upside Down. Toastroot and Hearth Rose grow inside the Long Table. Finish **Two Tugs for Up** to reach Tidecurl and Glass Lotus on Pike’s dock. Two more plants grow behind secret passages. The kettle’s **Hint** button offers clues to six special combinations.
+Look for Goldthistle and Foamflower around Stump Square, Whorlweed at Kingfisher Reach, Lotus Berry in Sundew Mere, Fallstar at Seven Falls and Prismcap in Glowcap Basin. Trout Run has Rudderleaf and Minnow Pea. Look for rising drops under Rainbell and Batberry in The Upside Down. Toastroot and Hearth Rose grow inside the Long Table. Finish **Two Tugs for Up** to reach Tidecurl and Glass Lotus on Pike’s dock. Two more plants grow behind secret passages. The kettle’s **Hint** button offers clues to special combinations.
 
-Press **X** or **J** and choose **Notebook** alongside Quests and the Field Guide. **Recipes** shows Morel’s suggestions and your last 20 distinct mixtures. **Plants** lists all 16 special plants with their habitats, current stock and regrowth timers. **Discoveries** tracks nine special and six legendary brews. Select a question mark for a clue. Bottle a recipe to record it permanently in that collection, even after it leaves the recent list. Different finishes and substitutions for the same result count once. Choose **Mix again** beside a kettle to restore the ingredients without spending anything.
+Press **X** or **J** and choose **Notebook** alongside Quests and the Field Guide. **Recipes** shows Morel’s suggestions and your last 20 distinct mixtures. **Plants** lists all 16 special plants with their habitats, current stock and regrowth timers. **Discoveries** tracks nine special and nine legendary brews. Select a question mark for a clue. Bottle a recipe to record it permanently in that collection, even after it leaves the recent list. Different finishes and substitutions for the same result count once. Choose **Mix again** beside a kettle to restore the ingredients without spending anything.
 
 Open **Inventory → Items** for harvested herbs and bottled potions. Matching recipes stack. A different finish or label gets a separate slot. Choose **Assign slot** or drag a stack to a quick slot and use keys **1–4**. The assignment survives drinking the last bottle and brewing more. Only pinned potions appear on the field bar. Bottle color follows the strongest main ingredient, with a consistent tie break. Plants give round flasks, loot gives square ones, fish give tall ones and rare herbs or secret recipes give diamond bottles.
 
@@ -218,7 +240,7 @@ The Journal’s ink illustrations are in [art/journal/brewing.pxa](../art/journa
 
 ### Fishing
 
-The regional waters have 26 [fish](../art/fishing/burrwood-fish.pxa) and seven [lost objects](../art/fishing/burrwood-oddities.pxa), each object found at one pier and in its regional waters. For the legendary fish try Kingfisher bend (Willow veil), Reed beds (Lotus crown) and Spray pier (Warden of the Falls). Pike’s dock adds 13 exclusive catches, bringing the Burrwood collection to 46.
+The regional waters have 26 [fish](../art/fishing/burrwood-fish.pxa) and seven [lost objects](../art/fishing/burrwood-oddities.pxa), each object found at one pier and in its regional waters. For the legendary fish try Kingfisher bend (Willow veil), Reed beds (Lotus crown) and Spray pier (Warden of the Falls). Pike’s dock adds 13 exclusive catches. The [three lava fish and a lost key](../art/fishing/burrwood-lava.pxa) bring the Burrwood collection to 50.
 
 Speak to **Bobbin**, the otter in a straw hat on the pier just south of Oak Hall. He gives your avatar a permanent **Willow Rod** when you start **A Bite for Bobbin**. It lives in **Tools**. Click open water **one or two tiles north, south, east or west** of your feet to cast automatically. Diagonal casts do not work. The Willow Rod starts at level 1. Bobbin can upgrade it for Burrwood during [Every Colour of Morning](#every-colour-of-morning). You can also use a levelled NFT rod.
 
@@ -227,6 +249,9 @@ Speak to **Bobbin**, the otter in a straw hat on the pier just south of Oak Hall
 | Briarberry Covert, The Heron Steps, Stump Square, Kingfisher Reach and The Flying Yard | 1 | Alder dace, Foxfin trout, Acorn chub, Quillfin, Waxseal carp, Sunletter, Briar barb, Kingfisher dart, Willow veil, Fish petition, Rubber duck, Tiny violin | Stump Square **77, 125** → **77, 124** or **77, 123** |
 | Toothmark Dam, Trout Run and Sundew Mere | 2 | Reed loach, Plumgill, Mudbutton, Catkin perch, Sundew goby, Ribbon roach, Lantern belly, Dam runner, Lotus crown, Left sock, Bag of water | Toothmark Dam **25, 107** → **24, 107** |
 | The Siphon and Seven Falls | 3 | Root skulker, Rainbow char, Pebble bullhead, Mistfin, Copper whisker, Echo eel, Spraywing, Warden of the Falls, False teeth, Royal plunger | Seven Falls **148, 545** → **148, 546** |
+| Lavaland · Cinder Orchard | 2 | Coalfin, Glassjaw, Sunforge koi, Kiln key | Copper bridge **44, 951** → **46, 951** or **42, 951** |
+
+In Lavaland, stand on any of the six copper bridges and look for **Fish in lava**. Cast into the bright orange current from the deck. A sizzling float marks the cast. The Sunforge koi and the brass Kiln key are both rare catches. To try it locally, select **Side stories → Cinder Orchard · Lava fishing** in the Burrwood test suite. You start at night with a level 2 Willow Rod.
 
 For an eastward cast in Briarberry Covert, stand at **53, 35** and try **54, 35** and **55, 35**. The seven piers still have their own catches. Click one tile south of the listed position to test each one.
 
@@ -276,7 +301,7 @@ Finish **Two Tugs for Up** and ride the lift behind the wheel at Toothmark Dam. 
 
 With **Pike’s lunch** in your inventory, ride back through the mill. Ask Pike **What’s biting in the brook?** and choose **I caught your lunch.** You keep the sandwich. For the legendary trail, ask Fernwick in Stump Square and Sloe at the dam for a local story.
 
-When editing in Tiled, keep **Shore fishing (keep first)** below **Collision**. Paint transparent GIDs **9021** (millpool), **9022** (brook), **9023** (reeds) or **9024** (spring) on open water in casting range. Reserve **9021** for water reachable only from the lift landing. The [fish sign and bait pail](../art/fishing/pike-dock-tackle.pxa) occupy three tiles starting at **15, 115**. Leave the eight water tiles at each of the seven other piers to its Mapmaker fishing area so edits to a whole lake can exclude the pier.
+When editing in Tiled, keep **Shore fishing (keep first)** below **Collision**. Paint transparent GID **9020** on blocked molten lava within casting range, keeping the float clear of dark bank edges and bridge decks. For open water use **9021** (millpool), **9022** (brook), **9023** (reeds) or **9024** (spring). Reserve **9021** for water reachable only from the lift landing. The [fish sign and bait pail](../art/fishing/pike-dock-tackle.pxa) occupy three tiles starting at **15, 115**. Leave the eight water tiles at each of the seven other piers to its Mapmaker fishing area so edits to a whole lake can exclude the pier.
 
 ### Creature camps and drops
 
@@ -310,9 +335,9 @@ Test the tart while injured. Try a second use of each item during its cooldown. 
 
 ### Training and party routes
 
-Burrwood has 153 patrols covering 10,069 walkable tiles and 381 spawn slots. Each patrol keeps its level when it respawns. For solo training, start on the south bank at Toothmark Dam, then take the trail north of the mill for larger groups. The long west gallery in Moleworks loops back through the lower tunnel.
+Burrwood’s public routes have 164 patrols covering 10,320 walkable tiles and 392 spawn slots. Each patrol keeps its level when it respawns. For solo training, start on the south bank at Toothmark Dam, then take the trail north of the mill for larger groups. The long west gallery in Moleworks loops back through the lower tunnel.
 
-**Optional hunts** start at the copper lift southeast of the Dry Sock Inn. Ask Tansy about training, cross the bridge south of the inn, then follow the road southeast past the chest. Step up to the lift at **158, 144** and choose **Travel**. It brings you to **10, 650**. Walk east, south and finally west. Read the letters along the way for the next turn. You can skip the guarded rooms, turn back at any time and ride the lift at **10, 649** to **158, 145**. No quest requires this trip.
+**Optional hunts** start at the copper lift southeast of the Dry Sock Inn. Ask Tansy about training, cross the bridge south of the inn, then follow the road southeast past the chest. Step up to the lift at **158, 144** and choose **Travel**. It brings you to **10, 650**. Walk east, south and finally west. Read the letters along the way for the next turn. You can skip the guarded rooms, turn back at any time and ride the lift at **10, 649** to **158, 145**. The main story stays above.
 
 | Route | Patrols | Spawn slots | Levels and landmarks |
 | --- | ---: | ---: | --- |
@@ -325,6 +350,18 @@ Burrwood has 153 patrols covering 10,069 walkable tiles and 381 spawn slots. Eac
 | Glowcap Basin | 10 | 26 | 21–30, east to the green caps and then south |
 | Quartz Choir | 10 | 22 | 31–40, west below the Basin |
 | The Last Kiln | 10 | 21 | 41–50, west to the furnace |
+| Lavaland · Cinder Orchard | 11 | 11 | 41–50, six copper bridges around the central island |
+
+**Cinder Orchard errands** start with Sorrel inside the Dry Sock Inn. Enter at **133, 113** and walk north to the counter at **142, 479**. Take both jobs before leaving if you want to make one trip.
+
+- **Lights with Feet** helps Sorrel make a warning sign. Use the camera **[P]** to photograph a live Amberburrow and Flarecoat in either order. Stay back from the patrols. This job requires no kills and can run alongside an Iris book. Return to Sorrel for a Velvetcap to brew Cindercoat.
+- **[The Dented Lunchbox](../art/burrwood/journal-lunchbox.pxa)** opens as soon as you accept the photo job. Ask Sorrel about her missing tin. Defeat one Rifthorn in Cinder Orchard to recover it, then suggest a new use for the tin. Ask about the menu on your next visit. Either choice earns the same [Copper Crossing pin](../art/burrwood/copper-crossing.pxa). Both jobs award a permanent Journal medal.
+
+**Lavaland** branches off the eastern end of the Last Kiln. From the tally at **82, 705**, walk west to **70, 704**, then south and east around the rock wall. Take the lift at **77, 715**. You can visit before fighting the Kiln King. You arrive at **10, 942**. Walk one tile north to **10, 941** to ride back to **77, 716**.
+
+Seven lava vents hiss and erupt near the banks. Watch for four marked tiles and a two-second countdown. Step outside the corners to avoid a 24 HP burn. All six bridges and the lift are safe from vents. Try **54, 943** for a close look from the east crossing. The **Ambient** slider controls the bubbling current. **Sound** controls the pressure bursts and fishing cues.
+
+Look east of the landing for an [Amberburrow](../art/burrwood/amberburrow.pxa) at level 41 and follow the western bank north for a [Flarecoat](../art/burrwood/flarecoat.pxa) at 44. Cross the first copper bridge east to find a [Rifthorn](../art/burrwood/rifthorn.pxa) at 48. A level 50 Rifthorn patrols the southeast path. Stay on ash or copper when crossing the orchard. The lava channels block movement.
 
 In [Party clearings](Burrwood-Walkthrough.html#party), select a chest to see all its patrols. Clear every pack in the same row before the first enemy respawns. A single shared chest appears between the packs. Wait for the whole group to respawn before trying again. For a party run, split between the ends and finish in the middle. These fights are optional.
 
@@ -482,9 +519,43 @@ Use a local playtest with `previewClock=1` in the session URL. At **27, 116** be
 - Back outside, select **Default weather** and hold noon. Each phase lasts 5 minutes 36 seconds to 12 minutes, including a 20-second fade. The full 56-minute cycle runs through clear, sunrays, clouds, rain, clouds and snow. You can join at any point in the cycle. **Resume clock** releases the time slider. Select default weather separately to clear a preset.
 - Watch the green FPS counter while walking the bridge from **86, 121** toward the return arch. Stop short of **86, 134**. Where available, switch between **WebGL2** and **Canvas** and repeat at the same time and weather.
 
+For a night performance check, walk north and south past the mushrooms at **34, 36** in Briarberry Covert. Repeat at **151, 75** and cross the bridge into Kingfisher Reach. Use clear weather at noon, dusk and 22:00. Check for pauses during continuous movement and again a second after entering the next scene. The grass above the river should match the forest floor right up to the water, with ripples still visible between the reeds.
+
+| Briarberry Covert | The Heron Steps |
+| --- | --- |
+| ![Glowing mushrooms beside the path](images/burrwood-mooncaps.png) | ![Riverbank at the north end of the bridge](images/burrwood-bridge-night.png) |
+
+## Compare the Burrwood renderers locally
+
+After installing the game dependencies, run these commands from the repository root.
+
+```sh
+node bin/build-client.js
+node bin/check-client-assets.js client-build
+node bin/local-burrwood-webgpu.js
+```
+
+Open [the campfire](http://127.0.0.1:18993/native/campfire?sky=night), [Village lights](http://127.0.0.1:18993/native/lamps?sky=night) or [Sundew Mere](http://127.0.0.1:18993/native/mere?sky=night&art=original) in a browser with WebGPU. The default port is 18993. Set `BURRWOOD_WEBGPU_PORT` to change it. Use one playtest tab at a time because the locations use the same local avatar.
+
+- Press **G** to swap between WebGPU and the original renderer at the same camera position. The badge shows the backend that drew the frame. The original combines Canvas 2D layers with WebGL2 when available.
+- **Main artwork** uses the shipped landscape shaders on both renderers. **Original art** uses the authored tiles and sprites on both. Changing the location starts a fresh local session. Changing the artwork or weather keeps you in place.
+- Choose **Benchmark** and stand still. Each backend gets a one-second warm-up and four seconds of samples. Worker time includes preparing and submitting a frame. GPU completion can happen later. Frame p95 is the 95th percentile of intervals between completed worker draws. The game caps rendering at 60 FPS.
+
+The comparison controls are local to `/native/` in Burrwood. Ordinary play [prefers WebGPU on every map](world-renderer.md). Both modes use the same game simulation, assets and HTML interface. WebGPU draws the world directly, including actors, lights, weather and in-world labels. Asset loading can still use Canvas 2D for one-time metadata. The older `/gpu/` route previews the landscape on the original renderer.
+
 ## Editing the world
 
-The [Tiled source](../tools/maps/tmx/burrwood.tmx) has 172 × 912 cells of 16 × 16 pixels. The forest occupies rows 0–159, the canopy 160–259, the tunnels 260–359, the waters 360–419, and the six rooms 420–499. The Flying Yard, Sundew Mere and Seven Falls share rows 500–575. The Upside Down roost occupies rows 576–619. The four optional hunting caverns share rows 620–731. The Long Table and Under the Table share rows 732–791. Lost Post and Dewmill share rows 792–851. Amethyst Choir and The Letterwood share rows 852–911. The transparent collision tile is GID 120. Keep trigger, landing and waypoint cells open.
+The [Tiled source](../tools/maps/tmx/burrwood.tmx) has 172 × 968 cells of 16 × 16 pixels. The forest occupies rows 0–159, the canopy 160–259, the tunnels 260–359, the waters 360–419, and the six rooms 420–499. The Flying Yard, Sundew Mere and Seven Falls share rows 500–575. The Upside Down roost occupies rows 576–619. The four connected hunting caverns share rows 620–731. The Long Table and Under the Table share rows 732–791. Lost Post and Dewmill share rows 792–851. Amethyst Choir and The Letterwood share rows 852–911. Lavaland occupies columns 0–85 of rows 912–967. The transparent collision tile is GID 120. Keep trigger, landing and waypoint cells open.
+
+The [Cinder Orchard terrain](../art/burrwood/light-nights/lava/terrain.pxa) has 96 tiles. Export the 8 × 12 sheet at 1×. Place each pair of rows side by side, left to right, to make a 16 × 6 block starting at atlas tile **48, 201** (GID **12913**). Use **Ground** for the base and **Fringe** for banks, shadows and reflected heat. Block lava, rock and plant bases on **Collision**. Keep the three tiles across each copper deck open. Rebuild both Burrwood map exports after changing the TMX and check both lift landings on foot.
+
+The [Pixel Studio gorge](../art/burrwood/light-nights/lava/gorge.pxa) spans the entire 86 × 56 tile scene. Its three layers carry the molten surface, basalt banks and six bridge decks. After reshaping the river or moving a crossing in Tiled, align those layers to the new collision edge. Export at 1× with transparency to [gorge.png](../client/img/burrwood/light-nights/gorge.png). The game draws it at tile **0, 912** in daylight and at night.
+
+The [Cinder Orchard plants](../art/burrwood/cinder-botanicals.pxa) have four 24 × 24 poses per row, playing at four frames per second. Export all four rows to `cinder-botanicals.png` in the [garden atlas directory](../client/img/burrwood/light-nights/). The last field in each animated crop is the frame count. Keep the roots on blocked basalt margins. They are decorative and never cover a casting tile.
+
+The [lava renderer](../client/js/burrwood-lava-worker.js) measures distance to the banks using the eight molten palette colours. Reserve these colours for lava. The current fades close to solid pixels and the outer two pixels stay fixed. Export the [bubble sheet](../art/burrwood/light-nights/lava/boil.pxa) to [boil.png](../client/img/burrwood/light-nights/boil.png) at 1×. Each row has ten 20 × 20 frames anchored at **10, 12**. The first row needs twelve pixels of clearance and the second needs nine. Check both at the bridge at **44, 950**. Reduced motion or turning off ambience leaves the painted river still.
+
+Keep the [area map](../client/img/common/miniMap_burrwood.png) aligned with the full map at six pixels per tile, including the empty columns east of Lavaland. The current image is 1032 × 5808 pixels. Render the terrain, gorge, permanent plants and lifts, then press **M** at each landing to check the scene boundaries and player marker.
 
 For terrain edits, copy the border on **both** sides of a seam. The **Loam** layer blends adjacent vegetation and stone. **Worn edges** has the footpath margins, **Tideline** has the banks and glints, and **Fringe** adds board edges, contact shadows and cave rims. Include a one-cell margin around turns so the diagonal joins come along. Keep the water GIDs beneath the overlays for the water renderer. Do not cover the animated cells at Seven Falls with a second ripple.
 
@@ -714,13 +785,25 @@ Export the whole project as rows at 1× with transparent padding cells and zero 
 
 ### Main entrances
 
-The [town postern](../art/burrwood/town-postern.pxa) uses six 48 × 64 frames, packed left to right at pixel (0, 2592) in Main’s native atlas. Its first 3 × 4 stamp starts at GID 3241. The five animated tiles advance 48 pixels every 160 ms. Keep both rows of leaves above the player and the centre step walkable.
+The [town postern](../art/burrwood/town-postern.pxa) has six 80 × 96 frames. The path crosses the sill at **38, 213** and fades into Town’s grass. Keep the two canopy rows above the player and the meadow below the player. Leave the entrance and return tile walkable.
+
+Pack these rectangles into Main’s native atlas. Coordinates are in pixels within each frame. Both animated strips advance every 160 ms so the falling leaf crosses the tile boundary.
+
+| Artwork | Source (x, y) | Size | First GID | Frames |
+|---|---|---|---|---|
+| Arch | 16, 0 | 48 × 64 | 3241 | All six, side by side |
+| Outer ferns | 0, 48 and 64, 48 | 16 × 16 each | 3319 and 3320 | First |
+| Meadow edges | 0, 64 and 48, 64 | 32 × 16 each | 3321 and 3329 | First |
+| Path and fireflies | 32, 64 | 16 × 16 | 3323 | All six, side by side |
+| Scattered leaves | 16, 80 | 48 × 16 | 3342 | First |
+
+Duckville’s Portal Room uses the same postern at **137, 481**. Use only the top 80 pixels so the trail stops before the wall. In Duckville’s native atlas, place the middle 48 × 80 of the first frame at (1488, 592). Pack the six 16 × 80 centre strips from (32, 0) side by side at (1536, 592), advancing 16 pixels every 160 ms. Place the outer 16 × 32 verges from (0, 48) and (64, 48) at (1472, 640) and (1632, 640). Keep `length=1` on the still tiles so they draw above the animated floor.
 
 The [Looporia arch](../art/looporia/town-arch.pxa) at **33, 198** uses its existing ten-frame layout. Each 16-pixel column of the 48 × 48 frame has its own strip at y = 1568, 1616 or 1664. The orange gate at **30, 198** has a different destination. When exporting from Pixel Studio, omit the one-pixel preview gaps. Update all three scales and rebake Main’s height profile if the posts change.
 
 ### Music and scenery
 
-Burrwood’s 34 scenes use 16 themes. The 14 loops in **The Second Post** follow the pace of each area. Crossing between scenes with the same theme keeps the music playing. The opening call from Stump Square returns in a minor key in the Letterwood.
+Burrwood’s 35 scenes use 16 themes. The 14 loops in **The Second Post** follow the pace of each area. Crossing between scenes with the same theme keeps the music playing. The opening call from Stump Square returns in a minor key in the Letterwood.
 
 | Track | Music ID | Scenes |
 | --- | --- | --- |
@@ -736,14 +819,16 @@ Burrwood’s 34 scenes use 16 themes. The 14 loops in **The Second Post** follow
 | Under the Glowcaps | `burrwoodspores` | Spore Warrens, Glowcap Basin |
 | Velvet and Wax | `burrwoodvelvet` | Under the Table, Lost Post |
 | Chorus in the Stone | `burrwoodprism` | Quartz Choir, Amethyst Choir |
-| The Furnace Crown | `burrwoodkiln` | The Last Kiln |
+| The Furnace Crown | `burrwoodkiln` | The Last Kiln, Lavaland |
 | The Unsent | `burrwoodunsent` | The Letterwood |
 
 To see track names, open **Settings → Audio**, select **Show music player** and save. Use the arrow to skip through the map’s tracks. The return arrow brings back the area theme. A new area theme also clears the skip. The player stays hidden during streams and scripted music.
 
 Oak Hall and Feather Archive keep `burrwoodhearth`. The Root Cellar and The Siphon keep `burrwoodunder`. All seven earlier themes remain available in Mapmaker. Set scene music in the [world definition](../tools/worlds/burrwood.json) and append new IDs to [the client music list](../client/js/audio.js) to preserve numeric track selections.
 
-The 38 local sound placements share nine loops for birds, flowing water, deep springs, the falls, the hearth, sails, the nursery, the old waterwheel and the rustling leaves of the Letterwood. Story splashes use **burrwood-splash**. Use both MP3 and Ogg when updating a music track or a story sound.
+All 35 scenes have positional ambience. The 85 sources share 15 loops, including the molten current in Lavaland. Try walking from the Stump Square post office to the river, past the paddles at Toothmark Dam, then inside Pike’s Workshop to hear the gears. In **Settings → Audio**, adjust **Ambience** independently of music and effects.
+
+Edit sources in **Mapmaker → Ambient sounds**. The [world definition](../tools/worlds/burrwood.json) refers to [local WAV loops](../client/audio/ambient/CREDITS.md) by content hash. Story splashes use **burrwood-splash**. Use both MP3 and Ogg when updating a music track or a story sound.
 
 The Living World renderer parts grass as you walk past it. Try **76, 127**. At a pier, stand still for a few seconds with fishing inactive to skip a stone.
 
@@ -755,7 +840,15 @@ At **83, 549** in Sundew Mere, watch for teal shoals beneath the ripples after d
 
 ### Light, motion and height
 
-All thirteen outdoor scenes follow Main’s clock. Dawn runs from **05:00 to 07:00** and dusk from **17:00 to 19:00**. Rooms and tunnels keep their own lighting. Use the playtest clock at the same spot in Stump Square to check the transitions.
+All thirteen outdoor scenes follow Main’s clock. The sky and shadows change gradually at dawn from **05:00 to 07:00** and at dusk from **17:00 to 19:00**. The meadow and night garden fade into each other over about 19 real seconds, centered on **06:00** and **18:00**. Rooms and tunnels keep their own lighting. Their night crystals follow the outdoor clock.
+
+At **34, 36** in Briarberry Covert, let the clock run from **17:55** through **18:05**, then repeat from **05:55** through **06:05**. The mushroom caps, their stems and the surrounding terrain should fade together. At The Heron Steps, walk across the bridge and check that the riverbank stays in sync with the ground. Jump directly from noon to midnight to test a cold start.
+
+![Briarberry Covert across dusk on the top row and The Heron Steps across dawn below. Each row runs from left to right.](images/burrwood-dusk-dawn.webp)
+
+Export [falling petals](../art/burrwood/light-nights/blossom-drift.pxa) and [rising cinders](../art/burrwood/light-nights/cinders.pxa) as transparent 384 × 224 tiles in [client/img/parallax](../client/img/parallax), with the `burrwood-` prefix. Their `-far` counterparts have separate 264 × 154 drawings. Export all four at 1×. The [world atmosphere](../tools/worlds/burrwood.json) places the nearest flecks in front of the canopy. Where there is a second layer, it moves more slowly behind the player. Keep `pixelSnap` enabled on both layers to preserve hard edges as they drift. Keep each scene within the renderer’s eight-layer limit.
+
+Light Nights follows that clock in all 35 scenes, including sheltered rooms. Edit the [Pixel Studio sheets](../art/burrwood/light-nights) and export each at 1× to the [game artwork directory](../client/img/burrwood/light-nights). In [art.json](../client/img/burrwood/light-nights/art.json), each frame lists the crop in pixels (left, top, width, height), the light’s height above the base, its hex colour and its radius in pixels. Each placement gives the frame name and map tile coordinates. The bottom centre of the frame sits at the bottom centre of that tile. Keep the two lift bases one tile north of their travel prompts. Check the smaller lamps against a standing player and keep walking routes clear.
 
 Main uses [silhouette profiles](../tools/maps/height_profiles/main.json) to give its buildings and trees height. Burrwood uses the same baker with [its own profile](../tools/maps/height_profiles/burrwood.json). The baker reads native pixels and writes the [height texture](../client/img/common/height-proxies/burrwood.png). The game resolves it via the proxy catalog. Bounds are source pixels. The rounded crown shape keeps the trunk narrower than the leaves. Collision and the local-light blockers are independent of this texture.
 

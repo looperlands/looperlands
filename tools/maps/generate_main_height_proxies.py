@@ -125,10 +125,10 @@ def slate_house_surface(x, y, body):
     return surface, body.depth
 
 
-def body_pixel(height, depth, elevated=False, support=0):
+def body_pixel(height, depth, elevated=False, support=0, limit=160):
     # Red below its display value marks raised material. Extra red extends
     # solid support above the visible face while preserving its ground site.
-    height = min(160, max(0, height))
+    height = min(limit, max(0, height))
     red = min(255, 3 * height) - int(elevated) + max(0, support - height)
     return max(0, min(255, red)), height, 255 - max(0, min(255, depth)), 255
 
@@ -137,6 +137,7 @@ def draw_body(atlas, source, body):
     art = source.crop(body.bounds)
     left, top, _, _ = body.bounds
     mask = body_silhouette(art, body.shape)
+    height_limit = 255 if body.shape == 'tower' else 160
     leaves = None
     if body.shape == 'crown':
         leaves = oak_canopy(art)
@@ -173,6 +174,10 @@ def draw_body(atlas, source, body):
             # The ridge runs front to back. The front gable rises from
             # both eaves to the ridge; the roof behind it has the same height.
             front += .9 * min(x, art.width - 1 - x)
+        elif body.shape == 'tower':
+            # The right-hand wall recedes two pixels per column. Its foot
+            # and eave move together, so only the flat roof collects snow.
+            base = min(base, front + 2 * (art.width - 1 - x))
         crown = leaves.crop((x, 0, x + 1, art.height)).getbbox() if leaves is not None else None
         for y in range(extent[1], extent[3]):
             if not mask.getpixel((x, y)):
@@ -204,7 +209,7 @@ def draw_body(atlas, source, body):
                         support = round(20 + 27 * math.sqrt(1 - distance * distance))
             z = math.floor(z + .5)
             if z > 0:
-                atlas.putpixel((left + x, top + y), body_pixel(z, thickness, elevated, support))
+                atlas.putpixel((left + x, top + y), body_pixel(z, thickness, elevated, support, height_limit))
 
 
 
@@ -253,7 +258,7 @@ def draw_bare_tree(atlas, source, tree):
 
 
 PROFILE_DIR = Path('tools/maps/height_profiles')
-SHAPES = {'wall', 'gable', 'rock', 'column', 'board', 'glass', 'crown', 'round-crown', 'slate-house', 'bare-tree'}
+SHAPES = {'wall', 'tower', 'gable', 'rock', 'column', 'board', 'glass', 'crown', 'round-crown', 'slate-house', 'bare-tree'}
 
 
 def read_profile(root, tileset):
@@ -287,6 +292,15 @@ def body_image(source, row):
     if bottom > source.height:
         raise ValueError('The alternate root row must fit on the tilesheet')
     art = source.crop((l, t, r, bottom))
+    # Packed sheets can use the space beneath an overhang for unrelated art.
+    # Keep one ground level for the whole body, including its hanging parts.
+    cutouts = row.get('cutouts', [])
+    if not isinstance(cutouts, list) or not all(inside_rect(box, art.size) for box in cutouts):
+        raise ValueError('Keep cutouts inside the selected artwork')
+    if sum((r - l) * (b - t) for l, t, r, b in cutouts) > art.width * art.height:
+        raise ValueError('Reduce overlapping cutouts to fit the body pixel budget')
+    for box in cutouts:
+        art.paste((0, 0, 0, 0), tuple(box))
     stamp = Image.new('RGBA', art.size)
     local = (0, 0, width, height)
     if shape == 'bare-tree':
@@ -308,8 +322,13 @@ def body_image(source, row):
             if not isinstance(color, str) or not re.fullmatch('#[0-9a-fA-F]{6}', color):
                 raise ValueError('Use six-digit hex foliage colors')
             colors.append(tuple(bytes.fromhex(color[1:])))
-        body = Body(local, numeric_field(row, 'front', 0, 160, whole=True), numeric_field(row, 'slope', 0, 1),
-                    numeric_field(row, 'depth', 0, 255, whole=True), shape,
+        if shape == 'tower':
+            front = numeric_field(row, 'front', 1, min(height - 1, 255), whole=True)
+            slope = 0
+        else:
+            front = numeric_field(row, 'front', 0, 160, whole=True)
+            slope = numeric_field(row, 'slope', 0, 1)
+        body = Body(local, front, slope, numeric_field(row, 'depth', 0, 255, whole=True), shape,
                     numeric_field(row, 'raisedAbove', 0, height, whole=True, default=0), trunk, crown_bottom, colors)
         draw_body(stamp, art, body)
     return stamp
@@ -344,6 +363,10 @@ def bake(source, profile, tileset, directory, check):
     if profile.get('outdoors'):
         registration['outdoors'] = profile['outdoors']
     for name, generated in products(source, profile, tileset):
+        if name == registration['height']:
+            peak = generated.getextrema()[1][1]
+            if peak > 160:
+                registration['maxHeight'] = peak
         target = directory / name
         if check:
             with Image.open(target) as current:

@@ -10,6 +10,7 @@ define(['jquery', 'sprites', 'fieldguidereveals', 'sky-notebook', 'courier-journ
         BURR_PIE: {emblem: 'pie', scene: 4},
         BURR_BOOT: {emblem: 'boot', scene: 5},
         BURR_FLIGHT: {emblem: 'feather', scene: 6},
+        BURR_CHOIR: {emblem: 'crystal', scene: 'quartz-choir'},
         BURR_STITCH: {emblem: 'yarn', scene: 'yarn'},
         BURR_SHIFT: {emblem: 'lantern', scene: 7},
         BURR_STAMP: {emblem: 'stamp', scene: 8},
@@ -17,6 +18,8 @@ define(['jquery', 'sprites', 'fieldguidereveals', 'sky-notebook', 'courier-journ
         BURR_FISH: {emblem: 'fish', scene: 10},
         BURR_MORNING: {emblem: 'fish', scene: 'morning'},
         BURR_PHOTOS: {emblem: 'camera', scene: 11},
+        BURR_LIGHTS: {emblem: 'camera', scene: 'lights'},
+        BURR_BELL: {emblem: 'sword', scene: 'lunchbox'},
         BURR_SKY_PIECES: {emblem: 'camera', scene: 'sky'},
         BURR_COURIERS: {emblem: 'boot', scene: 'couriers'},
         BURR_MILL: {emblem: 'gear', scene: 12},
@@ -86,8 +89,8 @@ define(['jquery', 'sprites', 'fieldguidereveals', 'sky-notebook', 'courier-journ
         return node('span', 'journal-progress', quest.readyToReport ? 'Ready to report' : 'In progress');
     }
     function portraitArt(book, id) {
-        // Iris's two map-generated books use mob names and numeric resident kinds as objective IDs.
-        const mob = book === 'BURR_FIELD_GUIDE';
+        // Wildlife portraits use sprite names. Resident portraits use numeric kinds.
+        const mob = book === 'BURR_FIELD_GUIDE' || book === 'BURR_LIGHTS';
         if (mob || book === 'BURR_PORTRAITS') {
             const name = mob ? id : Types.getKindAsString(id);
             const sprite = node('span', mob ? 'fg-sprite journal-mob' : 'fg-sprite');
@@ -107,6 +110,7 @@ define(['jquery', 'sprites', 'fieldguidereveals', 'sky-notebook', 'courier-journ
         const next = photos.findIndex(step => !step.done);
         const prompt = 'Choose a portrait for directions';
         if (next < 0) detail.append(description(quest.desc));
+        else if (quest.id === 'BURR_LIGHTS') detail.append(description(quest.longDesc));
         if (!photos.length) return;
 
         const grid = node('div', 'journal-portraits');

@@ -43,6 +43,15 @@
     // Complete triples take precedence over ordinary reactions. The first
     // two ingredients are interchangeable, but the finishing step matters.
     const secrets = {
+        'coalfin+velvetcap+woodmint': {name: 'Cindercoat', seconds: 90, fx: 'ember', secret: 'cindercoat',
+            hint: 'Hook a Coalfin off a copper bridge. Pair it with a velvet cap and finish with mint.',
+            stats: {lavaWard: 100, meleeDamageTaken: -8}},
+        'glassjaw+reedheart+cinderfig': {name: 'Glasswater', seconds: 60, fx: 'ripple', secret: 'glasswater',
+            hint: 'Mix Glassjaw with the heart of a reed. Stir in a fig from the kiln last.',
+            stats: {lavaWard: 50, targetWidth: 12, rareCatch: 35}},
+        'emberbloom+sunforge+copperbulb': {name: 'Forgeheart', seconds: 45, fx: 'ember', secret: 'forgeheart',
+            hint: 'Pair the orchard’s golden koi with an ember flower. Finish with a copper bulb.',
+            stats: {reflect: 22, meleeDamageDealt: 12, attackRate: -10}},
         'rainbell+rudderleaf+batberry': {name: 'Sky River', seconds: 60, fx: 'ripple', secret: 'sky',
             hint: 'Pair Trout Run’s golden leaf with a hanging bell. Finish with a berry from the sky.',
             stats: {rareCatch: 70, targetWidth: 10, stealth: -30}},
@@ -158,6 +167,7 @@
         hate: 'aggro', targetWidth: 'fishing target size'
     };
     function describe(stat, n) {
+        if (stat === 'lavaWard') return n + '% less damage from Lavaland vents';
         if (stat === 'rareCatch') return n + '% chance to roll twice and hook the rarer catch';
         if (stat === 'extraDrop') return n + '% chance to retry an empty drop for provisions';
         if (stat === 'reflect') return 'Return ' + n + '% melee damage to ordinary mobs';

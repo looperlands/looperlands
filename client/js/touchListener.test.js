@@ -1,7 +1,7 @@
 const fs = require('fs');
 const vm = require('vm');
 
-function setup() {
+function setup(controls) {
     const handlers = {};
     const windowHandlers = {};
     let captured = null;
@@ -14,7 +14,8 @@ function setup() {
             handlers.lostpointercapture({pointerId});
         }),
     };
-    const document = { getElementById: () => canvas, addEventListener: jest.fn() };
+    const dialogue = {classList: {contains: jest.fn(() => false)}};
+    const document = { getElementById: id => id === 'dialogue-popup' ? dialogue : canvas, addEventListener: jest.fn() };
     const blocked = jest.fn(() => false);
     const game = {
         keyboardHandler: {movementIsBlocked: blocked, handleMovement: jest.fn(), cancelMomentum: jest.fn()},
@@ -26,7 +27,7 @@ function setup() {
         document, window,
         setInterval, clearInterval, Date,
     });
-    const touch = new TouchListener(game);
+    const touch = new TouchListener(game, controls);
     const fire = (name, overrides = {}) => handlers[name]({
         pointerId: 1, pointerType: 'touch', clientX: 100, clientY: 100,
         target: {tagName: 'CANVAS'}, preventDefault: jest.fn(), stopImmediatePropagation: jest.fn(), ...overrides,
@@ -434,4 +435,137 @@ test('an actual mouse click cannot complete an active touch pointer', () => {
     expect(game.click).not.toHaveBeenCalled();
     fire('pointerup');
     expect(game.click).toHaveBeenCalledTimes(1);
+});
+
+function setupControls() {
+    function element() {
+        const listeners = {};
+        return {
+            dataset: {}, style: {setProperty: jest.fn()},
+            addEventListener: (type, fn) => {listeners[type] = fn;},
+            fire(type, overrides) {
+                const event = {target: this, pointerId: 1, pointerType: 'touch', clientX: 75, clientY: 25,
+                    preventDefault: jest.fn(), stopPropagation: jest.fn(), ...overrides};
+                listeners[type](event);
+                return event;
+            },
+            closest() {return this;},
+        };
+    }
+    const pad = element(), controls = element();
+    pad.getBoundingClientRect = () => ({left: 0, top: 0, width: 150, height: 150});
+    pad.setPointerCapture = jest.fn();
+    pad.hasPointerCapture = () => true;
+    pad.releasePointerCapture = jest.fn();
+    controls.querySelector = () => pad;
+    controls.parentElement = element();
+    const fixture = setup(controls);
+    const {game, touch} = fixture;
+    game.player = {};
+    game.app.menuNavigation = {isSuspended: jest.fn(() => false)};
+    game.app.settings = {getOnScreenControls: jest.fn(() => true)};
+    Object.assign(game.keyboardHandler, {
+        inputHasFocus: () => false, hasOpenPanel: () => false, attack: jest.fn(), interact: jest.fn(),
+    });
+    touch.layoutControls(true, 1, 1);
+    return {...fixture, pad, controls};
+}
+
+test('the D-pad walks immediately, slides diagonally, rests in the center and releases without a world click', () => {
+    const {pad, touch, game, setInterval, clearInterval} = setupControls();
+    pad.fire('pointerdown');
+    expect(pad.setPointerCapture).toHaveBeenCalledWith(1);
+    expect(game.keyboardHandler.handleMovement).toHaveBeenCalledTimes(1);
+    expect(touch.direction).toEqual({dx: 0, dy: -1});
+    pad.fire('pointermove', {clientX: 125});
+    expect(touch.direction).toEqual({dx: 1, dy: -1});
+    pad.fire('pointermove', {clientY: 75});
+    expect(touch.direction).toEqual({dx: 0, dy: 0});
+    pad.fire('pointermove', {clientY: 125});
+    expect(touch.direction).toEqual({dx: 0, dy: 1});
+    expect(setInterval).toHaveBeenCalledTimes(1);
+    pad.fire('pointerup');
+    expect(pad.releasePointerCapture).toHaveBeenCalledWith(1);
+    expect(clearInterval).toHaveBeenCalledWith(1);
+    expect(touch.direction).toEqual({dx: 0, dy: 0});
+    expect(game.click).not.toHaveBeenCalled();
+});
+
+test('a D-pad press entering fullscreen suppresses the follow-up click without repeating the step', () => {
+    const {pad, game, touch} = setupControls();
+    const finger = contact(7, 75, 25);
+    pad.fire('pointerdown');
+    const start = pad.fire('touchstart', nativeTouch([finger]));
+    expect(start.preventDefault).toHaveBeenCalled();
+    pad.fire('pointerup');
+    pad.fire('touchend', nativeTouch([finger], []));
+    expect(game.app.enterFullscreenOnFirstTap).toHaveBeenCalledTimes(1);
+    expect(game.keyboardHandler.handleMovement).toHaveBeenCalledTimes(1);
+    expect(touch.updateInterval).toBeNull();
+});
+
+test('second-finger actions and a stray canvas click leave steering in control of the first finger', () => {
+    const {pad, touch, game, controls, fire} = setupControls();
+    game.getClosestTarget = () => ({id: 42});
+    pad.fire('pointerdown');
+    const action = {dataset: {action: 'attack'}, classList: {add: jest.fn(), remove: jest.fn()}, closest() {return this;}};
+    expect(controls.fire('touchstart', {target: action}).preventDefault).toHaveBeenCalled();
+    expect(game.keyboardHandler.attack).toHaveBeenCalledWith({id: 42});
+    controls.fire('touchend', {target: action});
+    action.dataset.action = 'interact';
+    expect(controls.fire('click', {target: action, detail: 1}).stopPropagation).toHaveBeenCalled();
+    expect(game.keyboardHandler.interact).toHaveBeenCalledTimes(1);
+    fire('click', {pointerId: 2});
+    controls.fire('click', {target: pad, pointerId: 2, detail: 1});
+    expect(touch.direction.dy).toBe(-1);
+    controls.fire('click', {target: pad, detail: 1}); // WebView without pointerup
+    expect(touch.updateInterval).toBeNull();
+    expect(game.click).not.toHaveBeenCalled();
+});
+
+test.each(['pointercancel', 'lostpointercapture', 'blur'])('%s cancels D-pad momentum', reason => {
+    const {pad, touch, game, windowHandlers} = setupControls();
+    pad.fire('pointerdown');
+    if (reason === 'blur') windowHandlers.blur();
+    else pad.fire(reason);
+    expect(touch.updateInterval).toBeNull();
+    expect(game.keyboardHandler.cancelMomentum).toHaveBeenCalledTimes(1);
+});
+
+test.each([
+    ['suspension', ({game}) => game.app.menuNavigation.isSuspended.mockReturnValue(true)],
+    ['a dialogue', ({document}) => document.getElementById('dialogue-popup').classList.contains.mockReturnValue(true)],
+    ['a menu', ({game}) => {game.app.menuNavigation.panel = {};}],
+    ['desktop layout', ({touch}) => touch.layoutControls(false, 1, 1)],
+    ['disabling the setting', ({game, touch}) => {
+        game.app.settings.getOnScreenControls.mockReturnValue(false);
+        touch.layoutControls(true, 1, 1);
+    }],
+])('%s hides the buttons and releases any held direction', (_, interrupt) => {
+    const fixture = setupControls();
+    const {pad, touch, game, controls} = fixture;
+    expect(controls.hidden).toBe(false);
+    pad.fire('pointerdown');
+    interrupt(fixture);
+    touch.updateControls();
+    expect(controls.hidden).toBe(true);
+    expect(touch.direction).toEqual({dx: 0, dy: 0});
+    expect(touch.updateInterval).toBeNull();
+    touch.activate('interact');
+    expect(game.keyboardHandler.interact).not.toHaveBeenCalled();
+});
+
+test('a native-only D-pad hold toward the float reels once until release', () => {
+    const {pad, touch, game} = setupControls();
+    game.player.isFishing = true;
+    game.isReelDirection = ({dy}) => dy === 1;
+    game.clickFishingBar = jest.fn();
+    const finger = contact(12, 75, 125);
+    pad.fire('touchstart', nativeTouch([finger]));
+    pad.fire('touchmove', nativeTouch([contact(12, 125, 75)]));
+    pad.fire('touchmove', nativeTouch([finger]));
+    expect(game.clickFishingBar).toHaveBeenCalledTimes(1);
+    expect(game.keyboardHandler.handleMovement).not.toHaveBeenCalled();
+    pad.fire('touchend', nativeTouch([finger], []));
+    expect(touch.pointerId).toBeNull();
 });

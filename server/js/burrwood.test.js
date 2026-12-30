@@ -152,13 +152,95 @@ test('visiting forest animals and leaving them alone are both independent of que
     const {talk, data} = adventure();
     for (const who of ['petal', 'conker', 'dapple', 'tumble', 'thistle', 'bramble']) {
         const welcome = await talk(who);
-        const choices = who === 'tumble' ? ['visit', 'match', 'leave'] : ['visit', 'leave'];
+        const choices = who === 'tumble' ? ['visit', 'match', 'leave'] :
+            who === 'thistle' ? ['visit', 'root', 'leave'] : ['visit', 'leave'];
         expect(welcome.options.map(option => option.goto)).toEqual(choices);
         expect((await talk(who, 'visit')).text).not.toEqual((await talk(who, 'leave')).text);
     }
     expect((await talk('tumble', 'match')).text).toMatch(/Teal is yours/);
     expect(data.gameData.choices).toEqual([]);
     expect(data.gameData.quests).toEqual({});
+});
+
+test('Sorrel accepts a peaceful survey in either order and leaves the bridge job optional', async () => {
+    const {talk, data, broker} = adventure();
+    const options = async () => (await talk('sorrel')).options.map(option => option.goto);
+    expect(await options()).not.toContain('lunchbox');
+    await talk('sorrel', 'lights', 'later');
+    expect(data.gameData.quests).toEqual({});
+    await talk('sorrel', 'lights', 'camera', 'route');
+    expect(quests.hasQuest('BURR_BELL', data)).toBe(false);
+    const {player} = broker;
+    const mobiles = {
+        41: {kind: kind('amberburrow'), x: 18, y: 940, hitPoints: 0},
+        44: {kind: kind('flarecoat'), x: 20, y: 931, hitPoints: 10}
+    };
+    Object.assign(player.server, {id: 'world_burrwood', npcs: {}, mobs: mobiles});
+    Object.assign(player, {x: 18, y: 935, send: jest.fn()});
+    const shot = () => require('./quests/photographs').record(player, 1, ['41', '44']);
+    await shot();
+    expect(player.send.mock.calls.at(-1)[0][2]).toMatchObject({done: 1, added: ['Flarecoat']});
+    expect(await options()).not.toContain('hang');
+    mobiles[41].hitPoints = 10;
+    await shot();
+    expect(player.send.mock.calls.at(-1)[0][2]).toMatchObject({done: 2, returnHint: expect.stringContaining('Sorrel')});
+    await talk('sorrel', 'hang');
+    expect(data.gameData.items[kind('velvetcap')]).toBe(1);
+    expect(quests.hasCompletedQuest('BURR_LIGHTS', data)).toBe(true);
+    const replies = await options();
+    expect(replies).toContain('lunchbox');
+    expect(replies).not.toContain('hang');
+});
+
+test.each([
+    ['mint', 'tea', 'Woodmint tea'],
+    ['noodle', 'soup', 'Noodle soup']
+])('turning the lunchbox into a %s special changes Sorrel’s menu and preserves the pin after reload', async (use, dish, special) => {
+    const {talk, data, broker} = adventure();
+    const hunt = () => broker.killMobEvent({kind: kind('rifthorn'), x: 35, y: 936});
+    await hunt();
+    await talk('sorrel', 'lights', 'camera', 'lunchbox', 'hunt', 'route');
+    const orchard = require('../world-definitions/burrwood-orchard');
+    const bag = () => orchard.createScene(broker.player.server).inventoryItems(broker.player);
+    expect(bag()).toEqual({});
+    await broker.photoTaken(new Set(['mob:burrwood_amberburrow', 'mob:burrwood_flarecoat']));
+    await broker.killMobEvent({kind: kind('amberburrow')});
+    expect(quests.readyToReport('BURR_LIGHTS', data)).toBe(true);
+    expect(quests.readyToReport('BURR_BELL', data)).toBe(false);
+    await hunt();
+    expect(bag()).toEqual({});
+    expect((await talk('sorrel')).options.map(o => o.goto)).toContain('pin');
+    await talk('sorrel', 'pin', use);
+    await talk('sorrel', 'hang');
+    expect((await talk('sorrel')).options.map(o => o.goto)).not.toContain('pin');
+    const returning = adventure();
+    returning.data.gameData = JSON.parse(JSON.stringify(data.gameData));
+    const {player} = returning.broker;
+    const pin = orchard.createScene(player.server).inventoryItems(player).burrwood_crossing_pin;
+    expect(pin).toMatchObject({name: 'Copper Crossing pin', qty: 1, consumable: false});
+    expect(require('fs').existsSync('client/img/' + pin.art.sheet + '.png')).toBe(true);
+    const options = (await returning.talk('sorrel')).options;
+    expect(options.filter(o => o.text.includes('menu')).map(o => o.goto)).toEqual([dish]);
+    expect((await returning.talk('sorrel', dish)).text).toContain(special);
+});
+
+test('one shot can fill the inn sign while an earlier Iris field guide stays active', async () => {
+    const {talk, data, broker} = adventure();
+    quests.newQuest(broker.cache, 'player', 'BURR_FIELD_GUIDE');
+    await talk('sorrel', 'lights', 'camera', 'route');
+    const {player} = broker;
+    Object.assign(player.server, {id: 'world_burrwood', npcs: {}, mobs: {
+        41: {kind: kind('amberburrow'), x: 18, y: 940, hitPoints: 10},
+        44: {kind: kind('flarecoat'), x: 20, y: 931, hitPoints: 10}
+    }});
+    Object.assign(player, {x: 18, y: 935, send: jest.fn()});
+    await require('./quests/photographs').record(player, 1, ['41', '44']);
+    const response = player.send.mock.calls.at(-1)[0][2];
+    expect(response).toMatchObject({done: 2, total: 2, returnHint: expect.stringContaining('Sorrel')});
+    expect(response.added).toHaveLength(2);
+    const book = quests.questsByID.BURR_FIELD_GUIDE;
+    expect(require('./quests/objectives').progress(data.gameData, book).filter(o => o.done)).toHaveLength(2);
+    expect(quests.readyToReport(book.id, data)).toBe(false);
 });
 
 test('Iris credits each species once across habitats and needs all sixteen portraits in any order', async () => {
@@ -521,6 +603,87 @@ test('the bakery lift needs Rye’s testimony and three Crust Thieves, independe
     giver('burr');
     expect(quests.hasCompletedQuest('BURR_PIE', data)).toBe(true);
     expect(data.gameData.items[kind('tart')]).toBe(2);
+});
+
+function choir() {
+    const {broker, data, talk} = adventure();
+    const player = Object.assign(broker.player, {x: 72, y: 635, hasEnteredGame: true});
+    const feature = require('../world-definitions/burrwood-choir');
+    const scene = feature.createScene(player.server);
+    const handlers = {};
+    feature.installHttp({
+        get: (path, handler) => {handlers.get = handler;},
+        post: (path, handler) => {handlers.post = handler;}
+    }, {cache: broker.cache, worlds: () => ({burrwood: {getPlayerById: () => player}})});
+    const res = {sendStatus: code => code, set: () => res, json: value => value};
+    const read = action => handlers.get({params: {sessionId: 'player', action}}, res);
+    const play = (action, notes) => handlers.post({params: {sessionId: 'player', action}, body: {notes}}, res);
+    return {player, data, talk, read, play, bag: () => scene.inventoryItems(player)};
+}
+
+test('the tracks lead to Zip before any kit can answer, and a lost response cannot count twice', async () => {
+    const {player, data, talk, read, play, bag} = choir();
+    expect(read('singCopper')).toMatchObject({active: false, notes: [], hint: expect.stringContaining('Thistle')});
+    expect(await play('singCopper', [0, 2])).toBe(409);
+    expect((await talk('zip')).options.map(o => o.goto)).not.toContain('kits');
+    await talk('thistle', 'root', 'listen');
+    expect((await talk('thistle')).options.map(o => o.goto)).toEqual(['visit', 'directions', 'leave']);
+    await talk('zip', 'fishery');
+    expect(read('singCopper')).toMatchObject({notes: [], hint: expect.stringContaining('Zip')});
+    expect(await play('singCopper', [])).toBe(409);
+    expect((await talk('zip', 'kits')).text).toContain('copper lift');
+    expect(read('singCopper')).toMatchObject({active: true, found: 0, notes: [0, 2]});
+    Object.assign(player, {x: 160, y: 720});
+    expect(read('singQuartz').notes).toEqual([]);
+    expect(await play('singQuartz', [0, 1, 3, 4])).toBe(409);
+    Object.assign(player, {x: 72, y: 635});
+    const pending = play('singCopper', [2, 0]);
+    expect(await play('singCopper', [0, 2])).toBe(409);
+    const first = await pending;
+    expect(first).toMatchObject({found: 1, rescued: true, answer: expect.stringContaining('Crumb'), hint: expect.stringContaining('Glowcap Basin')});
+    const flags = data.gameData.choices.slice();
+    expect(await play('singCopper', [0, 2])).toEqual(first);
+    expect(data.gameData.choices).toEqual(flags);
+    expect((await talk('thistle')).options.map(o => o.goto)).not.toContain('family');
+    for (const [action, x, y, kit, count] of [['singBasin', 147, 661, 'Fern', 2], ['singQuartz', 160, 720, 'Pipkin', 3]]) {
+        Object.assign(player, {x, y});
+        const {notes} = read(action);
+        expect(notes.length).toBe(count + 1);
+        const result = await play(action, notes.slice().reverse());
+        expect(result).toMatchObject({found: count, answer: expect.stringContaining(kit)});
+    }
+    expect(read('singQuartz').hint).toContain('Thistle');
+    expect(bag()).toEqual({});
+    expect((await talk('thistle')).options.map(o => o.goto)).toEqual(['family', 'leave']);
+    expect((await talk('thistle', 'family')).text).toMatch(/hare quartz/);
+    expect(quests.hasCompletedQuest('BURR_CHOIR', data)).toBe(true);
+    expect((await talk('thistle', 'kits')).text).toMatch(/whiskers/);
+    expect(read('singQuartz')).toMatchObject({active: false, notes: [0, 1, 3, 4], found: 3});
+    expect(await play('singQuartz', [0, 1, 3, 4])).toBe(409);
+    expect(bag().burrwood_hare_quartz).toMatchObject({qty: 1, consumable: false});
+    expect(choir().bag()).toEqual({});
+});
+
+test('the choir rejects remote, stale, malformed and wrong calls and can retry an unsaved match', async () => {
+    const {player, data, talk, read, play} = choir();
+    await talk('thistle', 'root', 'listen');
+    await talk('zip', 'kits');
+    const flags = data.gameData.choices.slice();
+    expect(read('singBasin')).toBe(409);
+    expect(await play('singBasin', [1, 2, 3])).toBe(409);
+    for (const notes of [null, 1, [0, 0], ['0', 2], [0, 3], [0, 2, 4], [0]]) {
+        expect(await play('singCopper', notes)).toBe(400);
+    }
+    for (const patch of [{isDead: true}, {disconnected: true}, {x: 92, y: 117}, {sessionId: 'other'}, {isBot: () => true}]) {
+        const original = {...player};
+        Object.assign(player, patch);
+        expect(await play('singCopper', [0, 2])).toBe(409);
+        for (const key of Object.keys(patch)) player[key] = original[key];
+    }
+    jest.spyOn(player.playerEventBroker, 'tileAction').mockResolvedValueOnce(false);
+    expect(await play('singCopper', [0, 2])).toBe(503);
+    expect(data.gameData.choices).toEqual(flags);
+    expect((await play('singCopper', [0, 2])).found).toBe(1);
 });
 
 function shawl() {

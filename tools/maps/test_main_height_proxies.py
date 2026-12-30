@@ -140,6 +140,90 @@ class HeightProxyAtlasTest(unittest.TestCase):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 body_image(source, {**post, **invalid})
 
+    def test_tower_keeps_a_level_roof_above_the_receding_side_wall(self):
+        source = Image.new('RGBA', (64, 280), 'white')
+        tower = {'name': 'Tower', 'shape': 'tower', 'bounds': [0, 0, 64, 280], 'front': 255, 'depth': 3}
+        stamp = body_image(source, tower)
+        self.assertEqual(stamp.getpixel((8, 24))[1], 255)
+        self.assertEqual(stamp.getpixel((8, 25))[1], 254)
+        self.assertEqual(stamp.getpixel((59, 8))[1], 255)
+        self.assertEqual(stamp.getpixel((59, 9))[1], 254)
+        for invalid in [{'front': 0}, {'front': 256}, {'bounds': [0, 0, 64, 255]}]:
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                body_image(source, {**tower, **invalid})
+
+    def test_cutouts_use_body_local_pixels_and_preserve_the_height_of_the_overhang(self):
+        source = Image.new('RGBA', (32, 32), 'white')
+        gate = {'name': 'Gate', 'bounds': [8, 4, 24, 28], 'front': 23, 'slope': 1, 'depth': 3}
+        stamp = body_image(source, {**gate, 'cutouts': [[3, 5, 13, 24]]})
+        self.assertIsNone(stamp.crop((3, 5, 13, 24)).getbbox())
+        self.assertEqual(stamp.getpixel((3, 4))[1], 19)  # Height measured from the feet of the gate.
+        self.assertEqual(stamp.getpixel((13, 5))[1], 18)
+        self.assertEqual(source.getpixel((11, 9))[3], 255)
+        for invalid in (None, [3, 5, 13, 24], [[0, 0, 17, 24]], [[2, 5, 2, 6]], [[0, 0, 1, 1.5]],
+                        [[0, 0, 16, 20], [0, 0, 16, 20]]):
+            with self.subTest(cutouts=invalid), self.assertRaisesRegex(ValueError, 'cutouts'):
+                body_image(source, {**gate, 'cutouts': invalid})
+
+    def test_packed_art_beneath_overhangs_does_not_inherit_their_height(self):
+        for map_id, points in {
+            'main': [(25, 2620)],  # Animated portal below the Burrwood arch.
+            'robits': [(586, 1191), (750, 1236)],  # Props beside the blue torii posts.
+            'shortdestroyers': [(120, 37), (135, 37)],  # Brickwork between the two lamps.
+        }.items():
+            with Image.open(ROOT / f'client/img/1/tilesheet_{map_id}.png') as art, \
+                    Image.open(ATLAS.with_name(map_id + '.png')) as atlas:
+                for point in points:
+                    with self.subTest(map_id=map_id, point=point):
+                        self.assertEqual(art.getpixel(point)[3], 255)
+                        self.assertEqual(atlas.getpixel(point)[3], 0)
+
+    def assert_placed_heights(self, world, artwork, atlas, samples):
+        for (ax, ay), (mx, my), raised in samples:
+            with self.subTest(source=(ax, ay), tile=(mx, my)):
+                gid = ay // 16 * (artwork.width // 16) + ax // 16 + 1
+                cell = world['data'][my * world['width'] + mx]
+                self.assertIn(gid, cell if isinstance(cell, list) else [cell])
+                self.assertEqual(artwork.getpixel((ax, ay))[3], 255)
+                red, z, blue, alpha = atlas.getpixel((ax, ay))
+                self.assertEqual(alpha, 255)
+                self.assertEqual(red, min(255, 3 * z) - int(raised))
+                self.assertGreater(z, 0)
+                self.assertGreater(255 - blue, 0)
+
+    def test_outdoor_snow_surfaces_distinguish_solid_supports_from_overhangs(self):
+        for map_id, samples in {
+            'main': [((154, 2135), (38, 203), False), ((25, 2600), (38, 210), True)],
+            'robits': [((672, 1144), (50, 244), True), ((620, 1200), (46, 248), False)],
+            'shortdestroyers': [((103, 17), (16, 33), False), ((120, 20), (17, 33), True),
+                                ((231, 54), (17, 18), False)],
+            'cobsfarmcity': [((759, 535), (65, 394), False), ((543, 1201), (73, 395), True)],
+            'taikotown': [((104, 270), (63, 139), False), ((104, 330), (63, 143), False),
+                          ((1520, 202), (57, 158), False), ((4200, 1425), (60, 217), False),
+                          ((4288, 1452), (66, 218), False), ((4200, 1475), (60, 220), False),
+                          ((952, 42), (102, 195), False)],
+        }.items():
+            with self.subTest(map_id=map_id), Image.open(ROOT / f'client/img/1/tilesheet_{map_id}.png') as artwork, \
+                    Image.open(ATLAS.with_name(map_id + '.png')) as atlas:
+                world = json.loads((ROOT / f'client/maps/world_client_{map_id}.json').read_text())
+                self.assert_placed_heights(world, artwork, atlas, samples)
+
+    def test_taikotown_roofs_catch_snow_but_walls_stay_vertical(self):
+        catalog = json.loads((ATLAS.parent / 'catalog.json').read_text())
+        self.assertEqual(catalog['taikotown']['maxHeight'], 199)
+        with Image.open(ATLAS.with_name('taikotown.png')) as atlas:
+            # Snow compares the surface with the pixel four rows above it.
+            def rise(x, y):
+                return atlas.getpixel((x, y - 4))[1] - atlas.getpixel((x, y))[1]
+
+            self.assertTrue(0 < rise(104, 270) < 4)  # Pitched roof.
+            self.assertEqual(rise(104, 330), 4)  # Wall.
+            self.assertEqual(rise(1520, 202), 0)  # Flat store roof.
+            self.assertEqual(atlas.getpixel((4200, 1425))[1], 199)
+            self.assertEqual(rise(4200, 1425), 0)  # Office roof.
+            self.assertEqual(rise(4200, 1475), 4)  # Upper windows above the old 160 px limit.
+            self.assertEqual(rise(4288, 1452), 4)  # Receding right wall.
+
     def test_duckville_trees_match_the_placed_roots_and_real_cavern_fire(self):
         with Image.open(ROOT / 'client/img/1/tilesheet_duckville.png') as artwork, \
                 Image.open(ATLAS.with_name('duckville.png')) as atlas:
@@ -161,19 +245,12 @@ class HeightProxyAtlasTest(unittest.TestCase):
                 ((798, 476), (25, 49), True), ((847, 520), (72, 43), False),
                 ((536, 749), (77, 45), True), ((599, 775), (77, 49), False),
                 ((343, 710), (18, 125), False),
+                # Butterfly Grove chicken coop and Santa's Island tree crown.
+                ((904, 2297), (38, 78), False), ((1255, 2473), (158, 1), True),
                 # Both brick roof palettes in Zombie Town.
                 ((1799, 45), (127, 185), False), ((1928, 45), (162, 185), False),
             ]
-            for (ax, ay), (mx, my), raised in samples:
-                with self.subTest(source=(ax, ay), tile=(mx, my)):
-                    gid = ay // 16 * world['tilesetColumns'] + ax // 16 + 1
-                    self.assertIn(gid, world['data'][my * world['width'] + mx])
-                    self.assertEqual(artwork.getpixel((ax, ay))[3], 255)
-                    red, z, blue, alpha = atlas.getpixel((ax, ay))
-                    self.assertEqual(alpha, 255)
-                    self.assertEqual(red, min(255, 3 * z) - int(raised))
-                    self.assertGreater(z, 0)
-                    self.assertGreater(255 - blue, 0)
+            self.assert_placed_heights(world, artwork, atlas, samples)
             # The oak's raised canopy has a solid trunk underneath.
             red, z, _, alpha = atlas.getpixel((800, 510))
             self.assertEqual(alpha, 255)

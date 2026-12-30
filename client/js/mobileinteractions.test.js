@@ -4,7 +4,8 @@ let methods;
 vm.runInNewContext(fs.readFileSync(require.resolve('./game'), 'utf8'), {
     Class: {extend: definition => definition},
     define: (_, factory) => {methods = factory();},
-    Types: {isNpc: kind => kind === 'npc'},
+    _: require('underscore'),
+    Types: {isNpc: kind => kind === 'npc', isMob: kind => kind === 'mob'},
     $: () => ({hasClass: () => false}),
 });
 
@@ -20,6 +21,23 @@ function setup() {
         map: {findNearestActionTileAround: jest.fn()}, runTileAction: jest.fn(),
     };
 }
+
+test('Attack picks the closest visible hostile without changing the existing highlight', () => {
+    const game = setup();
+    const target = {id: 5, kind: 'mob', distance: 4};
+    const entities = [
+        {kind: 'npc', distance: 1}, {kind: 'mob', isFriendly: true, distance: 1},
+        {kind: 'mob', isDead: true, distance: 2},
+    ];
+    game.getMobDistances = methods.getMobDistances;
+    game.forEachVisibleEntityByDepth = callback => entities.forEach(callback);
+    game.player.getDistanceToEntity = entity => entity.distance;
+    game.highlightedTarget = entities[0];
+    expect(methods.getClosestTarget.call(game)).toBeUndefined();
+    entities.push({kind: 'mob', distance: 8}, target);
+    expect(methods.getClosestTarget.call(game)).toBe(target);
+    expect(game.highlightedTarget).toBe(entities[0]);
+});
 
 test('mobile tile prompts expose a tappable button and its adjacency check', () => {
     const game = setup(), action = {id: 'tile', gridX: 3, gridY: 2};

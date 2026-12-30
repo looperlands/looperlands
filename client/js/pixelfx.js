@@ -1,4 +1,4 @@
-define(['../../shared/js/placedfxconfig', 'new-year-showtime-worker'], function (Config, ShowTime) {
+define(['../../shared/js/placedfxconfig', 'new-year-showtime-worker', 'burrwood-trout-sprites'], function (Config, ShowTime, placeTrout) {
     // Match the playable PixelFX preview's cropped, game-sized impact animations.
     const hitAppearance = {
         'pickups/collect-burst': {duration:320, end:1150, scale:.27, palette:'gold'},
@@ -9,7 +9,7 @@ define(['../../shared/js/placedfxconfig', 'new-year-showtime-worker'], function 
         'shadow/dark-explosion': {duration:450, end:1300, scale:.25},
     };
     class PixelFx {
-        constructor(game) {this.game=game;this.clear();}
+        constructor(game) {this.game=game;this.geyserCycles=new Map();this.clear();}
         clear() {this.rows=[];this.activations={};this.hits=[];this.fireworks=[];this.seen=new Set();this.mapId=this.game.mapId;this.game.renderer?.setExtensionData('pixel-fx',null);this.game.renderer?.setExtensionData('pixel-fx-tiles',null);this.game.renderer?.setExtensionData('invincibility-aura',null);}
         pause() {this.hits=[];this.fireworks=[];this.game.renderer?.setExtensionData('pixel-fx',null);this.game.renderer?.setExtensionData('pixel-fx-tiles',null);this.game.renderer?.setExtensionData('invincibility-aura',null);}
         launchMidnightFirework(entity) {
@@ -23,6 +23,7 @@ define(['../../shared/js/placedfxconfig', 'new-year-showtime-worker'], function 
             if(this.mapId!==this.game.mapId)this.clear();
             if(packet.type==='map') {
                 try {Config.validate(packet.rows);} catch (_) {return;}
+                if (packet.epoch !== this.epoch) this.geyserCycles.clear();
                 this.rows=packet.rows;this.seed=packet.seed || 0;this.epoch=packet.epoch;this.activations=packet.activations || {};this.serverTimeAtSync=packet.now;this.syncedAt=performance.now();
             } else if(packet.type==='hit' && hitAppearance[packet.effect] && !this.seen.has(packet.id)) {
                 this.seen.add(packet.id);if(this.seen.size>256)this.seen.delete(this.seen.values().next().value);
@@ -50,7 +51,15 @@ define(['../../shared/js/placedfxconfig', 'new-year-showtime-worker'], function 
                     // The paddles catch, strain against the brake and fall back.
                     phase.effectMs = [0, 84, 167, 250, 167, 84][beat] || 0;
                 }
-                return {...row,...Config.hitRegion(row,phase.cycle,this.seed),seed:Config.effectSeed(row,phase.cycle,this.seed,epoch),phase};
+                const region=Config.hitRegion(row,phase.cycle,this.seed);
+                if (row.effect === 'water/geyser' && phase.kind === 'active') {
+                    const start = epoch + phase.cycle * Config.cycleDuration(row);
+                    if (this.geyserCycles.get(row.id) !== start) {
+                        this.geyserCycles.set(row.id, start);
+                        this.game.audioManager?.playGeyser(region);
+                    }
+                }
+                return {...row,...region,seed:Config.effectSeed(row,phase.cycle,this.seed,epoch),phase};
             });
             const effects=rows.map(row=>({effect:row.effect,sprite:row.sprite,x:(row.x+row.width/2)*16,y:(row.y+row.height/2)*16,scale:row.scale,palette:row.palette,seed:row.seed,options:row.options,hue:row.hue || 0,removeBackdrop:row.background!=='original',time:reduced?200:row.phase.effectMs}));
             const player = this.game.player;
@@ -61,9 +70,11 @@ define(['../../shared/js/placedfxconfig', 'new-year-showtime-worker'], function 
                 // Tile-based water has no area.depth. The sampled depth already caps wading at .3.
                 if (!wet || wet.depth > .3) visitor = {x, y, waterArea: wet?.area.id};
             }
+            const burrwood = this.mapId === 'burrwood' || this.mapId === 'world_burrwood';
             effects.forEach((effect, index) => {
                 if (!effect.sprite) return;
                 effect.id = rows[index].id;
+                if (burrwood && !rows[index].hazard) placeTrout(effect, reduced ? 0 : effect.seed);
                 if (effect.sprite.avoid && !reduced) {
                     effect.react = true;
                     if (visitor && (visitor.waterArea != null) === (effect.sprite.avoid === 'swim') &&

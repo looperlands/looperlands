@@ -53,16 +53,18 @@ function connectCompanion(cache, sessionId, eventEquipment) {
         module: worldModule,
         require: name => {
             if (name === './lib/class') return {Class: {extend: methods => methods}};
+            if (name === 'underscore') return require('underscore');
             return {};
         }
     });
     const owner = {id: 'owner', walletId: 'wallet', hasEnteredGame: true, isBot: () => false};
+    const mapId = cache.get(sessionId).mapId;
     const world = Object.assign(Object.create(worldModule.exports), {
-        id: 'world_main', players: {owner}, entities: {owner}, outgoingQueues: {},
+        id: 'world_' + mapId, players: {owner}, entities: {owner}, outgoingQueues: {},
         server: {cache, eventEquipment}, addEntity: jest.fn(), enter_callback: jest.fn(),
-        isValidPosition: jest.fn().mockReturnValue(true)
+        map: {isOutOfBounds: () => false, isColliding: () => false}
     });
-    world.server.worldsMap = {main: world};
+    world.server.worldsMap = {[mapId]: world};
     world.enter_callback.mockImplementation(player => {
         player.onMove(jest.fn());
         player.onZone(jest.fn());
@@ -135,6 +137,90 @@ test('a companion can join directly after POST /session without the browser sess
     expect(companion.player.send).toHaveBeenCalledWith(expect.arrayContaining([Types.Messages.WELCOME, 'companion']));
     expect(dao.loadAvatarGameData).toHaveBeenCalledWith(body.nftId);
     expect(cache.get(sessionId).gameData).toEqual(gameData);
+});
+
+async function burrwoodCompanion(position, ownerPosition = position) {
+    const {create, res, cache, body} = setup();
+    Object.assign(body, {mapId: 'burrwood'}, position);
+    await create();
+    const companion = connectCompanion(cache, res.send.mock.calls[0][0].sessionId);
+    const {world, player} = companion;
+    const owner = Object.assign(world.players.owner, ownerPosition);
+    const ServerMap = require('./map');
+    const House = require('../world-definitions/burrwood-house');
+    world.map = Object.create(ServerMap.prototype);
+    world.map.initMap(require('../maps/world_server_burrwood.json'));
+    world.map.generateCollisionGrid();
+    world.releasePlayerAggro = jest.fn();
+    player._getBaseState = () => [player.id, player.kind, player.x, player.y];
+    world.scenes = new Map([
+        ['collection-doors', new House(world)],
+        ['burrwood-mill', require('../world-definitions/burrwood-mill').createScene(world)]
+    ]);
+    await companion.hello();
+    return {...companion, owner, cache};
+}
+
+test('a companion follows its owner into the clubhouse, down every floor and back to the square', async () => {
+    const {world, player, owner, receive} = await burrwoodCompanion({x: 74, y: 116});
+    for (const id of [45, 47, 49, 51, 53, 55, 56, 54, 52, 50, 48, 46]) {
+        const checkpoint = world.map.getCheckpoint(id);
+        const {tx, ty} = world.map.doors.find(door => checkpoint.contains(door.tx, door.ty));
+        const follow = [Types.Messages.SUMMON_FOLLOW, tx, ty];
+        const before = {x: player.x, y: player.y};
+        await receive(follow);
+        expect(player).toMatchObject(before);
+        Object.assign(owner, {x: tx, y: ty});
+        await receive([Types.Messages.MOVE, tx, ty]);
+        expect(player).toMatchObject(before);
+        await receive(follow);
+        expect(world.map.getSceneAt(player.x, player.y)).toBe(world.map.getSceneAt(tx, ty));
+        expect(world.isValidPosition(player.x, player.y)).toBe(true);
+        expect(Math.max(Math.abs(player.x - tx), Math.abs(player.y - ty))).toBe(1);
+        expect(player.broadcast.mock.calls.at(-1)[0].serialize().slice(0, 5))
+            .toEqual([Types.Messages.SPAWN, player.id, player.kind, player.x, player.y]);
+    }
+    expect(player.zone_callback).toHaveBeenCalledTimes(12);
+    expect(world.releasePlayerAggro).toHaveBeenCalledTimes(12);
+    expect(player.move_callback).not.toHaveBeenCalled();
+});
+
+test.each([[42, 756], [97, 895]])('summoning at %i,%i keeps the companion with its owner on arrival', async (x, y) => {
+    const {player, receive} = await burrwoodCompanion({x, y});
+    expect(player.hasEnteredGame).toBe(true);
+    expect(player).toMatchObject({x, y});
+    await receive([Types.Messages.SUMMON_FOLLOW, x, y]);
+    expect(player.broadcast.mock.calls[0][0].serialize()).toEqual([Types.Messages.MOVE, player.id, player.x, player.y]);
+    expect(player.move_callback).toHaveBeenCalledWith(player.x, player.y);
+});
+
+test('a stale summon cannot enter a different floor or follow through a personal passage', async () => {
+    const {player, owner, receive, cache} = await burrwoodCompanion({x: 100, y: 770}, {x: 42, y: 756});
+    expect(player).toMatchObject({x: 74, y: 116});
+    expect(cache.get(player.sessionId).checkpointId).toBe(46);
+    await receive([Types.Messages.SUMMON_FOLLOW, owner.x, owner.y]);
+    expect(player).toMatchObject({x: 41, y: 755});
+    Object.assign(owner, {x: 121, y: 495});
+    await receive([Types.Messages.SUMMON_FOLLOW, owner.x, owner.y]);
+    expect(player).toMatchObject({x: 41, y: 755});
+});
+
+test('only the linked companion can follow a live owner through the door', async () => {
+    const {player, owner, receive} = await burrwoodCompanion({x: 74, y: 116});
+    Object.assign(owner, {x: 43, y: 767, disconnected: true});
+    const follow = [Types.Messages.SUMMON_FOLLOW, owner.x, owner.y];
+    await receive(follow);
+    owner.disconnected = false;
+    player.isBot = () => false;
+    await receive(follow);
+    expect(player.broadcast).not.toHaveBeenCalled();
+    expect(player).toMatchObject({x: 74, y: 116});
+});
+
+test('a companion cannot keep a saved checkpoint from another private floor', async () => {
+    const {player, cache} = await burrwoodCompanion({x: 42, y: 756, checkpointId: 55});
+    expect(player.lastCheckpoint.id).toBe(46);
+    expect(cache.get(player.sessionId).checkpointId).toBe(46);
 });
 
 test('a companion uses its own platform XP and broadcasts only newly earned forms, including the first', async () => {

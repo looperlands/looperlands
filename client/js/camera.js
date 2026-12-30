@@ -14,7 +14,7 @@ define(function() {
         },
     
         rescale: function() {
-            var factor = this.renderer.mobile && this.renderer.scale !== 1 ? 1 : 2;
+            const factor = (this.renderer.mobile ? 1 : 2) * (this.renderer.gridZoom ?? 1);
         
             const frame = this.renderer.cinematicFrame;
             this.gridW = frame?.w || 15 * factor;

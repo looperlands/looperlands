@@ -139,6 +139,37 @@
       "depth": 26
     },
     {
+      "name": "Butterfly Grove chicken coop",
+      "bounds": [
+        881,
+        2281,
+        929,
+        2356
+      ],
+      "shape": "gable",
+      "front": 21,
+      "slope": 0.42,
+      "depth": 12
+    },
+    {
+      "name": "Santa's Island Christmas tree",
+      "bounds": [
+        1236,
+        2450,
+        1275,
+        2510
+      ],
+      "shape": "round-crown",
+      "front": 0,
+      "slope": 0,
+      "depth": 22,
+      "crownBottom": 46,
+      "trunk": [
+        16,
+        23
+      ]
+    },
+    {
       "name": "Zombie Town weathered brick building",
       "bounds": [
         1776,

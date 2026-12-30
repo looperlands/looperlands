@@ -39,7 +39,7 @@ function setup() {
         addToImageCache, clearImageCache, clearTextCache, drawScaledImage, sceneDaylight, drawSceneWeather,
         state: () => ({cacheBytes, cacheKeys: cacheKeys.slice(), labels: labelCache.size, labelBytes,
             terrain: terrainCache.size, definitions: terrainDefinitions.size, lightScratch, shadowScratch, gradientScratch}),
-        options: (shadows, player, dynamic = true) => {OPTION_SHADOWS = shadows; OPTION_PLAYER_SHADOW = player; OPTION_DYNAMIC_LIGHTS = dynamic;},
+        options: (shadows, player) => {OPTION_SHADOWS = shadows; OPTION_PLAYER_SHADOW = player;},
         setTileset: value => {tileset = value;},
         loadSprite: () => {sprites.avatar = {image: {avatar: true}};},
         fontReady: () => {hasLoadedFont = true; clearTextCache();},
@@ -82,7 +82,141 @@ function retainTerrain(worker, packet) {
     })};
 }
 
-test.each([30,60,120,144])('paces at most 60 rendered frames per second on a %i Hz display', hz => {
+describe('native WebGPU world renderer', () => {
+    function preview(compareRenderers = false) {
+        const worker = setup(), {sandbox} = worker;
+        const gpu = {draw: jest.fn(), gpu: {device: {destroy: jest.fn()}}};
+        const original = new worker.Canvas(1, 1, 'original');
+        const nativeCanvas = {getContext() { throw new Error('Only GpuWorld may own this surface'); }};
+        vm.runInContext('contexes = {}; canvases = {};', sandbox);
+        const loadScript = sandbox.importScripts;
+        sandbox.importScripts = name => {
+            if (name === 'gpu-world-worker.js') sandbox.self.GpuWorld = {open: jest.fn().mockResolvedValue(gpu)};
+            else loadScript(name);
+        };
+        worker.send({type: 'initRenderer', canvas: original, nativeCanvas, compareRenderers});
+        worker.send({type: 'setCanvasSize', width: 1440, height: 672});
+        const packet = retainTerrain(worker, {...frame(), enhancedLighting: true, backend: 'webgpu', gpuOverlay: []});
+        return {worker, gpu, original, packet};
+    }
+
+    test('the comparison shows the selected weather immediately even after a snowy login', async () => {
+        const {worker, gpu, packet} = preview(true);
+        await Promise.resolve();
+        const scene = {...packet.scene, weatherExposure:'outdoor', weather:require('./sceneenvironment').defaults.weather};
+        const render = previewWeather => {
+            worker.send({...packet, mapId:'burrwood', scene, previewWeather});
+            return gpu.draw.mock.lastCall[0].view.groundWeather;
+        };
+        expect(render('snow')).toMatchObject({wet:0,snow:1});
+        expect(render('rain')).toMatchObject({wet:1,snow:0});
+        expect(render('clear')).toMatchObject({wet:0,snow:0});
+    });
+
+    test('a temporary Canvas preview reuses the device requested at startup', async () => {
+        const {worker, gpu, packet, original} = preview();
+        expect(worker.sandbox.self.GpuWorld.open).toHaveBeenCalledTimes(1);
+        await Promise.resolve();
+        worker.send({...packet, enhancedLighting: false, backend: undefined});
+        expect(original.ctx.drawImage).toHaveBeenCalled();
+        expect(gpu.draw).not.toHaveBeenCalled();
+        worker.send(packet);
+        expect(gpu.draw).toHaveBeenCalledTimes(1);
+        expect(worker.sandbox.self.GpuWorld.open).toHaveBeenCalledTimes(1);
+    });
+
+    test.each([false, true])('draws while the adapter is pending and only samples local comparisons (comparison=%s)', async compare => {
+        const {worker, gpu, original, packet} = preview(compare);
+        const post = worker.sandbox.self.postMessage;
+        worker.send({...packet, mapId: 'main', backend: undefined});
+        expect(original.ctx.drawImage).toHaveBeenCalled();
+        expect(post).not.toHaveBeenCalledWith({type: 'gpuReady'});
+        await Promise.resolve();
+        expect(post).toHaveBeenCalledWith({type: 'gpuReady'});
+        for (let i = 0; i < 15; i++) worker.send({...packet, mapId: 'main', scene: {darkness: .35}});
+        expect(gpu.draw.mock.calls[0][0]).toMatchObject({mapId: 'main', lightIntensity: .65});
+        const samples = post.mock.calls.filter(([message]) => message.type === 'rendererSamples');
+        expect(samples).toHaveLength(compare ? 1 : 0);
+    });
+
+    test('only one renderer runs per packet, including on switch, resize and switch back', async () => {
+        const {worker, gpu, packet, original} = preview();
+        worker.send(packet);
+        expect(gpu.draw).not.toHaveBeenCalled();
+        await Promise.resolve();
+        worker.send(packet);
+        expect(gpu.draw).toHaveBeenCalledTimes(1);
+        expect(worker.operations).toEqual([]);
+        expect(gpu.draw.mock.calls[0][2]).toMatchObject({width: 1440, height: 672});
+        expect(worker.sandbox.self.postMessage).toHaveBeenCalledWith(expect.objectContaining({backend: 'webgpu'}));
+        worker.send({...packet, backend: undefined});
+        expect(gpu.draw).toHaveBeenCalledTimes(1);
+        expect(original.ctx.drawImage).toHaveBeenCalled();
+        expect(worker.sandbox.self.postMessage).toHaveBeenCalledWith(expect.objectContaining({backend: 'canvas'}));
+        worker.send({type: 'setCanvasSize', width: 960, height: 448});
+        worker.operations.length = 0;
+        worker.send(packet);
+        expect(worker.operations).toEqual([]);
+        expect(gpu.draw.mock.calls[1][2]).toMatchObject({width: 960, height: 448});
+        expect(gpu.draw.mock.calls[1][2].terrainDefinitions.get('background').tiles).toHaveLength(30);
+    });
+
+    test.each([{dynamicLights: false}, {reducedMotion: true}])('WebGPU can animate after a static Canvas frame with %o', async options => {
+        const {worker, gpu, packet} = preview();
+        const lamp = {x: 40, y: 48, radius: 3, intensity: .8, animation: 'pulse'};
+        worker.send({type: 'setLights', lights: [lamp]});
+        const draw = jest.spyOn(worker.sandbox, 'drawLightSource');
+        const lighting = packet.renderData.find(layer => layer.id === 'lights');
+        lighting.options = options;
+        worker.send({...packet, backend: undefined});
+        expect(draw.mock.calls[0][1].intensity).toBe(lamp.intensity);
+
+        await Promise.resolve();
+        lighting.options = {dynamicLights: true, reducedMotion: false};
+        worker.send(packet);
+        const {helpers, lights} = gpu.draw.mock.lastCall[2];
+        expect(helpers.updateAnimatedLightSource(lights[0], 0).intensity).toBeLessThan(lamp.intensity);
+
+        draw.mockClear();
+        worker.send({...packet, backend: undefined});
+        expect(draw.mock.calls[0][1].intensity).toBeLessThan(lamp.intensity);
+    });
+
+    test('switching backend cancels an open exposure and releases its GPU targets', async () => {
+        const {worker, gpu, packet} = preview();
+        const port = {postMessage: jest.fn(), close: jest.fn()};
+        const release = jest.fn();
+        await Promise.resolve();
+        worker.sandbox.onmessage({data: {type: 'captureWorldPhoto', mapId: packet.mapId}, ports: [port]});
+        gpu.draw.mockImplementationOnce((frame, capture, inputs, request) => {
+            request.photo = {};
+            request.release = release;
+            return true;
+        });
+        worker.send(packet);
+        worker.send({...packet, backend: undefined});
+        expect(port.postMessage).toHaveBeenCalledWith(null);
+        expect(release).toHaveBeenCalledTimes(1);
+    });
+
+    test('bad GPU frame never satisfies a draw waiter, the next original draw does', async () => {
+        const {worker, gpu, packet} = preview();
+        const port = {postMessage: jest.fn(), close: jest.fn()};
+        worker.sandbox.console = {error: jest.fn()};
+        worker.sandbox.onmessage({data: {type: 'notifyOnDraw'}, ports: [port]});
+        await Promise.resolve();
+        gpu.draw.mockImplementationOnce(() => { throw new Error('device lost'); });
+        worker.send(packet);
+        expect(port.postMessage).not.toHaveBeenCalled();
+        expect(worker.sandbox.self.postMessage).toHaveBeenCalledWith({type: 'gpuUnavailable', message: 'device lost'});
+        expect(gpu.gpu.device.destroy).toHaveBeenCalled();
+        worker.send(packet);
+        expect(port.postMessage).toHaveBeenCalledWith(true);
+        expect(gpu.draw).toHaveBeenCalledTimes(1);
+    });
+});
+
+test.each([30,60,120,144,240])('paces at most 60 rendered frames per second on a %i Hz display', hz => {
     const worker = setup();
     worker.sandbox.postMessage = message => {
         if (message.type === 'rendered') {
@@ -103,6 +237,86 @@ test.each([30,60,120,144])('paces at most 60 rendered frames per second on a %i 
     if (hz === 144) expect(Math.max(...gaps)).toBeLessThan(22);
 });
 
+test('page refreshes overlap drawing and use the worker time origin for the same 60 Hz cap', () => {
+    const worker = setup(), messages = [];
+    worker.sandbox.performance.timeOrigin = 1_900_000_000_000;
+    worker.sandbox.postMessage = message => messages.push(message.type);
+    const output = new worker.Canvas(1440, 672);
+    worker.send({type: 'initRenderer', canvas: output, pageRefresh: true});
+    const refresh = time => worker.send({type: 'pageRefresh', time: worker.sandbox.performance.timeOrigin + time});
+    output.ctx.drawImage.mockImplementationOnce(() => {
+        expect(messages).toEqual(['requestRefresh']);
+    });
+    worker.send(frame());
+    expect(output.ctx.drawImage).toHaveBeenCalled();
+    worker.scheduleNextFrame();
+    expect(messages).toEqual(['requestRefresh']);
+    expect(worker.pendingFrames).toHaveLength(0);
+    refresh(100);
+    worker.send(frame());
+    refresh(108);
+    expect(messages).toEqual(['requestRefresh', 'rendered', 'requestRefresh', 'requestRefresh']);
+    refresh(117);
+    refresh(134);
+    expect(messages.filter(type => type === 'rendered')).toHaveLength(2);
+});
+
+test('Safari queues one WebGL tick at the display deadline and ignores late callbacks after timer recovery', () => {
+    const worker = setup(), callbacks = [], requests = [], tick = jest.fn();
+    const origin = 1_900_000_000_000;
+    worker.sandbox.performance.timeOrigin = origin;
+    let recover;
+    worker.sandbox.setTimeout = cb => { recover = cb; return 1; };
+    worker.sandbox.clearTimeout = () => { recover = undefined; };
+    const output = new worker.Canvas(1440, 672);
+    let renderer, receive;
+    class Worker {
+        postMessage(message) { requests.push(message); }
+        addEventListener(_, handler) { receive = handler; }
+    }
+    vm.runInNewContext(fs.readFileSync(require.resolve('./renderer'), 'utf8'), {
+        Class: {extend: methods => methods}, Worker, performance: {timeOrigin: origin - 50},
+        window: {}, document: {body:{style:{setProperty() {}}}, getElementById() {}, addEventListener() {}},
+        Detect: {isTablet: () => false, isSafari: () => true},
+        requestAnimationFrame: cb => callbacks.push(cb),
+        define: (_, factory) => { renderer = factory(null, null, null, null, class Timer {}, null, null, class Cursor {}); }
+    });
+    renderer.init.call({initFPS() {}, rescale() {}, getScaleFactor() {}}, {tick}, null, {transferControlToOffscreen: () => output});
+    worker.send(requests.shift());
+    worker.sandbox.postMessage = data => receive({data});
+    worker.sandbox.WebGL2RenderingContext = class {};
+    worker.sandbox.device = {begin: () => true, draw: () => true, backend: 'webgl2'};
+    vm.runInContext('compositor = device', worker.sandbox);
+    const packet = {...frame(), enhancedLighting: true};
+
+    // Only overlap once the first frame confirms a working WebGL device.
+    worker.send(packet);
+    callbacks.shift()(150);
+    expect(tick).not.toHaveBeenCalled();
+    worker.send(requests.shift());
+    expect(tick).toHaveBeenCalledTimes(1);
+    worker.send(packet);
+    callbacks.shift()(167);
+    expect(tick).toHaveBeenCalledTimes(2);
+    worker.send(requests.shift());
+    expect(tick).toHaveBeenCalledTimes(2);
+
+    // A 120 Hz callback may arrive before the next 60 Hz deadline.
+    worker.send(packet);
+    callbacks.shift()(175);
+    worker.send(requests.shift());
+    expect(tick).toHaveBeenCalledTimes(2);
+    callbacks.shift()(184);
+    worker.send(requests.shift());
+    expect(tick).toHaveBeenCalledTimes(3);
+
+    worker.send(packet);
+    worker.time = 450;
+    recover();
+    callbacks.shift()(550);
+    expect(tick).toHaveBeenCalledTimes(4);
+});
+
 test('slightly early callbacks at 60 Hz keep every frame on the original schedule', () => {
     const worker = setup();
     for (let index = 0; index < 600; index++) {
@@ -110,6 +324,19 @@ test('slightly early callbacks at 60 Hz keep every frame on the original schedul
         worker.advance(index * 1000 / 60 - (index % 60 === 59 ? 0.7 : 0));
     }
     expect(worker.acknowledgements).toHaveLength(600);
+});
+
+test.each([[16666, 1], [16683, 0]])('rounded %i µs refresh timestamps do not cause a burst of missed frames', (period, allowedSkips) => {
+    const worker = setup();
+    // A worker can report a microsecond display period on a 0.1 ms clock.
+    // At 16,666 µs the drift reaches the early allowance after about 36 seconds.
+    const count = Math.floor(60_000_000 / period);
+    for (let index = 0; index < count; index++) {
+        worker.scheduleNextFrame();
+        worker.advance(Math.floor(index * period / 100) / 10);
+    }
+    // A slightly faster display can get one callback ahead of the 60 Hz cap.
+    expect(worker.acknowledgements.length).toBeGreaterThanOrEqual(count - allowedSkips);
 });
 
 test('duplicate frame requests and a resumed tab do not create additional render loops', () => {
@@ -123,6 +350,96 @@ test('duplicate frame requests and a resumed tab do not create additional render
     expect(worker.acknowledgements).toHaveLength(2);
     worker.advance(10017);
     expect(worker.acknowledgements).toHaveLength(3);
+});
+
+describe('worker refresh recovery', () => {
+    let worker;
+    beforeEach(() => {
+        jest.useFakeTimers();
+        worker = setup();
+        Object.assign(worker.sandbox, {setTimeout, clearTimeout, performance});
+        worker.send({type: 'initRenderer', canvas: new worker.Canvas(1, 1, 'output'), visible: true});
+        worker.send({type: 'setCanvasSize', width: 1440, height: 672});
+    });
+    afterEach(() => jest.useRealTimers());
+
+    test.each(['missing', 'throwing', 'stalled'])('%s worker RAF still allows startup to reach the next draw', mode => {
+        if (mode === 'missing') delete worker.sandbox.requestAnimationFrame;
+        if (mode === 'throwing') worker.sandbox.requestAnimationFrame = () => { throw new Error('Unsupported'); };
+        const port = {postMessage: jest.fn(), close: jest.fn()};
+        worker.send(frame());
+        worker.sandbox.onmessage({data: {type: 'notifyOnDraw'}, ports: [port]});
+        jest.advanceTimersByTime(500);
+        expect(worker.acknowledgements).toHaveLength(1);
+        expect(port.postMessage).not.toHaveBeenCalled();
+        worker.send(frame());
+        expect(port.postMessage).toHaveBeenCalledWith(true);
+        jest.advanceTimersByTime(20);
+        expect(worker.acknowledgements).toHaveLength(2);
+    });
+
+    test('a stalled worker stays capped at 60 Hz with one native request outstanding', () => {
+        const times = [];
+        worker.sandbox.postMessage = message => {
+            if (message.type !== 'rendered') return;
+            times.push(performance.now());
+            worker.scheduleNextFrame();
+        };
+        worker.scheduleNextFrame();
+        jest.advanceTimersByTime(1250);
+        expect(times.length).toBeGreaterThanOrEqual(60);
+        expect(times.length).toBeLessThanOrEqual(61);
+        expect(worker.pendingFrames).toHaveLength(1);
+    });
+
+    test('stale timestamps cannot postpone recovery and a timely refresh takes over without a second tick', () => {
+        worker.scheduleNextFrame();
+        worker.advance(0);
+        worker.scheduleNextFrame();
+        for (let i = 0; i < 20; i++) {
+            jest.advanceTimersByTime(10);
+            worker.advance(0);
+        }
+        jest.advanceTimersByTime(100);
+        expect(worker.acknowledgements).toHaveLength(2);
+        worker.scheduleNextFrame();
+        worker.advance(300);
+        jest.advanceTimersByTime(300);
+        expect(worker.acknowledgements).toHaveLength(3);
+        worker.scheduleNextFrame();
+        jest.advanceTimersByTime(20);
+        expect(worker.acknowledgements).toHaveLength(3);
+        worker.advance(620);
+        expect(worker.acknowledgements).toHaveLength(4);
+    });
+
+    test('a worker that rejected refresh requests retries when the page returns', () => {
+        const request = worker.sandbox.requestAnimationFrame;
+        const rejected = jest.fn(() => { throw new Error('Unsupported'); });
+        worker.sandbox.requestAnimationFrame = rejected;
+        worker.scheduleNextFrame();
+        jest.advanceTimersByTime(20);
+        worker.scheduleNextFrame();
+        expect(rejected).toHaveBeenCalledTimes(1);
+        worker.send({type: 'visibility', visible: false});
+        worker.sandbox.requestAnimationFrame = request;
+        worker.send({type: 'visibility', visible: true});
+        jest.advanceTimersByTime(20);
+        worker.scheduleNextFrame();
+        expect(worker.pendingFrames).toHaveLength(1);
+    });
+
+    test('a hidden page suspends the timer and resumes a pending draw only once', () => {
+        worker.scheduleNextFrame();
+        worker.send({type: 'visibility', visible: false});
+        jest.advanceTimersByTime(5000);
+        expect(worker.acknowledgements).toEqual([]);
+        worker.send({type: 'visibility', visible: true});
+        jest.advanceTimersByTime(500);
+        expect(worker.acknowledgements).toHaveLength(1);
+        worker.advance(5510);
+        expect(worker.acknowledgements).toHaveLength(1);
+    });
 });
 
 test('playtest FPS counts completed draws over elapsed time, excluding skipped frames and hidden tabs', () => {
@@ -490,6 +807,53 @@ test('terrain bitmaps survive fractional camera scrolling and rebuild on tile ch
     expect(worker.state().terrain).toBe(2);
 });
 
+test('a new camera scan copies the unchanged terrain and paints the newly exposed edge', () => {
+    const worker = setup(), target = worker.canvases.background.ctx;
+    worker.send({type: 'setLightEmittingTiles', lightEmittingTiles: {241: {radius: 2}}});
+    const draw = (x, revision, cells) => {
+        const packet = frame(x, 0, revision);
+        packet.renderData[1].tiles = cells.map(cellid => ({tileid: cellid === 2 ? 240 : 1, setW: 16, cellid, gridW: 48}));
+        worker.canvases.lighting.ctx.drawImage.mockClear();
+        worker.send(retainTerrain(worker, packet));
+        // The copied lamp must still emit into the current frame.
+        expect(worker.canvases.lighting.ctx.drawImage.mock.calls[0].slice(5, 7)).toEqual([40 - x - 32, 8 - 32]);
+        return target.drawImage.mock.lastCall[0];
+    };
+    const first = draw(0, 1, [0, 1, 2, 32]);
+    const next = draw(48, 2, [1, 2, 32, 33]);
+    // Both layers have a 32px leading margin and a 48px trailing margin.
+    expect(next.ctx.drawImage.mock.calls).toEqual([
+        [first, 48, 0, 512, 304, 16, -32, 512, 304],
+        [expect.anything(), 528, 0]
+    ]);
+    const back = draw(0, 3, [0, 1, 2, 32]);
+    expect(back.ctx.drawImage.mock.calls).toEqual([
+        [next, 0, 0, 512, 304, 16, -32, 512, 304],
+        [expect.anything(), 0, 0]
+    ]);
+});
+
+test.each(['removed', 'reordered', 'rotated'])('scrolling redraws a stack when its artwork is %s', change => {
+    const worker = setup(), target = worker.canvases.background.ctx;
+    const draw = (x, revision) => {
+        const packet = frame(x, 0, revision);
+        const base = {tileid: 1, setW: 8, gridW: 48, cellid: 4, decoration: {tile: 6, turns: 0}};
+        const stack = [base, {tileid: 2, setW: 8, gridW: 48, cellid: 4}];
+        if (revision === 2) {
+            if (change === 'removed') stack.pop();
+            if (change === 'reordered') stack.reverse();
+            if (change === 'rotated') base.decoration.turns = 1;
+        }
+        packet.renderData[1].tiles = stack;
+        worker.send(retainTerrain(worker, packet));
+        return target.drawImage.mock.lastCall[0];
+    };
+    const first = draw(0, 1), next = draw(48, 2);
+    expect(next.ctx.drawImage.mock.calls.map(([image]) => image)).not.toContain(first);
+    expect(next.ctx.drawImage).toHaveBeenCalledTimes(change === 'removed' ? 2 : 3);
+    if (change === 'rotated') expect(next.ctx.rotate).toHaveBeenCalledWith(Math.PI / 2);
+});
+
 test('viewport changes keep the last displayed frame until the replacement can be drawn', () => {
     const worker = setup(), output = worker.canvases.combined;
     worker.send(frame());
@@ -564,6 +928,26 @@ test('missing and obsolete terrain references clear their layer without drawing 
     expect(worker.state().definitions).toBe(2);
 });
 
+test('a pixel-reading extension rasterizes the sheet once and releases it on map change', () => {
+    const worker = setup(), bitmap = {width: 1024, height: 3312, close: jest.fn()};
+    worker.setTileset(bitmap);
+    worker.sandbox.registry = {draw() {}, readsTerrain: () => false};
+    vm.runInContext('rendererExtensions = registry', worker.sandbox);
+    worker.send(frame());
+    expect(bitmap.close).not.toHaveBeenCalled();
+    worker.sandbox.registry.readsTerrain = () => true;
+    worker.send(frame(0, 0, 2));
+    worker.send(frame(48, 0, 3));
+    const sheets = worker.allocations.filter(c => c.width === bitmap.width && c.height === bitmap.height);
+    expect(sheets).toHaveLength(1);
+    expect(sheets[0].ctx.drawImage).toHaveBeenCalledWith(bitmap, 0, 0);
+    expect(bitmap.close).toHaveBeenCalledTimes(1);
+    expect(worker.operations.some(op => op.args[0] === sheets[0])).toBe(true);
+    worker.sandbox.fetch = () => new Promise(() => {});
+    worker.send({type: 'setTileset', src: 'next.png'});
+    expect(sheets[0].width).toBe(0);
+});
+
 test('terrain sent during tileset loading survives skipped frames and is cleared on the next tileset', async () => {
     const worker = setup(); let release;
     worker.sandbox.fetch = jest.fn(() => new Promise(resolve => {release = () => resolve({blob: async () => ({tiles: true})});}));
@@ -608,6 +992,87 @@ test('extension readiness cannot discard retained terrain and animated layers st
         expect(tile.ctx.drawImage.mock.calls[0][1]).toBe(48);
     }
     expect(worker.state().definitions).toBe(2);
+});
+
+test('procedural layers replace selected terrain and restore cached atlas tiles at a stationary camera', () => {
+    const worker = setup(), scene = frame();
+    const {background, high, entities, highEntities} = worker.canvases;
+    const tile = (tileid, cellid) => ({tileid, cellid, setW: 16, setH: 16, gridW: 30});
+    // Both layers have an authored prop in the same cell as a replaced tile.
+    scene.renderData[1].tiles = [tile(0, 0), tile(1, 0)];
+    scene.renderData[0].tiles = [tile(2, 1), tile(3, 1)];
+    const packet = retainTerrain(worker, scene);
+    const animation = {type: 'render', id: 'background', terrainRevision: 1, cameraX: 0, cameraY: 0,
+        tiles: [tile(4, 2), tile(5, 3)]};
+    packet.renderData.splice(2, 0, animation);
+    const layers = {
+        ground: new worker.Canvas(480, 224), plants: new worker.Canvas(480, 224),
+        trunks: new worker.Canvas(480, 224), canopy: new worker.Canvas(480, 224),
+        replaces: ({tileid}) => [0, 2, 4].includes(tileid)
+    };
+    const registry = require('./render-extensions-worker')();
+    worker.sandbox.registry = registry;
+    const flowers = {groundCover: true};
+    registry.register('landscape', {
+        layer: 'ground',
+        draw(ctx, data) {if (data.enabled) ctx.drawImage(flowers, 0, 0);},
+        terrainLayers: data => data.enabled ? layers : null
+    });
+    vm.runInContext('rendererExtensions = registry', worker.sandbox);
+
+    const images = canvas => canvas.ctx.drawImage.mock.calls.map(([image]) => image);
+    const staticTiles = canvas => images(images(canvas)[0]);
+    const draw = enabled => {
+        for (const canvas of [background, high, entities, highEntities]) canvas.ctx.drawImage.mockClear();
+        worker.send({...packet, extensions: {landscape: {enabled}}});
+    };
+    draw(false);
+    const [, ripple, flag] = images(background);
+    const [grass, prop] = staticTiles(background);
+    const [crown, roof] = staticTiles(high);
+    // All subsequent frames reuse the same terrain references and animation snapshot.
+    delete animation.tiles;
+    draw(true);
+    expect(staticTiles(background)).toEqual([prop]);
+    expect(staticTiles(high)).toEqual([roof]);
+    expect(images(background).slice(1)).toEqual([flag]);
+    expect(images(entities)).toEqual([layers.ground, background, layers.plants, flowers, layers.trunks, {avatar: true}]);
+    expect(images(highEntities)).toEqual([layers.canopy, high]);
+    draw(true);
+    expect(images(background)).toHaveLength(0);
+    expect(images(entities)[0]).toBe(layers.ground);
+    draw(false);
+    expect(staticTiles(background)).toEqual([grass, prop]);
+    expect(staticTiles(high)).toEqual([crown, roof]);
+    expect(images(background).slice(1)).toEqual([ripple, flag]);
+    expect(images(entities)).toEqual([background, {avatar: true}]);
+    expect(images(highEntities)).toEqual([high]);
+    // A provider still sized for the previous viewport cannot hide any tiles.
+    layers.ground.width /= 2;
+    draw(true);
+    expect(images(background)).toHaveLength(0);
+    // Independent ground cover still paints on the restored atlas.
+    expect(images(entities)).toEqual([background, flowers, {avatar: true}]);
+});
+
+test('a replaced floor keeps its mirrored decoration in the raster used by the night palette', () => {
+    const worker = setup(), scene = frame(), sheet = new worker.Canvas(1024, 1024);
+    worker.setTileset(sheet);
+    scene.renderData[1].tiles = [{cellid: 0, gridW: 30, tileid: 0, setW: 64,
+        decoration: {tile: 1444, turns: 0, mirror: true}}];
+    const layers = {ground: new worker.Canvas(480, 224), replaces: () => true};
+    let raster;
+    worker.sandbox.registry = {
+        terrainLayers: () => layers,
+        terrainVariant(data, view) {if (view.layer === 'background') raster = view.canvas;},
+        draw() {}
+    };
+    vm.runInContext('rendererExtensions = registry', worker.sandbox);
+    const packet = retainTerrain(worker, scene);
+    worker.send(packet);
+    worker.send(packet);
+    expect(raster.ctx.scale).toHaveBeenCalledWith(-1, 1);
+    expect(raster.ctx.drawImage.mock.calls).toEqual([[sheet, 576, 352, 16, 16, -8, -8, 16, 16]]);
 });
 
 test('temporary tile replacements guard the current cell and restore cached baseline terrain on expiry', () => {
@@ -697,6 +1162,57 @@ test('text reuses glyphs when positions or opacity change and clears departed la
     expect(worker.allocations.length).toBe(warm + 1);
 });
 
+function spriteCompositor(worker) {
+    const device = {begin: () => true, draw: jest.fn(() => true), backend: 'webgl2',
+        shadeForeground: jest.fn(), shadeForegroundSprites: jest.fn()};
+    worker.sandbox.WebGL2RenderingContext = class {};
+    worker.sandbox.self.WorldCompositor = {create: () => device};
+    return device;
+}
+
+test('ordinary labels reuse display-pixel sprites across combat overlays and stay out of photos', () => {
+    const worker = setup(), device = spriteCompositor(worker), ctx = worker.canvases.text.ctx;
+    const entry = {text: 'Looper', x: 96, y: 72, centered: true, globalAlpha: .65};
+    const packet = frame(2, 1.4, 1, [entry]);
+    packet.mapId = 'burrwood';
+    packet.renderData.push({type: 'combatText', cameraX: 2, cameraY: 1.4, scale: 3,
+        textData: [{...entry, text: '12', rotation: .2}]});
+    ctx.measureText.mockReturnValueOnce({width: 53, actualBoundingBoxAscent: 12, actualBoundingBoxDescent: 3});
+    worker.send(packet);
+    const sprites = device.draw.mock.lastCall[5].labelSprites;
+    expect(sprites).toHaveLength(1);
+    expect(ctx.drawImage).toHaveBeenCalledWith(sprites[0].image, 58.5, 51);
+    expect(sprites[0]).toMatchObject({x: 59, y: 51, width: 63, height: 25, opacity: .65});
+    const port = {postMessage: jest.fn(), close: jest.fn()};
+    worker.sandbox.onmessage({data: {type: 'captureWorldPhoto', mapId: packet.mapId, expiresAt: Date.now() + 4000}, ports: [port]});
+    worker.send(packet);
+    expect(device.draw.mock.calls[1][2]).toBeNull();
+    expect(device.draw.mock.calls[1][5].labelSprites).toBeUndefined();
+    expect(device.draw.mock.lastCall[5].labelSprites).toBe(sprites);
+    expect(ctx.drawImage).toHaveBeenCalledTimes(1);
+});
+
+test('transformed or evicted labels retain the complete text layer for upload', () => {
+    const worker = setup(), device = spriteCompositor(worker), ctx = worker.canvases.text.ctx;
+    const entry = {text: 'Looper', x: 96, y: 72};
+    const draw = entries => {
+        worker.send(frame(0, 0, 1, entries));
+        const [, layers, key, , , environment] = device.draw.mock.lastCall;
+        expect(key).toBeTruthy();
+        expect(layers.text).toBe(worker.canvases.text);
+        return environment.labelSprites;
+    };
+    expect(draw([entry, {...entry, textScale: 1.5}])).toBeUndefined();
+    expect(draw([{...entry, rotation: .2}, entry])).toBeUndefined();
+    const [{image}] = draw([entry]);
+    ctx.drawImage.mockClear();
+    ctx.measureText.mockReturnValue({width: 12000});
+    for (const text of ['hit', 'heal']) worker.cachedLabel(text, 20, 5, 'white', 'black');
+    expect(image.width).toBe(0);
+    expect(draw([entry])).toBeUndefined();
+    expect(ctx.drawImage).not.toHaveBeenCalled();
+});
+
 test('avatar names and titles share the body screen position on the art grid', () => {
     const worker = setup(), scale = 3;
     for (const [x, y, cameraX, cameraY] of [[32.2, 48.7, 20.6, 30.1], [32.8, 49.2, 21.1, 30.6]]) {
@@ -775,7 +1291,7 @@ test('an offscreen window only enters the lighting pass when its cone can reach 
     expect(run([{...lamp, x: -9, y: 64, angle: 270}])).toBe(1);
 });
 
-test('fire pulses smoothly around authored settings, stays local to each source and pauses with dynamic lights', () => {
+test('fire pulses smoothly around authored settings and stays local to each source', () => {
     const worker = setup();
     const base = {x:100,y:200,radius:4,intensity:0.8,animation:'fire'};
     const pulses = [];
@@ -793,8 +1309,6 @@ test('fire pulses smoothly around authored settings, stays local to each source 
     }
     expect(Math.max(...pulses) - Math.min(...pulses)).toBeGreaterThan(1);
     expect(worker.updateAnimatedLightSource({...base, x: 150}, 0).flamePulse).not.toEqual(pulses[0]);
-    worker.options(true, true, false);
-    expect(worker.updateAnimatedLightSource(base, 0)).toBe(base);
     expect(base).toEqual({x:100,y:200,radius:4,intensity:0.8,animation:'fire'});
 });
 
@@ -817,8 +1331,6 @@ test('pulsing light and glow brighten together without moving the source or its 
     expect(Math.min(...values)).toBeGreaterThan(0);
     expect(Math.max(...values)).toBeLessThanOrEqual(source.intensity);
     expect(worker.updateAnimatedLightSource({...source, x: 56}, 0).intensity).not.toBeCloseTo(values[0]);
-    worker.options(true, true, false);
-    expect(worker.updateAnimatedLightSource(source, 0)).toBe(source);
 });
 
 test('daylight sets a white floor for colored point lights and fire keeps a white-hot center at night', () => {
@@ -980,16 +1492,22 @@ test('painted banks cover moving water and admit pixel snow without turning a ch
     expect(restored).toEqual([{gid: 7167, x: 0, y: 0}, {gid: 6932, x: 16, y: 0}]);
 });
 
-test('the mill reflects between cattails, with the bank and stems restored over the water', () => {
+function burrwoodWater() {
     let MapAssets;
     vm.runInNewContext(fs.readFileSync(require.resolve('./mapassets'), 'utf8'), {
         define: (_, factory) => {MapAssets = factory('{}');}
     });
-    const renderer = mainRenderer(), {Field} = require('./watersurfaces');
+    const {Field} = require('./watersurfaces');
     const map = require('../maps/world_client_burrwood.json');
     const {waterSurfaces} = require('../../tools/worlds/burrwood.json');
-    const waterTrim = MapAssets.waterTrim('burrwood');
+    const waterTrim = MapAssets.waterTrim('burrwood', map.high);
     const renderedWater = new Field(waterSurfaces, map, waterTrim.foreground);
+    return {map, waterSurfaces, waterTrim, renderedWater};
+}
+
+test('the mill reflects between cattails, with the bank and stems restored over the water', () => {
+    const renderer = mainRenderer();
+    const {map, waterTrim, renderedWater} = burrwoodWater();
     const grid = [], tiles = [];
     for (let y = 119; y <= 121; y++) {
         grid[y] = new Uint8Array(map.width).fill(1);
@@ -1006,6 +1524,35 @@ test('the mill reflects between cattails, with the bank and stems restored over 
     ]);
     // The adjacent dock and the southern bank still interrupt the reflection.
     for (const [x, y] of [[18, 119], [24, 121]]) expect(renderedWater.sample(x * 16 + 8, y * 16 + 8)).toBeNull();
+});
+
+test('Sundew Mere flows through gaps in lily pads and the roof while the boardwalk stays dry', () => {
+    const {map, waterSurfaces, waterTrim, renderedWater} = burrwoodWater();
+    const {Field} = require('./watersurfaces');
+    const gameplay = new Field(waterSurfaces, map);
+    const at = (field, x, y) => field.sample(x * 16 + 8, y * 16 + 8);
+    const plants = [[81, 519], [82, 519], [80, 521], [82, 521]];
+    for (let y = 523; y <= 525; y++) for (let x = 80; x <= 83; x++) plants.push([x, y]);
+    for (const [x, y] of [...plants, [79, 534], [89, 534], [15, 109], [121, 548], [27, 19]]) {
+        expect(at(renderedWater, x, y)).toBeTruthy();
+        expect(at(gameplay, x, y)).toBeNull();
+    }
+    // Boardwalk in open view and below the same overhanging roof.
+    for (const [x, y] of [[77, 520], [81, 533], [82, 534]]) expect(at(renderedWater, x, y)).toBeNull();
+
+    const renderer = mainRenderer(), grid = [], tiles = [];
+    for (const [x, y] of [...plants, [15, 109], [121, 548]]) {
+        grid[y] = new Uint8Array(map.width).fill(1);
+        const cellid = y * map.width + x;
+        for (const gid of map.data[cellid]) tiles.push({cellid, tileid: gid - 1});
+    }
+    Object.assign(renderer.game.map, {width: map.width, grid, renderedWater, waterTrim});
+    const {bankTiles} = renderer.walkableTerrain(tiles);
+    expect(bankTiles.map(tile => tile.tileid + 1)).toEqual([
+        6133, 1899, 1900, 1901, 1902,
+        5147, 5148, 5149, 5150, 5211, 5212, 5213, 5214, 5275, 5276, 5277, 5278,
+        1902, 5149, 5163, 5211
+    ]);
 });
 
 test('the Stump Square bend retains every painted bank layer in order, leaving open water clear', () => {
@@ -1078,14 +1625,14 @@ test.each(['visible tiles', 'map', 'tileset', 'same tileset object', 'explicit r
     expect(renderer.worker.postMessage).toHaveBeenCalledTimes(messages.length);
 });
 
-test('frame packets keep animated commands and toggled layers but omit static arrays and build lighting once', () => {
+function frameRenderer() {
     const renderer = mainRenderer(), game = renderer.game;
     let offset = 0;
     const animated = id => ({id, index: 0, getCurrentOffset: () => ({x: offset, y: 0}), getColorShiftForFrame: () => null});
     game.tileStages = {};
     game.visibleAnimatedTiles = [animated(1)]; game.visibleAnimatedHighTiles = [animated(2)];
     const settings = game.app = {settings: {
-        getRenderText: () => true, getReducedMotion: () => false,
+        getRenderText: () => true, getReducedMotion: () => false, getCombatEffectsEnabled: () => true,
         getRenderShadows: jest.fn(() => false), getRenderPlayerShadow: () => false, getEnableDynamicLights: () => false
     }};
     game.combatFeedback = {getFrame: () => ({impacts: []})};
@@ -1097,7 +1644,186 @@ test('frame packets keep animated commands and toggled layers but omit static ar
         drawToggledLayers: jest.fn(), drawPathingCells() {}, drawEntities: () => [[], []],
         updateFishingCasts() {}, drawCombatInfo: () => [], drawDebugInfo() {}, cursorController: {update: () => false}
     });
-    renderer.renderFrame(); offset = 1; renderer.renderFrame();
+    return {renderer, settings, advance: () => {offset++;}};
+}
+
+test('all native maps get live surfaces and only the local Burrwood comparison can override them', () => {
+    const {renderer} = frameRenderer();
+    renderer.webgpu = {ready:true, enabled:true};
+    function draw(mapId) {
+        renderer.game.map.mapId = mapId;
+        renderer.renderFrame();
+        return renderer.worker.postMessage.mock.lastCall[0];
+    }
+    expect(draw('burrwood')).toMatchObject({backend:'webgpu',surfaceMode:1});
+    renderer.surfaceMode = 3;
+    for (const mapId of ['main', 'burrwood', 'oacity', 'custom']) {
+        expect(draw(mapId)).toMatchObject({backend:'webgpu',surfaceMode:1});
+    }
+    renderer.game.compareRenderers = true;
+    expect(draw('burrwood')).toMatchObject({surfaceMode:3});
+    expect(draw('main')).toMatchObject({surfaceMode:1});
+    renderer.surfaceMode = 0;
+    expect(draw('burrwood')).not.toHaveProperty('surfaceMode');
+    expect(draw('main')).toMatchObject({surfaceMode:1});
+    renderer.surfaceMode = 2;
+    expect(draw('burrwood')).toMatchObject({surfaceMode:2});
+    renderer.webgpu.enabled = false;
+    expect(draw('burrwood')).not.toHaveProperty('surfaceMode');
+    expect(draw('main')).not.toHaveProperty('surfacePointer');
+});
+
+test('ordinary Burrwood uses all simulations and only a local comparison can isolate or disable them', () => {
+    const {renderer} = frameRenderer();
+    renderer.webgpu = {ready:true, enabled:true};
+    function draw(mapId = 'burrwood') {
+        renderer.game.map.mapId = mapId;
+        renderer.renderFrame();
+        return renderer.worker.postMessage.mock.lastCall[0];
+    }
+    expect(draw()).toMatchObject({backend:'webgpu',simulation:{focus:'all'}});
+    expect(draw('main')).not.toHaveProperty('simulation');
+    renderer.simulation = {focus:'weather',clearing:true};
+    expect(draw().simulation).toEqual({focus:'all'});
+    renderer.webgpu.ready = false;
+    expect(draw()).not.toHaveProperty('simulation');
+    renderer.webgpu.ready = true;
+    renderer.webgpu.enabled = false;
+    expect(draw()).not.toHaveProperty('simulation');
+    renderer.webgpu.enabled = true;
+    renderer.game.compareRenderers = true;
+    expect(draw().simulation).toEqual(renderer.simulation);
+    expect(draw('main')).not.toHaveProperty('simulation');
+    renderer.surfaceMode = 3;
+    expect(draw()).not.toHaveProperty('simulation');
+    renderer.surfaceMode = 1;
+    renderer.simulation = null;
+    expect(draw()).not.toHaveProperty('simulation');
+});
+
+test('water taps use the live camera once without a hover cursor and cannot leak through a disabled frame', () => {
+    const {renderer} = frameRenderer();
+    const {game} = renderer;
+    game.map.mapId = 'burrwood';
+    Object.assign(game, {started:true, mouse:{x:306,y:183}, cursors:{}, getMouseGridPosition:()=>({x:6,y:3})});
+    renderer.webgpu = {ready:true, enabled:true};
+    renderer.mobile = true;
+    Object.assign(renderer.camera, {x:308,y:71});
+    game.app.settings.getCursor = () => false;
+    function draw(captureOnly = false) {
+        renderer.drawWorldFrame(captureOnly);
+        return renderer.worker.postMessage.mock.lastCall[0];
+    }
+    renderer.queueSurfaceClick();
+    renderer.camera.x += 16;
+    const tap = draw();
+    expect(tap.surfacePointer).toBeNull();
+    expect(tap.surfaceClick.slice(0,2)).toEqual([410,132]);
+    expect(draw()).not.toHaveProperty('surfaceClick');
+    renderer.queueSurfaceClick();
+    expect(draw(true)).not.toHaveProperty('surfaceClick');
+    expect(draw()).not.toHaveProperty('surfaceClick');
+    renderer.queueSurfaceClick();
+    game.app.settings.getReducedMotion = () => true;
+    expect(draw()).not.toHaveProperty('surfaceClick');
+    game.app.settings.getReducedMotion = () => false;
+    expect(draw()).not.toHaveProperty('surfaceClick');
+    renderer.queueSurfaceClick();
+    renderer.webgpu.enabled = false;
+    expect(draw()).not.toHaveProperty('surfaceClick');
+    renderer.webgpu.enabled = true;
+    expect(draw()).not.toHaveProperty('surfaceClick');
+    game.compareRenderers = true;
+    renderer.simulation = {focus:'waves'};
+    renderer.queueSurfaceClick();
+    expect(draw().surfaceClick[2]).not.toBe(tap.surfaceClick[2]);
+    renderer.simulation = null;
+    renderer.queueSurfaceClick();
+    expect(draw()).not.toHaveProperty('surfaceClick');
+});
+
+test('surface ripples follow the visible world cursor in art pixels and skip UI, captures and restricted input', () => {
+    const {renderer} = frameRenderer();
+    const {game} = renderer;
+    game.map.mapId = 'main';
+    Object.assign(game, {started:true, mouse:{x:306,y:183}, cursors:{}, getMouseGridPosition:()=>({x:6,y:3})});
+    game.app.settings.getCursor = () => true;
+    renderer.webgpu = {ready:true, enabled:true};
+    let overWorld = true;
+    renderer.cursorController.update = enabled => enabled && overWorld;
+    function draw(captureOnly = false) {
+        renderer.drawWorldFrame(captureOnly);
+        return renderer.worker.postMessage.mock.lastCall[0];
+    }
+    expect(draw()).toMatchObject({surfaceMode:1, surfacePointer:[102,61]});
+    overWorld = false;
+    expect(draw().surfacePointer).toBeNull();
+    overWorld = true;
+    expect(draw(true).surfacePointer).toBeNull();
+    game.scriptedSequence = {locked:true};
+    expect(draw().surfacePointer).toBeNull();
+    game.scriptedSequence.locked = false;
+    game.worldFx = {enabled:()=>false};
+    expect(draw().surfacePointer).toBeNull();
+    game.worldFx = null;
+    game.map.mapId = 'burrwood';
+    game.compareRenderers = true;
+    renderer.surfaceMode = 2;
+    expect(draw().surfacePointer).toBeNull();
+    renderer.surfaceMode = 1;
+    expect(draw().surfacePointer).toEqual([102,61]);
+    game.app.settings.getReducedMotion = () => true;
+    expect(draw()).toMatchObject({surfaceMode:1, surfacePointer:null});
+});
+
+test('footprint preferences suppress tracks while static surface shading stays enabled', () => {
+    const {renderer} = frameRenderer();
+    const {game} = renderer;
+    game.map.mapId = 'burrwood';
+    renderer.webgpu = {ready:true, enabled:true};
+    function view() {
+        renderer.renderFrame();
+        const packet = renderer.worker.postMessage.mock.lastCall[0];
+        expect(packet.surfaceMode).toBe(1);
+        return packet.renderData.find(data=>data.type === 'entities');
+    }
+    expect(view().footstepsEnabled).toBe(true);
+    game.app.settings.getCombatEffectsEnabled = () => false;
+    expect(view().footstepsEnabled).toBe(false);
+    game.app.settings.getCombatEffectsEnabled = () => true;
+    game.app.settings.getReducedMotion = () => true;
+    expect(view()).toMatchObject({reducedMotion:true,footstepsEnabled:false});
+});
+
+test('ordinary frames follow GPU readiness across maps and only a preview can pin Canvas', () => {
+    const {renderer} = frameRenderer();
+    renderer.webgpu = {ready: false, enabled: true};
+    function draw(mapId) {
+        renderer.game.map.mapId = mapId;
+        renderer.renderFrame();
+        return renderer.worker.postMessage.mock.lastCall[0];
+    }
+    expect(draw('main')).not.toHaveProperty('backend');
+    renderer.webgpu.ready = true;
+    for (const mapId of ['main', 'burrwood', 'oacity', 'custom']) {
+        expect(draw(mapId)).toMatchObject({mapId, backend: 'webgpu', gpuOverlay: []});
+    }
+    renderer.inspectShadowProxies = true;
+    expect(draw('main')).not.toHaveProperty('backend');
+    renderer.inspectShadowProxies = false;
+    renderer.previewEnhancedLighting = false;
+    const canvas = draw('custom');
+    expect(canvas.enhancedLighting).toBe(false);
+    expect(canvas).not.toHaveProperty('gpuOverlay');
+    renderer.previewEnhancedLighting = true;
+    expect(draw('custom').backend).toBe('webgpu');
+    renderer.webgpu.enabled = false;
+    expect(draw('main')).not.toHaveProperty('backend');
+});
+
+test('frame packets keep animated commands and toggled layers but omit static arrays and build lighting once', () => {
+    const {renderer, settings, advance} = frameRenderer();
+    renderer.renderFrame(); advance(); renderer.renderFrame();
     const messages = renderer.worker.postMessage.mock.calls.map(([message]) => message);
     expect(messages.map(message => message.type)).toEqual(['setTerrain', 'setTerrain', 'render', 'render']);
     const frames = messages.filter(message => message.type === 'render');
@@ -1498,6 +2224,30 @@ test('outdoor water and the compositor share the sky without a height atlas and 
     expect(indoor.view.daylight).toBeUndefined();
     expect(indoor.sunlight).toBe(0);
     expect(indoor.environment.atmosphere).toBe(false);
+});
+
+test('placed sprites can use WebGL directly until cloud lighting needs the assembled group', () => {
+    const worker = setup(), device = spriteCompositor(worker), {sandbox} = worker;
+    const packet = {...frame(), mapId: 'main', worldTime: 9 * 150000};
+    packet.scene.weatherExposure = 'outdoor';
+    sandbox.self.SceneWeather = {...require('./weather-worker'), draw() {}, drawCloudLight: jest.fn()};
+    let view;
+    sandbox.registry = {draw(layer, ctx, data, current) { if (layer === 'foreground') view = current; }};
+    vm.runInContext('rendererExtensions = registry', sandbox);
+    const sprites = [{image: {}}], group = worker.canvases.highEntities;
+    worker.send(packet);
+    view.shadeForegroundSprites(sprites);
+    expect(device.shadeForegroundSprites).toHaveBeenCalledWith(sprites);
+    expect(view.shadePlacedForeground).toBeDefined();
+    packet.previewWeather = 'cloudy';
+    worker.send(packet);
+    expect(view.shadeForegroundSprites).toBeUndefined();
+    view.shadePlacedForeground(group.ctx);
+    expect(device.shadeForeground).toHaveBeenCalledWith(group);
+    expect(sandbox.self.SceneWeather.drawCloudLight.mock.lastCall.at(-1)).toBe('source-atop');
+    packet.scene.weatherExposure = 'indoor';
+    worker.send(packet);
+    expect(view.shadeForegroundSprites).toBeUndefined();
 });
 
 test('terrain lighting and projected sun shadows use the same outdoor cloud field before local lights', async () => {

@@ -55,9 +55,11 @@
 
     function topTile(stack, foreground) {
         if (!Array.isArray(stack)) return stack;
-        const top = stack[stack.length - 1];
-        // Look through just the foreground. A bank or deck immediately below still blocks water.
-        return foreground?.has(top) ? stack.at(-2) : top;
+        // Several plants can overlap. Stop at the first supporting tile so
+        // a deck under the plants still blocks the water beneath it.
+        let index = stack.length - 1;
+        while (index >= 0 && foreground?.has(stack[index])) index--;
+        return stack[index];
     }
 
     // Each row contains local [start, end) pairs. A dock drawn over the ocean breaks the run.

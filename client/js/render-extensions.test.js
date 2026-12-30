@@ -1,4 +1,14 @@
 const createRegistry = require('./render-extensions-worker');
+test('only an active terrain palette requests CPU-readable terrain', () => {
+    const registry = createRegistry();
+    registry.register('rain', {layer: 'ground', draw() {}});
+    registry.register('night', {layer: 'lighting', draw() {}, terrainVariant() {}});
+    expect(registry.readsTerrain({rain: {}})).toBe(false);
+    expect(registry.readsTerrain({night: {}})).toBe(true);
+    expect(registry.readsTerrain({night: null})).toBe(false);
+    expect(registry.readsTerrain()).toBe(false);
+});
+
 test('ground features stay on the terrain grid while foreground uses the fractional camera', () => {
     const registry = createRegistry();
     const ground = jest.fn(), foreground = jest.fn();

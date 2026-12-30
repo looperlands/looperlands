@@ -1,7 +1,7 @@
 const TOUCH_ONLY_POINTER = -1;
 
 class TouchListener {
-    constructor(game) {
+    constructor(game, controls) {
         this.game = game;
         this.pointerId = null;
         this.gesture = null;
@@ -10,11 +10,87 @@ class TouchListener {
         this.direction = { dx: 0, dy: 0 };
         this.updateInterval = null;
         this.lastTouchTime = 0;
-        const canvas = document.getElementById('canvas');
-        this.canvas = canvas;
+        this.canvas = document.getElementById('canvas');
+        this.bindMovement(this.canvas);
+        this.controls = controls;
+        if (controls) {
+            this.pad = controls.querySelector('.move-pad');
+            this.dialogue = document.getElementById('dialogue-popup');
+            this.bindMovement(this.pad);
+            this.bindButtons();
+        }
+        this.canvas.addEventListener('click', event => this.handleCanvasClick(event), true);
+        window.addEventListener('blur', () => this.reset());
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) this.reset();
+        });
+    }
 
-        canvas.addEventListener('pointerdown', event => {
-            if (event.pointerType === 'mouse' || event.isPrimary === false) return;
+    layoutControls(mobile, scale, viewportScale) {
+        if (!this.controls) return;
+        this.controlsEnabled = mobile && this.game.app.settings.getOnScreenControls();
+        if (this.gesture?.padBounds) this.reset();
+        if (!this.controlsEnabled) {
+            this.controls.hidden = true;
+            return;
+        }
+        // The game frame and the browser's initial viewport both scale the HUD.
+        this.controls.parentElement.style.setProperty('--control-px', 1 / (scale * viewportScale) + 'px');
+        this.controls.parentElement.style.setProperty('--frame-scale', scale);
+        this.updateControls();
+    }
+
+    updateControls() {
+        if (!this.controlsEnabled) return;
+        const nav = this.game.app.menuNavigation;
+        const hidden = !!nav.panel || nav.isSuspended() || this.dialogue.classList.contains('active');
+        if (this.controls.hidden === hidden) return;
+        this.controls.hidden = hidden;
+        if (hidden && this.gesture?.padBounds) this.reset();
+    }
+
+    bindButtons() {
+        // The second finger may produce no click while steering. Consume its
+        // touchstart so the compatibility click cannot repeat the action.
+        this.controls.addEventListener('touchstart', event => {
+            const button = event.target.closest('[data-action]');
+            if (!button) return;
+            event.preventDefault();
+            button.classList.add('pressed');
+            this.activate(button.dataset.action);
+        }, {passive: false});
+        for (const type of ['touchend', 'touchcancel']) {
+            this.controls.addEventListener(type, event => event.target.closest('[data-action]')?.classList.remove('pressed'));
+        }
+        this.controls.addEventListener('click', event => {
+            event.stopPropagation();
+            const button = event.target.closest('button');
+            if (button?.dataset.action) return this.activate(button.dataset.action);
+            if (this.gesture?.surface === this.pad) return this.finishClick(event);
+            if (this.gesture || !button || (event.detail && Date.now() - this.lastTouchTime < 700)) return;
+            // Assistive clicks have no pointer coordinates. Step toward the
+            // center of the chosen arrow, using the same grid as a press.
+            const {left, top, width, height} = button.getBoundingClientRect();
+            const center = this.touchPoint(event, {clientX: left + width / 2, clientY: top + height / 2});
+            this.begin(this.pad, center, TOUCH_ONLY_POINTER);
+            this.reset({released: true});
+        });
+        this.controls.addEventListener('contextmenu', event => event.preventDefault());
+    }
+
+    activate(action) {
+        const {app, keyboardHandler} = this.game;
+        if (this.controls.hidden || app.menuNavigation.isSuspended() || this.dialogue.classList.contains('active')
+            || keyboardHandler.inputHasFocus() || keyboardHandler.hasOpenPanel()) return;
+        this.hasTouchInput = true;
+        if (action === 'interact') keyboardHandler.interact();
+        if (action === 'attack') keyboardHandler.attack(this.game.getClosestTarget());
+    }
+
+    bindMovement(surface) {
+        surface.addEventListener('pointerdown', event => {
+            if (surface === this.canvas && (event.pointerType === 'mouse' || event.isPrimary === false)) return;
+            if (event.button > 0) return;
             if (this.gesture) {
                 // A fresh primary contact cannot be a second finger. Recover a
                 // stale pointer whose terminal event never arrived.
@@ -22,85 +98,93 @@ class TouchListener {
                     || event.pointerType !== this.gesture.pointerType) return;
                 this.reset();
             }
-            this.begin(event, event.pointerId);
+            this.begin(surface, event, event.pointerId);
         });
-        canvas.addEventListener('pointermove', event => {
+        surface.addEventListener('pointermove', event => {
             if (event.pointerId === this.pointerId) this.move(event);
         });
-        canvas.addEventListener('pointerup', event => {
+        surface.addEventListener('pointerup', event => {
             if (event.pointerId === this.gesture?.pointerId) this.finish(event);
         });
         for (const type of ['pointercancel', 'lostpointercapture']) {
-            canvas.addEventListener(type, event => {
+            surface.addEventListener(type, event => {
                 if (event.pointerId === this.gesture?.pointerId) this.reset();
             });
         }
         // Android WebViews can deliver native TouchEvents even if the pointer
         // sequence is incomplete. Associate both streams with one contact.
-        canvas.addEventListener('touchstart', event => {
-            if (event.touches.length !== 1) return;
+        surface.addEventListener('touchstart', event => {
+            if (event.touches.length !== 1) {
+                if (surface === this.canvas || this.gesture?.touchIdentifier != null) return;
+                if (this.gesture && this.gesture.surface !== surface) return;
+            }
             const touch = event.changedTouches[0];
             if (!touch) return;
             if (this.gesture?.pointerType === 'pen') return;
             if (this.gesture?.touchIdentifier === null) {
                 this.gesture.touchIdentifier = touch.identifier;
+                // Fullscreen on release can retarget the pad's compatibility click to the world.
+                if (this.gesture.padBounds) event.preventDefault();
                 return;
             }
             if (this.gesture?.touchIdentifier === touch.identifier) return;
             if (this.gesture) this.reset();
-            this.begin(this.touchPoint(event, touch), TOUCH_ONLY_POINTER, touch.identifier);
+            this.begin(surface, this.touchPoint(event, touch), TOUCH_ONLY_POINTER, touch.identifier);
         }, {passive: false});
-        canvas.addEventListener('touchmove', event => {
+        surface.addEventListener('touchmove', event => {
             const touch = this.matchTouch(event);
             if (!touch || this.pointerId === null) return;
             event.preventDefault();
             this.move(touch);
         }, {passive: false});
-        canvas.addEventListener('touchend', event => {
+        surface.addEventListener('touchend', event => {
             const touch = this.matchTouch(event);
             if (touch) this.finish(this.touchPoint(event, touch));
         });
-        canvas.addEventListener('touchcancel', event => {
+        surface.addEventListener('touchcancel', event => {
             if (this.matchTouch(event)) this.reset();
-        });
-        // Suppress duplicate clicks, but retain an unhandled wallet-browser tap.
-        canvas.addEventListener('click', event => {
-            const touchClick = event.pointerType === 'touch' || event.pointerType === 'pen'
-                || event.sourceCapabilities?.firesTouchEvents;
-            const recentPointer = Date.now() - this.lastTouchTime < 700;
-            if (!touchClick && !recentPointer) return;
-            event.preventDefault();
-            event.stopImmediatePropagation();
-            if (event.target.tagName !== 'CANVAS' || event.isPrimary === false) return;
-
-            // Some embedded browsers deliver a click even if pointerup is missing.
-            if (this.gesture && (touchClick || !event.pointerType)) {
-                // A second finger's click must not end the active contact.
-                if ((event.pointerType === 'touch' || event.pointerType === 'pen')
-                    && event.pointerId > 0 && this.gesture.pointerId !== TOUCH_ONLY_POINTER
-                    && event.pointerId !== this.gesture.pointerId) return;
-                this.finish(event);
-                return;
-            }
-
-            // Do not re-play a completed, canceled, blocked or menu-dismissal gesture.
-            if (!touchClick || recentPointer) return;
-            if (game.app.menuNavigation?.back({toWorld: true})
-                || game.keyboardHandler.movementIsBlocked()) return;
-            this.hasTouchInput = true;
-            this.tap(event);
-        }, true);
-        window.addEventListener('blur', () => this.reset());
-        document.addEventListener('visibilitychange', () => {
-            if (document.hidden) this.reset();
         });
     }
 
-    begin(event, pointerId, touchIdentifier = null) {
-        this.gesture = {pointerId, touchIdentifier, pointerType: event.pointerType ?? 'touch'};
+    // Suppress duplicate clicks, but retain an unhandled wallet-browser tap.
+    handleCanvasClick(event) {
+        const touchClick = event.pointerType === 'touch' || event.pointerType === 'pen'
+            || event.sourceCapabilities?.firesTouchEvents;
+        const recentPointer = Date.now() - this.lastTouchTime < 700;
+        if (!touchClick && !recentPointer) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (event.target.tagName !== 'CANVAS' || event.isPrimary === false) return;
+
+        // Some embedded browsers deliver a click even if pointerup is missing.
+        if (this.gesture) {
+            if (this.gesture.surface === this.canvas && (touchClick || !event.pointerType)) this.finishClick(event);
+            return;
+        }
+
+        // Do not re-play a completed, canceled, blocked or menu-dismissal gesture.
+        if (!touchClick || recentPointer) return;
+        if (this.game.app.menuNavigation?.back({toWorld: true})
+            || this.game.keyboardHandler.movementIsBlocked()) return;
+        this.hasTouchInput = true;
+        this.tap(event);
+    }
+
+    finishClick(event) {
+        // A second finger's click must not end the active contact.
+        if ((event.pointerType === 'touch' || event.pointerType === 'pen')
+            && event.pointerId > 0 && this.gesture.pointerId !== TOUCH_ONLY_POINTER
+            && event.pointerId !== this.gesture.pointerId) return;
+        this.finish(event);
+    }
+
+    begin(surface, event, pointerId, touchIdentifier = null) {
+        this.gesture = {surface, pointerId, touchIdentifier, pointerType: event.pointerType ?? 'touch'};
         this.lastTouchTime = Date.now();
-        if (event.target.tagName !== 'CANVAS') return;
-        if (this.game.app.menuNavigation?.back({toWorld: true})) {
+        if (surface === this.pad) {
+            if (this.controls.hidden || this.game.app.menuNavigation.isSuspended()) return;
+        } else if (event.target.tagName !== 'CANVAS') return;
+        else if (this.game.app.menuNavigation?.back({toWorld: true})) {
             event.preventDefault();
             return;
         }
@@ -108,10 +192,15 @@ class TouchListener {
         event.preventDefault();
         this.hasTouchInput = true;
         this.pointerId = pointerId;
-        this.dragStartX = event.clientX;
-        this.dragStartY = event.clientY;
         if (pointerId !== TOUCH_ONLY_POINTER) {
-            try { this.canvas.setPointerCapture?.(pointerId); } catch { /* release may still arrive */ }
+            try { surface.setPointerCapture?.(pointerId); } catch { /* release may still arrive */ }
+        }
+        if (surface === this.pad) {
+            this.gesture.padBounds = surface.getBoundingClientRect();
+            this.move(event);
+        } else {
+            this.dragStartX = event.clientX;
+            this.dragStartY = event.clientY;
         }
     }
 
@@ -130,6 +219,10 @@ class TouchListener {
     }
 
     move(event) {
+        if (this.gesture.padBounds) {
+            this.movePad(event);
+            return;
+        }
         const dx = event.clientX - this.dragStartX;
         const dy = event.clientY - this.dragStartY;
         if (Math.hypot(dx, dy) >= this.moveThreshold) this.dragging = true;
@@ -137,16 +230,41 @@ class TouchListener {
             dx: Math.abs(dx) >= this.moveThreshold ? Math.sign(dx) : 0,
             dy: Math.abs(dy) >= this.moveThreshold ? Math.sign(dy) : 0,
         };
-        if (this.dragging && this.updateInterval === null) {
+        if (this.dragging) this.startMovement();
+    }
+
+    movePad(event) {
+        const {left, top, width, height} = this.gesture.padBounds;
+        // The center cell is neutral. Sliding through a corner holds both axes.
+        const axis = position => position < 1 / 3 ? -1 : position > 2 / 3 ? 1 : 0;
+        const dx = axis((event.clientX - left) / width);
+        const dy = axis((event.clientY - top) / height);
+        if (this.gesture.reeled || (dx === this.direction.dx && dy === this.direction.dy)) return;
+        this.pad.dataset.held = [['left', '', 'right'][dx + 1], ['up', '', 'down'][dy + 1]].join(' ').trim();
+        this.dragging = true;
+        if (this.game.player.isFishing && this.game.isReelDirection({dx, dy})) {
+            this.gesture.reeled = true;
+            this.direction = {dx: 0, dy: 0};
+            this.game.clickFishingBar();
+            return;
+        }
+        this.direction = {dx, dy};
+        this.startMovement();
+    }
+
+    startMovement() {
+        if (this.updateInterval === null) {
             this.updateInterval = setInterval(() => this.update(), 25);
             this.update();
         }
     }
 
     finish(event) {
-        const tap = this.pointerId !== null && !this.dragging && !this.game.keyboardHandler.movementIsBlocked();
+        const pad = this.gesture.padBounds;
+        const tap = !pad && this.pointerId !== null && !this.dragging && !this.game.keyboardHandler.movementIsBlocked();
         this.reset({released: true});
-        if (tap) this.tap(event);
+        if (pad) this.game.app.enterFullscreenOnFirstTap();
+        else if (tap) this.tap(event);
     }
 
     tap(event) {
@@ -161,9 +279,11 @@ class TouchListener {
         const gesture = this.gesture;
         this.pointerId = null;
         this.gesture = null;
+        if (gesture?.padBounds) delete this.pad.dataset.held;
         if (pointerId !== null && pointerId !== TOUCH_ONLY_POINTER) {
             try {
-                if (this.canvas.hasPointerCapture?.(pointerId)) this.canvas.releasePointerCapture(pointerId);
+                const surface = gesture.surface;
+                if (surface.hasPointerCapture?.(pointerId)) surface.releasePointerCapture(pointerId);
             } catch { /* the browser may already have released capture */ }
         }
         this.dragging = false;
@@ -174,7 +294,7 @@ class TouchListener {
     }
 
     update() {
-        if (this.game.keyboardHandler.movementIsBlocked()) {
+        if (this.game.keyboardHandler.movementIsBlocked() || (this.gesture?.padBounds && this.game.app.menuNavigation.isSuspended())) {
             this.reset();
             return;
         }

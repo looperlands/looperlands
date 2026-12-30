@@ -567,13 +567,19 @@ module.exports = World = cls.Class.extend({
         //console.debug("Removed "+ Types.getKindAsString(entity.kind) +" : "+ entity.id);
     },
 
+    getCompanionOwner: function (companion, ownerId) {
+        const owner = this.getPlayerById(ownerId);
+        if (!owner || owner.isBot() || !owner.hasEnteredGame || owner.isDead || owner.disconnected ||
+            !owner.walletId || owner.walletId.toLowerCase() !== companion.walletId?.toLowerCase()) return;
+        return owner;
+    },
+
     addPlayer: function (player) {
         if (player.isBot()) {
             const session = this.server.cache.get(player.sessionId);
-            const owner = this.getPlayerById(session?.owner);
+            const owner = this.getCompanionOwner(player, session?.owner);
             // Session creation is asynchronous: the owner may have left already.
-            if (!owner || owner.isBot() || !owner.hasEnteredGame || owner.isDead ||
-                !owner.walletId || owner.walletId.toLowerCase() !== player.walletId?.toLowerCase()) {
+            if (!owner) {
                 this.server.cache.del(player.sessionId);
                 player.connection.close('Companion owner is no longer in this world');
                 return false;

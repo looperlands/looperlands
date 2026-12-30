@@ -110,6 +110,7 @@ test('Duckville prompt tracks the cabinet as the camera moves and the render sca
     Object.assign(f.game, {
         started: true,
         updateCursorLogic: jest.fn(),
+        updateCamera: methods.updateCamera,
         updater: {update: jest.fn()},
         canUseCenteredCamera: () => true,
         visibleTileArea: {map: undefined},

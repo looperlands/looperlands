@@ -2,7 +2,7 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const Types = require('../../shared/js/gametypes');
 const DialogueFormat = require('../../shared/js/dialogueformat');
 const Templates = require('../../shared/js/interactiontemplates');
-const inspectionViews = new Set(['letters', 'rye-pie', 'mill-gears', 'stitch-in-time']);
+const inspectionViews = new Set(['letters', 'rye-pie', 'mill-gears', 'stitch-in-time', 'quartz-choir']);
 const harvestAccessOptions = [
     {id: 'protected', name: 'Planter for 24 hours, then anyone'},
     {id: 'owner', name: 'Planter only'},

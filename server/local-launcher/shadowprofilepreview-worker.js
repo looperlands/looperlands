@@ -18,7 +18,7 @@ function prepare({proxy, artwork, bounds, paint}) {
     }
     const view = new OffscreenCanvas(proxy.width, proxy.height);
     view.getContext('2d').putImageData(pixels, 0, 0);
-    const pad = Math.ceil(Math.min(160, top) * 2.1 / tile) + 1;
+    const pad = Math.ceil(top * 2.1 / tile) + 1;
     const w = cols + 2 * pad, h = rows + 2 * pad;
     const data = new Array(w * h);
     for (let y = 0; y < rows; y++) {
@@ -41,7 +41,9 @@ function prepare({proxy, artwork, bounds, paint}) {
     artwork.close();
     proxy.close();
     const scene = {id: 'preview', x: 0, y: 0, width: w, height: h};
-    sample = {pass: new self.HeightShadows.Pass({width: w, height: h, data}, atlas), scene,
+    const map = {width: w, height: h, data};
+    if (top > 160) map.profile = {maxHeight: top};
+    sample = {pass: new self.HeightShadows.Pass(map, atlas), scene,
         canvas: new OffscreenCanvas(w * tile, h * tile), pad: pad * tile, art};
     return view.transferToImageBitmap();
 }

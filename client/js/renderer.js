@@ -5,6 +5,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
         // Map art uses 16px tiles; fade idle enemy labels between four and eight tiles.
         const MOB_NAME_FADE_START = 64;
         const MOB_NAME_FADE_END = 128;
+        const BURRWOOD_EFFECTS = {focus: 'all'};
         const CONTRAST_HP_COLORS = {
             green: '#a3ffdb', forestgreen: '#98efab', greenyellow: '#ccff77', yellow: '#ffef86',
             orange: '#ffbe6b', orangered: '#ff956e', red: '#ff787c', black: '#ffc0cb'
@@ -28,8 +29,9 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
             init: function(game, canvas, background, foreground) {
                 this.game = game;
     
-                this.context = (canvas && canvas.getContext) ? canvas.getContext("2d") : null;
-                this.foreground = (foreground && foreground.getContext) ? foreground.getContext("2d") : null;
+                const tryWebGPU = !game.forceOriginalRenderer && !!globalThis.navigator?.gpu;
+                this.context = !tryWebGPU && canvas?.getContext ? canvas.getContext('2d') : null;
+                this.foreground = !tryWebGPU && foreground?.getContext ? foreground.getContext('2d') : null;
     
                 this.background = background;
     
@@ -65,19 +67,71 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 // Only the presentation surface belongs to the page. Allocate
                 // native art and high-resolution text layers inside the worker.
                 const output = background.transferControlToOffscreen();
-                this.worker.postMessage({type: 'initRenderer', canvas: output}, [output]);
+                // Safari's worker refresh callbacks drift independently of display
+                // refreshes. The worker still owns the frame cap and recovery timer.
+                const init = {type: 'initRenderer', canvas: output, visible: !document.hidden, pageRefresh: Detect.isSafari()};
+                if (game.compareRenderers) init.compareRenderers = true;
+                // A canvas cannot change context type. Keep the original surface
+                // available until the worker has presented its first WebGPU frame.
+                if (tryWebGPU) {
+                    const surface = document.createElement('canvas');
+                    surface.id = 'webgpu-world';
+                    surface.style.cssText = 'width:100%;height:100%;visibility:hidden;pointer-events:none';
+                    try {
+                        const nativeCanvas = surface.transferControlToOffscreen();
+                        background.after(surface);
+                        this.worker.postMessage({...init, nativeCanvas}, [output, nativeCanvas]);
+                        this.webgpu = {surface, enabled: true, ready: false};
+                    } catch (error) {
+                        surface.remove();
+                        this.webgpu = {enabled: false, error: error.message};
+                    }
+                } else if (game.compareRenderers) {
+                    this.webgpu = {enabled: false, error: 'WebGPU is unavailable in this browser'};
+                }
+                if (!this.webgpu?.surface) this.worker.postMessage(init, [output]);
+                document.addEventListener('visibilitychange', () => {
+                    this.worker.postMessage({type: 'visibility', visible: !document.hidden});
+                });
 
                 this.rescale(this.getScaleFactor());
     
-                let self = this;
+                const self = this;
+                let pendingRefresh;
                 this.worker.addEventListener("message", (e) => {
-                    if (e.data.type === "rendered") {
+                    if (self.webgpu && e.data.type === 'gpuReady') {
+                        self.webgpu.ready = true;
+                    } else if (self.webgpu && e.data.type === 'renderBackend') {
+                        const native = e.data.backend === 'webgpu';
+                        self.webgpu.backend = e.data.backend;
+                        if (self.webgpu.surface) self.webgpu.surface.style.visibility = native ? 'visible' : 'hidden';
+                        canvas.style.visibility = native ? 'hidden' : 'visible';
+                    } else if (self.webgpu && e.data.type === 'gpuUnavailable') {
+                        self.webgpu.enabled = self.webgpu.ready = false;
+                        self.webgpu.error = e.data.message;
+                    } else if (e.data.type === "rendered") {
                         if (e.data.panelShadow) {
                             const style = document.body.style;
                             style.setProperty('--panel-shadow-x', e.data.panelShadow.x + 'px');
                             style.setProperty('--panel-shadow-y', e.data.panelShadow.y + 'px');
                         }
-                        self.game.tick();
+                        const started = pendingRefresh?.started;
+                        pendingRefresh = undefined;
+                        if (!started) self.game.tick();
+                    } else if (e.data.type === 'requestRefresh') {
+                        // Prepare at most one packet while WebGL finishes the
+                        // preceding draw. A timer acknowledgement retires the
+                        // request even if its display callback arrives later.
+                        const request = {started: false};
+                        pendingRefresh = request;
+                        requestAnimationFrame(time => {
+                            const stamp = performance.timeOrigin + time;
+                            self.worker.postMessage({type: 'pageRefresh', time: stamp});
+                            if (pendingRefresh === request && e.data.earliest !== undefined && stamp - e.data.origin >= e.data.earliest) {
+                                request.started = true;
+                                self.game.tick();
+                            }
+                        });
                     } else if (e.data.type === 'tilesetReady') {
                         self.handleTilesetReady(e.data);
                     } else if (e.data.type === 'snowCover') {
@@ -133,7 +187,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                     load.resolve = resolve;
                     load.reject = reject;
                 });
-                // Initial startup does not await the worker; transitions can opt in.
+                // A failed decode can precede the wait for the first frame.
                 load.promise.catch(() => {});
                 this.tilesetLoad = load;
                 this.worker.postMessage({type: "setTileset", src: tileset.src, requestId});
@@ -228,18 +282,27 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 this.game.visibleTileArea = null;
             },
 
+            getCameraMode: function() {
+                if (this.mobile) return 'standard';
+                return this.cameraMode ?? this.game.app?.settings?.getCameraMode?.() ?? 'smooth';
+            },
+
             rescale: function(factor) {
-                this.scale = this.getScaleFactor();
+                const displayScale = this.getScaleFactor();
+                this.scale = displayScale;
                 // Native fullscreen can reset page zoom. Keep a wide shot in
                 // landscape even when the phone now uses the 480px canvas.
                 const landscape = this.viewportHeight && window.innerWidth > window.innerHeight;
                 if (this.cinematicFrame || (this.mobile && (this.wideView || landscape))) this.scale = 1;
+                else if (this.getCameraMode() === 'wide') this.scale--;
+                // Fit more tiles in the same canvas when drawing smaller sprites.
+                this.gridZoom = displayScale / this.scale;
     
                 this.createCamera();
     
-                this.context.imageSmoothingEnabled  = false;
+                if (this.context) this.context.imageSmoothingEnabled = false;
                 this.background.imageSmoothingEnabled  = false;
-                this.foreground.imageSmoothingEnabled  = false;
+                if (this.foreground) this.foreground.imageSmoothingEnabled = false;
     
                 this.initFont();
                 this.initFPS();
@@ -297,11 +360,15 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
             setFontSize: function(size) {
                 var font = size+"px GraphicPixel";
     
-                this.context.font = font;
+                if (this.context) this.context.font = font;
                 this.background.font = font;
             },
     
             drawCellRect: function(x, y, color) {
+                if (this.gpuOverlay) {
+                    this.gpuOverlay.push({outline: color, dx: x + 2, dy: y + 2, size: this.tilesize * this.scale - 4});
+                    return;
+                }
                 this.context.save();
                 this.context.lineWidth = 2*this.scale;
                 this.context.strokeStyle = color;
@@ -391,6 +458,10 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                             dw = w * ds,
                             dh = h * ds;
     
+                        if (this.gpuOverlay) {
+                            this.gpuOverlay.push({target: true, x, y, w, h, dx, dy, dw, dh});
+                            return;
+                        }
                         this.context.save();
                         this.context.translate(dx, dy);
                         this.context.drawImage(sprite.image, x, y, w, h, 0, 0, dw, dh);
@@ -479,6 +550,12 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                     const destX = getX(cellid + 1, gridW) * this.tilesize;
                     const destY = Math.floor(cellid / gridW) * this.tilesize;
     
+                    if (this.gpuOverlay) {
+                        const size = this.tilesize * this.scale;
+                        this.gpuOverlay.push({x: tileX, y: tileY, w: this.tilesize, h: this.tilesize,
+                            dx: destX * this.scale, dy: destY * this.scale, dw: size, dh: size, colorShift});
+                        return;
+                    }
                     this.drawScaledImage(ctx, tileset, tileX, tileY, this.tilesize, this.tilesize, destX, destY, colorShift);
                 }
             },
@@ -523,6 +600,9 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 const groundOffsetY = sprite?.groundOffsetY || 0;
                 // The worker verifies the sprite's fixed ground anchor separately from animated lift.
                 const motion = !pose && this.game.worldFx?.motion?.get(entity);
+                if (motion?.height || entity.surfPose || (entity.path && entity.path === entity.glidePath)) {
+                    entityData.skipFootprints = true;
+                }
                 const offsetY = groundOffsetY - (motion?.height || 0);
                 if (sprite?.groundAnchorSpriteName) {
                     entityData.bodySpriteName = sprite.groundAnchorSpriteName;
@@ -809,7 +889,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
             },
     
             clearDirtyRect: function(r) {
-                this.context.clearRect(r.x, r.y, r.w, r.h);
+                this.context?.clearRect(r.x, r.y, r.w, r.h);
             },
     
             clearDirtyRects: function() {
@@ -1292,7 +1372,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
             },
     
             clearScreen: function(ctx) {
-                ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                ctx?.clearRect(0, 0, this.canvas.width, this.canvas.height);
             },
     
             renderStaticCanvases: function() {
@@ -1317,6 +1397,14 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                     this.setWideView(false);
                     this.camera.setPosition(x, y);
                 }
+            },
+
+            queueSurfaceClick: function() {
+                if (!this.webgpu?.ready || !this.webgpu.enabled || this.game.map.mapId !== 'burrwood') return;
+                // Use the camera at the instant of the click or tap, before follow can move it.
+                const {mouse} = this.game;
+                this.surfaceClickId = (this.surfaceClickId ?? 0) + 1;
+                this.surfaceClick = [this.camera.x + mouse.x / this.scale, this.camera.y + mouse.y / this.scale, this.surfaceClickId];
             },
 
             drawWorldFrame: function(captureOnly = false) {
@@ -1349,10 +1437,21 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 this.redrawTerrain = false;
 
                 const worldInput = this.game.started && !this.game.arcadeSession && !this.game.scriptedSequence?.locked && !$("#minigame").hasClass("active");
+                // Only the local preview can force Canvas. Ordinary play selects the available backend.
+                const enhancedLighting = this.previewEnhancedLighting !== false;
+                const webgpu = enhancedLighting && this.webgpu?.ready && this.webgpu.enabled && !this.inspectShadowProxies;
+                this.gpuOverlay = webgpu ? [] : undefined;
                 if (!captureOnly) {
-                    this.clearScreen(this.context);
-                    this.context.save();
-                    this.setCameraView(this.context);
+                    if (!this.gpuOverlay) {
+                        if (!this.context) {
+                            this.context = this.canvas.getContext('2d');
+                            this.context.imageSmoothingEnabled = false;
+                            this.initFont();
+                        }
+                        this.clearScreen(this.context);
+                        this.context.save();
+                        this.setCameraView(this.context);
+                    }
                     this.drawToggledLayers(this.context, false, false);
                     this.drawToggledLayers(this.context, false, true);
                     if (worldInput) {
@@ -1407,22 +1506,40 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 if (!captureOnly) {
                     this.drawToggledLayers(this.context, true, false);
                     this.drawToggledLayers(this.context, true, true);
-                    this.context.restore();
+                    if (!this.gpuOverlay) this.context.restore();
                 }
                 // Overlay UI elements
-                if (this.cursorController.update(worldInput && !this.mobile && !this.tablet && this.game.app.settings.getCursor())) {
-                    let cursorData = this.drawCursor();
-                    renderData.push(cursorData);
-                }
+                const worldCursor = this.cursorController.update(worldInput && !this.mobile && !this.tablet && this.game.app.settings.getCursor());
+                if (worldCursor) renderData.push(this.drawCursor());
     
                 renderData.push(this.drawLights());
     
                 if (!captureOnly) this.drawDebugInfo();
                 const player = this.game.player;
                 const ambience = this.game.worldAmbience.getRenderState();
+                // All native worlds use the live pass. Only the local Burrwood
+                // comparison can select the material and normal maps or bypass it.
+                const burrwood = this.game.map.mapId === 'burrwood';
+                const compareSurfaces = this.game.compareRenderers && burrwood;
+                const surfaceMode = webgpu && (compareSurfaces ? this.surfaceMode ?? 1 : 1);
+                const simulation = burrwood && surfaceMode === 1 && (compareSurfaces ? this.simulation : BURRWOOD_EFFECTS);
+                if (surfaceMode === 1) {
+                    // Match FootstepFeedback's setting for the short-lived prints.
+                    drawEntitiesData.footstepsEnabled = !drawEntitiesData.reducedMotion && this.game.app.settings.getCombatEffectsEnabled();
+                }
+                const surfaceInput = surfaceMode === 1 && worldInput && !captureOnly && !player?.isDead &&
+                    drawEntitiesData.ambienceEnabled && !drawEntitiesData.reducedMotion;
+                const surfacePointer = surfaceInput && worldCursor
+                    ? [this.game.mouse.x / this.scale, this.game.mouse.y / this.scale] : null;
+                const surfaceClick = surfaceInput && (simulation?.focus === 'all' || simulation?.focus === 'waves') && this.surfaceClick;
+                this.surfaceClick = null;
                 this.worker.postMessage({
                     type: "render", renderData, combatFeedback, captureOnly,
-                    enhancedLighting: this.previewEnhancedLighting ?? (this.game.app.settings.getEnhancedLighting?.() !== false),
+                    ...(webgpu ? {backend: 'webgpu', gpuOverlay: this.gpuOverlay} : {}),
+                    ...(surfaceMode ? {surfaceMode, surfacePointer} : {}),
+                    ...(simulation && {simulation}),
+                    ...(surfaceClick && {surfaceClick}),
+                    enhancedLighting,
                     player: {x: player?.x ?? 0, y: player?.y ?? 0},
                     serverTime: this.game.serverTime,
                     worldTime: this.game.getWorldTime(),

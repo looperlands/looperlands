@@ -32,6 +32,7 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
         <meta http-equiv="X-UA-Compatible" content="IE=Edge;chrome=1">
         <meta name="apple-mobile-web-app-capable" content="yes">
         <meta name="viewport" content="width=device-width, initial-scale=0.5, maximum-scale=1.0, user-scalable=no">
+        <link rel="preload" as="image" href="img/common/swordlight.png">
         <link rel="icon" type="image/png" href="img/common/favicon.png">
         <meta property="og:title" content="LooperLands">
         <meta property="og:type" content="website">
@@ -45,6 +46,7 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
         <link rel="stylesheet" href="css/relay-shift-log.css">
         <link rel="stylesheet" href="css/christmas-postcards.css">
         <link rel="stylesheet" href="css/stitch-in-time.css">
+        <link rel="stylesheet" href="css/quartz-choir.css">
         <link rel="stylesheet" href="css/rye-bakery.css">
         <link rel="stylesheet" href="css/mill-bench.css">
         <link rel="stylesheet" href="css/midnight-kitchen.css">
@@ -75,24 +77,8 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
         <link rel="stylesheet" href="css/field-panels.css">
         <link rel="stylesheet" href="css/field-inventory.css">
         <link rel="stylesheet" href="css/field-hud.css">
-        <script src="js/lib/modernizr.js" type="text/javascript"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/2.0.1/socket.io.js"></script>
-		<script src="https://unpkg.com/gsap@3.12.5/dist/gsap.min.js"></script> <!--GSAP Animation Tool-->
-		<script src="https://unpkg.com/pixi.js@7.x/dist/pixi.min.js"></script> <!--PIXI Animation Tool-->
-		<script src="https://cdnjs.cloudflare.com/ajax/libs/howler/2.2.4/howler.min.js"></script>
-		<script src="js/lib/axios.min.js"></script>
-		<script src="js/keyboardhandler.js"></script>
-		<script src="js/settings.js"></script>
-		<script src="js/gamepad.js"></script>
-		<script src="js/touchListener.js"></script>
-		<script src="https://cdn.jsdelivr.net/npm/console-ban@5.0.0/dist/console-ban.min.js"></script>
 		<link rel="stylesheet" href="css/minigame-highscores.css">
-		<script src="js/minigame-highscores.js"></script>
-        <script src="js/minigame-record.js"></script>
-		<script src="js/minigame.js"></script>
-		<script src="js/dynamicnft.js"></script>
-		<script src="js/pathfinder.js"></script>
-		<script src="js/playermodifierstable.js"></script>
+        <link rel="stylesheet" href="css/splash.css">
 		<!--
 		<script>
 			let local = window.location.href.indexOf("127.0.0.1") > -1;
@@ -137,27 +123,19 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
 	       </div>
 	    </noscript>
 	    <div id="intro">
-	        <h1 id="logo">
-	           <span id="logosparks">
-	               
-	           </span>
-	        </h1>
+            <section id="welcome" class="clickable" aria-label="Starting LooperLands">
+                <div class="splash-camp" aria-hidden="true">
+                    <i class="splash-clover"></i>
+                    <i class="splash-fire"></i>
+                    <i class="splash-button"></i>
+                </div>
+                <h1 class="splash-logo" aria-label="LooperLands"></h1>
+                <p id="welcomeMessage" role="status" aria-atomic="true">Loading your character…</p>
+                <p class="splash-help">Taking too long? Use your browser’s Back button.</p>
+            </section>
 	        <section id="parchment" class="createcharacter">
 	            <div class="parchment-left"></div>
 	            <div class="parchment-middle">
-                    <article id="welcome">
-                        <h1>
-                            <span class="title" id="welcomeMessage">
-								<h3>
-									Welcome to LooperLands!
-									<br>
-									Please wait while loading your character.
-									<br>
-									If this takes too long, press the browser back button.
-								</h3>
-                            </span>
-                        </h1>
-                    </article>
     	            <article id="credits">
         	            <h1>
          	               <span class="left-ornament"></span>
@@ -204,7 +182,7 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
 			</header>
 			<div id="inventorycontent"></div>
 		</article>
-		<div id="container" class="pixel-corners">
+		<div id="container" class="pixel-corners" inert>
 		    <div id="canvasborder">
 		        <article id="instructions" class="panel field-window clickable" role="dialog" aria-labelledby="controls-title">
 					<header class="field-heading">
@@ -213,6 +191,7 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
 					</header>
 					<div class="panelContent" tabindex="0" role="region" aria-label="Controls guide">
 						<p>Left-click or tap to move, attack or pick up items. You can also move with WASD, the arrow keys or the left stick.</p>
+                        <p class="mobile-only">Hold and slide on the arrows to move. Tap Interact to talk, fish or use nearby objects. Attack targets the nearest enemy. You can show or hide <strong>On-screen controls</strong> in Settings → Interface.</p>
 						<p>Premium avatars save automatically. Their progress transfers with the NFT. Free avatars can play the full game, but progress resets between sessions. <a href="https://looperlands.io/shop" target="_blank" rel="noopener">View premium avatars</a></p>
 						<p>To open this guide again, choose <strong>Menu</strong> in the bottom right, then <strong>Controls</strong>.</p>
 						<table>
@@ -375,8 +354,7 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
                                 </div>
 							</section>
 							<section class="settings-panel" role="tabpanel" id="settings-panel-display" data-settings-panel="display" aria-labelledby="settings-tab-display" tabindex="0" hidden>
-								<h2>Display &amp; performance</h2>
-								<p class="settings-hint">If play feels slow, try turning off camera centering or animated tiles.</p>
+								<h2>View</h2>
 								<ul class="settings-list">
 									<li>
 										<input type="checkbox" id="fullscreen" name="fullscreen" value="true">
@@ -390,27 +368,36 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
 										<input type="checkbox" id="animatedTiles" name="animatedTiles" value="true">
 										<label for="animatedTiles">Animated tiles</label>
 									</li>
-									<li>
+									<li class="cursor-setting">
 										<input type="checkbox" id="cursor" name="cursor" value="true">
-										<label for="cursor">Draw game cursor</label>
+										<label for="cursor">Game cursor</label>
 									</li>
+								</ul>
+								<div class="camera-setting">
+									<label for="cameraMode">Camera style</label>
+									<select id="cameraMode" name="cameraMode" aria-describedby="cameraModeHint">
+										<option value="smooth">Smooth follow</option>
+										<option value="standard">Standard</option>
+										<option value="ahead">Look ahead</option>
+										<option value="wide">Wide view</option>
+									</select>
+									<p id="cameraModeHint" class="settings-hint" aria-live="polite"></p>
+								</div>
+								<h2>Lighting</h2>
+								<ul class="settings-list">
 									<li>
 										<input type="checkbox" id="renderShadows" name="renderShadows" value="true">
-										<label for="renderShadows">Other players’ shadows</label>
+										<label for="renderShadows">World shadows</label>
 									</li>
 									<li>
 										<input type="checkbox" id="renderPlayerShadow" name="renderPlayerShadow" value="true">
 										<label for="renderPlayerShadow">My shadow</label>
 									</li>
-									<li>
+									<li class="animated-lights-setting">
 										<input type="checkbox" id="enableDynamicLights" name="enableDynamicLights" value="true">
-										<label for="enableDynamicLights">Dynamic lights</label>
+										<label for="enableDynamicLights">Animated lights</label>
 									</li>
 									<li>
-                                        <input type="checkbox" id="enhancedLighting" name="enhancedLighting">
-                                        <label for="enhancedLighting">Enhanced lighting (WebGL2)</label>
-                                    </li>
-                                    <li>
 										<input type="checkbox" id="emissiveGlowEnabled" name="emissiveGlowEnabled" value="true">
 										<label for="emissiveGlowEnabled">Light-source glow</label>
 									</li>
@@ -418,6 +405,12 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
 							</section>
 							<section class="settings-panel" role="tabpanel" id="settings-panel-interface" data-settings-panel="interface" aria-labelledby="settings-tab-interface" tabindex="0" hidden>
 								<h2>Movement</h2>
+                                <ul class="settings-list mobile-only">
+                                    <li>
+                                        <input type="checkbox" id="onScreenControls" name="onScreenControls" value="true">
+                                        <label for="onScreenControls">On-screen controls</label>
+                                    </li>
+                                </ul>
                                 <div class="movement-speed-settings">
                                     <label for="movementSpeedLimit">Maximum movement speed <output id="movementSpeedLimitValue" for="movementSpeedLimit">100%</output></label>
                                     <input id="movementSpeedLimit" name="movementSpeedLimit" type="range" min="50" max="100" step="5" value="100" aria-describedby="movementSpeedLimitHint">
@@ -566,7 +559,7 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
                             <option value="sunrays">Sunrays</option>
                         </select>
                     </div>
-                    <button type="button" id="renderer-preview" hidden title="Switch between enhanced lighting and Canvas">Renderer</button>
+                    <button type="button" id="renderer-preview" hidden title="Switch between GPU rendering and Canvas">Renderer</button>
                     <button type="button" id="moonwave-preview" hidden title="Cast a ripple of moonlight from your current position">Moonwave</button>
                     <button type="button" id="shadow-proxy-toggle" hidden disabled>Loading shadow proxies…</button>
                 </div>
@@ -619,6 +612,23 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
 				</div>
 				<button type="button" id="minigameprompt" class="clickable" aria-keyshortcuts="E"><kbd aria-hidden="true">E</kbd></button>
                 <button type="button" class="clickable" id="turtle-surf-scores">Global highscores</button>
+                <div id="mobile-controls" class="clickable" role="group" aria-label="On-screen controls" hidden>
+                    <div class="move-pad" role="group" aria-label="Move">
+                        <button type="button" data-direction="up" aria-label="Move up"></button>
+                        <button type="button" data-direction="left" aria-label="Move left"></button>
+                        <button type="button" data-direction="right" aria-label="Move right"></button>
+                        <button type="button" data-direction="down" aria-label="Move down"></button>
+                    </div>
+                    <button type="button" data-action="interact">
+                        <svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">
+                            <path fill="#261924" d="M2 1h12v1h1v1h1v8h-1v1h-1v1H8v1H7v1H5v1H3v-3H2v-1H1v-1H0V3h1V2h1z"/>
+                            <path fill="#ffefc0" d="M3 3h10v1h1v6h-1v1H7v1H6v1H5v-2H3v-1H2V4h1z"/>
+                            <path fill="#442835" d="M4 6h2v2H4zm3 0h2v2H7zm3 0h2v2h-2z"/>
+                        </svg>
+                        Interact
+                    </button>
+                    <button type="button" data-action="attack" aria-label="Attack nearest enemy">Attack</button>
+                </div>
                 <div id="field-hud">
                     <div id="resources" class="hidden pixel-corners-bottom"></div>
                     <div id="objective-guide" hidden>
@@ -896,12 +906,30 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
             </div>
         </dialog>
 
+        <script src="js/lib/modernizr.js" type="text/javascript"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/2.0.1/socket.io.js"></script>
+		<script src="https://unpkg.com/gsap@3.12.5/dist/gsap.min.js"></script> <!--GSAP Animation Tool-->
+		<script src="https://unpkg.com/pixi.js@7.x/dist/pixi.min.js"></script> <!--PIXI Animation Tool-->
+		<script src="https://cdnjs.cloudflare.com/ajax/libs/howler/2.2.4/howler.min.js"></script>
+		<script src="js/lib/axios.min.js"></script>
+		<script src="js/keyboardhandler.js"></script>
+		<script src="js/settings.js"></script>
+		<script src="js/gamepad.js"></script>
+		<script src="js/touchListener.js"></script>
+		<script src="https://cdn.jsdelivr.net/npm/console-ban@5.0.0/dist/console-ban.min.js"></script>
+		<script src="js/minigame-highscores.js"></script>
+        <script src="js/minigame-record.js"></script>
+		<script src="js/minigame.js"></script>
+		<script src="js/dynamicnft.js"></script>
+		<script src="js/pathfinder.js"></script>
+		<script src="js/playermodifierstable.js"></script>
         <script type="text/javascript">
             var ctx = document.querySelector('canvas').getContext('2d'),
                 parchment = document.getElementById("parchment");
 
             if(!Detect.supportsWebSocket()) {
                 parchment.className = "error";
+                document.getElementById("welcome").hidden = true;
             }
 
             if(ctx.mozImageSmoothingEnabled === undefined) {
@@ -916,7 +944,7 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
 
                 target = document.getElementById("intro");
                 document.body.insertBefore(alert, target);
-            } else if(localStorage && localStorage.data) {
+            } else if(Detect.supportsWebSocket() && localStorage && localStorage.data) {
                 parchment.className = "loadcharacter";
             }
         </script>

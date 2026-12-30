@@ -114,6 +114,7 @@
     function lighting(ctx, state, view) {
         const particles = (state.particles || []).filter(p => p.layer === 'ground' && p.alpha > 0);
         if (!particles.length) return;
+        if (view.sources?.maskInCompositor) return particleLights(ctx, particles, view, ctx.canvas);
         const {width, height} = ctx.canvas;
         lightCanvas ||= createCanvas(width, height);
         if (lightCanvas.width !== width) lightCanvas.width = width;
@@ -122,6 +123,17 @@
         light.save();
         light.clearRect(0, 0, width, height);
         light.globalCompositeOperation = 'screen';
+        particleLights(light, particles, view, ctx.canvas);
+        // A covered spark must not punch a bright spot through a roof or canopy.
+        light.globalAlpha = 1;
+        light.globalCompositeOperation = 'destination-out';
+        if (view.sources?.overhead) light.drawImage(view.sources.overhead, 0, 0, width, height);
+        light.restore();
+        ctx.globalCompositeOperation = 'screen';
+        ctx.drawImage(lightCanvas, 0, 0);
+    }
+
+    function particleLights(light, particles, view, {width, height}) {
         for (const p of particles) {
             const x = Math.round(p.x - view.cameraX), y = Math.round(p.y - view.cameraY);
             if (x < -5 || y < -5 || x > width + 5 || y > height + 5) continue;
@@ -137,13 +149,6 @@
                 light.fillRect(x, y - p.size, 1, p.size * 2 + 1);
             } else light.fillRect(x, y, p.size, p.size);
         }
-        // A covered spark must not punch a bright spot through a roof or canopy.
-        light.globalAlpha = 1;
-        light.globalCompositeOperation = 'destination-out';
-        if (view.sources?.overhead) light.drawImage(view.sources.overhead, 0, 0, width, height);
-        light.restore();
-        ctx.globalCompositeOperation = 'screen';
-        ctx.drawImage(lightCanvas, 0, 0);
     }
 
     function drawParticles(ctx, particles, view) {

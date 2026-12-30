@@ -371,11 +371,15 @@ test('drift edges fade at individual pixels and stay anchored while the camera c
     expect(sample(16)).toEqual(before);
 });
 
-test('snow around dry obstacles never gives a blocked tile momentum or covers water', () => {
+test.each(['Canvas', 'WebGPU'])('%s keeps bank snow off the water and excludes blocked tiles from sliding', backend => {
     const ink = {createImageData: (w, h) => ({data: new Uint8ClampedArray(w * h * 4)}), putImageData: jest.fn()};
     class OffscreenCanvas {getContext() {return ink;}}
-    const {ground} = weatherPasses({}, {OffscreenCanvas});
+    const {ground, ctx} = weatherPasses({}, {OffscreenCanvas});
     const sources = ground(0).sources;
+    if (backend === 'WebGPU') {
+        sources.snow = ctx;
+        sources.uploadPixels = (width, height, data) => ({width, height, data});
+    }
     const bank = 8 * sources.walkable.columns + 14;
     sources.walkable.banks = new Set([bank]);
     // A one-pixel grass edge beside a raised rock shares a two-pixel snow grain.
@@ -384,7 +388,7 @@ test('snow around dry obstacles never gives a blocked tile momentum or covers wa
     const draw = () => ground(0, {groundWeather: {snow: 1}, sources}).groundWeather.covered;
     const covered = draw();
     const painted = () => {
-        const {data} = ink.putImageData.mock.lastCall[0];
+        const {data} = backend === 'WebGPU' ? ctx.drawImage.mock.lastCall[0] : ink.putImageData.mock.lastCall[0];
         let count = 0;
         for (let y = 8 * 16; y < 9 * 16; y++) for (let x = left; x < left + 32; x++) {
             if (data[(y * 33 * 16 + x) * 4 + 3]) {
@@ -494,8 +498,16 @@ test('Burrwood grass bends on open outdoor ground and respects motion and ambien
     const map = require('../../server/maps/world_server_burrwood.json');
     const extensions = id => definitions.create({id, map}).packet().rendererExtensions;
     expect(extensions('world_main')).toEqual([]);
-    const [ground] = extensions('world_burrwood');
+    const scenery = extensions('world_burrwood');
+    const [ground] = scenery;
     expect(ground).toMatchObject({id: 'living-grass', script: 'living-world-worker.js'});
+    for (const id of ['burrwood-meadow', 'burrwood-sunlit']) {
+        const extension = scenery.find(row => row.id === id);
+        expect(extension).toMatchObject({script: id + '-worker.js', data: {mapId: 'burrwood'}});
+        expect(extension.data.sceneIds).toContain(205); // Sundew Mere
+        expect(extension.data.sceneIds).not.toContain(13); // Oak Hall
+        expect(extension.data.sceneIds).not.toContain(975); // Lavaland
+    }
     const state = ground.data, draw = grassRenderer();
     const tiles = Array.from({length: 64}, (_, cellid) => ({tileid: 0, cellid, gridW: 8}));
     const still = draw(state, tiles);
@@ -514,6 +526,18 @@ test('Burrwood grass bends on open outdoor ground and respects motion and ambien
     expect(draw(state, [...tiles, ...layer(1411)])).toEqual([]);
     expect(draw(state, [...layer(119), ...tiles])).toEqual([]);
     expect(draw(state, layer(28))).toEqual([]);
+});
+
+test('retained grass outside the camera is culled unless its bent tip can still enter the view', () => {
+    const draw = grassRenderer(), state = {mapId: 'burrwood', sceneIds: [4], grassTileIds: [0]};
+    const tiles = [{tileid: 0, cellid: 46, gridW: 8}];
+    const players = [{x: 97, y: 76}];
+    // The tuft at (105,91) bends into the bottom right pixel of a 32px crop.
+    const bent = draw(state, tiles, {players});
+    expect(bent).toContainEqual([86, 73, 3, 2]);
+    expect(draw(state, tiles, {players, scale: 4, cameraX: 55, cameraY: 42})).toEqual(bent);
+    expect(draw(state, tiles, {players, scale: 4, cameraX: 0, cameraY: 42})).toEqual([]);
+    expect(draw(state, tiles, {players, scale: 4, cameraX: 55, cameraY: 0})).toEqual([]);
 });
 
 test('Main showcase still uses the topmost grass tile in its single forest scene', () => {

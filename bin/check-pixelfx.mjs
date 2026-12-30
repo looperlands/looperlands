@@ -130,3 +130,51 @@ assert.equal(reuse.instances.size,32,'The existing simulation limit must remain 
 assert.ok(![...reuse.instances.values()].some(item=>item.pixels===firstPixels),'Evicted simulations must release their upload buffer');
 assert.equal(reuse.frame(ids[0],500,{seed:1}),saved[0].canvas,'Eviction must preserve cached artwork');
 console.log('Upload buffers are reused with exact pixels, independent cached frames and bounded simulation retention.');
+
+// The game draws effects in display pixels on a native-sized world canvas.
+// Use real module metadata and the renderer extension, including lazy loading.
+const extensions = new Map(), uploads = [];
+globalThis.importScripts = () => {};
+globalThis.RendererExtensions = {register: (id, value) => extensions.set(id, value)};
+globalThis.OffscreenCanvas = class {
+    constructor(width, height) {Object.assign(this, {width, height});}
+    getContext() {
+        return {
+            createImageData: (w, h) => ({data: new Uint8ClampedArray(w * h * 4)}),
+            putImageData: image => uploads.push(image.data.slice())
+        };
+    }
+};
+await import('../client/js/pixelfx-renderer-worker.js');
+await import('../client/js/pixelfxpainter.mjs');
+const particles = extensions.get('pixel-fx');
+const view = {cameraX: 120.5, cameraY: 224.5, viewportWidth: 480, viewportHeight: 224, scale: 3};
+const camp = {effect:'fire/campfire', x: view.cameraX + 500, y: view.cameraY + 270, scale: .58, seed: 1, time: 100};
+const splash = {...camp, effect:'nature/acid-splash', scale: 1, seed: 8734, x: view.cameraX + 590};
+const draw = (effect, camera = view) => {
+    const draws = [];
+    for (const entry of particles.entries([effect], camera)) entry.draw({drawImage: (canvas, ...rect) => draws.push(rect)});
+    return draws;
+};
+draw(camp);
+draw(splash);
+await Promise.all([import('../client/js/lib/pixelfx/fx/fire/campfire.mjs'), import('../client/js/lib/pixelfx/fx/nature/acid-splash.mjs')]);
+await new Promise(resolve => setImmediate(resolve));
+assert.deepEqual(draw(camp), [[1389, 615, 223, 223]], 'The anchor can be beyond the bottom-right with visible flame tips');
+const before = uploads.length;
+for (const [dx, dy] of [[-38, 40], [518, 40], [40, -10], [40, 289]]) {
+    assert.deepEqual(draw({...camp, time: 500, x: view.cameraX + dx, y: view.cameraY + dy}), []);
+}
+assert.equal(uploads.length, before, 'A hidden campfire should never upload pixels');
+const acid = await import('../client/js/lib/pixelfx/fx/nature/acid-splash.mjs');
+const reference = createFx(acid, {seed: splash.seed, x: acid.meta.origin[0], y: acid.meta.origin[1]});
+for (let step = 2; step <= 20; step++) {
+    reference.update(step / 20 - reference.t);
+    assert.deepEqual(draw({...splash, time: step * 50}), []);
+}
+assert.equal(uploads.length, before);
+assert.equal(draw({...splash, time: 1000}, {...view, cameraX: view.cameraX + 150}).length, 1);
+const fresh = createFrame(...acid.meta.size), expected = new Uint8ClampedArray(fresh.w * fresh.h * 4);
+reference.draw(fresh);
+composite(fresh, expected);
+assert.deepEqual(uploads.at(-1), expected, 'Returning to a particle simulation must preserve its 20 Hz timeline');

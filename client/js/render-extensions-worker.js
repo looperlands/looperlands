@@ -66,6 +66,44 @@
             }
             return ready;
         },
+        readsTerrain(data = {}) {
+            for (const [id, extension] of extensions) {
+                if (data[id] != null && extension.terrainVariant) return true;
+            }
+            return false;
+        },
+        // A terrain provider owns both its replacement surfaces and the decision
+        // to omit the corresponding tiles. Until it is ready, keep the full atlas.
+        terrainLayers(data = {}, view) {
+            for (const [id, extension] of extensions) {
+                if (!extension.terrainLayers || data[id] == null) continue;
+                try {
+                    const layers = extension.terrainLayers(data[id], view);
+                    if (layers?.ground?.width === view.viewportWidth && layers.ground.height === view.viewportHeight &&
+                        typeof layers.replaces === 'function') return layers;
+                } catch (error) {
+                    extensions.delete(id);
+                    console.error('Disabled render extension ' + id + ': ' + error.message);
+                }
+            }
+        },
+        // A map can crossfade its static raster into one alternate palette.
+        // The source is read-only and replaced on each terrain revision.
+        terrainVariant(data = {}, view) {
+            for (const [id, extension] of extensions) {
+                if (!extension.terrainVariant || data[id] == null) continue;
+                try {
+                    const variant = extension.terrainVariant(data[id], view);
+                    if (variant?.opacity > 0 && variant.opacity <= 1 &&
+                        variant.image?.width === view.canvas.width && variant.image.height === view.canvas.height) {
+                        return variant;
+                    }
+                } catch (error) {
+                    extensions.delete(id);
+                    console.error('Disabled render extension ' + id + ': ' + error.message);
+                }
+            }
+        },
         terrainCutouts(data = {}, view) {
             const cutouts = [];
             for (const [id, extension] of extensions) {
