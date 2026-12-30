@@ -7,7 +7,7 @@ function renderer() {
     const sandbox = vm.createContext({self, GPUBufferUsage: {}, GPUTextureUsage: {}});
     const code = name => fs.readFileSync(require.resolve('./' + name), 'utf8');
     const helpers = vm.runInContext(code('renderer-webworker') + '\n({lightIntersectsView, glowSourcesForTiles, animatedGlow, ' +
-        'updateAnimatedLightSource, emitterRadius, playerLantern});', sandbox);
+        'samplePointLight, emitterRadius, playerLantern});', sandbox);
     for (const script of ['gpu-actors-batch', 'height-shadows-worker', 'burrwood-wind-worker', 'gpu-light-worker', 'living-world-worker']) {
         vm.runInContext(code(script), sandbox);
     }
@@ -419,6 +419,24 @@ test('prelit ground gets the swinging pool without doubling placed lights or the
     frame.lightOptions = {shadows: false, playerShadow: false};
     draw();
     expect(writes.lamps.at(-1).data[24+9]).toBe(0);
+});
+
+test('broad pools cast lighter shadows on both ordinary and prelit terrain without dimming the light', () => {
+    const {frame, input, writes, draw} = renderer();
+    frame.prelit = .92;
+    const lamp = {x: 40, y: 48, radius: 5, shadow: .62, intensity: .76};
+    input.lights.push(lamp, {...lamp, radius: 10}, {...lamp, radius: 10, spread: 60});
+    draw();
+    const quads = writes.lamps[0].data;
+    const shadow = i => quads[i*24+9];
+    expect(shadow(0)).toBeCloseTo(lamp.shadow);
+    expect(shadow(1)).toBeGreaterThan(0);
+    expect(shadow(1)).toBeLessThan(shadow(0) / 2);
+    expect(shadow(2)).toBe(shadow(0));
+    expect(quads.slice(24+4, 24+8)).toEqual(quads.slice(4, 8));
+    frame.prelit = 0;
+    draw();
+    expect(writes.lamps[1].data[24+9]).toBe(shadow(1));
 });
 
 test('Burrwood keeps its snow mask when the night palette changes and the camera moves', () => {
