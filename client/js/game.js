@@ -7145,6 +7145,11 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 var self = this,
                     m = this.map;
 
+                // Animations cover the entire map. A camera jump only changes which ones are visible.
+                if (m.isLoaded && this.animatedTileSource === m.data) {
+                    this.findVisibleTiles();
+                    return;
+                }
                 this.animatedTiles = [];
                 this.highAnimatedTiles = [];
                 this.forEachTile(function (id, index) {
@@ -7168,8 +7173,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     }
                 }, 1);
 
+                this.animatedTileSource = m.isLoaded ? m.data : null;
                 this.findVisibleTiles();
-                //console.log("Initialized animated tiles.");
             },
 
             addToRenderingGrid: function (entity, x, y) {
@@ -10870,6 +10875,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
             },
 
             createBubble: function (id, message, showCheck, presentation) {
+                if (this.renderer?.lowGraphics) presentation = {...presentation, instant: true};
                 this.bubbleManager.create(id, message, this.currentTime, showCheck, presentation);
             },
 
@@ -10895,7 +10901,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     const x = (character.x - this.camera.x) * s;
                     const y = (character.y + (character.sprite?.groundOffsetY || 0) - lift - this.camera.y) * s - t * 2;
                     // A centered player usually stays in the same place on screen while walking.
-                    if (anchor.x === x && anchor.y === y && anchor.scale === s) return;
+                    const sameScale = anchor.scale === s;
+                    if (anchor.x === x && anchor.y === y && sameScale && anchor.size !== null) return;
                     anchor.x = x;
                     anchor.y = y;
                     anchor.scale = s;
@@ -10916,19 +10923,26 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     }
 
                     const layout = bubble.dialogueText ? this.bubbleManager.container?.[0] : null;
-                    const position = (width, height) => {
+                    // Chat and dialogue use max-content width, independent of their screen position.
+                    // Measure once per message or resize, before writing any positions.
+                    const fixed = bubble.dialogueText || bubble.element.hasClass?.('chat-message');
+                    const measure = () => ({
+                        width: bubble.element.outerWidth(true), height: bubble.element.outerHeight(true),
+                        viewWidth: layout?.clientWidth, viewHeight: layout?.clientHeight
+                    });
+                    const position = ({width, height, viewWidth, viewHeight}) => {
                         const speakerX = x + t / 2 - charOffsetX;
                         const centered = speakerX - width / 2;
                         const top = y - offsetY - charOffsetY + lineHeight - height - (extraYOffset || 0) * s;
-                        if (!layout?.clientWidth) {
+                        if (!viewWidth) {
                             bubble.element.css('left', centered + 'px');
                             bubble.element.css('top', Math.max(top, 0) + 'px');
                             return;
                         }
-                        const left = Math.max(8, Math.min(layout.clientWidth - width - 8, centered));
+                        const left = Math.max(8, Math.min(viewWidth - width - 8, centered));
                         // Keep the text away from the NPC even when there is no room above their sprite.
                         const belowTop = y + 3 * t + 8;
-                        const below = top < 8 && belowTop + height <= layout.clientHeight - 8;
+                        const below = top < 8 && belowTop + height <= viewHeight - 8;
                         bubble.element.css('left', left + 'px');
                         bubble.element.css('top', (below ? belowTop : Math.max(top, 8)) + 'px');
                         // Only the card is clamped. Keep its tail near the actual speaker.
@@ -10936,10 +10950,12 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         bubble.element[0].style.setProperty('--dialogue-tail-x', Math.round(tail) + 'px');
                         bubble.element.toggleClass('dialogue-below', below);
                     };
-                    const width = bubble.element.outerWidth(true), height = bubble.element.outerHeight(true);
-                    position(width, height);
-                    const updatedWidth = bubble.element.outerWidth(true), updatedHeight = bubble.element.outerHeight(true);
-                    if (updatedWidth !== width || updatedHeight !== height) position(updatedWidth, updatedHeight);
+                    if (!sameScale || !fixed || !bubble.resize || !anchor.size) anchor.size = measure();
+                    position(anchor.size);
+                    if (!fixed) {
+                        const updated = measure();
+                        if (updated.width !== anchor.size.width || updated.height !== anchor.size.height) position(updated);
+                    }
                 }
             },
 

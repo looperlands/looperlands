@@ -4,9 +4,11 @@
     else if (typeof define === 'function') define(factory);
     else root.DialogueText = factory();
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+    let segmenter;
     function graphemes(text) {
         if (typeof Intl !== 'undefined' && Intl.Segmenter) {
-            return Array.from(new Intl.Segmenter(undefined, {granularity: 'grapheme'}).segment(text), part => part.segment);
+            segmenter ??= new Intl.Segmenter(undefined, {granularity: 'grapheme'});
+            return Array.from(segmenter.segment(text), part => part.segment);
         }
         const result = [];
         for (const character of Array.from(text)) {
@@ -44,7 +46,7 @@
             this.motion?.addEventListener?.('change', this.motionChanged);
             this.root.classList.remove('dialogue-instant');
             this.root.classList.add('dialogue-text');
-            this.glyphs = this.motion?.matches ? [] : this.prepare();
+            this.glyphs = options.instant || this.motion?.matches ? [] : this.prepare();
             if (!this.glyphs.length) this.finish();
             else {
                 this.root.classList.add('dialogue-typing');
@@ -108,7 +110,7 @@
             clearTimeout(this.timer);
             this.timer = null;
             if (instant) this.root.classList.add('dialogue-instant');
-            this.glyphs.forEach(glyph => glyph.classList.add('revealed'));
+            while (this.index < this.glyphs.length) this.glyphs[this.index++].classList.add('revealed');
             this.isTyping = false;
             this.root.classList.remove('dialogue-typing');
             this.speak(false);

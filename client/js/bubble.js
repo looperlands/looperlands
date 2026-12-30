@@ -11,6 +11,13 @@ define(['jquery', 'timer', 'dialoguetext'], function($, Timer, DialogueText) {
             }
             this.timer = new Timer(timeout, time);
             this.showCheck = showCheck;
+            if (id !== 'global' && typeof ResizeObserver !== 'undefined') {
+                this.resize = new ResizeObserver(() => {
+                    if (this.assignedTo) this.assignedTo.size = null;
+                });
+                this.resize.observe(element[0]);
+                this.resize.observe(element[0].parentElement);
+            }
         },
 
         isOver: function(time) {
@@ -22,6 +29,7 @@ define(['jquery', 'timer', 'dialoguetext'], function($, Timer, DialogueText) {
         },
 
         destroy: function() {
+            this.resize?.disconnect();
             this.dialogueText?.cancel();
             this.onDismiss?.();
             $(this.element).remove();
@@ -34,7 +42,7 @@ define(['jquery', 'timer', 'dialoguetext'], function($, Timer, DialogueText) {
 
     var BubbleManager = Class.extend({
         init: function(container) {
-            this.container = container;
+            this.container = $(container);
             this.bubbles = {};
         },
 
@@ -82,6 +90,7 @@ define(['jquery', 'timer', 'dialoguetext'], function($, Timer, DialogueText) {
                     const length = paragraph.textContent.length;
                     const startedAt = Date.now();
                     bubble.dialogueText = new DialogueText(paragraph, {
+                        instant: presentation.instant,
                         onComplete: () => {
                             bubble.reset(time + Date.now() - startedAt);
                             bubble.timer.duration = Math.max(5000, Math.min(30000, length * 50));
@@ -92,7 +101,7 @@ define(['jquery', 'timer', 'dialoguetext'], function($, Timer, DialogueText) {
                     bubble.dialogueText = null;
                     bubble.timer.duration = presentation?.duration ?? 5000;
                     // Private event speech has no reveal flag, but still supports authored effects.
-                    DialogueText.presentInstant(bubble.element.find('p')[0]);
+                    if (!presentation?.instant) DialogueText.presentInstant(bubble.element.find('p')[0]);
                 }
             }
         },

@@ -281,7 +281,8 @@ test('Safari queues one WebGL tick at the display deadline and ignores late call
         requestAnimationFrame: cb => callbacks.push(cb),
         define: (_, factory) => { renderer = factory(null, null, null, null, class Timer {}, null, null, class Cursor {}); }
     });
-    renderer.init.call({initFPS() {}, rescale() {}, getScaleFactor() {}}, {tick}, null, {transferControlToOffscreen: () => output});
+    renderer.init.call({initFPS() {}, rescale() {}, getScaleFactor() {}},
+        {tick, app: {settings: {getLowGraphics: () => false}}}, null, {transferControlToOffscreen: () => output});
     worker.send(requests.shift());
     worker.sandbox.postMessage = data => receive({data});
     worker.sandbox.WebGL2RenderingContext = class {};
@@ -1795,7 +1796,7 @@ test('footprint preferences suppress tracks while static surface shading stays e
     expect(view()).toMatchObject({reducedMotion:true,footstepsEnabled:false});
 });
 
-test('ordinary frames follow GPU readiness across maps and only a preview can pin Canvas', () => {
+test('ordinary frames follow GPU readiness across maps and previews can pin Canvas', () => {
     const {renderer} = frameRenderer();
     renderer.webgpu = {ready: false, enabled: true};
     function draw(mapId) {
@@ -3064,4 +3065,20 @@ test('the real init packet needs only the transferred output and sizes the local
     const inputs = output.ctx.drawImage.mock.calls.map(([surface]) => [surface.width, surface.height]);
     expect(inputs).toEqual([[480,224],[1440,672],[480,224],[480,224]]);
     expect(output.ctx.imageSmoothingEnabled).toBe(false);
+});
+
+test('low graphics uses Canvas and skips lighting effects even with all lighting preferences enabled', () => {
+    const {renderer} = frameRenderer();
+    Object.assign(renderer.game.app.settings, {
+        getRenderShadows: () => true, getRenderPlayerShadow: () => true,
+        getEnableDynamicLights: () => true, getEmissiveGlowEnabled: () => true
+    });
+    renderer.lowGraphics = true;
+    renderer.renderFrame();
+    const packet = renderer.worker.postMessage.mock.lastCall[0];
+    expect(packet.enhancedLighting).toBe(false);
+    expect(packet).not.toHaveProperty('backend');
+    expect(packet.renderData.find(data => data.id === 'lights').options).toMatchObject({
+        shadows: false, playerShadow: false, dynamicLights: false, emissiveGlow: false
+    });
 });

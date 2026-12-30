@@ -630,3 +630,23 @@ test('rotating to landscape keeps the player on screen with camera following off
     game.resize();
     expect(camera.isVisible(game.player)).toBe(true);
 });
+
+test('screen jumps reuse map animations, refresh both visible layers and rebuild on new map data', () => {
+    const {game, map, camera} = setup();
+    game.refreshScenePrompts = jest.fn();
+    map.data[80 * map.width + 90] = [3, 4];
+    const scan = jest.spyOn(map, 'forEachPosition');
+    game.resetZone();
+    expect(game.visibleAnimatedTiles).toHaveLength(0);
+    const animation = game.animatedTiles[0];
+    camera.setGridPosition(75, 70);
+    game.resetZone();
+    expect(scan).toHaveBeenCalledTimes(1);
+    expect(game.visibleAnimatedTiles[0]).toBe(animation);
+    expect(game.visibleAnimatedHighTiles[0]).toBe(game.highAnimatedTiles[0]);
+    map.data = Array(map.width * map.height).fill(1);
+    game.resetZone();
+    expect(scan).toHaveBeenCalledTimes(2);
+    expect(game.visibleAnimatedTiles).toHaveLength(0);
+    expect(game.visibleAnimatedHighTiles).toHaveLength(0);
+});
