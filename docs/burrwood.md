@@ -577,8 +577,8 @@ The [native atlas](../client/img/1/tilesheet_burrwood.png) is 64 tiles across. T
 | --- | --- | --- |
 | Ground materials | 1–119 | 7 variants per material, wrapping at column 64 |
 | Oaks and maples | 121, then 449–499 in steps of 5 | 5 × 6 |
-| First turf house | 504 | 7 × 5 |
-| Oak Hall | 854 | 13 × 9 |
+| Rye Bakery, meadow, gold and teal cottages | 2711, 504, 840, 847 | 7 × 5 each |
+| Oak Hall and The Long Table | 9428, 5232 | 13 × 11 and 9 × 7 |
 | Return arch | 867 | 5 × 5 |
 | Red, green, purple and gold caps | 872, 876, 880, 884 | 4 × 4 |
 | Cider, drying rack and shelf | 888, 891, 894 | 3 × 3 |
@@ -662,7 +662,7 @@ The [resident sprites](../art/burrwood/) use their lowercase names as filenames.
 
 ### Interior tiles
 
-The six rooms share two Pixel Studio projects. [Furnishings](../art/burrwood/furnishings.pxa) holds the furniture, wall hangings and small props. [Woodwork](../art/burrwood/woodwork.pxa) holds the three woven rugs, the doormat, beams, corner leaves and flour tracks. Export both at 1× with transparent backgrounds. Use alpha 120 for `#15122c` and 85 for `#151022` to keep the contact shadows soft.
+The six rooms share a base set of furniture, wall hangings and small props in [Furnishings](../art/burrwood/furnishings.pxa). [Woodwork](../art/burrwood/woodwork.pxa) holds the three woven rugs, the doormat, beams, corner leaves and flour tracks. Export the interior sheets at 1× with transparent backgrounds. Use alpha 120 for `#15122c` and 85 for `#151022` to keep the contact shadows soft.
 
 Copy these rectangles into the native atlas, using zero-based tile coordinates throughout. The three 9 × 9 rugs share a strip split across two rows of stamps.
 
@@ -672,6 +672,20 @@ Copy these rectangles into the native atlas, using zero-based tile coordinates t
 | Woodwork · upper five rows of rugs | 0, 0 | 27 × 5 | 0, 2 |
 | Woodwork · lower four rows of rugs | 0, 5 | 27 × 4 | 27, 2 |
 | Woodwork · trim and details | 0, 9 | 28 × 4 | 36, 43 |
+
+Apply [Stump Square interiors](../art/burrwood/stump-square-rooms.pxa) **after** the base furniture and clubhouse sheets. Replace each rectangle including transparent pixels, except for the window trim. The Dry Sock Inn shares the hearth and the Feather Archive shares the sorting clock.
+
+| Piece | From (x, y) | Size in tiles | Atlas (x, y) |
+| --- | --- | --- | --- |
+| Rye oven | 0, 0 | 4 × 5 | 25, 57 |
+| Bread rack | 4, 0 | 4 × 5 | 54, 57 |
+| Dispatch cabinet | 8, 0 | 4 × 5 | 44, 57 |
+| Sorting clock | 12, 0 | 7 × 5 | 10, 39 |
+| Hearth | 19, 0 | 5 × 5 | 20, 57 |
+| Acorn standard | 24, 0 | 3 × 4 | 47, 62 |
+| Pie stand | 0, 5 | 4 × 3 | 29, 62 |
+| Supper table | 4, 5 | 18 × 4 | 39, 17 |
+| Bay window trim · overlay on Library window, preserve `#76c8eb` | 22, 5 | 6 × 5 | 58, 32 |
 
 In Tiled, keep **Joinery** and **Rug details** below the desks and stairs. **Furnishings** and **Room details** hold the furniture and props. The brass lamps carry their own glow. When moving a solid item, move its footprint on **Collision** too. Keep every landing clear, including the southeast corner of Oak Hall and the east side of the cellar well.
 
@@ -779,7 +793,11 @@ Export the whole project as rows at 1× with transparent padding cells and zero 
 
 ### Oak Hall and the lanes
 
-- Place [Exteriors.pxa](../art/burrwood/long-table/Exteriors.pxa) on the Landmarks layer with Oak Hall at **80, 105** and the clubhouse at **70, 109**. Keep rows 114 and 115 behind the player at both doors. Reuse the 16 × 10 pane from [the original Oak Hall](../art/burrwood/oak-hall.pxa) at (48, 83) in the turf houses at (17, 42) and (79, 42), and in the workshop at (23, 52) and (105, 52). Coordinates are local to each stamp in native pixels.
+The [Stump Square artwork comparison](../art/burrwood/previews/Stump-Square-before-after.png) shows the original square above the updated version. Each view pairs the three entrances with their interiors, from The Long Table on the left through Oak Hall to Rye Bakery on the right.
+
+- Place [Exteriors.pxa](../art/burrwood/long-table/Exteriors.pxa) on the Landmarks layer with Oak Hall at **80, 105** and the clubhouse at **70, 109**. Place Rye Bakery at **95, 111**. Keep rows 114 and 115 behind the player at all three doors.
+- Export [Rye Bakery and the turf cottages](../art/burrwood/stump-square-homes.pxa) at 1×. Copy the four 112 × 80 stamps from left to right to GIDs **2711, 504, 840, 847**, replacing transparent pixels too. Set `#171831` to alpha 86. Keep the panes at (17, 42) and (79, 42) in native pixels. The short cottage steps leave the ladders underneath visible. The red burrow under the Dry Sock Inn still uses GID 833.
+- The workshop uses the 16 × 10 pane at (48, 83) from [the original Oak Hall](../art/burrwood/oak-hall.pxa) at (23, 52) and (105, 52). Coordinates are local to each stamp in native pixels.
 - In [Garden lanes](../art/burrwood/garden-lanes.pxa), copy the 112 × 32 garland from (0, 0) to GID 1993, the twelve wildflower and ground details from (0, 32) to 1439, the four grass tiles from (128, 0) to 1915 and the eight path details from (128, 16) to 1891. Replace the full rectangles including transparent pixels.
 - [Honey window](../art/burrwood/honey-window.pxa) supplies the [window glow](../client/img/lighting/burrwood-window.png). On export set the eight palette entries’ alpha values to 8, 17, 29, 44, 61, 124, 224 and 255 in order. Tile glows follow the window and garland artwork. Keep the two placed brass lights aligned with the lanterns on Oak Hall. Check the square at **86, 116** with clear weather after sunset.
 

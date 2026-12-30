@@ -265,6 +265,18 @@
       "slope": 0.55
     },
     {
+      "name": "Rye Bakery",
+      "bounds": [
+        352,
+        672,
+        464,
+        752
+      ],
+      "front": 32,
+      "depth": 22,
+      "slope": 0.55
+    },
+    {
       "name": "Parasol 1",
       "bounds": [
         624,
