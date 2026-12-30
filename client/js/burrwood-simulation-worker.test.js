@@ -5,7 +5,9 @@ function setup() {
     const effect = function () {this.destroy=jest.fn(); this.draw=jest.fn(()=>true); this.update=jest.fn(()=>'field');};
     const self = {BurrwoodWindowLight:effect, BurrwoodFlock:effect, BurrwoodWaves:effect, BurrwoodWeather:effect,
         BurrwoodShrubs:class {update(view,tiles) {return tiles;}},
+        BurrwoodWoodland:effect, BurrwoodEncounters:effect, BurrwoodWaterside:effect, BurrwoodFlight:effect,
         BurrwoodWind:class {}, BurrwoodFauna:effect, BurrwoodCanopy:effect};
+    vm.runInNewContext(fs.readFileSync(require.resolve('./burrwood-wildlife-worker'),'utf8'),{self});
     vm.runInNewContext(fs.readFileSync(require.resolve('./burrwood-simulation-worker'),'utf8'),{self,importScripts(){}});
     const gpu = {texture:name=>name,swapTargets:jest.fn(),releaseLayer:jest.fn()};
     const simulation = new self.BurrwoodSimulation(gpu);
@@ -23,7 +25,7 @@ test('only the outdoor foliage and combined comparisons replace the original shr
     const {simulation} = setup();
     const tiles = [{cellid:11,tileid:1490}];
     const terrain = (focus,weatherExposure='outdoor') => simulation.terrain(
-        {scene:{weatherExposure}},{simulation:{focus}},new Map([['background',{tiles}]]));
+        {view:{parallaxTime:0},scene:{weatherExposure}},{simulation:{focus}},new Map([['background',{tiles}]]));
     expect(terrain('all','indoor')).toBeUndefined();
     expect(terrain('birds')).toBeUndefined();
     expect(terrain('foliage').stamps).toBe(tiles);
@@ -84,4 +86,26 @@ test('the Long Table gets the window projection, never outdoor simulations, and 
         expect(effect.destroy).toHaveBeenCalledTimes(1);
     }
     expect(gpu.releaseLayer).toHaveBeenCalledWith('simulation');
+});
+
+test('wildlife takes shelter in a storm and returns gradually when the rain clears', () => {
+    const {simulation} = setup();
+    const activity = (parallaxTime, storm=0) => simulation.activity({view:{parallaxTime,storm}});
+    expect(activity(0)).toBe(1);
+    expect(activity(1000,1)).toBeLessThan(.5);
+    expect(activity(2000,1)).toBe(0);
+    for (let i=3;i<=7;i++) activity(i*1000);
+    expect(activity(7500)).toBeCloseTo(.55);
+    expect(activity(60000)).toBe(1);
+    expect(simulation.activity({view:{parallaxTime:60100,reducedMotion:true,snowfall:.6}})).toBe(0);
+});
+
+test('a scene change frees the outdoor wildlife, riverside and woodland sheets', () => {
+    const {simulation,draw} = setup();
+    simulation.terrain({view:{parallaxTime:0},scene:{id:4,weatherExposure:'outdoor'}}, {simulation:{focus:'birds'}});
+    draw('all');
+    simulation.destroy();
+    for (const effect of [simulation.flight,simulation.encounters,simulation.woodland,simulation.waterside]) {
+        expect(effect.destroy).toHaveBeenCalledTimes(1);
+    }
 });

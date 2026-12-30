@@ -12,6 +12,22 @@ const spots = {
     campfire: {x: 121, y: 63, checkpointId: 5},
     autumn: {x: 131, y: 133, checkpointId: 3},
     woodland: {x: 87, y: 97, checkpointId: 1},
+    glen: {x: 87, y: 99, checkpointId: 1},
+    bank: {x: 135, y: 21, checkpointId: 5},
+    briar: {x: 29, y: 34, checkpointId: 4},
+    hollow: {x: 42, y: 17, checkpointId: 4},
+    rookery: {x: 25, y: 188, checkpointId: 6},
+    log: {x: 78, y: 23, checkpointId: 4},
+    siphon: {x: 41, y: 387, checkpointId: 11},
+    run: {x: 144, y: 396, checkpointId: 12},
+    crossing: {x: 85, y: 184, checkpointId: 7},
+    crown: {x: 154, y: 186, checkpointId: 8},
+    yard: {x: 38, y: 545, checkpointId: 13},
+    lower: {x: 118, y: 552, checkpointId: 15},
+    upside: {x: 75, y: 597, checkpointId: 40},
+    pool: {x: 68, y: 116, checkpointId: 1},
+    spring: {x: 97, y: 18, checkpointId: 5},
+    koi: {x: 80, y: 518, checkpointId: 14},
     brook: {x: 91, y: 10, checkpointId: 5},
     dock: {x: 146, y: 18, checkpointId: 5},
     jetty: {x: 145, y: 60, checkpointId: 5},
@@ -37,6 +53,24 @@ const server = startWorldPreview({
     page: '/gpu/', maps: ['main', 'burrwood']
 });
 const base = process.env.APP_URL;
+const wildlifeSkies = new Map([
+    ['run','dusk'], ['crown','morning'], ['crossing','dusk'], ['pool','rain'],
+    ['glen','sunrise'], ['bank','sunrise'], ['rookery','dusk'], ['hollow','night'], ['koi','morning']
+]);
+
+// Exercise the real book and server clock without previewing a frozen hour.
+server.app.get(['/moments/', '/moments/:id'], async (req,res) => {
+    const {id} = req.params;
+    const book = require('../client/js/burrwood-moments-worker');
+    if (id && !book.scenes.some(spot=>spot.id===id)) return res.sendStatus(404);
+    const response = await fetch(base + '/local/api/session', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({burrwoodStage:id ? 'moment-'+id : book.id})
+    });
+    const session = await response.json();
+    if (!response.ok || !session.sessionId) return res.status(500).send('Could not start the photo walk.');
+    res.redirect(303, '/?' + new URLSearchParams({sessionId:session.sessionId}));
+});
 
 server.app.get(['/gpu/', '/gpu/:id', '/native/', '/native/:id', '/surfaces/', '/surfaces/:id', '/play/', '/play/:id',
     '/world/', '/world/:id'], async (req, res) => {
@@ -81,7 +115,7 @@ server.app.get(['/gpu/', '/gpu/:id', '/native/', '/native/:id', '/surfaces/', '/
             ...(world && {
                 simulation: ['weather','waves','light','birds','fauna','foliage','lanterns'].includes(req.query.simulation) ? req.query.simulation : 'all',
                 baseline: req.query.baseline === '1' ? '1' : '0',
-                sky: req.query.sky || (spot === 'square' && !['light','birds','fauna'].includes(req.query.simulation) ? 'rain' : 'day')
+                sky: req.query.sky || wildlifeSkies.get(spot) || (spot === 'square' && !['light','birds','fauna'].includes(req.query.simulation) ? 'rain' : 'day')
             }),
             ...(surfaces && {
                 surfaces: '1', mode: ['0', '2', '3'].includes(req.query.mode) ? req.query.mode : '1',

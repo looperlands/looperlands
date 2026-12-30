@@ -272,10 +272,10 @@ struct Plumage {
             this.render = bind(this.paint,2,[{binding:3,resource:this.sheet.createView()}]);
         }
 
-        draw({mapId,scene,view,lightOptions,weather}) {
+        draw({mapId,scene,view,lightOptions,weather,flyover,wildlifeActivity}) {
             if (mapId !== 'burrwood' || scene?.weatherExposure !== 'outdoor' || view.ambienceEnabled === false ||
-                lightOptions?.ambience === false || view.daylight < .5 || view.rain > .5 || view.storm > .05 ||
-                weather?.snow > .3) return;
+                lightOptions?.ambience === false || view.daylight < .5 ||
+                (wildlifeActivity == null ? view.rain > .5 || view.storm > .05 || weather?.snow > .3 : wildlifeActivity < .42)) return;
             const {gpu,values} = this;
             const x0 = -Math.round(-view.cameraX), y0 = -Math.round(-view.cameraY);
             if (!bounds.some(b => x0 < b.right && y0 < b.bottom &&
@@ -290,6 +290,11 @@ struct Plumage {
             let i = 8;
             if (view.player) {
                 values.set([view.player.x+8,view.player.y+15,39],i);
+                i += 4;
+            }
+            // The moving shadow alarms the same feeding families as a passing visitor.
+            if (flyover) {
+                values.set([flyover.x+8,flyover.y+34,48],i);
                 i += 4;
             }
             for (const actor of view.entityData || []) {

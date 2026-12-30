@@ -28,6 +28,9 @@
         [honeybee,[25,122,11,8],[24,125,7,15]],
         [blue,[85,185,5,19],[86,183,7,15]],
         [honeybee,[79,186,11,8],[77,185,5,19]],
+        [honeybee,[20,191],[19,192]],       // The Rookery
+        [copper,[154,184],[154,181]],       // Crown Post
+        [blue,[23,535],[27,533]],           // Flying Yard
         [blue,[133,389],[135,392,11,19]],
         [honeybee,[139,389],[142,393,11,19]],
         [honeybee,[77,516],[79,515]],        // Sundew Mere
@@ -45,7 +48,9 @@
     const groves = [
         [88,99,87,95], [123,134,125,131], [97,18,99,15], [148,15,150,10],
         [75,184,73,181], [78,516,79,511], [138,31,140,28], [49,124,51,121],
-        [126,389,126,385], [124,68,126,65]
+        [126,389,126,385], [124,68,126,65],
+        [33,191,36,196], [156,186,157,181], // The Rookery and Crown Post
+        [22,532,24,529], [73,598,71,594]    // Flying Yard and Upside Down
     ];
 
     const wings = [
@@ -78,8 +83,10 @@
         ]
     ];
     const tile = 16, shadow = 5;
+    const acorn = ['..k..','kbbbk','khyok','.kbk.'];
+    const leaf = ['.hy','ok.'];
     function atlas(device) {
-        const width = tile*3, height = tile*shadow+3;
+        const width = tile*3, height = tile*shadow+4;
         const palette = {}, colors = {k:'261a31', b:'80392d', o:'d86229', y:'ffb53b', w:'fff9c9',
             h:'ffdc81', g:'70b744', l:'c8ea51', d:'216444', i:'a5eafa', a:'ef7242'};
         for (const [key,hex] of Object.entries(colors)) {
@@ -98,6 +105,11 @@
         row(honeybee,bee,palette);
         row(frog,marshFrog,{...palette,b:palette.d});
         row(squirrel,redSquirrel,palette);
+        for (const [offset,shape] of [[10,acorn],[15,leaf]]) {
+            shape.forEach((line,j)=>line.split('').forEach((key,i)=>{
+                if (key!=='.') pixels.set(palette[key],((shadow*tile+j)*width+offset+i)*4);
+            }));
+        }
         // A premultiplied contact shadow in the same batch, not a hard rectangle.
         for (let j=0; j<3; j++) for (let i=0; i<10; i++) {
             const r = ((i-4.5)/5)**2+((j-1)/2)**2;
@@ -138,29 +150,48 @@
         return {x:x+sway+gust*(breeze?.x||0),y:y-rise+gust*(breeze?.y||0),pose,right:forward===(p.dx>=0)};
     }
 
-    function forage(p,frame,time) {
+    // Visit an adjacent patch of grass, nose through its litter and carry
+    // the find home. A startled animal runs from its current paw position.
+    function gather(p,view,time) {
+        const t = view.reducedMotion ? 0 : (time - p.rested + p.phase*.4)%13;
+        const direction = p.dx > 0 ? 1 : -1;
+        const outward = t < 6, moving = outward ? t>=3.5 && t<4.2 : t<6.7;
+        const progress = Math.max(0,Math.min(1,(outward ? t-3.5 : 6.7-t)/.7));
+        const x = p.x + direction*tile*progress, y = p.y - tile*progress;
+        const hop = moving ? Math.abs(Math.sin(progress*Math.PI*2))*4 : 0;
+        const sniff = t>=4.2 && t<5.4;
+        return {x,y:y-hop,ground:y,right:outward===(direction>0),pose:moving ? 2 : sniff ? 1 : 0,
+            nut:t>=5.4 && t<8.4, rustle:sniff ? (t-4.2)/1.2 : undefined};
+    }
+
+    function forage(p,frame,time,sheltering) {
         const {view} = frame;
         const aquatic = p.kind === frog;
         const duration = aquatic ? .47 : .74;
-        const dist = distance(view,p.x,p.y);
+        const animal = !aquatic && !p.away && time-p.start>=duration && gather(p,view,time);
+        const dist = distance(view,animal ? animal.x : p.x,animal ? animal.y : p.y);
         // Finish a committed dash even if the player immediately turns back.
         if (!view.reducedMotion && time-p.start>=duration) {
-            if (!p.away && dist<34) {
+            if (!p.away && (dist<34 || sheltering)) {
                 p.away = true;
                 p.start = time;
                 p.diving = aquatic;
-            } else if (p.away && time-p.start>4.5 && dist>58) {
+                p.departure = animal;
+            } else if (p.away && time-p.start>4.5 && dist>58 && (frame.wildlifeActivity ?? 1)>.85) {
                 p.away = false;
                 p.start = time;
+                p.rested = time+duration;
+                p.departure = null;
             }
         }
         const u = Math.min(1,(time-p.start)/duration);
         const travel = p.away ? u : 1-u;
-        const x = p.x+p.dx*travel, y = p.y+p.dy*travel;
+        const x = p.x+p.dx*travel+(p.departure ? (p.departure.x-p.x)*(1-u) : 0);
+        const y = p.y+p.dy*travel+(p.departure ? (p.departure.ground-p.y)*(1-u) : 0);
         const right = p.away===(p.dx>=0);
         if (u<1) {
             const hop = aquatic ? 4*u*(1-u)*16 : Math.abs(Math.sin(u*Math.PI*3))*4;
-            return {x,y:y-hop,right,pose:aquatic ? 1 : 2,ground:y};
+            return {x,y:y-hop,right,pose:aquatic ? 1 : 2,ground:y,rustle:!aquatic && p.away ? u : undefined};
         }
         if (p.away) {
             if (!aquatic) return; // Hidden behind the trunk.
@@ -171,11 +202,12 @@
             if (time-p.start<1.6) return;
             return {x,y,right,pose:2};
         }
-        const sniff = !view.reducedMotion && !aquatic && (time+p.phase)%4.8<1.3;
-        return {x,y,right,pose:sniff ? 1 : 0,ground:y};
+        return animal || {x,y,right,pose:0,ground:y};
     }
 
     class BurrwoodFauna {
+        static distance = distance;
+
         constructor(gpu) {
             this.gpu = gpu;
             this.paths = flowers.map(f=>route(...f));
@@ -191,9 +223,12 @@
         draw(frame) {
             frame.faunaSplashes = undefined;
             const {view,weather,lightOptions,scene,mapId,breeze} = frame;
+            const activity = frame.wildlifeActivity;
+            const sheltering = activity<.85 && activity<this.activity;
+            this.activity = activity;
             if (mapId !== 'burrwood' || scene?.weatherExposure !== 'outdoor' || view.ambienceEnabled === false ||
-                lightOptions?.ambience === false || view.daylight < .5 || view.storm > .05 || view.rain > .5 ||
-                weather?.snow > .02 || view.snowDepth > .1) return;
+                lightOptions?.ambience === false || view.daylight < .5 || activity === 0 ||
+                (activity == null && (view.storm > .05 || view.rain > .5 || weather?.snow > .02 || view.snowDepth > .1))) return;
             const {gpu} = this;
             const ox = Math.round(-view.cameraX), oy = Math.round(-view.cameraY);
             const time = view.reducedMotion ? 0 : view.parallaxTime/1000;
@@ -205,22 +240,34 @@
                 const x = path.x+ox, y = path.y+oy;
                 const hidden = Math.max(x,x+path.dx) < -16 || Math.max(y,y+path.dy) < -16 ||
                     Math.min(x,x+path.dx) > gpu.width+16 || Math.min(y,y+path.dy) > gpu.height+48 ||
-                    (view.rain > .05 && path.kind !== frog);
+                    (activity == null && view.rain > .05 && path.kind !== frog);
                 if (!insect && (reset || hidden)) {
                     path.start = -Infinity;
+                    path.rested = 0;
+                    path.departure = null;
                     path.diving = path.away = false;
                 }
                 if (hidden) continue;
-                const sprite = insect ? pollinate(path,view,breeze,time) : forage(path,frame,time);
+                const alpha = activity == null ? 1 : Math.min(1,(activity-path.phase*.044)*2);
+                if (alpha<=0) continue;
+                const sprite = insect ? pollinate(path,view,breeze,time) : forage(path,frame,time,sheltering);
                 if (!sprite) continue;
                 this.sheet ??= atlas(gpu.device);
                 const cx = Math.round(sprite.x)+ox, cy = Math.round(sprite.y)+oy;
                 if (sprite.ground != null) {
                     gpu.draw('actors',this.sheet,0,shadow*tile,10,3,cx-5,Math.round(sprite.ground)+oy-2,
-                        10,3,{alpha:1-(sprite.ground-sprite.y)/24});
+                        10,3,{alpha:alpha*(1-(sprite.ground-sprite.y)/24)});
                 }
                 gpu.draw('actors',this.sheet,sprite.pose*tile,path.kind*tile,tile,tile,
-                    cx+(sprite.right ? -8 : 8),cy-tile,sprite.right ? tile : -tile,tile);
+                    cx+(sprite.right ? -8 : 8),cy-tile,sprite.right ? tile : -tile,tile,{alpha});
+                if (sprite.nut) gpu.draw('actors',this.sheet,10,shadow*tile,5,4,cx+(sprite.right ? 2 : -7),cy-5,5,4,{alpha});
+                if (sprite.rustle != null) {
+                    for (const side of [-1,1]) {
+                        const t = sprite.rustle;
+                        const dx = Math.round(side*(3+8*t)), dy = Math.round(Math.sin(Math.PI*t)*(6+side));
+                        gpu.draw('actors',this.sheet,15,shadow*tile,3,2,cx+dx,cy-dy-2,3*side,2,{alpha:alpha*(1-t*t)});
+                    }
+                }
             }
         }
 

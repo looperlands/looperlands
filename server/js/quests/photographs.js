@@ -56,7 +56,7 @@ async function record(player, shot, ids) {
         if (ids.length !== 1 || typeof ids[0] !== 'string') return;
         prepare = /^prepare:([a-z]{1,24}):([1-9])$/.exec(ids[0]);
         if (!prepare) return;
-    } else if (!ids.every(id => typeof id === 'string' && /^(?:\d{1,20}|fx:[a-z0-9_-]{1,64}|sky:[a-z]{1,24})$/i.test(id))) return;
+    } else if (!ids.every(id => typeof id === 'string' && /^(?:\d{1,20}|fx:[a-z0-9_-]{1,64}|sky:[a-z]{1,24}|moment:[a-z0-9_-]{1,24})$/i.test(id))) return;
     const {sessionId, server, playerEventBroker: broker} = player;
     const session = broker.cache.get(sessionId);
     if (!session || player.isDead || player.disconnected || 'world_' + session.mapId !== server.id) return;
@@ -72,7 +72,7 @@ async function record(player, shot, ids) {
     const sceneId = active.find(q => q.photoScene)?.photoScene;
     const scene = sceneId && server.scenes?.get(sceneId);
     if (prepare) {
-        const result = await scene?.prepare(player, prepare[1], Number(prepare[2]));
+        const result = await scene?.prepare?.(player, prepare[1], Number(prepare[2]));
         if (result) reply(result);
         return;
     }
@@ -109,4 +109,7 @@ async function record(player, shot, ids) {
         ...(quest.photoScene ? {scene: true} : {}), ...(composition?.message ? {message: composition.message} : {})});
 }
 
-module.exports = {catalog, supported, record, nearby};
+// One exposure takes 215 ms to animate before the client reports it.
+// Include a short network hop without accepting a client timestamp.
+const shutterAllowance = 350;
+module.exports = {catalog, supported, record, nearby, shutterAllowance};

@@ -1176,6 +1176,7 @@ function prepareEnvironment(frame, packet, native, viewport) {
             view.weatherBounds = frameWeatherScene;
         }
         view.rain = frameWeather?.rain || 0;
+        view.snowfall = frameWeather?.snow || 0;
         // Puddles still need the static surface after rain stops and when
         // reduced motion suppresses the falling drops.
         const wetGround = view.groundWeather?.wet > 0 && packet.extensions?.['living-ground']?.puddles;

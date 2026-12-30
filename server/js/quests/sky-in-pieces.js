@@ -5,6 +5,7 @@ const WorldTime = require('../../../client/js/worldtime-worker');
 const SceneWeather = require('../../../client/js/weather-worker');
 const WorldClock = require('../worldclock');
 const {isActive} = require('./burrwood-bestiary');
+const {shutterAllowance} = require('./photographs');
 
 const pages = {
     balloon: ['Striped balloon', 'Stump Square, east of the bakery.'],
@@ -103,9 +104,6 @@ function framed(scene, world, player, ids) {
 
 const lightHints = {sunrise: 'Try at sunrise, 05:00–07:00.', moonlight: 'Try by moonlight, 19:00–05:00.',
     rain: 'Wait for rain.', snow: 'Wait for snow.'};
-// The first exposure paints a 215 ms shutter animation before reporting.
-// Allow that and a short network hop without trusting a client timestamp.
-const shutterAllowance = 350;
 function photograph(world, player, ids, data, time) {
     // The camera frames one composition per exposure, even on a wide screen.
     const [scene, other] = scenes.filter(row => ids.has('sky:' + row.id));

@@ -1,6 +1,7 @@
 // Local-only fixtures. Stage IDs select authored setups, never client-supplied quest flags.
 const {flag} = require('./quests/objectives');
 const {books, questFor, villagePortraits} = require('./quests/burrwood-bestiary');
+const {quest: moments} = require('./quests/a-quiet-second');
 const {quest: morning} = require('./quests/burrwood-morning');
 const {quest: sky} = require('./quests/sky-in-pieces');
 const {quest: couriers, bags, tree} = require('./quests/burrwood-couriers');
@@ -10,7 +11,7 @@ const {quests} = require('../../tools/quests/burrwood.json');
 const wildlife = quests.find(q => q.id === 'BURR_PHOTOS');
 const jobs = [...quests, ...require('../world-definitions/burrwood-mill').quests, ...require('../world-definitions/burrwood-bakery').quests,
     ...require('../world-definitions/burrwood-stitch').quests, ...require('../world-definitions/burrwood-orchard').quests,
-    ...require('../world-definitions/burrwood-choir').quests, morning, questFor(map), villagePortraits(map, wildlife), sky, couriers];
+    ...require('../world-definitions/burrwood-choir').quests, morning, questFor(map), villagePortraits(map, wildlife), moments, sky, couriers];
 const byId = Object.fromEntries(jobs.map(q => [q.id, q]));
 const stages = [];
 function add(group, id, label, x, y, check, setup = {}) {
@@ -128,8 +129,13 @@ add(photos, 'iris', 'Choose a book', 99, 85, 'Talk to Iris, choose a book, then 
 for (const id of books) {
     const job = byId[id];
     add(photos, id, job.name, 99, 85, 'Follow the first subject. Take a photo with P and check the next clue.', {quest: id, finished: ['BURR_STAMP']});
-    const reward = id === sky.id ? 'blue butterfly' : 'frame';
+    const reward = id === sky.id ? 'blue butterfly' : id === moments.id ? 'Bramble Tart' : 'frame';
     add(photos, id + '-return', 'Hand in · ' + job.name, 99, 85, 'Give the completed book to Iris and check the ' + reward + ' reward.', {quest: id, report: true, finished: ['BURR_STAMP']});
+}
+const watches = {stag: '06:21', iris: '08:21', doe: '17:02', koi: '08:17', hollow: '02:30'};
+for (const [steps, step] of moments.objectives.entries()) {
+    add(moments.name, 'moment-' + step.id, step.photoName, step.x, step.y, step.label + ' Press P to take a photo.',
+        {quest: moments.id, steps, finished: ['BURR_STAMP'], time: watches[step.id] || '11:00'});
 }
 const light = {glider: '05:40', inn: '13:15', bridge: '20:00', telescope: '22:10', tea: '15:00',
     market: '19:05', dive: '05:35', frogs: '13:15', kites: '20:00', blue: '22:00'};

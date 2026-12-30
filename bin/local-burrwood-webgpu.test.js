@@ -8,13 +8,16 @@ const catalog = {
     weapons: [{id: 'rod', nftId: 'rod', fishingRod: true}, {id: 'sword', nftId: 'sword'}]
 };
 
-let launch, paths;
+let launch, paths, launchPhotoWalk;
 beforeAll(() => {
     jest.replaceProperty(process, 'env', {...process.env, APP_URL: base});
     jest.spyOn(console, 'log').mockImplementation(() => {});
     jest.spyOn(preview, 'startWorldPreview').mockReturnValue({
         worldsMap: {burrwood: {map: {isLoaded: true}}},
-        app: {get(routes, handler) { paths = routes; launch = handler; }}
+        app: {get(routes, handler) {
+            if (routes.includes('/moments/')) launchPhotoWalk = handler;
+            else {paths = routes; launch = handler;}
+        }}
     });
     require('./local-burrwood-webgpu');
 });
@@ -31,6 +34,8 @@ async function open(id, session, path = '/gpu/', query = {}) {
 
 test('each link starts a fresh local session on open ground in its own Burrwood scene', async () => {
     const destinations = {falls: 206, cascade: 206, mere: 205, heron: 2, square: 4, clubhouse: 599, windows: 599, toothmark: 3, orchard: 975, grove: 405, trail: 12,
+        siphon: 11, run: 12, crossing: 7, crown: 8, yard: 204, lower: 206, upside: 207, pool: 4,
+        glen: 4, bank: 2, briar: 1, hollow: 1, log: 1, rookery: 6, spring: 2, koi: 205,
         shrubs: 4, bracken: 5, woodland: 4, brook: 2, dock: 2, jetty: 2, kite: 7, pads: 205, dam: 3, lamps: 4, campfire: 2, autumn: 5, pier: 206};
     for (const [index, id] of [undefined, ...Object.keys(destinations)].entries()) {
         const sessionId = 'local-' + index;
@@ -53,6 +58,9 @@ test('each link starts a fresh local session on open ground in its own Burrwood 
 });
 
 test.each([
+    ['glen', {}, 'sunrise', 'all','0'],
+    ['glen', {sky:'rainnight'}, 'rainnight', 'all','0'],
+    ['rookery', {}, 'dusk', 'all','0'],
     ['square', {}, 'rain', 'all','0'],
     ['square', {simulation:'birds'}, 'day','birds','0'],
     ['square', {simulation:'fauna'}, 'day','fauna','0'],
@@ -151,4 +159,18 @@ test('a missing session ID never redirects into the game', async () => {
     const {res} = await open('falls', {});
     expect(res.status).toHaveBeenCalledWith(500);
     expect(res.redirect).not.toHaveBeenCalled();
+});
+
+test('the photo walk opens the real book or an authored watch point, never an arbitrary stage', async () => {
+    const res = {redirect:jest.fn(),sendStatus:jest.fn()};
+    const request = jest.spyOn(global,'fetch').mockReset();
+    for (const [id,stage] of [[undefined,'BURR_MOMENTS'],['deep','moment-deep']]) {
+        request.mockResolvedValueOnce(Response.json({sessionId:'local'}));
+        await launchPhotoWalk({params:{id}},res);
+        expect(JSON.parse(request.mock.calls.at(-1)[1].body)).toEqual({burrwoodStage:stage});
+        expect(res.redirect).toHaveBeenLastCalledWith(303,'/?sessionId=local');
+    }
+    await launchPhotoWalk({params:{id:'BURR_MOMENTS-return'}},res);
+    expect(res.sendStatus).toHaveBeenCalledWith(404);
+    expect(request).toHaveBeenCalledTimes(2);
 });

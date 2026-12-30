@@ -311,6 +311,9 @@
 .journal-illustration[data-scene=lunchbox] {
     background-image: url('../img/journal/lunchbox.png');
 }
+.journal-illustration[data-scene=moments] {
+    background: url('../img/journal/moments.png') no-repeat center / contain;
+}
 .journal-illustration[data-scene=quartz-choir] {
     background-image: url('../img/journal/quartz-choir.png');
 }
@@ -409,10 +412,21 @@
     opacity: .87;
 }
 .journal-portrait.taken > :first-child { filter: brightness(1.1); opacity: 1; }
+.journal-portraits[data-book=moments] {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(102px, 30%)), 1fr));
+}
+.journal-portraits[data-book=moments] img {
+    image-rendering: auto;
+    mix-blend-mode: normal;
+    filter: sepia(.65) saturate(.8);
+}
+.journal-portraits[data-book=moments] .taken img { filter: none; }
 .journal-mob { translate: 0 6px; }
 .journal-portrait img { width: min(100%, 72px); height: 52px; object-fit: contain; }
 .journal-portrait strong { font-weight: normal; font-size: 14px; text-wrap: balance; max-width: 100%; }
 .journal-portrait.taken strong { color: var(--teal); gap: 2px; }
+.journal-portrait .journal-watch { font-size: 13px; line-height: 1.3; text-wrap: balance; }
+.journal-watch[data-open=true] { color: var(--teal); border-bottom: 1px solid currentColor; }
 button.journal-portrait:hover strong { text-decoration: underline; text-underline-offset: 3px; }
 .journal-portrait[aria-pressed=true] strong { color: var(--teal); }
 .journal-portrait[aria-pressed=true]::before {

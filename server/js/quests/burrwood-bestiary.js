@@ -4,7 +4,8 @@ const names = require('../../../shared/js/altnames');
 const id = 'BURR_FIELD_GUIDE';
 const portraitId = 'BURR_PORTRAITS';
 const iris = 1800000081;
-const books = new Set(['BURR_PHOTOS', id, portraitId, require('../../../client/js/burrwoodsky-worker').id]);
+const books = new Set(['BURR_PHOTOS', id, portraitId,
+    require('../../../client/js/burrwoodsky-worker').id, require('../../../client/js/burrwood-moments-worker').id]);
 const frames = new Map([
     ['BURR_PHOTOS', 1800000100], [id, 1800000101], [portraitId, 1800000102]
 ]);

@@ -8,6 +8,7 @@ const BurrwoodHouse = require('../world-definitions/burrwood-house');
 const {progress, ready} = require('./quests/objectives');
 const fishingAreas = require('./fishingareas');
 const {questFor, villagePortraits} = require('./quests/burrwood-bestiary');
+const {quest: moments} = require('./quests/a-quiet-second');
 const {quest: morning} = require('./quests/burrwood-morning');
 const {completed} = require('./quests/queststate');
 const sky = require('./quests/sky-in-pieces');
@@ -18,7 +19,7 @@ const client = require('../../client/maps/world_client_burrwood.json');
 const wildlife = quests.find(q => q.id === 'BURR_PHOTOS');
 const jobs = [...quests, ...require('../world-definitions/burrwood-mill').quests, ...require('../world-definitions/burrwood-bakery').quests,
     ...require('../world-definitions/burrwood-stitch').quests, ...require('../world-definitions/burrwood-orchard').quests,
-    ...require('../world-definitions/burrwood-choir').quests, morning, questFor(map), villagePortraits(map, wildlife), sky.quest, couriers];
+    ...require('../world-definitions/burrwood-choir').quests, morning, questFor(map), villagePortraits(map, wildlife), moments, sky.quest, couriers];
 const definitions = Object.fromEntries(jobs.map(q => [q.id, q]));
 const scenes = Object.fromEntries(client.scenes.map(s => [s.id, {...s, isOutOfBounds(x, y) {
     return x < s.x || y < s.y || x >= s.x + s.w || y >= s.y + s.h;
@@ -190,6 +191,16 @@ test.each(jobs.map(q => [q.id, q]))('%s has a public target for every step and h
         }
         if (steps === job.objectives.length) expect(goal.kind).toBe(job.returnToNpc);
     }
+});
+
+test.each(moments.objectives)('the $id watch point opens in the right window and the journal leads to it', step => {
+    const stage = stages.find(row => row.id === 'moment-' + step.id);
+    const data = setup(stage);
+    expect(progress(data, moments).find(row => !row.done).id).toBe(step.id);
+    const time = require('./worldclock').parseTimeOfDay(stage.time);
+    expect(require('../../client/js/burrwood-moments-worker').ready(step.id, time)).toBe(true);
+    const goal = hints(data, definitions, world, stage).goals.find(g => g.id === moments.id);
+    expect(goal).toMatchObject({active: true, x: stage.x, y: stage.y, clue: expect.stringContaining(step.label)});
 });
 
 test.each(require('../../client/js/burrwoodsky-worker').scenes)('the $id photo jump opens in the right light and follows remaining preparations', scene => {

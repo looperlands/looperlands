@@ -1,4 +1,4 @@
-define(['jquery', 'sprites', 'fieldguidereveals', 'sky-notebook', 'courier-journal', 'burrwood-notebook'], function ($, sprites, MonsterReveals, SkyNotebook, CourierJournal, BrewBook) {
+define(['jquery', 'sprites', 'fieldguidereveals', 'sky-notebook', 'courier-journal', 'burrwood-notebook', 'burrwood-moments-worker'], function ($, sprites, MonsterReveals, SkyNotebook, CourierJournal, BrewBook, Moments) {
     const categories = {items: ['Items', 'collected', 'parcel'], fish: ['Fish', 'caught', 'fish'], monsters: ['Monsters', 'defeated', 'sword']};
     // The scene numbers follow the rows of art/journal/burrwood.pxa.
     const questArt = {
@@ -18,6 +18,7 @@ define(['jquery', 'sprites', 'fieldguidereveals', 'sky-notebook', 'courier-journ
         BURR_FISH: {emblem: 'fish', scene: 10},
         BURR_MORNING: {emblem: 'fish', scene: 'morning'},
         BURR_PHOTOS: {emblem: 'camera', scene: 11},
+        BURR_MOMENTS: {emblem: 'camera', scene: 'moments'},
         BURR_LIGHTS: {emblem: 'camera', scene: 'lights'},
         BURR_BELL: {emblem: 'sword', scene: 'lunchbox'},
         BURR_SKY_PIECES: {emblem: 'camera', scene: 'sky'},
@@ -104,16 +105,45 @@ define(['jquery', 'sprites', 'fieldguidereveals', 'sky-notebook', 'courier-journ
         image.src = 'img/quest-photos/' + encodeURIComponent(book) + '/' + encodeURIComponent(id) + '.png';
         return image;
     }
-    function portraitGrid(quest, detail) {
+    function watchTimes(journal, photos, cards) {
+        const watches = [];
+        for (const [index, step] of photos.entries()) {
+            if (step.done) continue;
+            const spot = Moments.scenes.find(site => site.id === step.id);
+            if (!spot) continue;
+            const label = node('small', 'journal-watch');
+            cards[index].append(label);
+            const schedule = spot.windows?.join(' / ').replaceAll('-', '–') || 'Any time';
+            watches.push({spot, card: cards[index], label, schedule});
+        }
+        // The Journal already polls the world clock. Keep the chosen clue
+        // and scroll position when a sighting opens or closes.
+        function update() {
+            const now = journal.app.game.getWorldTime();
+            for (const {spot, card, label, schedule} of watches) {
+                const open = spot.windows && Moments.ready(spot.id, now);
+                label.dataset.open = String(!!open);
+                label.textContent = open ? 'Watch now' : schedule;
+                card.setAttribute('aria-label', spot.photoName + ' · To find · ' + label.textContent);
+            }
+        }
+        update();
+        return {update};
+    }
+
+    function portraitGrid(quest, detail, journal) {
         // Completed books can predate new arrivals. Only include the photos credited to that book.
         const photos = quest.objectives.filter(step => step.done || quest.status === 'IN_PROGRESS');
         const next = photos.findIndex(step => !step.done);
-        const prompt = 'Choose a portrait for directions';
+        const moments = quest.id === 'BURR_MOMENTS';
+        const prompt = moments ? 'Choose a photo for directions' : 'Choose a portrait for directions';
         if (next < 0) detail.append(description(quest.desc));
+        else if (moments) detail.append(description('Use the camera or press P. Follow the in-game clock.'));
         else if (quest.id === 'BURR_LIGHTS') detail.append(description(quest.longDesc));
         if (!photos.length) return;
 
         const grid = node('div', 'journal-portraits');
+        if (moments) grid.dataset.book = 'moments';
         const hint = node('p', 'journal-portrait-hint');
         hint.setAttribute('aria-live', 'polite');
         const cards = [];
@@ -131,7 +161,8 @@ define(['jquery', 'sprites', 'fieldguidereveals', 'sky-notebook', 'courier-journ
             cards.push(card);
         }
         const done = photos.filter(step => step.done).length;
-        const progress = done + ' / ' + photos.length + (next < 0 ? ' portraits' : ' · ' + prompt);
+        if (moments && next >= 0) journal.notebook = watchTimes(journal, photos, cards);
+        const progress = done + ' / ' + photos.length + (next >= 0 ? ' · ' + prompt : moments ? ' photos' : ' portraits');
         detail.append(node('p', 'journal-step', progress), hint, grid);
         choose(next);
     }
@@ -284,7 +315,7 @@ define(['jquery', 'sprites', 'fieldguidereveals', 'sky-notebook', 'courier-journ
         } else if (art?.scene === 'morning') {
             morningCatches(quest, detail);
         } else if (quest.objectives.every(step => step.photoName && step.amount === 1)) {
-            portraitGrid(quest, detail);
+            portraitGrid(quest, detail, journal);
             return detail;
         } else appendObjectives(detail, quest, active);
 
@@ -390,7 +421,7 @@ define(['jquery', 'sprites', 'fieldguidereveals', 'sky-notebook', 'courier-journ
         }
         close() {
             if (!this.opened) return;
-            this.notebook?.close();
+            this.notebook?.close?.();
             this.notebook = null;
             this.revealObserver?.disconnect();
             this.opened = false; this.request++; this.root.hidden = true;
@@ -505,7 +536,7 @@ define(['jquery', 'sprites', 'fieldguidereveals', 'sky-notebook', 'courier-journ
             slots.forEach(slot => this.revealObserver.observe(slot));
         }
         render(message, failure = false) {
-            this.notebook?.close();
+            this.notebook?.close?.();
             this.notebook = null;
             this.revealObserver?.disconnect();
             const active = document.activeElement, focus = active?.dataset?.fgFocus;

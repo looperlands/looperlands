@@ -300,7 +300,7 @@ function renderQuest(quest, {sprites = {}, Types, mapId = 'burrwood', setupEleme
         define: (_, factory) => {notebook = factory(require('./burrwoodsky-worker'), require('./worldtime-worker'), photoStore);}
     });
     vm.runInNewContext(fs.readFileSync(require.resolve('./fieldguide'), 'utf8'), {
-        document, Types, define: (_, factory) => {Journal = factory({}, sprites, null, notebook, couriers);}
+        document, Types, define: (_, factory) => {Journal = factory({}, sprites, null, notebook, couriers, null, require('./burrwood-moments-worker'));}
     });
     const panel = element();
     const game = {mapId, getWorldTime: () => clock, worldAmbience: {config: {sky}}};
@@ -360,6 +360,43 @@ test('a portrait grid keeps saved sightings and offers individual hints for the 
     for (const card of cards) expect(fs.existsSync(__dirname + '/../' + card.children[0].src)).toBe(true);
 });
 
+test('A Quiet Second keeps its chosen directions as watch windows change and credits only saved photos', () => {
+    const {quest: book} = require('../../server/js/quests/a-quiet-second');
+    const objectives = book.objectives.map(s => ({...s, done: s.id === 'swift'}));
+    const quest = {...book, status: 'IN_PROGRESS', objectives};
+    let journal;
+    const clock = hour => require('./worldtime-worker').duration * hour / 24;
+    const page = renderQuest(quest, {clock: clock(6.5), onOpen: j => {journal = j;}});
+    expect(page.find(el => el.className === 'journal-icon').dataset.emblem).toBe('camera');
+    expect(page.find(el => el.className === 'journal-illustration').dataset.scene).toBe('moments');
+    expect(fs.existsSync(path.join(__dirname, '../img/journal/moments.png'))).toBe(true);
+    const cards = page.find(el => el.className === 'journal-portraits').children;
+    const hint = page.find(el => el.className === 'journal-portrait-hint');
+    expect(cards.filter(card => card.className.includes('taken'))).toHaveLength(1);
+    for (const [i, step] of objectives.entries()) {
+        const card = cards[i];
+        const art = fs.readFileSync(path.join(__dirname, '..', card.children[0].src));
+        expect(art.toString('ascii', 1, 4)).toBe('PNG');
+        expect(card['aria-label']).toContain(step.done ? 'Taken' : 'To find');
+        card.click();
+        expect(hint.textContent).toBe(step.label);
+    }
+    const watch = id => cards[objectives.findIndex(o => o.id === id)].children.at(-1).textContent;
+    expect(watch('stag')).toBe('Watch now');
+    expect(watch('deep')).toBe('Any time');
+    expect(watch('hollow')).toBe('19:00–05:00');
+    journal.app.game.getWorldTime = () => clock(1);
+    journal.notebook.update();
+    expect(watch('stag')).toBe('06:20–06:40 / 17:20–17:40');
+    expect(watch('hollow')).toBe('Watch now');
+    expect(cards.at(-1)['aria-pressed']).toBe('true');
+    expect(hint.textContent).toBe(objectives.at(-1).label);
+    const ready = renderQuest({...quest, readyToReport: true, desc: book.returnHint,
+        objectives: objectives.map(o => ({...o, done: true}))});
+    expect(ready.find(el => el.className === 'journal-description').textContent).toBe(book.returnHint);
+    expect(ready.filter(el => el.className === 'journal-watch')).toHaveLength(0);
+});
+
 test('a wildlife book handed in before the extra species still displays its eleven earned portraits', () => {
     const quest = require('../../tools/quests/burrwood.json').quests.find(q => q.id === 'BURR_PHOTOS');
     const objectives = quest.objectives.map((o, i) => ({...o, amount: 1, done: i < 11}));
@@ -408,7 +445,7 @@ describe('Burrwood illustrated pages', () => {
             };
             const scene = page('IN_PROGRESS', 'burrwood');
             expect(page('COMPLETED', 'main')).toBe(scene);
-            expect(scene).toMatch(/^(?:yarn|morning|sky|couriers|lights|lunchbox|quartz-choir|\d+(?:\.\d+)?% \d+(?:\.\d+)?%)$/);
+            expect(scene).toMatch(/^(?:yarn|morning|sky|couriers|lights|moments|lunchbox|quartz-choir|\d+(?:\.\d+)?% \d+(?:\.\d+)?%)$/);
             scenes.add(scene);
         }
         expect(scenes.size).toBe(quests.length);

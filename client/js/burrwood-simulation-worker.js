@@ -3,7 +3,8 @@
     'use strict';
     importScripts('burrwood-weather-worker.js', 'burrwood-flock-worker.js',
         'burrwood-waves-worker.js', 'burrwood-window-worker.js', 'burrwood-shrubs-worker.js',
-        'burrwood-fauna-worker.js', 'burrwood-canopy-worker.js');
+        'burrwood-fauna-worker.js', 'burrwood-canopy-worker.js', 'burrwood-woodland-worker.js',
+        'burrwood-koi-worker.js', 'burrwood-encounters-worker.js', 'burrwood-flight-worker.js', 'burrwood-waterside-worker.js');
 
     // Atlas regions, one per object, in the same 16px grid as the materials.
     // Open frames and signs cast just their painted outlines. Compact props
@@ -41,13 +42,41 @@
             this.gpu = gpu;
         }
 
+        // A storm empties the clearing quickly. Insects, birds and foragers
+        // return at different points on the same recovery curve.
+        activity({view}) {
+            const shelter = root.BurrwoodWildlife.sheltering(view);
+            const elapsed = (view.parallaxTime-this.lastWeather)/1000;
+            this.lastWeather = view.parallaxTime;
+            if (!(elapsed >= 0 && elapsed < 2) || view.reducedMotion) this.outdoors = shelter ? 0 : 1;
+            else this.outdoors = Math.min(1,Math.max(0,this.outdoors + (shelter ? -elapsed/1.8 : elapsed/10)));
+            return this.outdoors;
+        }
+
         terrain(frame, {simulation}, definitions, inputs) {
             const {view,scene} = frame;
             this.leaves = undefined;
-            if (scene?.weatherExposure !== 'outdoor') return;
+            const {landscape} = inputs || {};
+            const outside = scene?.weatherExposure === 'outdoor';
+            if (!outside && scene?.id!==11) return;
+            view.momentsActive = !!frame.extensions?.['burrwood-moments'];
+            frame.wildlifeActivity = outside ? this.activity(frame) : 1;
+            if (landscape && (scene.id===11 || scene.id===205) &&
+                (simulation.focus==='all' || simulation.focus==='fauna') &&
+                view.ambienceEnabled!==false && frame.lightOptions?.ambience!==false) {
+                const fish = root.BurrwoodKoi.swim(scene.id,view,root.WorldTime.minuteOfDay(frame.clock),
+                    frame.wildlifeActivity,landscape.koi);
+                if (view.photoSubjects && fish) view.momentSubject = fish;
+            }
+            if (!outside) return;
             frame.sunlit = simulation.focus === 'all' || simulation.focus === 'light';
             if (frame.sunlit && inputs?.landscape) inputs.landscape.directSun = frame.sunlight || 0;
             frame.breeze = inputs?.landscape?.breeze ?? new root.BurrwoodWind(view,frame.weather);
+            if (simulation.focus === 'all' || simulation.focus === 'birds') {
+                this.flight ??= new root.BurrwoodFlight(this.gpu);
+                this.flight.update(frame,landscape);
+                if (landscape) landscape.shelter = 1-frame.wildlifeActivity;
+            }
             if (simulation.focus === 'light') return {profiles};
             if (simulation.focus === 'lanterns') return {profiles:lanterns};
             if (simulation.focus !== 'all' && simulation.focus !== 'foliage') return;
@@ -59,10 +88,15 @@
             return {stamps, profiles, heights:this.shrubs.sheet?.heights};
         }
 
-        prepare(frame, packet) {
+        prepare(frame, packet, inputs) {
             const {focus} = packet.simulation;
             const outside = frame.scene?.weatherExposure === 'outdoor';
             const all = focus === 'all';
+            if (frame.view?.momentsActive) {
+                const koiPool = frame.scene.id===11 || frame.scene.id===205;
+                frame.view.momentSimulation = all && (!koiPool || !!inputs?.landscape) &&
+                    frame.view.ambienceEnabled!==false && frame.lightOptions?.ambience!==false;
+            }
             this.fauna = outside && (all || focus === 'fauna') ? this.animals ??= new root.BurrwoodFauna(this.gpu) : undefined;
             this.flocking = outside && (all || focus === 'birds');
             if (this.flocking) this.flock ??= new root.BurrwoodFlock(this.gpu);
@@ -70,8 +104,20 @@
                 this.weather ??= new root.BurrwoodWeather(this.gpu);
                 frame.localWeather = this.weather.update(frame,packet);
             }
+            if (outside && (all || focus === 'foliage')) {
+                this.woodland ??= new root.BurrwoodWoodland(this.gpu);
+                this.woodland.draw(frame,packet.simulation);
+            }
+            if (this.fauna) {
+                this.fauna.draw(frame);
+                this.encounters ??= new root.BurrwoodEncounters(this.gpu);
+                this.encounters.draw(frame);
+            }
+            if (this.flocking) this.flight?.draw(frame);
             this.effect = undefined;
             if (outside && (all || focus === 'waves')) {
+                this.waterside ??= new root.BurrwoodWaterside(this.gpu);
+                this.waterside.draw(frame,inputs?.landscape);
                 this.effect = this.waves ??= new root.BurrwoodWaves(this.gpu);
             } else if (frame.scene?.id === 599 && (all || focus === 'light')) {
                 this.effect = this.windows ??= new root.BurrwoodWindowLight(this.gpu);
@@ -91,6 +137,10 @@
             this.waves?.destroy();
             this.weather?.destroy();
             this.flock?.destroy();
+            this.flight?.destroy();
+            this.encounters?.destroy();
+            this.woodland?.destroy();
+            this.waterside?.destroy();
             this.animals?.destroy();
             this.canopy?.destroy();
             this.gpu.releaseLayer('simulation');

@@ -4,11 +4,15 @@ define(function () {
         square: 'Stump Square', toothmark: 'Dam spillway', windows: 'Clubhouse windows', clubhouse: 'The Long Table',
         shrubs: 'Village shrubs', bracken: 'Autumn shrubs',
         lamps: 'Village lights', campfire: 'Campfire', autumn: 'Autumn fire',
+        glen: 'Stag clearing', bank: 'Drinking deer', briar: 'Briarberry butterflies', hollow: 'Firefly hollow',
+        siphon: 'The Siphon', run: 'Trout Run bend', crown: 'Crown Post', yard: 'Flying Yard',
+        lower: 'Lower falls', upside: 'The Upside Down', crossing: 'Sky Trail', pool: 'West puddles',
+        log: 'Fallen oak', rookery: 'The Rookery', spring: 'Heron springs', koi: 'Koi shallows',
         woodland: 'Woodland', heron: 'The Heron Steps', jetty: 'Heron jetty',
         dam: 'Pike’s Dam', dock: 'The docks', brook: 'Brook', kite: 'Kite field', pads: 'Lily pads',
         mere: 'Sundew Mere', falls: 'Seven Falls', cascade: 'Upper falls', pier: 'Falls pier', trail: 'Trout Run', orchard: 'Cinder Orchard', grove: 'Glowcap Basin'
     };
-    const skies = {day: 12, dawn: 6.25, morning: 8.5, afternoon: 15.5, dusk: 17.5, night: 21.5, rain: 14, rainnight: 21.5, clearing: 15, storm: 20, snow: 11};
+    const skies = {day: 12, dawn: 6.25, sunrise: 6.5, morning: 8.5, afternoon: 15.5, dusk: 17.5, night: 21.5, rain: 14, rainnight: 21.5, clearing: 15, storm: 20, snow: 11};
     const surfaceModes = ['Surfaces off', 'Surfaces on', 'Materials', 'Normals'];
     const followModes = ['smooth', 'ahead'];
     const materials = {
@@ -100,13 +104,16 @@ define(function () {
             test.title = 'Measure WebGPU with and without the selected effects';
             isolate.value = query.get('simulation');
             if (!isolate.value) isolate.value = 'all';
+            sky.add(new Option('Sunrise · 06:30', 'sunrise'));
             sky.add(new Option('After rain', 'clearing'));
             sky.add(new Option('Night rain', 'rainnight'));
             toggle.onclick = () => {baseline = !baseline; applySimulation(); refresh();};
             isolate.onchange = () => {
                 isolate.blur();
                 baseline = false;
-                if (isolate.value === 'birds' || isolate.value === 'fauna') sky.value = 'day';
+                if (['birds','fauna'].includes(isolate.value) && ['rain','storm','snow','rainnight','night'].includes(sky.value)) {
+                    sky.value = 'day';
+                }
                 weather();
                 refresh();
             };

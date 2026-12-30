@@ -166,10 +166,13 @@
             this.resources = [];
             // Scene.trout starts on the next vec4 boundary after directSun at index 88.
             const troutOffset = 92;
-            this.uniforms = new Float32Array(troutOffset + 9 * 8);
+            const koiOffset = troutOffset + 9 * 8;
+            this.uniforms = new Float32Array(koiOffset + 3*4 + 4);
             this.footprints = this.uniforms.subarray(32, 64);
             this.night = this.uniforms.subarray(64, 68);
-            this.flights = this.uniforms.subarray(troutOffset);
+            this.flights = this.uniforms.subarray(troutOffset,koiOffset);
+            this.koi = this.uniforms.subarray(koiOffset,koiOffset+12);
+            this.strike = this.uniforms.subarray(koiOffset+12);
         }
 
         clear() {
@@ -199,7 +202,7 @@
             this.layers = {ground: image(this.land), plants: image(this.plants), trunks: image(this.trunks), canopy: image(this.crowns),
                 ...(gpu && {resolve: view => this.resolveGround(view), halo: this.halo.texture,
                     roadMaterials: source => this.roadMaterials(source)}),
-                troutHits: [],
+                troutHits: [], koi: this.koi,
                 treeSites: mask.models.subarray(0, mask.treeCount * 4),
                 branches: this.uniforms.subarray(72,88),
                 ocean: true, puddles: true, lights: [], handledSteps: new Set(), replaces: mask.replaces,
@@ -363,6 +366,9 @@
             const breeze = this.layers.breeze = outside ? new self.BurrwoodWind(view,view.weather) : undefined;
             this.layers.branches.fill(0);
             this.layers.directSun = 0;
+            this.koi.fill(0);
+            this.layers.dive = undefined;
+            this.layers.shelter = 0;
             this.uniforms[70] = -1;
             if (suspended || view.simulation?.focus === 'foliage') breeze?.write(this.uniforms,68);
             self.BurrwoodLandscape.swingLamps(mask, this.uniforms, view.lightEmittingTiles?.[9344], this.layers.lights, suspended,
@@ -377,6 +383,13 @@
         renderLandscape() {
             const {p, device, groups, phase, width, height} = this;
             this.uniforms[88] = this.layers.directSun;
+            this.uniforms[89] = this.layers.shelter;
+            const dive = this.layers.dive;
+            this.strike.fill(0);
+            if (dive) {
+                const force = Math.max(0, Math.min(1, (dive.t+.15)/.17, (.85-dive.t)/.64));
+                this.strike.set([dive.x,dive.y,force]);
+            }
             device.queue.writeBuffer(this.params, 0, this.uniforms);
             const commands = this.gpu?.encoder ?? device.createCommandEncoder();
             const pass = commands.beginComputePass();
