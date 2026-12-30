@@ -305,20 +305,27 @@ test('native art restores trout while unrelated wildlife is visible in both styl
     expect(seen).toEqual(['trout0','duck']);
 });
 
-test.each([0,200])('photo includes foreground subjects, weather and ambience but no UI, exposure %i', async exposure => {
+async function photoScene() {
     const {sandbox,gpu,actor,extensions,frame,view,packet} = await scene();
     sandbox.importScripts('gpu-world-worker.js');
-    let time = 0;
-    sandbox.performance = {now:()=>time};
-    sandbox.OffscreenCanvas = class {transferToImageBitmap(){return 'photo';}};
+    sandbox.performance = {now:()=>0};
+    const finished = Promise.withResolvers();
+    const transfer = jest.fn(() => 'photo');
+    sandbox.OffscreenCanvas = class {transferToImageBitmap = transfer;};
     Object.assign(gpu,{
         begin(){},present:jest.fn(),encoder:{finish(){}},configure:()=>({getCurrentTexture:()=>({})}),
         allocate:(name,width,height)=>({name,width,height,destroy:jest.fn()})
     });
     gpu.device.queue.submit = jest.fn();
+    gpu.device.queue.onSubmittedWorkDone = jest.fn(() => finished.promise);
     const world = Object.assign(Object.create(sandbox.self.GpuWorld.prototype),{
         gpu,actors:actor,terrain:{draw(){}},light:{draw(){}}
     });
+    return {sandbox,gpu,world,extensions,frame,view,packet,finished,transfer};
+}
+
+test.each([0,200])('photo includes foreground subjects, weather and ambience but no UI, exposure %i', async exposure => {
+    const {sandbox,gpu,world,extensions,frame,view,packet,finished,transfer} = await photoScene();
     const bird = image(), mist = image(), rain = image(), cursor = image();
     const focus = {x:23,y:7};
     extensions.register('bird',{layer:'foreground',draw(ctx,data,v){
@@ -340,15 +347,60 @@ test.each([0,200])('photo includes foreground subjects, weather and ambience but
     expect(sources('photo')).toEqual([{width:320,height:180},request.foreground]);
     expect(gpu.present).toHaveBeenCalledTimes(exposure ? 0 : 1);
     if (exposure) {
+        expect(gpu.device.queue.onSubmittedWorkDone).not.toHaveBeenCalled();
         expect(request.port.postMessage).not.toHaveBeenCalled();
-        time = 200;
+        sandbox.performance.now = () => 200;
         view.photoSubjects = [];
         expect(world.draw(frame,packet,inputs,request)).toBe(false);
         expect(sources('exposure')).toEqual([request.composite,request.composite]);
         expect(gpu.draw.mock.calls.filter(c=>c[0]==='exposure').map(c=>c[10].alpha)).toEqual([1,.5]);
     }
+    const {submit, onSubmittedWorkDone} = gpu.device.queue;
+    expect(onSubmittedWorkDone).toHaveBeenCalledTimes(1);
+    expect(onSubmittedWorkDone.mock.invocationCallOrder[0]).toBeGreaterThan(submit.mock.invocationCallOrder.at(-1));
+    expect(transfer).not.toHaveBeenCalled();
+    expect(request.foreground.destroy).not.toHaveBeenCalled();
+    expect(request.port.postMessage).not.toHaveBeenCalled();
+    finished.resolve();
+    await new Promise(resolve => setImmediate(resolve));
+    expect(transfer).toHaveBeenCalledTimes(1);
     expect(request.foreground.destroy).toHaveBeenCalledTimes(1);
+    if (exposure) {
+        expect(request.composite.destroy).toHaveBeenCalledTimes(1);
+        expect(request.texture.destroy).toHaveBeenCalledTimes(1);
+    }
     expect(request.port.postMessage).toHaveBeenCalledWith({bitmap:'photo',focus,subjects:[{id:'bird',focus}]},['photo']);
+});
+
+test.each(['rejected','expired'])('%s GPU photo releases its textures without transferring a bitmap', async reason => {
+    const {world,extensions,frame,packet,finished,transfer} = await photoScene();
+    const request = {port:{postMessage:jest.fn()},expiresAt:Infinity};
+    const inputs = {extensions,helpers:{drawWorldAmbience(){}}};
+    expect(world.draw(frame,packet,inputs,request)).toBe(false);
+    if (reason === 'expired') {
+        request.expiresAt = 0;
+        finished.resolve();
+    } else {
+        finished.reject(new Error('Device lost'));
+    }
+    await new Promise(resolve => setImmediate(resolve));
+    expect(transfer).not.toHaveBeenCalled();
+    expect(request.foreground.destroy).toHaveBeenCalledTimes(1);
+    expect(request.port.postMessage.mock.calls).toEqual([[null]]);
+});
+
+test('a failed photo delivery closes the untransferred bitmap and reports the failure', async () => {
+    const {world,extensions,frame,view,packet,finished,transfer} = await photoScene();
+    const bitmap = {close:jest.fn()};
+    transfer.mockReturnValue(bitmap);
+    view.player = {x:100,y:40};
+    const port = {postMessage:jest.fn().mockImplementationOnce(() => {throw new Error('Transfer failed');})};
+    const inputs = {extensions,helpers:{drawWorldAmbience(){}}};
+    world.draw(frame,packet,inputs,{port,expiresAt:Infinity});
+    finished.resolve();
+    await new Promise(resolve => setImmediate(resolve));
+    expect(bitmap.close).toHaveBeenCalledTimes(1);
+    expect(port.postMessage).toHaveBeenNthCalledWith(2, null);
 });
 
 test('shimmer displaces pixel bands below combat and cursor, leaving only tint for reduced motion', async () => {

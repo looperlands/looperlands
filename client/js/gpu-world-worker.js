@@ -158,16 +158,24 @@
                 gpu.draw('shutter', request.texture, 0, 0, w, h, 0, 0, gpu.width, gpu.height);
                 gpu.flush('shutter', request.context.getCurrentTexture());
             }
-            return () => {
-                close();
+            return async () => {
                 let bitmap;
-                try {bitmap = request.photo.transferToImageBitmap();}
-                catch {port.postMessage(null); return;}
-                const focus = view.photoSubjects?.find(subject => subject.focus)?.focus || {
-                    x: Math.round(view.player.x + 8 - view.cameraX) * scale,
-                    y: Math.round(view.player.y + 4 - view.cameraY) * scale
-                };
-                port.postMessage({bitmap, focus, subjects: view.photoSubjects}, [bitmap]);
+                try {
+                    // WebKit can transfer a black canvas while the shutter pass is still queued.
+                    await gpu.device.queue.onSubmittedWorkDone();
+                    if (Date.now() > request.expiresAt) return port.postMessage(null);
+                    bitmap = request.photo.transferToImageBitmap();
+                    const focus = view.photoSubjects?.find(subject => subject.focus)?.focus || {
+                        x: Math.round(view.player.x + 8 - view.cameraX) * scale,
+                        y: Math.round(view.player.y + 4 - view.cameraY) * scale
+                    };
+                    port.postMessage({bitmap, focus, subjects: view.photoSubjects}, [bitmap]);
+                } catch {
+                    bitmap?.close();
+                    port.postMessage(null);
+                } finally {
+                    close();
+                }
             };
         }
     }
