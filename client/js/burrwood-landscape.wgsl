@@ -228,7 +228,7 @@ fn woodlandQuad(index:u32, n:u32, reflected:bool) -> TreeVertex {
 }
 
 // Match the original source-atop garden pass on both halves of a tree.
-// Flowers can cover a branch without changing the player's occlusion mask.
+// Vines and lights can cover a branch without changing the player's occlusion mask.
 fn gardenArt(w:vec2f, art:vec4f, shade:vec3f, reflectance:f32) -> vec4f {
     if(art.a==0.){return vec4f(0.);}
     var colour=nightArt(w,art.rgb,shade,reflectance);

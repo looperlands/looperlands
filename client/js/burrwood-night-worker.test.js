@@ -129,20 +129,50 @@ test('procedural ground receives the cached Stump Square doorway light even thro
     expect(setNightLighting.mock.lastCall[1]).toBe(1);
 });
 
+test('Plum Forest wildflowers stay on the ground behind generated and tile canopies', async () => {
+    const {view, registry, context} = await worker(undefined, [{props: [['daisy', 145, 916]]}]);
+    const setNightLighting = jest.fn();
+    const forest = map.scenes.find(({id}) => id === 991);
+    const scene = {...forest, width: forest.w, height: forest.h};
+    const tiles = [[146, 914], [144, 915], [148, 916]].map(([x, y]) => {
+        const cellid = x + y * map.width;
+        return {cellid, gridW: map.width, tileid: map.data[cellid][0] - 1};
+    });
+    const here = {...view, scene, daylight: 0, tiles, x: 143 * 16, y: 913 * 16,
+        canvas: {...view.canvas, width: 112}, terrainLayers: {setNightLighting}};
+    registry.terrainVariant(data, here);
+    registry.draw('ground', context, data, {...here, sceneId: scene.id, cameraX: here.x, cameraY: here.y, reducedMotion: true});
+    const ground = context.drawImage.mock.lastCall[0].getContext('2d');
+    const flowers = ['teal', 'wisp', 'orchid', 'daisy'].map(key => sheets.lanterns[key].slice(0, 4));
+    expect(ground.drawImage.mock.calls.map(args => args.slice(1, 5))).toEqual(flowers);
+    expect(ground.createRadialGradient).toHaveBeenCalled();
+
+    const high = registry.terrainVariant(data, {...here, layer: 'high', tiles: [], canvas: {...here.canvas}});
+    const canopy = high.image.getContext('2d').drawImage.mock.lastCall[0].getContext('2d');
+    expect(canopy.drawImage).not.toHaveBeenCalled();
+    const [field, , paintTrees] = setNightLighting.mock.lastCall;
+    expect(field.irradiance.some(light => light > 0)).toBe(true);
+    context.drawImage.mockClear();
+    paintTrees(context);
+    expect(context.drawImage).not.toHaveBeenCalled();
+    expect(context.createRadialGradient).not.toHaveBeenCalled();
+});
+
 test.each([['woodbine', 90, 188, 7], ['rose', 46, 123, 3]])(
     'the cached night layer for generated crowns includes the original %s', async (key, x, y, sceneId) => {
-        const {registry, view} = await worker();
+        const {registry, view, context} = await worker();
         const setNightLighting = jest.fn();
         const scene = map.scenes.find(({id}) => id === sceneId);
         const here = {...view, scene, daylight: 0, x: (x - 3) * 16, y: (y - 5) * 16, terrainLayers: {setNightLighting}};
         registry.terrainVariant(data, here);
-        const overlay = setNightLighting.mock.lastCall[2];
+        const paintTrees = setNightLighting.mock.lastCall[2];
+        paintTrees(context);
         const [sheet, entries] = Object.entries(sheets).find(([, entries]) => entries[key]);
         const [sx, sy, width, height] = entries[key];
-        expect(overlay.getContext().drawImage).toHaveBeenCalledWith(expect.stringContaining(sheet + '.png'),
+        expect(context.drawImage).toHaveBeenCalledWith(expect.stringContaining(sheet + '.png'),
             sx, sy, width, height, 56 - width / 2, 96 - height, width, height);
         registry.terrainVariant(data, {...here, daylight: .5});
-        expect(setNightLighting.mock.lastCall[2]).toBe(overlay);
+        expect(setNightLighting.mock.lastCall[2]).toBe(paintTrees);
     }
 );
 

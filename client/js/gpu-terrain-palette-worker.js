@@ -366,7 +366,7 @@
                 pass.end();
                 this.packed = {patch, field:{buffer, ox:patch.ox, oy:patch.oy, pitch:width}};
             }
-            landscape.setNightLighting(this.packed.field, opacity, patch.overlay);
+            landscape.setNightLighting(this.packed.field, opacity, patch.paintTrees);
         }
 
         garden(frame, x, y) {
