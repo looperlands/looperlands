@@ -2076,23 +2076,22 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             }
         },
 
-        setFishingTarget: function (barHeight, barMarginTop, bullseyeHeight, bullseyeMarginTop) {
-            let scale = this.game.renderer.scale;
-
-            $("#fishingtarget").css('height', barHeight * scale + "px");
-            $("#fishingtarget").css('margin-top', barMarginTop * scale + "px");
-            $("#fishingtargetbullseye").css('height', bullseyeHeight * scale + "px");
-            $("#fishingtargetbullseye").css('margin-top', bullseyeMarginTop * scale + "px");
+        setFishingTarget: function (targetHeight, targetPos, bullseyeHeight, bullseyeRelPos) {
+            const target = document.getElementById('fishingtarget').style;
+            const bullseye = document.getElementById('fishingtargetbullseye').style;
+            target.height = targetHeight + 'px';
+            target.top = targetPos + 'px';
+            bullseye.height = bullseyeHeight + 'px';
+            bullseye.top = bullseyeRelPos + 'px';
         },
 
-        setFish: function (url) {
-            document.getElementById("fish").style.backgroundImage = "url('" + url + "')";
+        setFish: function (sprite) {
+            document.getElementById('fish').style.backgroundImage = sprite ? `url('${sprite.getUrlByScale(1)}')` : 'none';
+            this.setFishPos(0);
         },
 
         setFishPos: function (pos) {
-            let scale = this.game.renderer.scale;
-
-            $("#fish-box").css('margin-top', pos * scale + "px");
+            document.getElementById('fish-box').style.marginTop = pos + 'px';
         },
 
         setBackground(value) {

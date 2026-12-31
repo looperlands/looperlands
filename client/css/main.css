@@ -387,16 +387,56 @@ body.upscaled.game {background:#000;}
 #hitpoints.white {-moz-animation:flash 0.5s linear 1;-webkit-animation:flash 0.5s linear 1;-o-animation:flash 0.5s linear 1;-ms-animation:flash 0.5s linear 1;animation:flash 0.5s linear 1;}
 #hitpoints.invincible {animation:invincible 0.3s steps(3, end) alternate infinite;-moz-animation:invincible 0.3s steps(3, end) alternate infinite;-webkit-animation:invincible 0.3s steps(3, end) alternate infinite;-o-animation:invincible 0.3s steps(3, end) alternate infinite;-ms-animation:invincible 0.3s steps(3, end) alternate infinite;}
 
-#fishingbar {background:url('../img/1/fishing.png');image-rendering:-moz-crisp-edges;position:absolute;top:15%;left:33%;z-index:50;display:none;pointer-events:none;cursor:pointer;}
+/* The fish, marker and target use the same 24 × 150 coordinates as the catch check.
+   Scale the whole meter with the HUD, independently of the world camera. */
+#fishingbar {
+    display:none;
+    position:absolute;
+    top:15%;
+    left:33%;
+    z-index:50;
+    width:24px;
+    height:150px;
+    transform:scale(var(--hud-scale));
+    transform-origin:top left;
+    background:url('../img/1/fishing.png') no-repeat;
+    image-rendering:pixelated;
+    pointer-events:none;
+    cursor:pointer;
+}
 #fishingbar.active {display:block;pointer-events:auto;}
-#fishingbar.hold {display:block;pointer-events:none;}
-#bullseye {color: gold;writing-mode: vertical-lr;text-orientation:upright;font-family: 'GraphicPixel', sans-serif;display:none;align-items:center;justify-content:center;z-index:62;width:100%; height:100%; position: absolute;}
+#fishingbar.hold {display:block;}
+#bullseye {
+    display:none;
+    position:absolute;
+    inset:0;
+    z-index:62;
+    align-items:center;
+    justify-content:center;
+    color:gold;
+    writing-mode:vertical-lr;
+    text-orientation:upright;
+    font:12px 'GraphicPixel', sans-serif;
+    text-shadow:-1px -1px 1px #000, 1px -1px 1px #000, -1px 1px 1px #000, 1px 1px 1px #000;
+}
 #bullseye.active {display:flex;}
-#fishingtarget {background:#b0ff66;z-index:52}
-#fishingtargetbullseye {background:rgb(100, 255, 255);z-index:54}
-#fish-box{z-index:56;}
-#fish-marker{background:url('../img/1/fishing.png');image-rendering:-moz-crisp-edges;position:absolute;z-index:58;}
-#fish {z-index:60;}
+#fishingtarget, #fish-box {position:absolute;left:4px;width:16px;}
+#fishingtarget {background:#b0ff66;box-shadow:inset 0 -1px green, inset 0 1px green;}
+#fishingtargetbullseye {position:absolute;width:100%;background:rgb(100, 255, 255);}
+#fish-box {top:4px;height:16px;}
+#fish-marker {position:absolute;left:-1px;top:7px;width:18px;height:3px;background:url('../img/1/fishing.png') no-repeat -24px 0;}
+#fish {position:absolute;inset:0;background-repeat:no-repeat;}
+
+/* Only the fullscreen portrait layout has room for a larger meter on small screens. */
+@media (max-width:1000px) {
+    #fishingbar {
+        transform:none;
+        top:clamp(0px, 15%, var(--map-height, 100%) - 150px);
+    }
+}
+@media (max-width:1000px) and (orientation:portrait) {
+    .mobile-fullscreen #fishingbar {transform:scale(var(--hud-scale));}
+}
 
 #minigameprompt {overflow:hidden;position:absolute;top:35%;left:50%;display:none;cursor:pointer;background:url('../img/1/play.png') no-repeat center center / 100%;image-rendering: pixelated; animation: minigamebounce 2s infinite ease-in-out alternate;filter:saturate(5);}
 #minigameprompt {padding:0;border:0;}
@@ -1251,7 +1291,6 @@ footer div  {display:inline-block;}
     .upscaled .left-ornament, .upscaled .right-ornament, .upscaled #character, .upscaled #character div, .upscaled .button, .upscaled .button div, .upscaled #respawn, .upscaled #scroll, .upscaled .icon, .upscaled .parchment-left, .upscaled .parchment-middle, .upscaled .parchment-right, .upscaled .avatar, .upscaled .facebook, .upscaled .twitter, .upscaled .close, .upscaled .ribbon .top, .upscaled .ribbon .bottom, .upscaled .ext-link {background-image:url('../img/3/spritesheet.png');}
     .upscaled #chatbox {background-image:url('../img/3/barsheet.png');}
     .upscaled #achievements, .upscaled #achievements li, .upscaled .coin, .upscaled #achievement-notification, .upscaled #coinsparks, .upscaled .achievement-sharing a, .upscaled #previous, .upscaled #next {background:url('../img/3/achievements.png');}
-    .upscaled #fishingbar, #fishing-marker {background:url('../img/3/fishing.png');}
 
     .upscaled #minigameprompt {overflow:hidden;position:absolute;top:35%;left:50%;display:none;cursor:pointer;background:url('../img/3/play.png') no-repeat center center / 100%;image-rendering: pixelated; animation: minigamebounce 2s infinite ease-in-out alternate;filter:saturate(5);}
     .upscaled #minigameprompt.active {display:block;pointer-events:auto;}
@@ -1332,15 +1371,6 @@ footer div  {display:inline-block;}
     .bubbleglobal p {font-family:"GraphicPixel"; font-size:18px;line-height:24px;}
 
     /*GUI Bar*/
-
-    
-    #fishingbar {width:72px;height:450px;}
-    #bullseye {text-shadow: -1px -1px 3px #000, 1px -1px 3px #000, -1px 1px 3px #000, 1px 1px 3px #000;font-size:36px;}
-    #fishingtarget {margin-top:0px;height:0px;width:48px;left:12px; position:absolute;box-shadow:0px -3px 0px 0px green inset, 0px 3px 0px 0px green inset;}
-    #fishingtargetbullseye {margin-top:0px;height:0px;width:48px;left:0px; position:absolute;}
-    #fish-box {margin-top:0px;height:48px;width:48px;top:12px;left:12px; position:absolute;}
-    #fish-marker{width:54px;height:9px;background-position:-72px 0;background-size:126px;left:-3px;top:21px;}
-    #fish {height:48px;width:48px;position:absolute;}
 
     #minigameprompt {width:48px;height:48px;}
     #resources-minigame {font-size: 42px;}
@@ -1553,7 +1583,6 @@ footer div  {display:inline-block;}
     .upscaled .left-ornament, .upscaled .right-ornament, .upscaled #character, .upscaled #character div, .upscaled .button, .upscaled .button div, .upscaled #respawn, .upscaled #scroll, .upscaled .icon, .upscaled .parchment-left, .upscaled .parchment-middle, .upscaled .parchment-right, .upscaled .avatar, .upscaled .facebook, .upscaled .twitter, .upscaled .close, .upscaled .ribbon .top, .upscaled .ribbon .bottom, .upscaled .ext-link {background-image:url('../img/2/spritesheet.png');}
     .upscaled #chatbox {background-image:url('../img/2/barsheet.png');}
     .upscaled #achievements, .upscaled #achievements li, .upscaled .coin, .upscaled #achievement-notification, .upscaled #coinsparks, .upscaled .achievement-sharing a, .upscaled #previous, .upscaled #next {background:url('../img/2/achievements.png');}
-    .upscaled #fishingbar, #fish-marker {background:url('../img/2/fishing.png');}
     .upscaled #minigameprompt {overflow:hidden;position:absolute;top:35%;left:50%;display:none;cursor:pointer;background:url('../img/2/play.png') no-repeat center center / 100%;image-rendering: pixelated; animation: minigamebounce 2s infinite ease-in-out alternate;filter:saturate(5);}
     .upscaled #minigameprompt.active {display:block;pointer-events:auto;}
     .upscaled #minigameprompt:hover {filter:saturate(5);mask-image:url('../img/2/play.png');mask-size: cover;}
@@ -1645,15 +1674,6 @@ footer div  {display:inline-block;}
 
     /*GUI Bar*/
 
-
-    #fishingbar {width:48px;height:300px;}
-    #bullseye {text-shadow: -1px -1px 2px #000, 1px -1px 2px #000, -1px 1px 2px #000, 1px 1px 2px #000;font-size:24px;}
-    #fishingtarget {margin-top:0px;height:0px;width:32px;left:8px; position:absolute; box-shadow:0px -2px 0px 0px green inset, 0px 2px 0px 0px green inset;}
-    #fishingtargetbullseye {margin-top:0px;height:0px;width:32px;left:0px; position:absolute;}
-    #fish-box {margin-top:0px;height:32px;width:32px;top:8px;left:8px; position:absolute;}
-    #fish-marker{width:36px;height:6px;background-position:-48px 0;background-size:84px;left:-2px;top:14px;}
-    #fish {height:32px;width:32px;position:absolute;}
-
     #minigameprompt {width:32px;height:32px;}
     #resources-minigame {font-size: 30px;}
 
@@ -1705,7 +1725,6 @@ footer div  {display:inline-block;}
     .upscaled .left-ornament, .upscaled .right-ornament, .upscaled #character, .upscaled #character div, .upscaled .button, .upscaled .button div, .upscaled #respawn, .upscaled #scroll, .upscaled .icon, .upscaled .avatar, .upscaled .facebook, .upscaled .twitter, .upscaled .close, .upscaled .ribbon .top, .upscaled .ribbon .bottom, .upscaled .ext-link {background-image:url('../img/2/spritesheet.png');}
     .upscaled #chatbox {background-image:url('../img/2/barsheet.png');}
     .upscaled #achievements, .upscaled #achievements li, .upscaled .coin, .upscaled #achievement-notification, .upscaled #coinsparks, .upscaled .achievement-sharing a, .upscaled #previous, .upscaled #next {background:url('../img/2/achievements.png');}
-    .upscaled #fishingbar, #fish-marker {background:url('../img/2/fishing.png');}
     .upscaled #minigameprompt {overflow:hidden;position:absolute;top:35%;left:50%;display:none;cursor:pointer;background:url('../img/2/play.png') no-repeat center center / 100%;image-rendering: pixelated; animation: minigamebounce 2s infinite ease-in-out alternate;filter:saturate(5);}
     .upscaled #minigameprompt.active {display:block;pointer-events:auto;}
     .upscaled #minigameprompt:hover {filter:saturate(5);mask-image:url('../img/2/play.png');mask-size: cover;}
@@ -1795,15 +1814,6 @@ footer div  {display:inline-block;}
     .bubbleglobal p {font-family:"GraphicPixel"; font-size:14px;line-height:24px;}
 
     /*GUI Bar*/
-
-
-    #fishingbar {width:48px;height:300px;}
-    #bullseye {text-shadow: -1px -1px 2px #000, 1px -1px 2px #000, -1px 1px 2px #000, 1px 1px 2px #000;font-size:24px;}
-    #fishingtarget {margin-top:0px;height:0px;width:32px;left:8px; position:absolute; box-shadow:0px -2px 0px 0px green inset, 0px 2px 0px 0px green inset;}
-    #fishingtargetbullseye {margin-top:0px;height:0px;width:32px;left:0px; position:absolute;}
-    #fish-box {margin-top:0px;height:32px;width:32px;top:8px;left:8px; position:absolute;}
-    #fish-marker{width:36px;height:6px;background-position:-48px 0;background-size:84px;left:-2px;top:14px;}
-    #fish {height:32px;width:32px;position:absolute;}
 
     #minigameprompt {width:32px;height:32px;}
     #resources-minigame {font-size: 30px;}
@@ -1918,15 +1928,6 @@ footer div  {display:inline-block;}
     .bubbleglobal p {font-family:"GraphicPixel"; font-size:10px;}
 
     /*GUI Bar*/
-
-
-    #fishingbar {width:24px;height:150px;}
-    #bullseye {text-shadow: -1px -1px 1px #000, 1px -1px 1px #000, -1px 1px 1px #000, 1px 1px 1px #000;font-size:12px;}
-    #fishingtarget {margin-top:0px;height:0px;width:16px;left:4px; position:absolute;box-shadow:0px -1px 0px 0px green inset, 0px 1px 0px 0px green inset;}
-    #fishingtargetbullseye {margin-top:0px;height:0px;width:16px;left:0px; position:absolute;}
-    #fish-box {margin-top:0px;height:16px;width:16px;top:4px;left:4px; position:absolute;}
-    #fish-marker{width:18px;height:3px;background-position:-24px 0;background-size:42px;left:-1px;top:7px;}
-    #fish {height:16px;width:16px;position:absolute;}
 
     #minigameprompt {width:16px;height:16px;}
     #resources-minigame {font-size: 16px;}
@@ -2057,15 +2058,6 @@ footer div  {display:inline-block;}
     #playerimage {display:none;}
 
     /*GUI Bar*/
-
-
-    #fishingbar {width:48px;;height:300px;}
-    #bullseye {text-shadow: -1px -1px 2px #000, 1px -1px 2px #000, -1px 1px 2px #000, 1px 1px 2px #000;font-size:24px;}
-    #fishingtarget {margin-top:0px;height:0px;width:32px;left:8px; position:absolute;box-shadow:0px -2px 0px 0px green inset, 0px 2px 0px 0px green inset;}
-    #fishingtargetbullseye {margin-top:0px;height:0px;width:32px;left:0px; position:absolute;}
-    #fish-box {margin-top:0px;height:32px;width:32px;top:8px;left:8px; position:absolute;}
-    #fish-marker{width:36px;height:6px;background-position:-48px 0;background-size:84px;left:-2px;top:14px;}
-    #fish {height:32px;width:32px;position:absolute;}
 
     #minigameprompt {width:32px;;height:32px;}
     #resources-minigame {font-size: 30px;}
