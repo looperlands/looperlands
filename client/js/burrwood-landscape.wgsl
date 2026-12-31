@@ -278,12 +278,7 @@ fn roadLantern(local:vec2f, angle:f32) -> vec4f {
         return roadLantern(local-vec2f(shift,0.),0.);
     }
     if(input.model.z==0.){return roadLantern(local,input.model.w);}
-    var foliage=tree(local,input.model,true);
-    // Reveal the player under the taller, overhanging boughs.
-    if(input.model.w<0. && foliage.a>0.){
-        let distance=length(local+input.model.xy-s.hero.xy+vec2f(0.,8.));
-        foliage.a*=.22+.78*smoothstep(9.,22.,distance);
-    }
+    let foliage=tree(local,input.model,true);
     let tips=smoothstep(.55,1.,max(foliage.r,foliage.g));
     let shade=mix(vec3f(.38,.45,.58),vec3f(.79,.81,.82),tips);
     return gardenArt(local+input.model.xy,foliage,shade,.48);
