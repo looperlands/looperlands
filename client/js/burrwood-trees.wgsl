@@ -216,7 +216,8 @@ const plumRoot = vec2i(96,148);
 fn plum(p:vec2f, slot:i32, high:bool) -> vec4f {
     let at = vec2i(p) + plumRoot;
     let columns = i32(textureDimensions(plumAtlas).x)/plumSize.x;
-    if (high == (p.y < -32.) && all(at>=vec2i(0)) && all(at<plumSize)) {
+    // Match the Crown stamp. Only the bottom tile row is behind actors.
+    if (high == (p.y < -16.) && all(at>=vec2i(0)) && all(at<plumSize)) {
         let origin = vec2i(slot%columns, slot/columns)*plumSize;
         let color = textureLoad(plumAtlas,origin+at,0);
         if (color.a>0.) { return color; }
