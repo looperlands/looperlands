@@ -165,6 +165,9 @@ test('production validates and keeps the shaders fetched by the Burrwood rendere
     for (const dependency of ['burrwood-trees.js', 'burrwood-landscape.js', 'burrwood-wind-worker.js', 'watersurfaces.js', 'burrwood-light-worker.js']) {
         write('js/' + dependency);
     }
+    for (const file of ['burrwood-plum-atlas.mjs','burrwood-plum.mjs','lib/pixelfx/core/math.mjs']) {
+        write('js/' + file, fs.readFileSync(path.join(scripts, file)));
+    }
     const shaders = fs.readdirSync(scripts).filter(name => /^burrwood-.*\.wgsl$/.test(name));
     const missing = 'burrwood-river.wgsl';
     for (const shader of shaders) if (shader !== missing) write('js/' + shader);

@@ -194,8 +194,13 @@ struct TreeVertex {
     let lamp=model.z<=0.;
     // For ferns the last component selects the original sprite in the strip.
     let height=select(model.w,32.,model.z==32.);
-    let span=select(vec2f(model.z+24.,height+20.),vec2f(36.,32.),lamp);
-    let corner=origin-vec2f(span.x*.5,select(height+12.,1.,lamp));
+    var span=select(vec2f(model.z+24.,height+20.),vec2f(36.,32.),lamp);
+    var corner=origin-vec2f(span.x*.5,select(height+12.,1.,lamp));
+    // Flowering Crown stamps use the fourth field for a negative atlas index.
+    if(!lamp && model.w<0.){
+        span=vec2f(plumSize);
+        corner=origin-vec2f(plumRoot);
+    }
     if(any(corner>=s.viewport.xy)||any(corner+span<=vec2f(0.))){
         return TreeVertex(vec4f(2,2,0,1),model);
     }

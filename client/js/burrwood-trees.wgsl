@@ -207,7 +207,30 @@ fn oakDrift(p:vec2f, spread:f32, seed:f32, proximity:f32, behind:vec4f) -> vec4f
     return behind;
 }
 
+@group(0) @binding(17) var plumAtlas:texture_2d<f32>;
+
+// Draw at one native pixel per texel, with the feet six pixels above the tile edge.
+const plumSize = vec2i(192,160);
+const plumRoot = vec2i(96,148);
+
+fn plum(p:vec2f, slot:i32, high:bool) -> vec4f {
+    let at = vec2i(p) + plumRoot;
+    let columns = i32(textureDimensions(plumAtlas).x)/plumSize.x;
+    // Match the Crown stamp. Only the bottom tile row is behind actors.
+    if (high == (p.y < -16.) && all(at>=vec2i(0)) && all(at<plumSize)) {
+        let origin = vec2i(slot%columns, slot/columns)*plumSize;
+        let color = textureLoad(plumAtlas,origin+at,0);
+        if (color.a>0.) { return color; }
+    }
+    if (!high) {
+        let d = length((p+vec2f(1,6))/vec2f(30,8));
+        return vec4f(.09,.04,.18,.4*(1.-smoothstep(.55,1.1,d)));
+    }
+    return vec4f(0.);
+}
+
 fn tree(local:vec2f, model:vec4f, high:bool)->vec4f {
+    if (model.w<0.) {return plum(floor(local),i32(-model.w)-1,high);}
     let seed=hash(model.xy);
     let p=floor(local);
     if(!high) {return oakWood(p,seed);}

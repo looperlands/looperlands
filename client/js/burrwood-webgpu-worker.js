@@ -113,7 +113,14 @@
             compute('forage'), draw('songbird', format, 'birdVertex', over)
         ]);
         if (visit !== current) return;
-        mask = self.BurrwoodLandscape.plan(data);
+        const plan = self.BurrwoodLandscape.plan(data);
+        if (plan.treeCount) {
+            const {preparePlums} = await import('./burrwood-plum-atlas.mjs');
+            if (visit !== current) return;
+            plan.plums = await preparePlums(device, plan.models, plan.treeCount);
+            if (visit !== current) return;
+        }
+        mask = plan;
         const infoDevice = adapter?.info ?? device.adapterInfo;
         const name = [infoDevice?.vendor, infoDevice?.architecture].filter(Boolean).join(' ') || 'WebGPU';
         engine = new Garden(device, format, {module, waves, swarm, terrain, light, sparks, blur, finish, landscape, trunks, crowns, forage, birds}, name);
@@ -238,7 +245,7 @@
             this.treeCount = mask.treeCount;
             this.uniforms.set(mask.village, 28);
             const models = buffer(Math.max(16, mask.models.byteLength), GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST);
-            if (mask.models.length) device.queue.writeBuffer(models.buffer, 0, mask.models);
+            if (mask.models.length) device.queue.writeBuffer(models.buffer, 0, mask.plums?.drawModels ?? mask.models);
             this.modelBuffer = models.buffer;
             // The night palette bakes one RGB light sample per 2×2 art pixels.
             const samples = Math.ceil((width + padding) / 2) * Math.ceil((height + padding) / 2);
@@ -246,7 +253,9 @@
             this.lightField = lights.buffer;
             this.lastField = null;
             this.garden = texture(width + padding, height + padding, 'rgba8unorm', target | GPUTextureUsage.COPY_DST);
-            const treeInputs = {0: params, 10: models, 14: lights, 15: this.garden.createView()};
+            this.plums = mask.plums?.create(buffer, texture);
+            const blooms = this.plums?.view ?? texture(1, 1, 'rgba8unorm', target).createView();
+            const treeInputs = {0: params, 10: models, 14: lights, 15: this.garden.createView(), 17: blooms};
             // Read the six original flowers straight from this map's tilesheet.
             const {first, columns, rows} = mask.ferns;
             const size = tileset.width / 64;
@@ -406,6 +415,7 @@
             pass.dispatchWorkgroups(Math.ceil(this.birds.instances / 32));
             pass.end();
             render(commands, this.land.view(), p.landscape, groups[phase].landscape);
+            this.plums?.render(commands, this.uniforms);
             const firstPlant = this.treeCount + mask.posts.length;
             render(commands, this.plants.view(), p.trunks, this.woods, null,
                 mask.models.length / 4 - firstPlant, firstPlant);
