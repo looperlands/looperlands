@@ -13,6 +13,7 @@
     const orchard = 975;
     const orchardY = 912;
     const woodbineBells = [[-11, -69], [10, -52], [-10, -31], [13, -19]];
+    const groundFlowers = new Set(['wisp', 'orchid', 'teal', 'daisy', 'bud', 'blooms']);
     const firefly = [255, 227, 88];
     let placements, botanicals, landings, ground, gorge, boil, lava;
     async function bitmap(name) {
@@ -166,13 +167,13 @@
                         ]);
                     }
             }
-            if (outdoor && id <= 21 && seed > 0.948 && id <= 14) {
+            if (outdoor && id <= 14 && seed > 0.948) {
                 const b = hash(index * 103);
                 const key = b < 0.17 ? 'wisp' : b < 0.35 ? 'orchid' : b < 0.65 ? 'teal' : 'daisy';
                 const [, , , , cy, hex, r] = frames[key],
                     color = parseColor(hex);
                 props.push({ key, x: px + 8, y: py + 14, cy, r, color, seed: seed * 20 });
-                lamp(px + 8, py + 10, r, color, 0.55, 6);
+                lamp(px + 8, py + 10, r, color, 0.55, 6, 'background');
             }
             // Light the existing giant fungi and the blossoms on the original trees.
             if ([937, 941, 945, 949].includes(id)) {
@@ -348,18 +349,22 @@
         ctx.fill();
     }
 
-    function paintGarden(night, { props, pearls, lights, emissiveGlow, layer }) {
+    function paintGarden(night, patch, layer = patch.layer) {
+        const { props, pearls, lights, emissiveGlow } = patch;
         night.globalCompositeOperation = 'screen';
-        for (let { x, y, c, power, bloom } of lights) {
-            if (emissiveGlow && bloom) pool(night, x, y, bloom, c, Math.min(0.68, power * 0.85));
+        for (const { x, y, c, power, bloom, bloomLayer } of lights) {
+            if (emissiveGlow && bloom && (!bloomLayer || bloomLayer === layer)) {
+                pool(night, x, y, bloom, c, Math.min(0.68, power * 0.85));
+            }
         }
         for (let [x, y, c] of pearls) {
             pool(night, x, y, 6, c, 0.23);
             night.fillStyle = 'rgb(' + c.join(',') + ')';
             night.fillRect(x, y, 1, 1);
         }
-        props.sort((a, b) => a.y - b.y);
-        const scenery = props.filter(({ key }) => key !== 'moth' && key !== 'bee' && (frames[key][7] ?? 1) === 1);
+        // Wildflowers light the trees, but only their ground pass draws the stems and petals.
+        const scenery = props.filter(({ key }) => key !== 'moth' && key !== 'bee' && (frames[key][7] ?? 1) === 1 &&
+            (layer === 'background' || !groundFlowers.has(key)));
         // Spill belongs behind the entire cluster. A neighbouring halo must not
         // wash out its shadows, dark gills or the colours of the stems.
         if (emissiveGlow) paintSpill(night, scenery, layer);
@@ -584,8 +589,8 @@
             stride = Math.ceil(W / 16);
         const lights = [];
         const visible = (x, y) => x >= -128 && x <= W + 128 && y >= -128 && y <= H + 160;
-        function lamp(x, y, r, c, power, bloom = 0) {
-            if (visible(x, y)) lights.push({ x, y, r, c, power, bloom });
+        function lamp(x, y, r, c, power, bloom = 0, bloomLayer) {
+            if (visible(x, y)) lights.push({ x, y, r, c, power, bloom, bloomLayer });
         }
         const patch = {
             W,
@@ -614,6 +619,9 @@
         };
         terrain(patch, view.tiles);
         garden(patch, view);
+        patch.props.sort((a, b) => a.y - b.y);
+        // Generated trees share the ground light field's origin, even when the high tiles scroll independently.
+        patch.paintTrees = ctx => paintGarden(ctx, patch, 'high');
         return patch;
     }
 
@@ -631,7 +639,7 @@
         const overlay = surface(W, H);
         paintGarden(overlay, patch);
         if (patch.layer === 'high') {
-            // Flowers and lights can sit on trees. Only replace pixels already
+            // Vines and lights can sit on trees. Only replace pixels already
             // occluding actors, preserving the game's walk-behind geometry.
             night.globalCompositeOperation = 'source-atop';
             night.drawImage(overlay.canvas, 0, 0);
@@ -711,7 +719,7 @@
             if (!opacity) return;
             if (view.layer === 'background') {
                 ground = { patch, opacity };
-                view.terrainLayers?.setNightLighting?.(patch.field, opacity, patch.overlay);
+                view.terrainLayers?.setNightLighting?.(patch.field, opacity, patch.paintTrees);
             }
             return { image: patch.image, opacity, prelit: prelitWeight(opacity, view.snowDepth) };
         },

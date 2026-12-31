@@ -213,8 +213,8 @@
                 treeSites: mask.models.subarray(0, mask.treeCount * 4),
                 branches: this.uniforms.subarray(72,88),
                 ocean: true, puddles: true, lights: [], handledSteps: new Set(), replaces: mask.replaces,
-                setNightLighting: (field, opacity, overlay) => {
-                    try {this.setNightLighting(field, opacity, overlay);} catch (error) {stop(error);}
+                setNightLighting: (field, opacity, paintTrees) => {
+                    try {this.setNightLighting(field, opacity, paintTrees);} catch (error) {stop(error);}
                 },
                 render: () => {try {engine?.renderLandscape();} catch (error) {stop(error);}},
                 replacesEffect: id => /^trout[0-5]$/.test(id)};
@@ -252,6 +252,7 @@
             const lights = buffer(samples * 3 * Float32Array.BYTES_PER_ELEMENT, GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST);
             this.lightField = lights.buffer;
             this.lastField = null;
+            this.treeCanvas = null;
             this.garden = texture(width + padding, height + padding, 'rgba8unorm', target | GPUTextureUsage.COPY_DST);
             this.plums = mask.plums?.create(buffer, texture);
             const blooms = this.plums?.view ?? texture(1, 1, 'rgba8unorm', target).createView();
@@ -305,17 +306,25 @@
             return target;
         }
 
-        setNightLighting(field, opacity, overlay) {
+        setNightLighting(field, opacity, paintTrees) {
+            const {width, height} = this.garden;
             if (field !== this.lastField && this.gpu) {
                 // Both palette producers and consumers belong to the same frame.
                 // Keep ordering in the command encoder, with no CPU readback.
-                const {encoder} = this.gpu;
-                encoder.copyBufferToBuffer(field.buffer, 0, this.lightField, 0, field.pitch * Math.ceil(overlay.height / 2) * 12);
-                encoder.copyTextureToTexture({texture: overlay}, {texture: this.garden}, [overlay.width, overlay.height]);
+                const gpu = this.gpu;
+                gpu.encoder.copyBufferToBuffer(field.buffer, 0, this.lightField, 0, field.pitch * Math.ceil(height / 2) * 12);
+                const trees = new self.GpuActorBatch(gpu, 'treeGarden');
+                trees.scale(gpu.width / width, gpu.height / height);
+                paintTrees(trees);
+                gpu.flush('treeGarden', this.garden);
             } else if (field !== this.lastField) {
+                const canvas = this.treeCanvas ??= new OffscreenCanvas(width, height);
+                const ctx = canvas.getContext('2d');
+                ctx.clearRect(0, 0, width, height);
+                paintTrees(ctx);
                 this.device.queue.writeBuffer(this.lightField, 0, field.irradiance);
-                this.device.queue.copyExternalImageToTexture({source: overlay}, {texture: this.garden, premultipliedAlpha: true},
-                    [overlay.width, overlay.height]);
+                this.device.queue.copyExternalImageToTexture({source: canvas}, {texture: this.garden, premultipliedAlpha: true},
+                    [width, height]);
             }
             this.lastField = field;
             this.night[0] = field.ox;

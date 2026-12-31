@@ -506,7 +506,7 @@ test('passes the pinned light field to the landscape before rendering and reuses
     expect(pass.dispatchWorkgroups).toHaveBeenCalledWith(13,11);
     expect(layers.setNightLighting).toHaveBeenCalledWith({
         buffer:expect.objectContaining({size:104*88*12}),ox:-32,oy:-32,pitch:104
-    },1,expect.objectContaining({width:208,height:176}));
+    },1,expect.any(Function));
     expect(layers.setNightLighting.mock.invocationCallOrder[0]).toBeLessThan(layers.render.mock.invocationCallOrder[0]);
     view.cameraX = 3;
     draw();
