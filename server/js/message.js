@@ -192,14 +192,14 @@ Messages.Emote = Message.extend({
 })
 
 Messages.Teleport = Message.extend({
-    init: function(entity) {
+    init: function(entity, animation) {
         this.entity = entity;
+        this.animation = animation;
     },
     serialize: function() {
-        return [Types.Messages.TELEPORT,
-                this.entity.id,
-                this.entity.x,
-                this.entity.y];
+        const packet = [Types.Messages.TELEPORT, this.entity.id, this.entity.x, this.entity.y];
+        if (this.animation) packet.push(this.animation);
+        return packet;
     }
 });
 

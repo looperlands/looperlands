@@ -191,6 +191,8 @@ Six friendly animals walk short routes in the woods. They start moving when a pl
 
 Follow a [swimming route](Burrwood-Walkthrough.html#ponds) or walk south from one of these banks. Try **49, 132** south of the mill bridge, **122, 136** southwest of the inn, **100, 85** north of Stump Square or **29, 508** in the Flying Yard. Walk back to dry ground for the **Fish** prompt. The rod is optional for swimming.
 
+At the north end of the Flying Yard pond, take the stone steps on the east bank up to **21, 504**. Press **E** or tap **Dive** on the pale rock lip to jump. Swim northeast and climb the steps again. Walking into the rim stops you there.
+
 Seven [alder duck families](../art/burrwood/alder-ducks.pxa) and seven [copper teal](../art/burrwood/copper-teal.pxa) swim in 14 ponds. Their animations play as harmless map effects. Export each 100-frame Pixel Studio project as a 10 × 10 grid of 144 × 96 frames at 1×. Keep the centre of each effect at the bottom of its circuit and the visible frames over water.
 
 ### Morel’s Kettle
@@ -558,6 +560,16 @@ The [lava renderer](../client/js/burrwood-lava-worker.js) measures distance to t
 Keep the [area map](../client/img/common/miniMap_burrwood.png) aligned with the full map at six pixels per tile, including the empty columns east of Lavaland. The current image is 1032 × 5808 pixels. Render the terrain, gorge, permanent plants and lifts, then press **M** at each landing to check the scene boundaries and player marker.
 
 For terrain edits, copy the border on **both** sides of a seam. The **Loam** layer blends adjacent vegetation and stone. **Worn edges** has the footpath margins, **Tideline** has the banks and glints, and **Fringe** adds board edges, contact shadows and cave rims. Include a one-cell margin around turns so the diagonal joins come along. Keep the water GIDs beneath the overlays for the water renderer. Do not cover the animated cells at Seven Falls with a second ripple.
+
+The [Burrwood terrain scene](../server/world-definitions/burrwood-cliff.js) positions three single-frame Pixel Studio projects. Export each at 1× with transparency to the same basename in [client/img/burrwood](../client/img/burrwood/). For the two banks, also export just the hidden snow layer at the same size with the suffix `-snow.png`. Keep the canvas margins intact so the snow and terrain line up.
+
+| Artwork | Top left tile | Walkability | Local preview |
+| --- | --- | --- | --- |
+| [Flying Yard cliff](../art/burrwood/flying-yard-cliff.pxa) | 16, 502 | Block columns 17–26 on rows 505–507. Leave the eastern steps open. The server checks the launch strip and deep water at the landing. | [Dive](http://127.0.0.1:18993/play/dive?sky=day) |
+| [The Heron Steps](../art/burrwood/heron-steps.pxa) | 97, 43 | Keep the five-tile trail at columns 101–105 clear through both landings. Block only the sandstone shoulders. | [Steps](http://127.0.0.1:18993/play/steps?sky=day) |
+| [The Upside Down roots](../art/burrwood/upside-down-roots.pxa) | 74, 607 | The hanging roots occupy the sky below the existing grass edge. Keep the island boundary unchanged. | [Roots](http://127.0.0.1:18993/play/roots?sky=day) |
+
+Use `?sky=night` to check the same locations after dark. The dive uses an existing `walk_down` frame and the water renderer for immersion. The splash and ripples are drawn at runtime.
 
 The [boardwalk sheet](../art/burrwood/boardwalk-edges.pxa) has three rows at atlas **32, 147** and a fourth at **6, 161**. Use the wet or dry trim on **Fringe** and space the posts on **Rails** several planks apart. Copy the adjoining water shadow with each bevel. The water renderer reads the top tile, so preserve the local shadow variant where two water surfaces overlap. Both this sheet and the mill hatches list their export alpha values in the source.
 
