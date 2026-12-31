@@ -41,6 +41,21 @@ test('only the outdoor foliage and combined comparisons replace the original shr
     expect(terrain('weather')).toBeUndefined();
 });
 
+test('only Stump Square with waterside effects projects trees before the terrain pass', () => {
+    const {simulation} = setup();
+    const landscape = {};
+    function mirror(focus, id=4, ambience=true) {
+        const frame = {view:{parallaxTime:0},scene:{id,weatherExposure:'outdoor'},lightOptions:{ambience}};
+        simulation.terrain(frame,{simulation:{focus}},new Map(),{landscape});
+        return frame.surfaceMirror;
+    }
+    expect(mirror('all')).toBe('surfaceMirror');
+    expect(mirror('waves')).toBe('surfaceMirror');
+    expect(mirror('waves',4,false)).toBeUndefined();
+    expect(mirror('weather')).toBeUndefined();
+    expect(mirror('all',3)).toBeUndefined();
+});
+
 test('only active outdoor walks simulate wildlife and a map change releases the shared instance', () => {
     const {simulation,draw} = setup();
     draw('fauna');

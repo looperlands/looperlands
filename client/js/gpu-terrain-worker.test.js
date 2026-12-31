@@ -186,6 +186,27 @@ test('rain mirrors the current building, lamp and actor textures and keeps rippl
     expect(reflections()).toEqual([]);
 });
 
+test('actor reflections load the projected landscape only on frames that rendered it', async () => {
+    const {gpu,view,frame,packet,input,sandbox,draw} = await scene({garden:false});
+    sandbox.importScripts('gpu-surfaces-worker.js');
+    const surfaces = new sandbox.self.GpuSurfaces(gpu,'burrwood');
+    input.landscape = landscape(gpu);
+    frame.surfaceGround = gpu.texture('surfaceGround');
+    packet.surfaceMode = 1;
+    view.entityData = [{waterX:50,depthY:56,drawData:[{shadowBody:'scenery'}]}];
+    const mirror = gpu.texture('surfaceMirror');
+    frame.surfaceMirror = mirror;
+    draw();
+    surfaces.draw(frame,packet,input);
+    expect(input.landscape.render).toHaveBeenCalledWith(mirror);
+    expect(gpu.flush).toHaveBeenCalledWith('surfaceMirror',mirror,true);
+    delete frame.surfaceMirror;
+    gpu.flush.mockClear();
+    draw();
+    surfaces.draw(frame,packet,input);
+    expect(gpu.flush).toHaveBeenCalledWith('surfaceMirror',undefined,false);
+});
+
 test('outdoor water mirrors actors in dry weather on maps without a material atlas', async () => {
     const {gpu,view,frame,packet,input,sandbox} = await scene({garden:false});
     sandbox.importScripts('gpu-surfaces-worker.js');

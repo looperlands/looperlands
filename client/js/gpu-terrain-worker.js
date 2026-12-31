@@ -195,7 +195,7 @@
 
             if (landscape) {
                 if (ground && frame.nightOpacity) this.palette.lightLandscape(landscape, frame.nightOpacity);
-                landscape.render();
+                landscape.render(frame.surfaceMirror);
             }
             if (cutoutLayers?.length) {
                 if (cutoutLayers.length === 1) frame.groundMask = cutoutLayers[0];

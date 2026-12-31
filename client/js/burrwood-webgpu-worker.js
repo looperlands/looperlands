@@ -106,10 +106,11 @@
         const hdr = 'rgba16float';
         const over = {color: {srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha'},
             alpha: {srcFactor: 'one', dstFactor: 'one-minus-src-alpha'}};
-        const [waves, swarm, terrain, light, sparks, blur, finish, landscape, trunks, crowns, forage, birds] = await Promise.all([
+        const [waves, swarm, terrain, light, sparks, blur, finish, landscape, trunks, crowns, reflections, forage, birds] = await Promise.all([
             compute('waves'), compute('swarm'), draw('terrain'), draw('light', hdr),
             draw('spark', hdr, 'point', {color: additive, alpha: additive}), draw('blur', hdr), draw('finish'),
             draw('landscape'), draw('trunks', format, 'woodlandVertex', over), draw('crowns', format, 'woodlandVertex', over),
+            draw('reflectedCrowns', 'rgba8unorm', 'reflectedTreeVertex', over),
             compute('forage'), draw('songbird', format, 'birdVertex', over)
         ]);
         if (visit !== current) return;
@@ -123,7 +124,7 @@
         mask = plan;
         const infoDevice = adapter?.info ?? device.adapterInfo;
         const name = [infoDevice?.vendor, infoDevice?.architecture].filter(Boolean).join(' ') || 'WebGPU';
-        engine = new Garden(device, format, {module, waves, swarm, terrain, light, sparks, blur, finish, landscape, trunks, crowns, forage, birds}, name);
+        engine = new Garden(device, format, {module, waves, swarm, terrain, light, sparks, blur, finish, landscape, trunks, crowns, reflections, forage, birds}, name);
     }
 
     function surface(device, format, width, height, alphaMode = 'opaque', gpu) {
@@ -174,12 +175,15 @@
             // Scene.trout starts on the next vec4 boundary after directSun at index 88.
             const troutOffset = 92;
             const koiOffset = troutOffset + 9 * 8;
-            this.uniforms = new Float32Array(koiOffset + 3*4 + 4);
+            const diveOffset = koiOffset + 3 * 4;
+            const boundsOffset = diveOffset + 4;
+            this.uniforms = new Float32Array(boundsOffset + 4);
             this.footprints = this.uniforms.subarray(32, 64);
             this.night = this.uniforms.subarray(64, 68);
             this.flights = this.uniforms.subarray(troutOffset,koiOffset);
-            this.koi = this.uniforms.subarray(koiOffset,koiOffset+12);
-            this.strike = this.uniforms.subarray(koiOffset+12);
+            this.koi = this.uniforms.subarray(koiOffset,diveOffset);
+            this.strike = this.uniforms.subarray(diveOffset,boundsOffset);
+            this.bounds = this.uniforms.subarray(boundsOffset);
         }
 
         clear() {
@@ -216,7 +220,7 @@
                 setNightLighting: (field, opacity, overlay) => {
                     try {this.setNightLighting(field, opacity, overlay);} catch (error) {stop(error);}
                 },
-                render: () => {try {engine?.renderLandscape();} catch (error) {stop(error);}},
+                render: mirror => {try {engine?.renderLandscape(mirror);} catch (error) {stop(error);}},
                 replacesEffect: id => /^trout[0-5]$/.test(id)};
             const buffer = (size, usage = GPUBufferUsage.STORAGE) => {
                 const b = device.createBuffer({size, usage});
@@ -272,6 +276,7 @@
             }
             this.woods = bind(device, p.trunks, {...treeInputs, 16: ferns.createView()});
             this.leaves = bind(device, p.crowns, treeInputs);
+            this.reflections = bind(device, p.reflections, treeInputs);
             const fields = [buffer(width * height * 8), buffer(width * height * 8)];
             const ground = this.source.createView(), water = map.createView();
             this.groups = fields.map((previous, i) => {
@@ -375,6 +380,8 @@
             const breeze = this.layers.breeze = outside ? new self.BurrwoodWind(view,view.weather) : undefined;
             this.layers.branches.fill(0);
             this.layers.directSun = 0;
+            const scene = view.scene;
+            this.bounds.set([scene.x,scene.y,scene.x+scene.width,scene.y+scene.height]);
             this.koi.fill(0);
             this.layers.dive = undefined;
             this.layers.shelter = 0;
@@ -389,7 +396,7 @@
             return this.layers;
         }
 
-        renderLandscape() {
+        renderLandscape(mirror) {
             const {p, device, groups, phase, width, height} = this;
             this.uniforms[88] = this.layers.directSun;
             this.uniforms[89] = this.layers.shelter;
@@ -415,12 +422,13 @@
             pass.dispatchWorkgroups(Math.ceil(this.birds.instances / 32));
             pass.end();
             render(commands, this.land.view(), p.landscape, groups[phase].landscape);
-            this.plums?.render(commands, this.uniforms);
+            this.plums?.render(commands, this.uniforms, !!mirror);
             const firstPlant = this.treeCount + mask.posts.length;
             render(commands, this.plants.view(), p.trunks, this.woods, null,
                 mask.models.length / 4 - firstPlant, firstPlant);
             render(commands, this.trunks.view(), p.trunks, this.woods, null, this.treeCount);
             render(commands, this.crowns.view(), p.crowns, this.leaves, null, firstPlant);
+            if (mirror) render(commands, mirror.createView(), p.reflections, this.reflections, null, this.treeCount);
             if (!this.gpu) device.queue.submit([commands.finish()]);
             this.phase = 1 - phase;
             this.ready = true;

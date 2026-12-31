@@ -136,22 +136,6 @@
             wings,stone,moss,pile,leaf,foam,mist,beds};
     }
 
-    // Mirror the actual swaying crown from this frame. Clip both sides of
-    // the reflection together so a camera edge cannot stretch the last row.
-    function reflectTrees(gpu,landscape,ox,oy) {
-        if (!landscape?.treeSites || !landscape.canopy) return;
-        const sites = landscape.treeSites;
-        for (let i=0;i<sites.length;i+=4) {
-            const base = sites[i+1]+oy;
-            const x = sites[i]+ox;
-            const half = Math.floor(sites[i+2]/2);
-            const left = Math.max(0,x-half), right = Math.min(gpu.width,x+half);
-            const h = Math.min(base,gpu.height-base,sites[i+3]);
-            if (h<=20 || left>=right) continue;
-            gpu.draw('surfaceMirror',landscape.canopy,left,base-h,right-left,h,left,base+h,right-left,-h,{alpha:.68});
-        }
-    }
-
     function currents(art,paint,t,snags) {
         snags.forEach(({x,y,dx,dy,span},i)=>{
             const cx = x*tile+8, cy = y*tile+8;
@@ -235,7 +219,7 @@
     class BurrwoodWaterside {
         constructor(gpu) {this.gpu = gpu;}
 
-        draw(frame,landscape) {
+        draw(frame) {
             const {view,scene,lightOptions,breeze} = frame;
             if (frame.mapId!=='burrwood' || scene?.weatherExposure!=='outdoor' ||
                 view.ambienceEnabled===false || lightOptions?.ambience===false) return;
@@ -263,7 +247,6 @@
             if (shore.snags) currents(art,paint,t,shore.snags);
             if (shore.dragonflies) dragonflies(art,paint,t,dt,frame,shore.dragonflies);
             if (scene.id===2) tributaries(art,paint,t);
-            if (scene.id===4) reflectTrees(gpu,landscape,ox,oy);
             if (scene.id===206) spray(art,paint,t,view.reducedMotion ? undefined : breeze);
         }
 
