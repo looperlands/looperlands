@@ -159,5 +159,20 @@ export function grow(seed) {
             drift.push(x, y, range(.87, 1.52), kind, i/count, range(4, 8), range(3, 7), rng.next());
         }
     }
-    return new Float32Array([...back, ...litter, ...wood, ...front, ...drift]);
+    // Vary maturity separately from crown shape. Scale around the root before
+    // rasterising so even the smaller trees keep sharp, single-pixel details.
+    const size = .8 + (hash(seed, 3) % 21) / 100;
+    const parts = new Float32Array([...back, ...litter, ...wood, ...front, ...drift]);
+    for (let i = 0; i < parts.length; i += STRIDE) {
+        const kind = parts[i+3];
+        parts[i] *= size;
+        parts[i+1] *= size;
+        if (kind === WOOD) {
+            parts[i+4] *= size;
+            parts[i+5] *= size;
+            parts[i+6] *= size;
+        }
+        if (kind !== DRIFT && kind !== GUST && kind !== FALLEN) parts[i+2] *= size;
+    }
+    return parts;
 }

@@ -159,6 +159,6 @@ fn fanInk(d:vec2f, base:vec4f, shape:vec4f) -> vec3f {
     let p = floor(input.position.xy) % frame.artSize - frame.root;
     let b = input.base;
     if (b.w == 0.) { return vec4f(woodInk(p,b,input.shape)/255.,1.); }
-    if (b.w == 7.) { return vec4f(hollow(p-b.xy,input.shape.w)/255.,1.); }
+    if (b.w == 7.) { return vec4f(hollow(round((p-b.xy)*9./b.z),input.shape.w)/255.,1.); }
     return vec4f(fanInk(p-b.xy,b,input.shape)/255.,1.);
 }

@@ -17,6 +17,16 @@ test('returning to a seed recovers the same tree, including its petal sources', 
     assert.deepEqual(grow(1001), original);
 });
 
+test('maturity varies trunk thickness while keeping the foot centred on the same tile', () => {
+    const radii = [];
+    for (let seed = 1; seed <= 64; seed++) {
+        const [x, , radius] = parts(seed).find(part => part[3] === WOOD);
+        assert.equal(x, 0);
+        radii.push(radius);
+    }
+    assert.ok(Math.max(...radii) > 1.15 * Math.min(...radii));
+});
+
 test('each drifting petal originates at a flower cluster, including the burst on a gust', () => {
     const rows = parts(64);
     const blooms = rows.filter(part => part[3] === BLOSSOM);
