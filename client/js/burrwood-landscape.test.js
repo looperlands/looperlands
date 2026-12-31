@@ -27,6 +27,7 @@ test('streams carry the authored current over still water and through the expose
     expect(velocity(87, 10)).toEqual([0, speed]); // Heron Brook
     expect(velocity(19, 109)).toEqual([0, speed]); // Millrace
     expect(velocity(132, 539)).toEqual([0, speed]); // painted water at Seven Falls
+    expect(velocity(142, 539)).toEqual([0, speed]); // beneath the reeds beside the falls
     expect(velocity(129, 548)).toEqual([0, speed]);
     expect(velocity(121, 26)).toEqual([0, 0]); // still water
     expect(plan.wet(16 * map.width + 154)).toBe(false); // dry dock, diagonal cutout
@@ -41,22 +42,22 @@ test('the Heron jetty uses river crests instead of synchronised ripple tiles and
     }
     const lily = 57 * map.width + 152;
     expect(map.data[lily].filter(id => !replaced(id, lily))).toContain(1902);
-    // Outside the simulated water, retain the original painted ripple.
+    // Keep the original painted ripple under the mill.
     const painted = 113 * map.width + 21;
     expect(map.data[painted].filter(id => !replaced(id, painted))).toContain(1679);
 });
 
-test('every visible pool has its opaque water base removed, including The Siphon and the painted rows below Seven Falls', () => {
-    const uncovered = [];
+test('every Burrwood water base joins the river, including covered edges and the darker pools', () => {
+    const mismatches = [];
     let dark = 0;
-    map.data.forEach((_, index) => {
-        if (!plan.wet(index)) return;
-        const stack = [map.data[index]].flat();
-        const removed = stack.filter(gid => replaced(gid, index));
-        if (!removed.some(gid => (gid >= 36 && gid <= 42) || (gid >= 106 && gid <= 112))) uncovered.push(index);
-        if (removed.some(gid => gid >= 106 && gid <= 112)) dark++;
+    map.data.forEach((stack, index) => {
+        // Blocked tiles start with the invisible collision marker.
+        const base = Array.isArray(stack) ? stack[stack[0] === 120 ? 1 : 0] : stack;
+        const water = (base >= 36 && base <= 42) || (base >= 106 && base <= 112);
+        if (plan.wet(index) !== water || (water && !replaced(base, index))) mismatches.push(index);
+        if (base >= 106 && base <= 112) dark++;
     });
-    expect(uncovered).toEqual([]);
+    expect(mismatches).toEqual([]);
     expect(dark).toBeGreaterThan(3000);
     for (let y = 538; y <= 540; y++) for (let x = 123; x <= 141; x++) {
         const i = y * map.width + x;
@@ -67,12 +68,28 @@ test('every visible pool has its opaque water base removed, including The Siphon
     expect(replaced(4865, 537 * map.width + 123)).toBe(false);
 });
 
-test('the original water plants stay over live water, including overlapping stamps at Seven Falls', () => {
+test('only covered water within a channel gets a river underneath the artwork', () => {
+    const covered = [120, 37, 6021, 788];
+    const sample = self.BurrwoodLandscape.plan({
+        width: 3, height: 1, data: [covered, [120, 14, 788], covered],
+        channels: [{x: 0, y: 0, width: 2, rows: [[]]}]
+    });
+    expect(sample.wet(0)).toBe(true);
+    expect(sample.wet(1)).toBe(false); // Same tree over dry land.
+    expect(sample.wet(2)).toBe(false); // Painted water beyond the channel.
+    expect(sample.replaces({tileid: 36, cellid: 2})).toBe(false);
+});
+
+test('the Briarberry bank, Seven Falls reeds and overlapping water plants stay over live water', () => {
     const stack = (x, y) => {
         const index = y * map.width + x;
         expect(plan.wet(index)).toBe(true);
         return map.data[index].filter(gid => !replaced(gid, index));
     };
+    expect(stack(11, 68)).toContain(6021); // Curved bank below a transparent tree corner.
+    expect(stack(142, 539)).toContain(1497);
+    expect(stack(143, 539)).toContain(1498);
+    expect(stack(145, 539)).toContain(2631); // Mailbox post.
     expect(stack(121, 26)).toContain(1901);
     expect(stack(15, 109)).toEqual(expect.arrayContaining([1902, 5149]));
     expect(stack(122, 548)).toEqual(expect.arrayContaining([5164, 5212]));

@@ -97,6 +97,8 @@
                     surface[i] = wet;
                     surface[i + 1] = vx;
                     surface[i + 2] = vy;
+                    // Remember gaps inside a channel separately from tiles outside it.
+                    surface[i + 3] = 1 - wet;
                 }
             });
         }
@@ -107,6 +109,7 @@
         const {width, height, basin, village} = map;
         const surface = waterMap(map);
         const wet = cell => surface[cell * 4] === 1;
+        const channelGap = cell => surface[cell * 4 + 3] === 1;
         const {trees, remove} = self.BurrwoodTrees.find(map);
         const plants = [], posts = [], movingTiles = new Map(), casterOffsets = new Map();
         const ferns = {first: 1903, columns: 12, rows: 2};
@@ -137,8 +140,11 @@
         // Open these cells only in this renderer's copy of the water mask.
         const fallsPool = id => id >= 4929 && id <= 5075 && (id - 4929) % 64 < 19;
         function visit(id, cell) {
-            if (fallsPool(id)) surface[cell * 4] = 1;
-            if (meadow(id) || timber(id) || waterBase(id)) terrain[cell * 2] = id;
+            // A tree, bank or reed can hide a water base from the channel mask.
+            // Run the river underneath it so its transparent pixels never form a square shore.
+            const water = waterBase(id);
+            if (fallsPool(id) || (water && channelGap(cell))) surface[cell * 4] = 1;
+            if (meadow(id) || timber(id) || water) terrain[cell * 2] = id;
             if (crossing(id)) terrain[cell * 2 + 1] = id;
             const x = cell % width, y = Math.floor(cell / width);
             if (sundewLip(id, x, y)) {
@@ -167,9 +173,9 @@
             if (id === 9344 || id === 9408 || fallsPool(id) || (id === 12946 && terrain[tile.cellid * 2 + 1] === id)) return true;
             if (remove.has(id) || movingTiles.get(tile.cellid) === id || crossing(id) || meadow(id) || timber(id)) return true;
             if (caveFloor(id) && ground === id) return true;
-            // The river already draws its own crests. The painted ripple
-            // animates every copy in lockstep, exposing the tile grid.
-            return (waterBase(id) || id === 1679) && wet(tile.cellid);
+            // Replace synchronised painted ripples only on the exposed channel.
+            if (id === 1679) return wet(tile.cellid) && !channelGap(tile.cellid);
+            return waterBase(id) && wet(tile.cellid);
         }
         // Tall objects share a pass above the player. Reserve the gap
         // between the trees and the low plants for the moving pendulums.
