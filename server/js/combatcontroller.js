@@ -173,10 +173,11 @@ class CombatController {
         if (same(player, point)) { this.reserveNextTile(encounter,point.next); return; }
         const dx = point.x - player.x, dy = point.y - player.y;
         const speed = player.getMoveSpeed(), cost = Math.hypot(dx,dy)*speed;
-        // Network stalls can batch many normally completed tiles, independently of
-        // the client's two-tile frame catch-up. Keep up to one second of elapsed
-        // credit, while still charging every tile and bounding idle speed credit.
-        const maxBudget = Math.max(MOVEMENT_BATCH_WINDOW, 2*Math.SQRT2*speed);
+        // A reserved step was already in flight before its completion report could
+        // be delayed. Cap the following batch separately, still charging every step
+        // against elapsed server time. Idle players keep the original limit.
+        const inFlight = encounter.nextTile && same(encounter.nextTile, point) ? cost : 0;
+        const maxBudget = Math.max(MOVEMENT_BATCH_WINDOW + inFlight, 2*Math.SQRT2*speed);
         const budget = Math.min(maxBudget, encounter.moveBudget + now-encounter.moveBudgetAt);
         const valid = now >= encounter.lockUntil && Math.abs(dx)<=1 && Math.abs(dy)<=1
             && budget+35 >= cost && this.playerCanMove(encounter,point.x,point.y)

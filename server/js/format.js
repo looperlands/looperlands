@@ -9,6 +9,7 @@ var _ = require('underscore'),
             this.formats[Types.Messages.BEACH_WAVES] = ['s', 'n', 'n'];
             this.formats[Types.Messages.COMPANION_HEALING] = ['b'];
             this.formats[Types.Messages.COURIER_TRAIL] = ['b'];
+            this.formats[Types.Messages.CLIFF_DIVE] = [];
             this.formats[Types.Messages.BOWLING] = ['s', 'n', 'n', 'n', 'n'];
             this.formats[Types.Messages.PIANO] = ['s', 'n'];
             this.formats[Types.Messages.BAND] = ['s', 'n', 'n'];

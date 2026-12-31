@@ -3,7 +3,7 @@ const map = require('../server/maps/world_server_burrwood.json');
 const blocked = new Set(map.collisions);
 const base = 'http://127.0.0.1:18993';
 const catalog = {
-    defaults: {mapId: 'main', nftId: 'default'},
+    defaults: {mapId: 'main', nftId: 'default', weaponId: 'sword1', weaponLevel: 0},
     avatars: [{name: 'Woodland Folk · Nell Quill', nftId: 'nell'}],
     weapons: [{id: 'rod', nftId: 'rod', fishingRod: true}, {id: 'sword', nftId: 'sword'}]
 };
@@ -34,7 +34,7 @@ async function open(id, session, path = '/gpu/', query = {}) {
 
 test('each link starts a fresh local session on open ground in its own Burrwood scene', async () => {
     const destinations = {falls: 206, cascade: 206, mere: 205, heron: 2, square: 4, clubhouse: 599, windows: 599, toothmark: 3, orchard: 975, grove: 405, trail: 12,
-        siphon: 11, run: 12, crossing: 7, crown: 8, yard: 204, lower: 206, upside: 207, pool: 4,
+        siphon: 11, run: 12, crossing: 7, crown: 8, yard: 204, lower: 206, upside: 207, pool: 4, steps: 2, roots: 207,
         glen: 4, bank: 2, briar: 1, hollow: 1, log: 1, rookery: 6, spring: 2, koi: 205,
         plum: 4, plumpond: 1, plumrun: 12, plumfalls: 206,
         shrubs: 4, bracken: 5, woodland: 4, brook: 2, dock: 2, jetty: 2, kite: 7, pads: 205, dam: 3, lamps: 4, campfire: 2, autumn: 5, pier: 206};
@@ -95,6 +95,14 @@ test.each([
     const {res,request} = await open(spot, {sessionId:'local'}, '/play/'+spot, query);
     expect(JSON.parse(request.mock.calls[1][1].body)).toMatchObject({mapId:'burrwood',timeOfDay});
     expect(res.redirect).toHaveBeenCalledWith(303, '/?sessionId=local');
+});
+
+test('the dive preview starts on the open Flying Yard rim with the starter weapon', async () => {
+    const {request} = await open('dive', {sessionId: 'local'}, '/play/dive', {sky: 'day'});
+    const settings = JSON.parse(request.mock.calls[1][1].body);
+    expect(settings).toMatchObject({mapId: 'burrwood', x: 21, y: 504, checkpointId: 13, timeOfDay: '12:00'});
+    expect(settings.weaponId).toBe(catalog.defaults.weaponId);
+    expect(blocked.has(settings.y * map.width + settings.x)).toBe(false);
 });
 
 test('ordinary clubhouse play uses saved gameplay defaults without any renderer or camera overrides', async () => {
