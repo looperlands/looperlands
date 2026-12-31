@@ -652,14 +652,15 @@ test.each([
     ['Kingfisher pond', 124, 136, 137, 'tap'],
     ['Kingfisher pond', 124, 136, 137, 'E'],
     ['Stump Square bank', 77, 121, 122, 'E'],
-    ['Post bridge pier', 81, 121, 123, 'E']
-])('%s at %i,%i casts with E and reels at row %i with %s without moving', async (_, x, y, targetY, input) => {
+    ['Post bridge pier', 81, 121, 123, 'E'],
+    ['Plum Forest pond', 132, 944, 943, 'E', 'petalfin']
+])('%s at %i,%i casts with E and reels at row %i with %s without moving', async (_, x, y, targetY, input, fish = 'alderdace') => {
     jest.spyOn(Math, 'random').mockReturnValue(0);
     const {game, axios} = mapFishingFixture('burrwood', x, y);
     game.startFishing.mockRestore();
     game.showFishingPrompt = jest.fn();
     game.getMouseGridPosition = () => ({x, y: targetY});
-    axios.get.mockResolvedValue({data: {...catchResponse.data, fish: 'alderdace'}});
+    axios.get.mockResolvedValue({data: {...catchResponse.data, fish}});
     game.interact();
     expect(axios.get).toHaveBeenCalledWith('/session/session/requestFish/' + game.map.getLakeName(x, targetY) + '/' + x + '/' + targetY);
     const reel = () => input === 'tap' ? game.click() : game.interact();
@@ -799,10 +800,11 @@ test('a vending machine cast still needs an aligned target one or two tiles away
 
 test('Burrwood catches resolve to a sprite at every client scale', () => {
     const {game} = setup();
-    const {fishingAreas} = require('../maps/world_client_burrwood.json');
+    const {baseFishingTiles, fishingAreas} = require('../maps/world_client_burrwood.json');
     const lakes = require('../../server/js/lakes');
-    const species = new Set([...fishingAreas.flatMap(area => area.fish.map(row => row.item)),
-        ...Object.keys(lakes.burrwoodMillpool.fish), ...Object.keys(lakes.burrwoodLava.fish)]);
+    const regions = [...new Set(Object.values(baseFishingTiles))];
+    const species = new Set(regions.flatMap(id => Object.keys(lakes[id].fish)));
+    for (const area of fishingAreas) for (const {item} of area.fish) species.add(item);
     game.sprites = {};
     for (const id of species) game.sprites[id] = require('../sprites/' + id + '.json');
     game.initFish();

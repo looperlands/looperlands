@@ -53,6 +53,21 @@ test('land and water sprites stay inside the exported sheet and freeze under red
     expect(draw(480, data, {reducedMotion: true})).toEqual(draw(880, data, {reducedMotion: true}));
 });
 
+test('the harvest and notebook icons use the same rows as the botanical sheet', () => {
+    let botanicals;
+    vm.runInNewContext(fs.readFileSync(require.resolve('./burrwood-botanicals'), 'utf8'), {
+        define: (_, factory) => {botanicals = factory();},
+        document: {createElement: () => ({style: {}, setAttribute() {}})}
+    });
+    const {plants} = require('../../server/world-definitions/burrwood-botanicals');
+    const {height} = sheet('botanicals');
+    expect(height).toBe(plants.length * 16);
+    for (const {item} of plants) {
+        const top = parseFloat(botanicals.icon(item.row).style.backgroundPositionY) / 100;
+        expect(top * (height - 16)).toBeCloseTo(item.row * 16);
+    }
+});
+
 test('sip burst settles, shows only in-range plants and expires even if the next packet is late', async () => {
     const draw = await worker('brewing');
     const data = {actors: {1: {fx: 'firefly', seconds: 40, startedAt: 0, plants: [[2, 1], [16, 1]], radius: 6}}};
@@ -138,7 +153,7 @@ test('the Journal reopens a labelled recipe at the kettle and never starts a mix
     index.children[0].children[2].click();
     expect(detail.children.some(item => item.textContent?.includes('Sunplum'))).toBe(true);
     expect(detail.querySelector('button')).toBeUndefined();
-    expect(index.children[1].children.some(row => row.textContent?.includes('Legendary · 0 / 9'))).toBe(true);
+    expect(index.children[1].children.some(row => row.textContent?.includes('Legendary · 0 / 11'))).toBe(true);
     index.children[0].children[1].click();
     page.update();
     expect(detail.children.some(item => item.textContent === 'Stump Square')).toBe(true);

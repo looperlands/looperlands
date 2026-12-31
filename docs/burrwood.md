@@ -193,7 +193,7 @@ Follow a [swimming route](Burrwood-Walkthrough.html#ponds) or walk south from on
 
 At the north end of the Flying Yard pond, take the stone steps on the east bank up to **21, 504**. Press **E** or tap **Dive** on the pale rock lip to jump. Swim northeast and climb the steps again. Walking into the rim stops you there.
 
-Seven [alder duck families](../art/burrwood/alder-ducks.pxa) and seven [copper teal](../art/burrwood/copper-teal.pxa) swim in 14 ponds. Their animations play as harmless map effects. Export each 100-frame Pixel Studio project as a 10 × 10 grid of 144 × 96 frames at 1×. Keep the centre of each effect at the bottom of its circuit and the visible frames over water.
+Eight [alder duck families](../art/burrwood/alder-ducks.pxa) and seven [copper teal](../art/burrwood/copper-teal.pxa) swim in 15 ponds. Their animations play as harmless map effects. Export each 100-frame Pixel Studio project as a 10 × 10 grid of 144 × 96 frames at 1×. Keep the centre of each effect at the bottom of its circuit and the visible frames over water.
 
 ### Morel’s Kettle
 
@@ -216,6 +216,8 @@ Long adds 10 seconds. Moonlit adds 20 seconds and slows attacks. Strong and Over
 | Coalfin + Velvetcap + Woodmint | Cindercoat prevents vent burns and reduces incoming melee damage by 8% for 90 seconds. |
 | Glassjaw + Reedheart + Cinderfig | Glasswater halves vent damage, widens the target by 12% and gives a 35% chance at a second fishing roll for 60 seconds. Matching rod perks take precedence. |
 | Sunforge koi + Emberbloom + Copperbulb | Forgeheart reflects 22% of ordinary melee hits and adds 12% melee damage. Attack speed drops 10% for 45 seconds. |
+| Petalfin + Plumheart + Woodmint | Plum Blossom Tea lights up ripe plants within 12 tiles and widens the fishing target by 12% for 90 seconds. |
+| Petalfin + Fallstar + Glass Lotus | Starfall Draught doubles the catch target for 90 seconds. Every cast rolls twice and keeps the rarer catch. Lucky and Upper Hand already give their respective bonuses and do not stack. |
 | Sunplum + Alder dace | Silvercurrent has a 25% chance to roll twice and keep the rarer catch. The fishing target shrinks by 15%. |
 | Skipper Nut + Woodmint | Lucky Pockets adds haste and a 15% chance to retry an empty ordinary creature drop for provisions. You draw more aggro. |
 | Glow Morel + Woodmint | Foxfire marks ripe plants within six tiles and reduces stealth. Try a Wisp finish to extend its reach. |
@@ -224,9 +226,11 @@ Long adds 10 seconds. Moonlit adds 20 seconds and slows attacks. Strong and Over
 
 **Rare** shows the special plants. Tap an empty stack for a clue. Step beside a plant and use **E** or tap the prompt. Skim floating plants from the bank or dock directly beside them. After skimming, **E** casts again. No rod is needed to gather. Each avatar gets a personal patch per species. When the patch grows back it moves to another spot in the same area. Very rare plants take six hours to grow back. Dew halves drawbacks, rounded up in magnitude. Buoyant adds eight percentage points to the fishing target width bonus.
 
+Plumheart grows along the paths around the Plum Forest pond. Look for its pink petals and golden centre. After you pick it, a new plant appears at a different spot in 15 minutes.
+
 Look for Goldthistle and Foamflower around Stump Square, Whorlweed at Kingfisher Reach, Lotus Berry in Sundew Mere, Fallstar at Seven Falls and Prismcap in Glowcap Basin. Trout Run has Rudderleaf and Minnow Pea. Look for rising drops under Rainbell and Batberry in The Upside Down. Toastroot and Hearth Rose grow inside the Long Table. Finish **Two Tugs for Up** to reach Tidecurl and Glass Lotus on Pike’s dock. Two more plants grow behind secret passages. The kettle’s **Hint** button offers clues to special combinations.
 
-Press **X** or **J** and choose **Notebook** alongside Quests and the Field Guide. **Recipes** shows Morel’s suggestions and your last 20 distinct mixtures. **Plants** lists all 16 special plants with their habitats, current stock and regrowth timers. **Discoveries** tracks nine special and nine legendary brews. Select a question mark for a clue. Bottle a recipe to record it permanently in that collection, even after it leaves the recent list. Different finishes and substitutions for the same result count once. Choose **Mix again** beside a kettle to restore the ingredients without spending anything.
+Press **X** or **J** and choose **Notebook** alongside Quests and the Field Guide. **Recipes** shows Morel’s suggestions and your last 20 distinct mixtures. **Plants** lists all 17 special plants with their habitats, current stock and regrowth timers. **Discoveries** tracks nine special and eleven legendary brews. Select a question mark for a clue. Bottle a recipe to record it permanently in that collection, even after it leaves the recent list. Different finishes and substitutions for the same result count once. Choose **Mix again** beside a kettle to restore the ingredients without spending anything.
 
 Open **Inventory → Items** for harvested herbs and bottled potions. Matching recipes stack. A different finish or label gets a separate slot. Choose **Assign slot** or drag a stack to a quick slot and use keys **1–4**. The assignment survives drinking the last bottle and brewing more. Only pinned potions appear on the field bar. Bottle color follows the strongest main ingredient, with a consistent tie break. Plants give round flasks, loot gives square ones, fish give tall ones and rare herbs or secret recipes give diamond bottles.
 
@@ -242,13 +246,16 @@ The Journal’s ink illustrations are in [art/journal/brewing.pxa](../art/journa
 
 ### Fishing
 
-The regional waters have 26 [fish](../art/fishing/burrwood-fish.pxa) and seven [lost objects](../art/fishing/burrwood-oddities.pxa), each object found at one pier and in its regional waters. For the legendary fish try Kingfisher bend (Willow veil), Reed beds (Lotus crown) and Spray pier (Warden of the Falls). Pike’s dock adds 13 exclusive catches. The [three lava fish and a lost key](../art/fishing/burrwood-lava.pxa) bring the Burrwood collection to 50.
+Starfall Draught needs two plants with six-hour regrowth timers. Skim Fallstar at Seven Falls and finish with Glass Lotus from Pike’s dock. Save the bottle for water with legendary fish, such as Kingfisher bend. Two rolls raise the chance of hooking a legendary from 0.2% to 0.3996% per cast. You still need to land the fish. The Plum Forest pond supplies Petalfin and has no legendary fish.
+
+The regional waters have 27 [fish](../art/fishing/burrwood-fish.pxa) and seven [lost objects](../art/fishing/burrwood-oddities.pxa), each object found at one pier and in its regional waters. For the legendary fish try Kingfisher bend (Willow veil), Reed beds (Lotus crown) and Spray pier (Warden of the Falls). Pike’s dock adds 13 exclusive catches. The [three lava fish and a lost key](../art/fishing/burrwood-lava.pxa) bring the Burrwood collection to 51.
 
 Speak to **Bobbin**, the otter in a straw hat on the pier just south of Oak Hall. He gives your avatar a permanent **Willow Rod** when you start **A Bite for Bobbin**. It lives in **Tools**. Click open water **one or two tiles north, south, east or west** of your feet to cast automatically. Diagonal casts do not work. The Willow Rod starts at level 1. Bobbin can upgrade it for Burrwood during [Every Colour of Morning](#every-colour-of-morning). You can also use a levelled NFT rod.
 
 | Banks | Rod level | Possible catches | Test cast from → to |
 | --- | --- | --- | --- |
 | Briarberry Covert, The Heron Steps, Stump Square, Kingfisher Reach and The Flying Yard | 1 | Alder dace, Foxfin trout, Acorn chub, Quillfin, Waxseal carp, Sunletter, Briar barb, Kingfisher dart, Willow veil, Fish petition, Rubber duck, Tiny violin | Stump Square **77, 125** → **77, 124** or **77, 123** |
+| Plum Forest pond | 1 | Petalfin, Alder dace, Foxfin trout, Kingfisher dart | South bank **132, 944** → **132, 943** |
 | Toothmark Dam, Trout Run and Sundew Mere | 2 | Reed loach, Plumgill, Mudbutton, Catkin perch, Sundew goby, Ribbon roach, Lantern belly, Dam runner, Lotus crown, Left sock, Bag of water | Toothmark Dam **25, 107** → **24, 107** |
 | The Siphon and Seven Falls | 3 | Root skulker, Rainbow char, Pebble bullhead, Mistfin, Copper whisker, Echo eel, Spraywing, Warden of the Falls, False teeth, Royal plunger | Seven Falls **148, 545** → **148, 546** |
 | Lavaland · Cinder Orchard | 2 | Coalfin, Glassjaw, Sunforge koi, Kiln key | Copper bridge **44, 951** → **46, 951** or **42, 951** |
@@ -553,7 +560,13 @@ The WebGPU landscape selects complete Crown stamps by their bottom middle tile. 
 
 ### Plum Forest
 
-From Stump Square, walk to the [orchard sign](http://127.0.0.1:18993/world/plumgate) on the southern loop and follow the trail. The [forest entrance](http://127.0.0.1:18993/world/plumforest) has a trail back to the square. Paths lead around a [fishable pond](http://127.0.0.1:18993/world/plumpool). Both trail landings are checkpoints.
+In Stump Square, cross the wooden bridge south of the striped balloon. Follow the road southwest. South of the glowing teal portal, take the [dirt path between the flowering plums](http://127.0.0.1:18993/world/plumgate). Walk straight through to [Plum Forest](http://127.0.0.1:18993/world/plumforest). The path north of the pond takes you back. Both approaches have checkpoints.
+
+For **A Pocketful of Plums**, find [Petal](http://127.0.0.1:18993/world/plumpetal), the rabbit north of the balloon in Stump Square. Ask about her folded ear. The Journal tracks each dormouse separately. Use **E** or tap beside a dormouse to call it. Your new companions follow your footsteps around the pond. Bring all three to the leaf nest in the clearing south of the pond, tuck them in and tell Petal. After that, visit the nest whenever you want company on a walk. Your companions head home automatically when you leave the forest.
+
+The forest has fourteen wildlife spots. Look for fox kits, butterflies, robins, hedgehogs, frogs, otters, ducks and sky jays for the wildlife album. The three [dormice and their nest](../art/burrwood/dormice.pxa) have their own [Journal illustration](../art/journal/dormice.pxa). The local Toolbox includes five **Side stories** starting points for Petal, the trail, the nest, the trip home and a return visit.
+
+You can also visit without the quest. Pick Plumheart on the paths around the [pond](http://127.0.0.1:18993/world/plumpool) and catch Petalfin with a level 1 rod. Both ingredients are exclusive to this forest. Combine them in either order at a Burrwood kettle and finish with Woodmint from Stump Square to bottle Plum Blossom Tea.
 
 In scene 991 the two plum Crown stamps (first GIDs 484 and 489) grow flowering trees in WebGPU. Keep a complete 5 × 6 stamp with a blocked root. The other Crown stamps keep their green foliage.
 

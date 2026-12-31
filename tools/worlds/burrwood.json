@@ -2704,11 +2704,69 @@
       "start": "hello",
       "nodes": {
         "hello": {
-          "text": "Petal touches her nose to your boot. One ear is folded like an envelope.",
+          "text": "Petal touches her nose to your boot. One ear is folded like an envelope. A plum stone slips out.",
           "options": [
             {
               "text": "Hold out a hand.",
-              "goto": "visit"
+              "goto": "visit",
+              "conditions": [
+                {
+                  "if_not": "quest_ready",
+                  "quest": "BURR_PLUM"
+                }
+              ]
+            },
+            {
+              "text": "What else is in that ear?",
+              "goto": "plums",
+              "conditions": [
+                {
+                  "if_not": "quest_open",
+                  "quest": "BURR_PLUM"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "BURR_PLUM"
+                }
+              ]
+            },
+            {
+              "text": "Where did you see the dormice?",
+              "goto": "directions",
+              "conditions": [
+                {
+                  "if": "quest_open",
+                  "quest": "BURR_PLUM"
+                },
+                {
+                  "if_not": "quest_ready",
+                  "quest": "BURR_PLUM"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "BURR_PLUM"
+                }
+              ]
+            },
+            {
+              "text": "All three are tucked in.",
+              "goto": "home",
+              "conditions": [
+                {
+                  "if": "quest_ready",
+                  "quest": "BURR_PLUM"
+                }
+              ]
+            },
+            {
+              "text": "How are the dormice?",
+              "goto": "walk",
+              "conditions": [
+                {
+                  "if": "quest_completed",
+                  "quest": "BURR_PLUM"
+                }
+              ]
             },
             {
               "text": "Leave quietly.",
@@ -2721,6 +2779,53 @@
         },
         "leave": {
           "text": "Petal goes back to counting raindrops."
+        },
+        "plums": {
+          "text": "A sketch unfolds. Three dormice chase windblown plums across a pond. In the next picture each is alone, far from home. Petal takes a stub of charcoal and draws you beside the empty nest.",
+          "options": [
+            {
+              "text": "I’ll walk them home.",
+              "goto": "accept",
+              "conditions": [
+                {
+                  "if_not": "quest_open",
+                  "quest": "BURR_PLUM"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "BURR_PLUM"
+                }
+              ]
+            },
+            {
+              "text": "Maybe later.",
+              "goto": "leave"
+            }
+          ]
+        },
+        "accept": {
+          "text": "Petal slips three plums into your pocket. Cross the wooden bridge south of the striped balloon. Follow the road southwest. Below the teal portal, walk south between the blossoms into Plum Forest.",
+          "actions": [
+            {
+              "type": "handout_quest",
+              "quest": "BURR_PLUM"
+            }
+          ]
+        },
+        "directions": {
+          "text": "Petal draws the path south of the teal portal. In Plum Forest, check the pond’s north bank and both clearings. Press E beside each dormouse in any order. They’ll follow you in a line."
+        },
+        "home": {
+          "text": "Petal sketches a Plumheart flower, a Petalfin and a sprig of Woodmint beside a kettle. She draws three tiny tails, too. Visit the leaf nest to take the dormice for a walk.",
+          "actions": [
+            {
+              "type": "complete_quest",
+              "quest": "BURR_PLUM"
+            }
+          ]
+        },
+        "walk": {
+          "text": "Petal shows you a sketch of three tiny tails in a line behind your boots. Press E at the leaf nest under the flowering plum south of the pond to take them for a walk."
         }
       }
     },
@@ -8440,6 +8545,15 @@
       "volume": 0.47
     },
     {
+      "id": "plum-trail",
+      "name": "Plum Forest trail",
+      "preset": "upload:burrwood-oak-canopy--14f52e0c2d967e6ac8902e537ee519e5e9058a39f340bb8cd1b8394e3a10740e.wav",
+      "x": 131,
+      "y": 921,
+      "radius": 9,
+      "volume": 0.26
+    },
+    {
       "id": "plum-west",
       "name": "Western plum grove",
       "preset": "upload:burrwood-oak-canopy--14f52e0c2d967e6ac8902e537ee519e5e9058a39f340bb8cd1b8394e3a10740e.wav",
@@ -10902,6 +11016,264 @@
         "columns": 12,
         "frames": 144,
         "fps": 7
+      }
+    },
+    {
+      "id": "skipper11",
+      "name": "Copper butterfly 12",
+      "x": 131,
+      "y": 953,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-fc9e7169753cd2ab9b5f2e45f479f6a6.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 7
+      }
+    },
+    {
+      "id": "skipper12",
+      "name": "Copper butterfly 13",
+      "x": 143,
+      "y": 947,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-fc9e7169753cd2ab9b5f2e45f479f6a6.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 6
+      }
+    },
+    {
+      "id": "skipper13",
+      "name": "Copper butterfly 14",
+      "x": 110,
+      "y": 939,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-fc9e7169753cd2ab9b5f2e45f479f6a6.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 8
+      }
+    },
+    {
+      "id": "skipper14",
+      "name": "Copper butterfly 15",
+      "x": 123,
+      "y": 921,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-fc9e7169753cd2ab9b5f2e45f479f6a6.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 7
+      }
+    },
+    {
+      "id": "pondDucks14",
+      "name": "Plum Forest · Alder duck family",
+      "x": 119,
+      "y": 931,
+      "width": 9,
+      "height": 6,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-dff92202237730f283567a1295b20c99.png",
+        "frameWidth": 144,
+        "frameHeight": 96,
+        "columns": 10,
+        "frames": 100,
+        "avoid": "swim",
+        "fps": 9
+      }
+    },
+    {
+      "id": "robin6",
+      "name": "Rosebib robin",
+      "x": 114,
+      "y": 954,
+      "width": 1,
+      "height": 1,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-bee67d6d195f5cc7fa39e0f59aa4cb89.png",
+        "frameWidth": 24,
+        "frameHeight": 24,
+        "columns": 12,
+        "frames": 12,
+        "avoid": "hop",
+        "fps": 6
+      }
+    },
+    {
+      "id": "robin7",
+      "name": "Rosebib robin",
+      "x": 157,
+      "y": 943,
+      "width": 1,
+      "height": 1,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-bee67d6d195f5cc7fa39e0f59aa4cb89.png",
+        "frameWidth": 24,
+        "frameHeight": 24,
+        "columns": 12,
+        "frames": 12,
+        "avoid": "hop",
+        "fps": 5
+      }
+    },
+    {
+      "id": "robin8",
+      "name": "Rosebib robin",
+      "x": 107,
+      "y": 925,
+      "width": 1,
+      "height": 1,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-bee67d6d195f5cc7fa39e0f59aa4cb89.png",
+        "frameWidth": 24,
+        "frameHeight": 24,
+        "columns": 12,
+        "frames": 12,
+        "avoid": "hop",
+        "fps": 7
+      }
+    },
+    {
+      "id": "hedgehog6",
+      "name": "Chestnut hedgehog",
+      "x": 104,
+      "y": 947,
+      "width": 1,
+      "height": 1,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-908e0f45dc0b9cf950f0faa504f3a76f.png",
+        "frameWidth": 24,
+        "frameHeight": 24,
+        "columns": 12,
+        "frames": 12,
+        "avoid": "scurry",
+        "fps": 5
+      }
+    },
+    {
+      "id": "hedgehog7",
+      "name": "Chestnut hedgehog",
+      "x": 149,
+      "y": 924,
+      "width": 1,
+      "height": 1,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-908e0f45dc0b9cf950f0faa504f3a76f.png",
+        "frameWidth": 24,
+        "frameHeight": 24,
+        "columns": 12,
+        "frames": 12,
+        "avoid": "scurry",
+        "fps": 6
+      }
+    },
+    {
+      "id": "reed-frog-7",
+      "name": "Reed frog",
+      "x": 126,
+      "y": 944,
+      "width": 1,
+      "height": 2,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-7fb0403ac4a2c9298a3210e193ac0188.png",
+        "frameWidth": 64,
+        "frameHeight": 32,
+        "columns": 12,
+        "frames": 144,
+        "fps": 10
+      }
+    },
+    {
+      "id": "fox-kit-4",
+      "name": "Russet fox kit",
+      "x": 136,
+      "y": 954,
+      "width": 1,
+      "height": 2,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-5c3482b75e92e4aef3a5f97c9341545c.png",
+        "frameWidth": 80,
+        "frameHeight": 32,
+        "columns": 12,
+        "frames": 144,
+        "fps": 10
+      }
+    },
+    {
+      "id": "river-otter-6",
+      "name": "River otter",
+      "x": 132,
+      "y": 941,
+      "width": 1,
+      "height": 2,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-9b7aa4dbfd1a43444c65f001394aca87.png",
+        "frameWidth": 112,
+        "frameHeight": 32,
+        "columns": 12,
+        "frames": 144,
+        "fps": 9
+      }
+    },
+    {
+      "id": "sky-jay-6",
+      "name": "Sky jay",
+      "x": 139,
+      "y": 921,
+      "width": 1,
+      "height": 2,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-b1bd42eea42721de065c841aa3a85851.png",
+        "frameWidth": 96,
+        "frameHeight": 48,
+        "columns": 12,
+        "frames": 144,
+        "fps": 10
       }
     },
     {

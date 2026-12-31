@@ -98,7 +98,9 @@ test.each([
 
 test('Burrwood discoveries cover all regional catches and every pier has a specialty', () => {
     const {fishingAreas} = require('../maps/world_server_burrwood.json');
-    const {maps} = loadCatalog(Types, Lakes);
+    const installed = {...Lakes};
+    require('./fishingareas').installDefinitions(require('path').resolve(__dirname, '../..'), installed);
+    const {maps} = loadCatalog(Types, installed);
     const entries = maps.burrwood.entries.filter(entry => entry.category === 'fish');
     const banks = [Lakes.burrwoodBrook, Lakes.burrwoodReeds, Lakes.burrwoodSpring];
     const species = banks.flatMap(bank => Object.keys(bank.fish));
@@ -108,9 +110,13 @@ test('Burrwood discoveries cover all regional catches and every pier has a speci
     expect(new Set(Object.values(Lakes.burrwoodMillpool.fish))).toEqual(new Set(Object.keys(require('../../shared/js/fishingauthoring').rarities)));
     const lava = Object.keys(Lakes.burrwoodLava.fish);
     expect(lava).toHaveLength(4);
-    expect(entries.map(entry => entry.target).sort()).toEqual([...species, ...pool, ...lava].sort());
+    const localCatches = [...pool, ...lava, 'petalfin'];
+    expect(entries.map(entry => entry.target).sort()).toEqual([...species, ...localCatches].sort());
+    expect(entries.find(entry => entry.target === 'petalfin')).toMatchObject({
+        name: 'Petalfin', hint: expect.stringMatching(/Plum Forest.*Willow Rod/)
+    });
     for (const [map, collection] of Object.entries(maps)) {
-        if (map !== 'burrwood') expect(collection.entries.filter(row => pool.includes(row.target) || lava.includes(row.target))).toEqual([]);
+        if (map !== 'burrwood') expect(collection.entries.filter(row => localCatches.includes(row.target))).toEqual([]);
     }
     for (const entry of entries) {
         expect(entry.completion).toBe('catch');
@@ -118,15 +124,16 @@ test('Burrwood discoveries cover all regional catches and every pier has a speci
         expect(entry.sprite).toBe(entry.target);
     }
 
-    const catches = fishingAreas.flatMap(area => area.fish.map(row => row.item));
+    const piers = fishingAreas.filter(area => area.scope === 'area');
+    const catches = piers.flatMap(area => area.fish.map(row => row.item));
     expect(catches.filter(item => pool.includes(item))).toEqual([]);
     expect(new Set(catches)).toEqual(new Set(species));
     const oddities = new Set(['fishpetition', 'oddsock', 'ponddecoy', 'snapdentures', 'riverwater', 'tinyfiddle', 'royalplunger']);
     expect(catches.filter(item => oddities.has(item)).sort()).toEqual([...oddities].sort());
-    for (const area of fishingAreas) {
+    for (const area of piers) {
         expect(area.fish.filter(row => oddities.has(row.item))).toHaveLength(1);
         expect(area.fish.some(row => !oddities.has(row.item) && catches.indexOf(row.item) === catches.lastIndexOf(row.item))).toBe(true);
     }
-    const bridge = fishingAreas.find(area => area.name === 'Post bridge');
+    const bridge = piers.find(area => area.name === 'Post bridge');
     expect(bridge.fish.filter(row => row.rarity === 'common')).toEqual([{item: 'alderdace', rarity: 'common'}]);
 });

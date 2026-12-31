@@ -33,7 +33,7 @@ dialog.brew-lab { width:42em; }
 .brew-lab .brew-shelf button { box-shadow:inset 0 .1em #744055,inset 0 -.16em #281a2b; padding:.24em .2em .36em; }
 .brew-herb {
     display:inline-block; image-rendering:pixelated;
-    background:url(../img/burrwood-botanicals.png) left top/800% 1600% no-repeat;
+    background:url(../img/burrwood-botanicals.png) left top/800% auto no-repeat;
     animation:brew-loop 1.28s steps(8) infinite;
 }
 .brew-harvest {

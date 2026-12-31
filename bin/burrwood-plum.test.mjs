@@ -71,10 +71,10 @@ test('only selected, complete, collision-backed stamps bloom and keep stable see
     const scattered = planPlums(trees, trees.length/4).sites;
     const {sites, drawModels} = planPlums(trees, trees.length/4, forest);
     const grove = sites.filter(site => !scattered.some(tree => site.seed === tree.seed));
-    assert.equal(grove.length, 66);
+    assert.equal(grove.length, 68);
     assert.equal(new Set(grove.map(site => site.palette)).size, 5);
     assert.deepEqual(trees, snapshot);
-    assert.equal(scattered.length, 15);
+    assert.equal(scattered.length, 17);
     assert.equal(new Set(sites.map(site => site.seed)).size, sites.length);
     assert.equal(new Set(scattered.map(site => site.palette)).size, 5);
     for (let i = 0; i < trees.length; i += 4) {

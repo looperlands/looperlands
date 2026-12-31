@@ -6,6 +6,7 @@ import {grow, STRIDE} from './burrwood-plum.mjs';
 const seedFor = (x, y) => y*1000 + x;
 const flowering = new Set([
     [27,26], [125,54], [36,88], [67,137], [143,146], // Forest paths
+    [82,154], [90,153],                             // Southern trail into Plum Forest
     [42,228], [74,214], [151,224],                  // Canopy
     [124,378], [131,370],                           // Trout Run
     [18,545], [72,515], [62,538], [141,569], [102,591]

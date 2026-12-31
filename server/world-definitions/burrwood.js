@@ -85,6 +85,7 @@ function register(target) {
     target.register('burrwood', require('./burrwood-stitch'));
     target.register('burrwood', require('./burrwood-choir'));
     target.register('burrwood', require('./burrwood-couriers'));
+    target.register('burrwood', require('./burrwood-dormice'));
     target.register('burrwood', require('./burrwood-hints'));
     target.register('burrwood', require('./burrwood-secrets'));
     const BurrwoodHouse = require('./burrwood-house');

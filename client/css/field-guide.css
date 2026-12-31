@@ -302,6 +302,7 @@
     background: url('../img/burrwood-stitch-yarn.png') no-repeat center / 90% auto;
     image-rendering: pixelated;
 }
+.journal-illustration[data-scene=dormice],
 .journal-illustration[data-scene=lights],
 .journal-illustration[data-scene=quartz-choir],
 .journal-illustration[data-scene=lunchbox] {
@@ -310,6 +311,9 @@
 }
 .journal-illustration[data-scene=lunchbox] {
     background-image: url('../img/journal/lunchbox.png');
+}
+.journal-illustration[data-scene=dormice] {
+    background-image: url('../img/journal/dormice.png');
 }
 .journal-illustration[data-scene=moments] {
     background: url('../img/journal/moments.png') no-repeat center / contain;

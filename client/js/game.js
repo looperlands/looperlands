@@ -23,7 +23,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
             'flourfin', 'splinterbarb', 'stonesucker', 'risingsack', 'pikelunch',
             'spindleloach', 'paddleperch', 'pikepencil', 'rivetscale', 'clockduck',
             'glasswingkoi', 'pocketmill', 'bellringer',
-            'coalfin', 'glassjaw', 'sunforge', 'kilnkey'
+            'coalfin', 'glassjaw', 'sunforge', 'kilnkey',
+            'petalfin'
         ];
         const lavaLakes = new Set(['mainLava', 'burrwoodLava']);
         const vendingMachineLakes = new Set(['m88nDreamPond3', 'mrmchipmachine', 'mrmsodamachine']);

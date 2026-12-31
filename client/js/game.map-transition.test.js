@@ -40,7 +40,7 @@ function setup() {
     }
     for (const name of ['entity', 'transition', 'timer', 'animation', 'character', 'player', 'warrior',
         'mob', 'item', 'projectile', 'area', 'audio', 'storage', 'bubble', 'photowall', 'tileactions', 'worldambience',
-        'scenery-prompt', 'burrwood-sky', 'courier-trail', 'burrwood-couriers', 'worldscenery', 'renderer', 'app', 'game']) {
+        'scenery-prompt', 'burrwood-sky', 'courier-trail', 'burrwood-interactions', 'worldscenery', 'renderer', 'app', 'game']) {
         vm.runInContext(fs.readFileSync(require.resolve('./' + name), 'utf8'), sandbox);
         modules[name] = modules.current;
     }
@@ -430,6 +430,25 @@ test('a courier prompt submits only the nearby bag and ignores a late reply afte
     expect(visible()).toBe(false);
     await flush();
     expect(game.showNotification).not.toHaveBeenCalled();
+});
+
+test('calling a dormouse uses its own action and retires the prompt once it joins the player', async () => {
+    const {game, http} = setup();
+    Object.assign(game, {arcadeSession: null, mapId: 'burrwood', gamepadListener: {isActive: () => false},
+        touchListener: {hasTouchInput: false}, createBubble: jest.fn(), assignBubbleTo: jest.fn(), showNotification: jest.fn()});
+    const config = game.worldAmbience.config = {dormice: [{x: 104, y: 937, id: 'cobnut', label: 'Call Cobnut'}]};
+    Object.assign(game.player, {gridX: 104, gridY: 938});
+    http.post = jest.fn().mockResolvedValue({data: {message: 'Cobnut follows.'}});
+    game.showArrivalPrompt();
+    const [, label, visible] = game.createBubble.mock.calls[0];
+    expect(label).toContain('Call Cobnut [E]');
+    expect(visible()).toBe(true);
+    game.interact();
+    expect(http.post).toHaveBeenCalledWith('/session/' + game.sessionId + '/burrwood-dormice', {id: 'cobnut'});
+    await flush();
+    expect(game.showNotification).toHaveBeenCalledWith('Cobnut follows.');
+    config.dormice = [];
+    expect(visible()).toBe(false);
 });
 
 test('the tappable camera preparation uses the same interaction as E before fishing', () => {

@@ -61,6 +61,7 @@ add('Fish', [
     ['kingfisherdart', 'Aim', 'Long'],
     ['willowveil', 'Veil', 'Bind'],
     ['reedloach', 'Angling', 'Long'],
+    ['petalfin', 'Angling', 'Long'],
     ['plumgill', 'Mending', 'Long'],
     ['mudbutton', 'Guard', 'Bind'],
     ['catkinperch', 'Haste', 'Long'],

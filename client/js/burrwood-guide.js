@@ -1,6 +1,10 @@
 define(['guide-route'], function (guideRoute) {
     // Describe the next crossing, even when the final objective is several rooms away.
+    const toPlumForest = 'Cross the bridge south of the striped balloon. Go southwest. Below the teal portal, walk south between the blossoms.';
+    const toSquare = 'Take the path north of the pond back to Stump Square.';
     const crossings = {
+        '85,157': toPlumForest, '86,157': toPlumForest, '87,157': toPlumForest,
+        '130,913': toSquare, '131,913': toSquare, '132,913': toSquare,
         '33,113': 'Go up the steps into Pike’s Workshop.',
         '28,489': 'Leave Pike’s Workshop by the south door.',
         '39,478': 'Climb down the hatch on the right to the millrace.',

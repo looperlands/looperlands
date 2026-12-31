@@ -5,6 +5,7 @@ const sky = require('../../client/js/burrwoodsky-worker');
 const moments = require('../../client/js/burrwood-moments-worker');
 const {placements} = require('../../tools/tiles/burrwood.json');
 const {passages} = require('./burrwood-passages');
+const {quest: plum, mice, nest} = require('./burrwood-dormice-quest');
 const couriers = require('../js/quests/burrwood-couriers');
 const {placedFx} = require('../../tools/worlds/burrwood.json');
 const deliveries = require('../../tools/quests/burrwood.json').quests.flatMap(q =>
@@ -22,6 +23,7 @@ const starts = {
     BURR_RUN: 'Find Rudder at the west wheel in the Siphon.',
     BURR_MILL: 'Ask Pike at Toothmark Dam why the waterwheel keeps catching.',
     BURR_DOCK: 'Ask Pike outside his workshop about the dock behind the waterwheel.',
+    [plum.id]: 'Find Petal, the rabbit just north of the striped balloon in Stump Square, east of Oak Hall.',
     BURR_CHOIR: 'Ask Thistle, the rabbit west of the ferry pond at Toothmark Dam, about the empty bowls.',
     BURR_STITCH: 'Ask Mothkin about the unfinished shawl.',
     BURR_SLICES: 'Visit Rye in the yellow-roofed bakery east of Oak Hall. Ask about the extra plates.',
@@ -155,6 +157,10 @@ function hints(data, quests, world, player) {
             case 'RELEASE_FISH': return {x: step.area.x + Math.floor(step.area.width / 2), y: step.area.y - 1,
                 radius: 0, clue: step.label + ' · ' + step.count + '/' + step.amount + '. Cast south from the pier.'};
             case 'TILE_ACTION': {
+                if (quest.id === plum.id) {
+                    const {x, y} = mice.find(mouse => mouse.id === step.id) || nest;
+                    return {x, y, clue: step.label};
+                }
                 const directions = sharedStations[quest.id];
                 if (directions) {
                     const inside = room?.id === 599;

@@ -39,7 +39,7 @@ test('the rarest spent ingredient sets potency once, even in the finish slot', (
     expect(brew('bellringer', 'glowmorel').potency).toBe(2);
 });
 
-test('rare luck ingredients improve the odds without ever guaranteeing a second roll', () => {
+test('ordinary Fortune mixtures improve the odds without ever guaranteeing a second roll', () => {
     expect(brew('sunplum', 'alderdace').stats.rareCatch).toBe(25);
     expect(brew('goldthistle', 'alderdace').stats.rareCatch).toBe(35);
     expect(brew('glasslotus', 'alderdace').stats.rareCatch).toBe(45);
@@ -237,7 +237,7 @@ const {placements} = require('../../tools/tiles/burrwood.json');
 
 test('each plant has distinct, reachable gathering locations clear of existing actions', () => {
     const starts = {3: [14, 117], 599: [65, 760], 959: [121, 495], 960: [164, 495], 4: [86, 121], 5: [124, 136],
-        12: [117, 391], 207: [86, 602], 205: [84, 549], 206: [135, 549], 405: [108, 631]};
+        12: [117, 391], 207: [86, 602], 205: [84, 549], 206: [135, 549], 405: [108, 631], 991: [131, 915]};
     const walls = new Set([...map.collisions, ...clientMap.collisions, ...clientMap.blocking]);
     const used = new Set();
     for (const {room, sites, item} of plants) {
@@ -332,7 +332,7 @@ test('the dock needs both quests and the actual island. Harvesting validates the
 
 test.each([[65, 760, ['toastroot', 'hearthrose']], [121, 495, ['quillstar']], [164, 495, ['sudsbell']],
     [117, 391, ['rudderleaf', 'minnowpea']], [86, 602, ['rainbell', 'batberry']],
-    [110, 150, ['goldthistle', 'foamflower']], [108, 631, ['prismcap']]])('plants stay in their own room at %i,%i', async (x, y, ids) => {
+    [110, 150, ['goldthistle', 'foamflower']], [108, 631, ['prismcap']], [131, 915, ['plumheart']]])('plants stay in their own room at %i,%i', async (x, y, ids) => {
     const {sites, move, submit} = gathering();
     move(x, y);
     const offered = sites();
@@ -340,6 +340,69 @@ test.each([[65, 760, ['toastroot', 'hearthrose']], [121, 495, ['quillstar']], [1
     move(148, 480);
     expect(sites()).toHaveLength(0);
     for (const site of offered) expect(await submit({action: 'pick', ...site})).toBeTruthy();
+});
+
+test('Plum Blossom Tea spends a harvest and a catch, then reveals plants and widens casts for one cooldown', async () => {
+    const {player, scene, move, sites, stock, submit, read, items, world} = gathering();
+    const get = world.scenes.get;
+    world.scenes.get = id => id === 'burrwood-forage' ? {ripe: () => [[102, 119]]} : get(id);
+    move(131, 915);
+    const [flower] = sites();
+    move(flower.x, flower.y);
+    expect(await submit({action: 'pick', ...flower})).toBeUndefined();
+    move(149, 480);
+    const recipe = ['petalfin', 'plumheart', 'woodmint'];
+    expect(await submit({action: 'bottle', items: recipe})).toBeUndefined();
+    expect(stock('plumheart').qty).toBe(0);
+    expect(items[kind('petalfin')]).toBe(2);
+    expect(items[kind('woodmint')]).toBe(2);
+    expect(read().discoveries.plum.items).toEqual(recipe);
+    expect(await submit({action: 'drink', bottle: read().bottles[0].id})).toBeUndefined();
+    move(103, 119);
+    const packet = scene.packet(player);
+    expect(packet.brewing.name).toBe('Plum Blossom Tea');
+    const effects = packet.rendererExtensions.find(row => row.id === 'burrwood-brewing').data.actors[player.id];
+    expect(effects.radius).toBe(12);
+    expect(effects.plants).toContainEqual([102, 119]);
+    expect(scene.itemEffects.fishing(player, 77, 123).width).toBe(1.12);
+    jest.advanceTimersByTime(90000);
+    expect(scene.itemEffects.fishing(player, 77, 123)).toBeUndefined();
+});
+
+test('Starfall needs both rare harvests and the forest catch, then lasts for one cooldown', async () => {
+    const {session, player, scene, move, sites, stock, submit, read} = gathering();
+    const items = ['petalfin', 'fallstar', 'glasslotus'];
+    const bottle = () => submit({action: 'bottle', items});
+    async function skim(id) {
+        const site = sites().find(row => row.id === id);
+        move(site.x, site.y - 1);
+        expect(await submit({action: 'pick', ...site})).toBeUndefined();
+    }
+    move(149, 545);
+    await skim('fallstar');
+    move(149, 480);
+    expect(await bottle()).toBeTruthy();
+    expect(stock('fallstar').qty).toBe(1);
+    expect(read().discoveries.starfall).toBeUndefined();
+    session.gameData.quests = {COMPLETED: [{questKey: 'BURR_MILL'}, {questKey: 'BURR_DOCK'}]};
+    move(14, 117);
+    await skim('glasslotus');
+    move(149, 480);
+    expect(await bottle()).toBeUndefined();
+    expect(stock('petalfin').qty).toBe(2);
+    expect(stock('fallstar').qty).toBe(0);
+    expect(stock('glasslotus').qty).toBe(0);
+    expect(read().discoveries.starfall.items).toEqual(items);
+    const bottleId = read().bottles[0].id;
+    expect(scene.inventoryItems(player)[bottleId].name).toBe('Starfall Draught');
+    expect(await submit({action: 'drink', bottle: bottleId})).toBeUndefined();
+    const {fishing} = scene.itemEffects;
+    jest.spyOn(Math, 'random').mockReturnValue(.9999);
+    expect(fishing(player, 132, 122)).toEqual({width: 2, reroll: true});
+    expect(fishing(player, 132, 122, 'upper_hand')).toEqual({width: 1, reroll: true});
+    expect(fishing(player, 132, 122, 'lucky')).toEqual({width: 2, reroll: false});
+    jest.advanceTimersByTime(90000);
+    expect(fishing(player, 132, 122)).toBeUndefined();
 });
 
 test('rare stock is spent only with the resulting bottle. A failed provider leaves the harvest intact', async () => {
@@ -453,6 +516,7 @@ test('every curated clue has a working brew and each unique effect counts once',
         ['briarberry', 'bark'], ['shell', 'honeycap'], ['woodmint', 'pepper'], ['moonlace', 'mistbell'], ['reedheart', 'glowmorel']
     ];
     const triples = [
+        ['plumheart', 'petalfin', 'woodmint'], ['fallstar', 'petalfin', 'glasslotus'],
         ['velvetcap', 'coalfin', 'woodmint'], ['glassjaw', 'reedheart', 'cinderfig'], ['sunforge', 'emberbloom', 'copperbulb'],
         ['rainbell', 'rudderleaf', 'batberry'], ['willowveil', 'dust', 'moonlace'], ['emberbloom', 'kilntea', 'gin'],
         ['fallwarden', 'echoeel', 'mistbell'], ['lotuscrown', 'glowmorel', 'honey'], ['velvetcap', 'bellringer', 'cinderfig']
