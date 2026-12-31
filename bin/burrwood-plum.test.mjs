@@ -66,11 +66,17 @@ test('only selected, complete, collision-backed stamps bloom and keep stable see
     runInNewContext(read('client/js/burrwood-trees.js'), {self});
     const {trees} = self.BurrwoodTrees.find(map);
     const snapshot = trees.slice();
-    const {sites, drawModels} = planPlums(trees, trees.length/4);
+    const {x, y, w:width, h:height} = map.scenes.find(scene => scene.id === 991);
+    const forest = {x, y, width, height};
+    const scattered = planPlums(trees, trees.length/4).sites;
+    const {sites, drawModels} = planPlums(trees, trees.length/4, forest);
+    const grove = sites.filter(site => !scattered.some(tree => site.seed === tree.seed));
+    assert.equal(grove.length, 66);
+    assert.equal(new Set(grove.map(site => site.palette)).size, 5);
     assert.deepEqual(trees, snapshot);
-    assert.equal(sites.length, 15);
+    assert.equal(scattered.length, 15);
     assert.equal(new Set(sites.map(site => site.seed)).size, sites.length);
-    assert.equal(new Set(sites.map(site => site.palette)).size, 5);
+    assert.equal(new Set(scattered.map(site => site.palette)).size, 5);
     for (let i = 0; i < trees.length; i += 4) {
         const [x,y,,height] = drawModels.subarray(i,i+4);
         if (height >= 0) {
@@ -78,9 +84,18 @@ test('only selected, complete, collision-backed stamps bloom and keep stable see
             continue;
         }
         const site = sites[-height-1];
+        if (grove.includes(site)) {
+            const {left, top, width, height} = site.clip;
+            const x0 = x - 96 + left, y0 = y - 148 + top;
+            assert.ok(width > 0 && height > 0);
+            assert.ok(x0 >= forest.x*16 && x0+width <= (forest.x+forest.width)*16);
+            assert.ok(y0 >= forest.y*16 && y0+height <= (forest.y+forest.height)*16);
+            const origin = (y/16-6)*map.width + Math.floor(x/16)-2;
+            assert.ok([map.data[origin]].flat().some(gid => gid === 484 || gid === 489));
+        }
         assert.equal(x, site.x);
         assert.equal(y, site.y);
         assert.ok(blocked.has((y/16-1)*map.width + Math.floor(x/16)));
-        assert.deepEqual(planPlums(trees.subarray(i,i+4), 1).sites, [site]);
+        assert.deepEqual(planPlums(trees.subarray(i,i+4), 1, forest).sites, [site]);
     }
 });

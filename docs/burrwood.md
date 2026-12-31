@@ -549,9 +549,15 @@ Visit [Trout Run](http://127.0.0.1:18993/world/plumrun), [Stump Square](http://1
 
 The WebGPU landscape selects complete Crown stamps by their bottom middle tile. The root coordinates seed each tree's limbs, flowers, colour and movement. Keep collision and shadows on the original stamp. Run `node --test bin/burrwood-plum.test.mjs` to check the generator and placement against the shipped map.
 
+### Plum Forest
+
+From Stump Square, walk to the [orchard sign](http://127.0.0.1:18993/world/plumgate) on the southern loop and follow the trail. The [forest entrance](http://127.0.0.1:18993/world/plumforest) has a trail back to the square. Paths lead around a [fishable pond](http://127.0.0.1:18993/world/plumpool). Both trail landings are checkpoints.
+
+In scene 991 the two plum Crown stamps (first GIDs 484 and 489) grow flowering trees in WebGPU. Keep a complete 5 × 6 stamp with a blocked root. The other Crown stamps keep their green foliage.
+
 ## Editing the world
 
-The [Tiled source](../tools/maps/tmx/burrwood.tmx) has 172 × 968 cells of 16 × 16 pixels. The forest occupies rows 0–159, the canopy 160–259, the tunnels 260–359, the waters 360–419, and the six rooms 420–499. The Flying Yard, Sundew Mere and Seven Falls share rows 500–575. The Upside Down roost occupies rows 576–619. The four connected hunting caverns share rows 620–731. The Long Table and Under the Table share rows 732–791. Lost Post and Dewmill share rows 792–851. Amethyst Choir and The Letterwood share rows 852–911. Lavaland occupies columns 0–85 of rows 912–967. The transparent collision tile is GID 120. Keep trigger, landing and waypoint cells open.
+The [Tiled source](../tools/maps/tmx/burrwood.tmx) has 172 × 968 cells of 16 × 16 pixels. The forest occupies rows 0–159, the canopy 160–259, the tunnels 260–359, the waters 360–419, and the six rooms 420–499. The Flying Yard, Sundew Mere and Seven Falls share rows 500–575. The Upside Down roost occupies rows 576–619. The four connected hunting caverns share rows 620–731. The Long Table and Under the Table share rows 732–791. Lost Post and Dewmill share rows 792–851. Amethyst Choir and The Letterwood share rows 852–911. Lavaland occupies columns 0–85 of rows 912–967 and Plum Forest occupies columns 86–171 of the same rows. The transparent collision tile is GID 120. Keep trigger, landing and waypoint cells open.
 
 The [Cinder Orchard terrain](../art/burrwood/light-nights/lava/terrain.pxa) has 96 tiles. Export the 8 × 12 sheet at 1×. Place each pair of rows side by side, left to right, to make a 16 × 6 block starting at atlas tile **48, 201** (GID **12913**). Use **Ground** for the base and **Fringe** for banks, shadows and reflected heat. Block lava, rock and plant bases on **Collision**. Keep the three tiles across each copper deck open. Rebuild both Burrwood map exports after changing the TMX and check both lift landings on foot.
 
@@ -561,7 +567,7 @@ The [Cinder Orchard plants](../art/burrwood/cinder-botanicals.pxa) have four 24 
 
 The [lava renderer](../client/js/burrwood-lava-worker.js) measures distance to the banks using the eight molten palette colours. Reserve these colours for lava. The current fades close to solid pixels and the outer two pixels stay fixed. Export the [bubble sheet](../art/burrwood/light-nights/lava/boil.pxa) to [boil.png](../client/img/burrwood/light-nights/boil.png) at 1×. Each row has ten 20 × 20 frames anchored at **10, 12**. The first row needs twelve pixels of clearance and the second needs nine. Check both at the bridge at **44, 950**. Reduced motion or turning off ambience leaves the painted river still.
 
-Keep the [area map](../client/img/common/miniMap_burrwood.png) aligned with the full map at six pixels per tile, including the empty columns east of Lavaland. The current image is 1032 × 5808 pixels. Render the terrain, gorge, permanent plants and lifts, then press **M** at each landing to check the scene boundaries and player marker.
+Keep the [area map](../client/img/common/miniMap_burrwood.png) aligned with the full map at six pixels per tile, including Plum Forest east of Lavaland. The current image is 1032 × 5808 pixels. Render the terrain, gorge, permanent plants and lifts, then press **M** at each landing to check the scene boundaries and player marker.
 
 For terrain edits, copy the border on **both** sides of a seam. The **Loam** layer blends adjacent vegetation and stone. **Worn edges** has the footpath margins, **Tideline** has the banks and glints, and **Fringe** adds board edges, contact shadows and cave rims. Include a one-cell margin around turns so the diagonal joins come along. Keep the water GIDs beneath the overlays for the water renderer. Do not cover the animated cells at Seven Falls with a second ripple.
 
@@ -827,12 +833,12 @@ The [Looporia arch](../art/looporia/town-arch.pxa) at **33, 198** uses its exist
 
 ### Music and scenery
 
-Burrwood’s 35 scenes use 16 themes. The 14 loops in **The Second Post** follow the pace of each area. Crossing between scenes with the same theme keeps the music playing. The opening call from Stump Square returns in a minor key in the Letterwood.
+Burrwood’s 36 scenes use 16 themes. The 14 loops in **The Second Post** follow the pace of each area. Crossing between scenes with the same theme keeps the music playing. The opening call from Stump Square returns in a minor key in the Letterwood.
 
 | Track | Music ID | Scenes |
 | --- | --- | --- |
 | First Post | `burrwoodpostmark` | Stump Square |
-| Two Hares Ahead | `burrwoodbramble` | Briarberry Covert, The Heron Steps |
+| Two Hares Ahead | `burrwoodbramble` | Briarberry Covert, The Heron Steps, Plum Forest |
 | Cogs and Catkins | `burrwoodcogs` | Toothmark Dam, Pike’s Workshop |
 | The Willow Line | `burrwoodwillow` | Kingfisher Reach, Trout Run, Sundew Mere |
 | One More Chair | `burrwoodsupper` | Rye Bakery, The Dry Sock Inn, The Long Table |
@@ -850,7 +856,7 @@ To see track names, open **Settings → Audio**, select **Show music player** an
 
 Oak Hall and Feather Archive keep `burrwoodhearth`. The Root Cellar and The Siphon keep `burrwoodunder`. All seven earlier themes remain available in Mapmaker. Set scene music in the [world definition](../tools/worlds/burrwood.json) and append new IDs to [the client music list](../client/js/audio.js) to preserve numeric track selections.
 
-All 35 scenes have positional ambience. The 85 sources share 15 loops, including the molten current in Lavaland. Try walking from the Stump Square post office to the river, past the paddles at Toothmark Dam, then inside Pike’s Workshop to hear the gears. In **Settings → Audio**, adjust **Ambience** independently of music and effects.
+All 36 scenes have positional ambience. The 88 sources share 15 loops, including the molten current in Lavaland. Try walking from the Stump Square post office to the river, past the paddles at Toothmark Dam, then inside Pike’s Workshop to hear the gears. In **Settings → Audio**, adjust **Ambience** independently of music and effects.
 
 Edit sources in **Mapmaker → Ambient sounds**. The [world definition](../tools/worlds/burrwood.json) refers to [local WAV loops](../client/audio/ambient/CREDITS.md) by content hash. Story splashes use **burrwood-splash**. Use both MP3 and Ogg when updating a music track or a story sound.
 
@@ -872,7 +878,7 @@ At **34, 36** in Briarberry Covert, let the clock run from **17:55** through **1
 
 Export [falling petals](../art/burrwood/light-nights/blossom-drift.pxa) and [rising cinders](../art/burrwood/light-nights/cinders.pxa) as transparent 384 × 224 tiles in [client/img/parallax](../client/img/parallax), with the `burrwood-` prefix. Their `-far` counterparts have separate 264 × 154 drawings. Export all four at 1×. The [world atmosphere](../tools/worlds/burrwood.json) places the nearest flecks in front of the canopy. Where there is a second layer, it moves more slowly behind the player. Keep `pixelSnap` enabled on both layers to preserve hard edges as they drift. Keep each scene within the renderer’s eight-layer limit.
 
-Light Nights follows that clock in all 35 scenes, including sheltered rooms. Edit the [Pixel Studio sheets](../art/burrwood/light-nights) and export each at 1× to the [game artwork directory](../client/img/burrwood/light-nights). In [art.json](../client/img/burrwood/light-nights/art.json), each frame lists the crop in pixels (left, top, width, height), the light’s height above the base, its hex colour and its radius in pixels. Each placement gives the frame name and map tile coordinates. The bottom centre of the frame sits at the bottom centre of that tile. Keep the two lift bases one tile north of their travel prompts. Check the smaller lamps against a standing player and keep walking routes clear.
+Light Nights follows that clock in all 36 scenes, including sheltered rooms. Edit the [Pixel Studio sheets](../art/burrwood/light-nights) and export each at 1× to the [game artwork directory](../client/img/burrwood/light-nights). In [art.json](../client/img/burrwood/light-nights/art.json), each frame lists the crop in pixels (left, top, width, height), the light’s height above the base, its hex colour and its radius in pixels. Each placement gives the frame name and map tile coordinates. The bottom centre of the frame sits at the bottom centre of that tile. Keep the two lift bases one tile north of their travel prompts. Check the smaller lamps against a standing player and keep walking routes clear.
 
 Main uses [silhouette profiles](../tools/maps/height_profiles/main.json) to give its buildings and trees height. Burrwood uses the same baker with [its own profile](../tools/maps/height_profiles/burrwood.json). The baker reads native pixels and writes the [height texture](../client/img/common/height-proxies/burrwood.png). The game resolves it via the proxy catalog. Bounds are source pixels. The rounded crown shape keeps the trunk narrower than the leaves. Collision and the local-light blockers are independent of this texture.
 

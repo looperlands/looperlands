@@ -117,7 +117,7 @@
         if (plan.treeCount) {
             const {preparePlums} = await import('./burrwood-plum-atlas.mjs');
             if (visit !== current) return;
-            plan.plums = await preparePlums(device, plan.models, plan.treeCount);
+            plan.plums = await preparePlums(device, plan.models, plan.treeCount, data.plumForest);
             if (visit !== current) return;
         }
         mask = plan;

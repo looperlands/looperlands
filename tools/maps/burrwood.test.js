@@ -1532,6 +1532,27 @@ test('both optional lifts and the hunting caverns work without story unlocks or 
     expect(guarded.filter(c => c.fixedLevel === 50)).toMatchObject([{type: 'burrwood_kilnking', nb: 1}]);
 });
 
+test('Plum Forest has a public round trip from Stump Square and a reachable fishing bank', () => {
+    const forest = server.scenes.find(scene => scene.id === 991);
+    expect(forest).toMatchObject({name: 'Plum Forest', weatherExposure: 'outdoor', dn_cycle: 'true'});
+    const trail = server.doors.filter(d => inBounds(forest, d.x, d.y) || inBounds(forest, d.tx, d.ty));
+    expect(trail).toHaveLength(2);
+    expect(trail).toEqual(expect.arrayContaining([
+        expect.objectContaining({x: 72, y: 141, tx: 129, ty: 957, ttravel_prompt: expect.stringContaining(forest.name)}),
+        expect.objectContaining({x: 129, y: 956, tx: 72, ty: 142, ttravel_prompt: expect.stringContaining('Stump Square')})
+    ]));
+    expect(trail.every(d => !d.tmap && !d.tquest && !d.tcollection)).toBe(true);
+    const open = explore([]);
+    for (const {x, y, tx, ty} of trail) {
+        expect(open.has(tile(x, y))).toBe(true);
+        expect(open.has(tile(tx, ty))).toBe(true);
+    }
+    const bank = {x: 132, y: 944};
+    expect(open.has(tile(bank.x, bank.y))).toBe(true);
+    expect(server.fishingTiles[tile(bank.x, bank.y - 1)]).toBe('burrwoodBrook');
+    expect(explore([], walls, bank).has(tile(72, 142))).toBe(true);
+});
+
 test('Lavaland has an open round trip, dry bridge decks and patrols clear of the lift', () => {
     const orchard = server.scenes.find(s => s.name.startsWith('Lavaland'));
     expect(orchard).toMatchObject({x: 0, y: 912, w: 86, h: 56, weatherExposure: 'indoor', dn_cycle: 'false'});

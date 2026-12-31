@@ -14,7 +14,7 @@
     const orchardY = 912;
     const woodbineBells = [[-11, -69], [10, -52], [-10, -31], [13, -19]];
     const firefly = [255, 227, 88];
-    let placements, botanicals, ground, gorge, boil, lava;
+    let placements, botanicals, landings, ground, gorge, boil, lava;
     async function bitmap(name) {
         const response = await fetch(folder + name + '.png');
         if (!response.ok) throw new Error('Missing ' + name);
@@ -33,6 +33,10 @@
         );
         placements = gardens.flatMap((garden) => garden.props);
         botanicals = placements.filter(([key]) => frames[key][7] > 1);
+        // Plum Forest shares these map rows with Lavaland, but only the
+        // orchard's permanent scenery and both lifts persist in daylight.
+        landings = gardens.flatMap(({scene, props}) => props.filter(([key]) =>
+            key === 'lift' || (scene === orchard && !frames[key][7])));
         gorge = await bitmap('gorge');
         boil = await bitmap('boil');
     }
@@ -677,9 +681,8 @@
         orchard, orchardY,
         layout, paintGarden, effects, projectReflections, drawCrystalGlints, drawBotanicals,
         drawLandings(ctx, view) {
-            for (const [key, x, y] of placements) {
-                if (key === 'lift' || (y >= orchardY && !frames[key][7]))
-                    stamp(ctx, key, x * 16 + 8 - view.cameraX, y * 16 + 16 - view.cameraY);
+            for (const [key, x, y] of landings) {
+                stamp(ctx, key, x * 16 + 8 - view.cameraX, y * 16 + 16 - view.cameraY);
             }
         },
     };

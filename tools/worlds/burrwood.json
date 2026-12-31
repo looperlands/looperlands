@@ -7537,6 +7537,100 @@
           }
         ]
       }
+    },
+    {
+      "sceneId": "991",
+      "cycle": true,
+      "dayDarkness": 0.05,
+      "nightDarkness": 0.865,
+      "color": "#201832",
+      "music": "burrwoodbramble",
+      "particles": [
+        {
+          "type": "pollen",
+          "count": 8
+        },
+        {
+          "type": "fireflies",
+          "count": 7
+        }
+      ],
+      "parallax": {
+        "layers": [
+          {
+            "image": "/img/parallax/burrwood-dapple.png",
+            "plane": "ground",
+            "width": 512,
+            "height": 384,
+            "opacity": 0.32,
+            "factorX": 1.005,
+            "factorY": 1.005,
+            "swayX": 4,
+            "swayY": 2,
+            "swayPeriod": 6,
+            "nightOpacity": 0
+          },
+          {
+            "image": "/img/parallax/bird-shadow.png",
+            "plane": "ground",
+            "width": 48,
+            "height": 48,
+            "opacity": 0.25,
+            "factorX": 1,
+            "factorY": 1,
+            "spacingX": 625,
+            "spacingY": 482,
+            "driftX": 21,
+            "driftY": -8,
+            "orbitRadius": 28,
+            "orbitPeriod": 13,
+            "orbitVariation": 0.35,
+            "rotateToPath": true
+          },
+          {
+            "image": "/img/parallax/burrwood-blossom-drift-far.png",
+            "plane": "ground",
+            "pixelSnap": true,
+            "width": 264,
+            "height": 154,
+            "opacity": 0.35,
+            "factorX": 0.88,
+            "factorY": 0.92,
+            "offsetX": 107,
+            "driftX": 2,
+            "driftY": 3,
+            "swayX": 3,
+            "swayPeriod": 9
+          },
+          {
+            "image": "/img/parallax/burrwood-blossom-drift.png",
+            "plane": "foreground",
+            "pixelSnap": true,
+            "width": 384,
+            "height": 224,
+            "opacity": 0.7,
+            "factorX": 1.16,
+            "factorY": 1.12,
+            "driftX": 5,
+            "driftY": 8,
+            "swayX": 7,
+            "swayY": 2,
+            "swayPeriod": 6,
+            "nightOpacity": 1,
+            "nightBrightness": 0.92
+          }
+        ]
+      },
+      "dayNight": {
+        "dawn": 5,
+        "dawnDuration": 2,
+        "dusk": 17,
+        "duskDuration": 2,
+        "dayColor": "#162a38",
+        "nightColor": "#111b38",
+        "dawnColor": "#ae7966",
+        "duskColor": "#9c5e4c"
+      }
     }
   ],
   "weather": {
@@ -8344,6 +8438,33 @@
       "y": 951,
       "radius": 10,
       "volume": 0.47
+    },
+    {
+      "id": "plum-west",
+      "name": "Western plum grove",
+      "preset": "upload:burrwood-oak-canopy--14f52e0c2d967e6ac8902e537ee519e5e9058a39f340bb8cd1b8394e3a10740e.wav",
+      "x": 106,
+      "y": 933,
+      "radius": 23,
+      "volume": 0.32
+    },
+    {
+      "id": "plum-east",
+      "name": "Eastern plum grove",
+      "preset": "upload:burrwood-oak-canopy--14f52e0c2d967e6ac8902e537ee519e5e9058a39f340bb8cd1b8394e3a10740e.wav",
+      "x": 153,
+      "y": 945,
+      "radius": 23,
+      "volume": 0.32
+    },
+    {
+      "id": "plum-pond",
+      "name": "Plum Forest pond",
+      "preset": "upload:burrwood-reed-beds--366c3d3b134f4d62875250291e9a6a7a7ccb376f73a3a8b3386203a0121eef34.wav",
+      "x": 130,
+      "y": 939,
+      "radius": 23,
+      "volume": 0.36
     }
   ],
   "waterSurfaces": [
@@ -8564,6 +8685,51 @@
       "y": 548,
       "width": 4,
       "height": 2
+    },
+    {
+      "kind": "ocean",
+      "id": "plumPond",
+      "name": "Plum Forest pond",
+      "x": 114,
+      "y": 927,
+      "width": 31,
+      "height": 17,
+      "tiles": [
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        1679,
+        6307,
+        6346,
+        6347,
+        6369,
+        6370,
+        6371,
+        6398,
+        6399,
+        6562,
+        6578,
+        6582,
+        6601,
+        6642,
+        6654,
+        6655,
+        6920,
+        7108,
+        7185,
+        7186,
+        7187,
+        7188,
+        7189,
+        7199,
+        7275,
+        7291,
+        7564
+      ]
     }
   ],
   "placedFx": [
