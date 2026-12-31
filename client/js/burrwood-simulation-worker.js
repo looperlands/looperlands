@@ -69,6 +69,12 @@
                 if (view.photoSubjects && fish) view.momentSubject = fish;
             }
             if (!outside) return;
+            // Stump Square reflects the live trees. Request the mirror before
+            // the landscape culls crowns that have scrolled above the camera.
+            if (landscape && scene.id===4 && (simulation.focus==='all' || simulation.focus==='waves') &&
+                view.ambienceEnabled!==false && frame.lightOptions?.ambience!==false) {
+                frame.surfaceMirror = this.gpu.texture('surfaceMirror');
+            }
             frame.sunlit = simulation.focus === 'all' || simulation.focus === 'light';
             if (frame.sunlit && inputs?.landscape) inputs.landscape.directSun = frame.sunlight || 0;
             frame.breeze = inputs?.landscape?.breeze ?? new root.BurrwoodWind(view,frame.weather);
@@ -117,7 +123,7 @@
             this.effect = undefined;
             if (outside && (all || focus === 'waves')) {
                 this.waterside ??= new root.BurrwoodWaterside(this.gpu);
-                this.waterside.draw(frame,inputs?.landscape);
+                this.waterside.draw(frame);
                 this.effect = this.waves ??= new root.BurrwoodWaves(this.gpu);
             } else if (frame.scene?.id === 599 && (all || focus === 'light')) {
                 this.effect = this.windows ??= new root.BurrwoodWindowLight(this.gpu);

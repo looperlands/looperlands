@@ -93,13 +93,15 @@ class PlumAtlas {
         Object.assign(tree, {group, frame, params, count:data.length/STRIDE});
     }
 
-    render(encoder, scene) {
+    render(encoder, scene, reflectTrees) {
         const [w,h,left,top,px,py,,,time] = scene;
+        // A crown above the camera can still reach the screen below its root.
+        const firstRoot = top - (reflectTrees ? rootY : height-rootY);
         const reduced = scene[25] > 0;
         let pass;
         for (const tree of this.entries) {
             const {slot,x,y,clip} = tree;
-            if (x < left-rootX || x > left+w+rootX || y < top-(height-rootY) || y > top+h+rootY) continue;
+            if (x < left-rootX || x > left+w+rootX || y < firstRoot || y > top+h+rootY) continue;
             if (!tree.group) this.prepareTree(tree);
             const {frame} = tree;
             if (!pass) {

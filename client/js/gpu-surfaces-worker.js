@@ -488,7 +488,8 @@ fn relight(p: vec2i, packed: vec4f, light: vec3f, color: vec3f, id: i32) -> vec3
                 this.bodies(view,left,top,reflective);
                 this.disturbances(view,packet.surfacePointer,left,top);
             }
-            const mirror = inspect ? gpu.white : gpu.flush('surfaceMirror');
+            // Preserve any scenery already projected by this frame's landscape.
+            const mirror = inspect ? gpu.white : gpu.flush('surfaceMirror', frame.surfaceMirror, !!frame.surfaceMirror);
             const tracks = inspect ? gpu.white : this.tracks.draw(frame);
             gpu.device.queue.writeBuffer(this.uniform,0,values);
             const layers = {2:frame.surfaceGround, 3:frame.surfaceHigh ?? gpu.white, 6:gpu.texture('high')};

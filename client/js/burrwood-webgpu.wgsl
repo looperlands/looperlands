@@ -21,6 +21,7 @@ struct Scene {
     trout: array<TroutLeap,9>,
     koi: array<vec4f,3>, // world position, heading and visibility
     dive: vec4f, // kingfisher contact point and influence
+    bounds: vec4f, // scene edges in map tiles
 }
 struct Particle {
     pos: vec2f,

@@ -10,9 +10,13 @@
 fn nightArt(w:vec2f, art:vec3f, shade:vec3f, reflectance:f32) -> vec3f {
     let dusk=art*mix(vec3f(.57,.61,.77),vec3f(1.),s.clock.z);
     if(s.night.w<=0.){return dusk;}
-    let q=floor((w-s.night.xy)*.5);
-    let i=u32(q.x+q.y*s.night.z)*3u;
-    let light=min(vec3f(irradiance[i],irradiance[i+1u],irradiance[i+2u]),vec3f(1.05,1.02,1.));
+    // A reflected treetop can be above the cached light field.
+    var light=vec3f(0.);
+    if(w.y>=s.night.y){
+        let q=floor((w-s.night.xy)*.5);
+        let i=u32(q.x+q.y*s.night.z)*3u;
+        light=min(vec3f(irradiance[i],irradiance[i+1u],irradiance[i+2u]),vec3f(1.05,1.02,1.));
+    }
     let bounce=art*vec3f(.81,.83,.67)+vec3f(31.,34.,44.)/255.;
     return mix(dusk,art*shade+bounce*light*reflectance,s.night.w);
 }
@@ -188,7 +192,7 @@ struct TreeVertex {
     @builtin(position) position:vec4f,
     @location(0) @interpolate(flat) model:vec4f
 }
-@vertex fn woodlandVertex(@builtin(instance_index) index:u32,@builtin(vertex_index) n:u32) -> TreeVertex {
+fn woodlandQuad(index:u32, n:u32, reflected:bool) -> TreeVertex {
     let model=woodland[index];
     let origin=model.xy-s.viewport.zw;
     let lamp=model.z<=0.;
@@ -201,6 +205,8 @@ struct TreeVertex {
         span=vec2f(plumSize);
         corner=origin-vec2f(plumRoot);
     }
+    // Reflect the full model about its root before clipping to the viewport.
+    if(reflected){corner.y=2.*origin.y-(corner.y+span.y);}
     if(any(corner>=s.viewport.xy)||any(corner+span<=vec2f(0.))){
         return TreeVertex(vec4f(2,2,0,1),model);
     }
@@ -208,13 +214,25 @@ struct TreeVertex {
     let position=(corner+coords[n]*span)/s.viewport.xy;
     return TreeVertex(vec4f(position*vec2f(2,-2)+vec2f(-1,1),0,1),model);
 }
+@vertex fn woodlandVertex(@builtin(instance_index) index:u32,@builtin(vertex_index) n:u32) -> TreeVertex {
+    return woodlandQuad(index,n,false);
+}
+@vertex fn reflectedTreeVertex(@builtin(instance_index) index:u32,@builtin(vertex_index) n:u32) -> TreeVertex {
+    // Adjacent scenes share a map. Only reflect a tree rooted in this scene.
+    let model=woodland[index];
+    let tile=floor((model.xy-vec2f(0,1))/16.);
+    if(any(tile<s.bounds.xy)||any(tile>=s.bounds.zw)){
+        return TreeVertex(vec4f(2,2,0,1),model);
+    }
+    return woodlandQuad(index,n,true);
+}
 
 // Match the original source-atop garden pass on both halves of a tree.
 // Flowers can cover a branch without changing the player's occlusion mask.
 fn gardenArt(w:vec2f, art:vec4f, shade:vec3f, reflectance:f32) -> vec4f {
     if(art.a==0.){return vec4f(0.);}
     var colour=nightArt(w,art.rgb,shade,reflectance);
-    if(s.night.w>0.){
+    if(s.night.w>0. && w.y>=s.night.y){
         let overlay=textureLoad(nightGarden,vec2i(w-s.night.xy),0);
         colour=colour*(1.-overlay.a*s.night.w)+overlay.rgb*s.night.w;
     }
@@ -269,6 +287,20 @@ fn roadLantern(local:vec2f, angle:f32) -> vec4f {
     return vec4f(c,1.);
 }
 
+fn crownArt(local:vec2f, model:vec4f) -> vec4f {
+    let foliage=tree(local,model,true);
+    let tips=smoothstep(.55,1.,max(foliage.r,foliage.g));
+    let shade=mix(vec3f(.38,.45,.58),vec3f(.79,.81,.82),tips);
+    return gardenArt(local+model.xy,foliage,shade,.48);
+}
+
+@fragment fn reflectedCrowns(input:TreeVertex) -> @location(0) vec4f {
+    let local=floor(input.position.xy)+s.viewport.zw-input.model.xy;
+    // Pixel centres straddle the root line: row 0 mirrors row -1.
+    let art=crownArt(vec2f(local.x,-1.-local.y),input.model);
+    return vec4f(art.rgb,art.a*.68);
+}
+
 @fragment fn crowns(input:TreeVertex) -> @location(0) vec4f {
     let local=floor(input.position.xy)+s.viewport.zw-input.model.xy;
     // Keep the glass, mullions and copper hood together on the pixel grid.
@@ -278,8 +310,5 @@ fn roadLantern(local:vec2f, angle:f32) -> vec4f {
         return roadLantern(local-vec2f(shift,0.),0.);
     }
     if(input.model.z==0.){return roadLantern(local,input.model.w);}
-    let foliage=tree(local,input.model,true);
-    let tips=smoothstep(.55,1.,max(foliage.r,foliage.g));
-    let shade=mix(vec3f(.38,.45,.58),vec3f(.79,.81,.82),tips);
-    return gardenArt(local+input.model.xy,foliage,shade,.48);
+    return crownArt(local,input.model);
 }

@@ -18,10 +18,10 @@ function fixture(id) {
     const view = {cameraX:scene.x*16,cameraY:scene.y*16,daylight:1};
     const frame = {mapId:'burrwood',scene,view};
     const river = new self.BurrwoodWaterside(gpu);
-    function draw(ms,landscape) {
+    function draw(ms) {
         view.parallaxTime = ms;
         gpu.draw.mockClear();
-        river.draw(frame,landscape);
+        river.draw(frame);
         return gpu.draw.mock.calls.map(([layer,image,sx,sy,w,h,x,y,dw,dh])=>({
             layer,image,sx,sy,w,h,x:x-Math.round(-view.cameraX),y:y-Math.round(-view.cameraY),dw,dh
         }));
@@ -104,19 +104,6 @@ test('spray drifts in the breeze and stays anchored on camera motion, with one b
     river.destroy();
     river.destroy();
     expect(still[0].image.destroy).toHaveBeenCalledTimes(1);
-});
-
-test('a live canopy mirror clips to both sides of the viewport, stays joined at the root and excludes offscreen trees', ()=>{
-    const {view,gpu,draw} = fixture(4);
-    gpu.width = 224;
-    gpu.height = 144;
-    const canopy = {};
-    const root = [view.cameraX+12,view.cameraY+82,76,96];
-    const treeSites = [...root,0,0,76,96];
-    const mirrors = draw(50,{treeSites,canopy}).filter(p=>p.layer==='surfaceMirror');
-    expect(mirrors).toHaveLength(1);
-    expect(mirrors[0]).toMatchObject({image:canopy,sx:0,sy:20,w:50,h:62,dh:-62,y:root[1]+62});
-    expect(draw(70).some(p=>p.layer==='surfaceMirror')).toBe(false);
 });
 
 test.each([12,204,206])('scene %i has skimming dragonflies on water, clear of fishing areas', id=>{

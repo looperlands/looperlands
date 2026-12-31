@@ -55,6 +55,32 @@ test('the hollow stays in the trunk and the crown leaves room for wind in the 19
     }
 });
 
+test('the Stump Square plum stays animated while only its reflection is in wide view', async t => {
+    const {preparePlums} = await import('../client/js/burrwood-plum-atlas.mjs');
+    t.mock.method(globalThis, 'fetch', async () => new Response(''));
+    globalThis.GPUTextureUsage = {RENDER_ATTACHMENT:1};
+    globalThis.GPUBufferUsage = {STORAGE:1, UNIFORM:2, COPY_DST:4};
+    t.after(() => { delete globalThis.GPUTextureUsage; delete globalThis.GPUBufferUsage; });
+    const device = {
+        createShaderModule() {}, createRenderPipelineAsync:async () => ({getBindGroupLayout() {}}),
+        createBindGroup() {}, queue:{writeBuffer() {}}
+    };
+    const root = 138*16;
+    const plan = await preparePlums(device,new Float32Array([1080,root,79,96]),1);
+    const atlas = plan.create(() => ({buffer:{}}), () => ({createView() {}}));
+    const pass = {setPipeline() {}, setViewport() {}, setScissorRect() {}, setBindGroup() {}, draw:t.mock.fn(), end() {}};
+    function draws(top, mirror) {
+        pass.draw.mock.resetCalls();
+        atlas.render({beginRenderPass:() => pass},[720,336,896,top,1032,top+168,0,0,1,0,1,0],mirror);
+        return pass.draw.mock.callCount();
+    }
+    assert.equal(draws(root-144, true), 1);
+    assert.equal(draws(root+48, true), 1);
+    assert.equal(draws(root+48, false), 0);
+    assert.equal(draws(root+160, true), 0);
+    assert.equal(draws(root+48, true), 1);
+});
+
 test('only selected, complete, collision-backed stamps bloom and keep stable seeds across reordering', async () => {
     const {planPlums} = await import('../client/js/burrwood-plum-atlas.mjs');
     const {readFileSync} = await import('node:fs');
