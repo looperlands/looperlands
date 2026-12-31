@@ -32,3 +32,22 @@ filename starts with `burrwood-` and ends with the Toolbox content hash.
 Edits include layering, filtering, peak control and crossfades at the loop
 boundaries. The files are 22,050 Hz mono, 16-bit PCM. The existing
 `burrwood-letterwood` recording remains in use in the Letterwood.
+
+## Main and Burrwood additions
+
+These ten loops use original sound effects generated with OpenAI Sound. The
+files are 22,050 Hz mono, 16-bit PCM, with filtered, level-matched layers,
+soft peak limiting and equal-power crossfades at the loop boundaries.
+
+| Area | Recordings |
+| --- | --- |
+| Town and shops | `main-market-square`, `main-smithy`, `main-potion-kettle` |
+| Desert, graveyard and docks | `main-dune-wind`, `main-graveyard-crows`, `main-jetty` |
+| Ponds and reeds | `burrwood-paddling-ducks`, `burrwood-marsh-chorus` |
+| Village interiors | `burrwood-serving-table` |
+| Weather and Rain preset | `rain.wav` |
+
+The smithy layers in the kiln draught, the kettle uses the shallow brook,
+and the marsh chorus combines pitch-shifted calls with reed beds. The serving
+table blends crockery, the kettle, wood embers and distant market chatter.
+All nine location loops use the Toolbox content hash in their filenames.

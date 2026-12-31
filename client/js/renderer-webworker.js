@@ -1142,6 +1142,16 @@ function reportSnowCover(view) {
     self.postMessage({type: 'snowCover', cover: lastSnowCover});
 }
 
+// Send only audible changes in the resolved forecast, including the end of a shower.
+let lastRain;
+function reportRain(mapId, sceneId, rain) {
+    const intensity = Math.round((rain || 0) * 40) / 40;
+    if (!intensity && !lastRain) return;
+    if (lastRain && lastRain.intensity === intensity && lastRain.mapId === mapId && lastRain.sceneId === sceneId) return;
+    lastRain = intensity ? {mapId, sceneId, intensity} : undefined;
+    self.postMessage({type: 'rainfall', rain: lastRain});
+}
+
 function prepareEnvironment(frame, packet, native, viewport) {
     const {scene, view, lightOptions, clock, animationClock, atmosphere} = frame;
     // Legacy maps can pack an outdoor town and its interiors onto the same sheet
@@ -1157,6 +1167,7 @@ function prepareEnvironment(frame, packet, native, viewport) {
     const previewDefault = packet.previewWeather === '';
     const weatherTime = previewDefault ? animationClock : clock;
     frameWeather = sampleSceneWeather(frameWeatherScene, view, clock, lightOptions, config, weatherTime);
+    reportRain(packet.mapId, scene?.id, frameWeather?.rain);
     if (previewDefault) {
         const phase = frameWeatherScene?.weatherExposure === 'indoor' ? 'indoor' : frameWeather?.phase || 'clear';
         if (phase !== reportedPreviewWeather) self.postMessage({type: 'previewWeather', phase});

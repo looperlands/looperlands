@@ -1829,7 +1829,7 @@
       "x": 4,
       "y": 78,
       "radius": 9,
-      "volume": 1
+      "volume": 0.49
     },
     {
       "id": "campfire_11_97",
@@ -1838,7 +1838,7 @@
       "x": 11,
       "y": 97,
       "radius": 9,
-      "volume": 0.55
+      "volume": 0.43
     },
     {
       "id": "campfire_49_104",
@@ -1847,7 +1847,7 @@
       "x": 49,
       "y": 104,
       "radius": 9,
-      "volume": 0.55
+      "volume": 0.43
     },
     {
       "id": "campfire_56_123",
@@ -1856,7 +1856,7 @@
       "x": 56,
       "y": 123,
       "radius": 9,
-      "volume": 0.55
+      "volume": 0.43
     },
     {
       "id": "campfire_75_139",
@@ -1865,7 +1865,7 @@
       "x": 75,
       "y": 139,
       "radius": 9,
-      "volume": 0.55
+      "volume": 0.43
     },
     {
       "id": "campfire_78_223",
@@ -1874,7 +1874,7 @@
       "x": 78,
       "y": 223,
       "radius": 18,
-      "volume": 1
+      "volume": 0.49
     },
     {
       "id": "campfire_12_235",
@@ -1883,7 +1883,7 @@
       "x": 12,
       "y": 235,
       "radius": 15,
-      "volume": 1
+      "volume": 0.49
     },
     {
       "id": "campfire_16_163",
@@ -1892,7 +1892,7 @@
       "x": 16,
       "y": 163,
       "radius": 9,
-      "volume": 0.55
+      "volume": 0.43
     },
     {
       "id": "campfire_40_163",
@@ -1901,7 +1901,7 @@
       "x": 40,
       "y": 163,
       "radius": 9,
-      "volume": 0.55
+      "volume": 0.43
     },
     {
       "id": "town_fireplace",
@@ -1919,7 +1919,7 @@
       "x": 14,
       "y": 192,
       "radius": 15,
-      "volume": 0.4
+      "volume": 0.23
     },
     {
       "id": "river_34",
@@ -1928,7 +1928,7 @@
       "x": 34,
       "y": 192,
       "radius": 15,
-      "volume": 0.4
+      "volume": 0.23
     },
     {
       "id": "river_60",
@@ -1937,7 +1937,7 @@
       "x": 60,
       "y": 192,
       "radius": 15,
-      "volume": 0.4
+      "volume": 0.23
     },
     {
       "id": "river_80",
@@ -1946,7 +1946,7 @@
       "x": 80,
       "y": 192,
       "radius": 15,
-      "volume": 0.4
+      "volume": 0.23
     },
     {
       "id": "shore_16",
@@ -1955,7 +1955,7 @@
       "x": 16,
       "y": 300,
       "radius": 22,
-      "volume": 0.45
+      "volume": 0.27
     },
     {
       "id": "shore_44",
@@ -1964,7 +1964,7 @@
       "x": 44,
       "y": 300,
       "radius": 22,
-      "volume": 0.45
+      "volume": 0.27
     },
     {
       "id": "shore_72",
@@ -1973,7 +1973,7 @@
       "x": 72,
       "y": 300,
       "radius": 22,
-      "volume": 0.45
+      "volume": 0.27
     },
     {
       "id": "party_shore_28",
@@ -1982,7 +1982,7 @@
       "x": 28,
       "y": 468,
       "radius": 20,
-      "volume": 0.35
+      "volume": 0.23
     },
     {
       "id": "party_shore_62",
@@ -1991,7 +1991,7 @@
       "x": 62,
       "y": 468,
       "radius": 20,
-      "volume": 0.35
+      "volume": 0.23
     },
     {
       "id": "party_shore_92",
@@ -2000,7 +2000,7 @@
       "x": 92,
       "y": 468,
       "radius": 20,
-      "volume": 0.35
+      "volume": 0.23
     },
     {
       "id": "lavafall_52",
@@ -2009,7 +2009,7 @@
       "x": 52,
       "y": 1,
       "radius": 13,
-      "volume": 0.5
+      "volume": 0.28
     },
     {
       "id": "lavafall_88",
@@ -2018,7 +2018,7 @@
       "x": 88,
       "y": 1,
       "radius": 13,
-      "volume": 0.5
+      "volume": 0.28
     },
     {
       "id": "lavafall_36",
@@ -2027,7 +2027,7 @@
       "x": 36,
       "y": 52,
       "radius": 13,
-      "volume": 0.5
+      "volume": 0.28
     },
     {
       "id": "birds_22",
@@ -2036,7 +2036,7 @@
       "x": 22,
       "y": 151,
       "radius": 16,
-      "volume": 0.3
+      "volume": 0.22
     },
     {
       "id": "birds_65",
@@ -2045,7 +2045,286 @@
       "x": 65,
       "y": 178,
       "radius": 16,
+      "volume": 0.22
+    },
+    {
+      "id": "market-square",
+      "name": "Market square",
+      "preset": "upload:main-market-square--337b03b8f1c625e10250b2c6740369451c4b8a96543eb95ce28c87942e831d88.wav",
+      "x": 42,
+      "y": 210,
+      "radius": 20,
+      "volume": 0.32
+    },
+    {
+      "id": "town-windmill",
+      "name": "Town windmill",
+      "preset": "upload:burrwood-timber-gears--72f461740784796816be1d3fcced697689822c41778659b7413b28c0d540228e.wav",
+      "x": 40,
+      "y": 240,
+      "radius": 12,
+      "volume": 0.34
+    },
+    {
+      "id": "town-pond",
+      "name": "Town pond",
+      "preset": "upload:burrwood-reed-beds--366c3d3b134f4d62875250291e9a6a7a7ccb376f73a3a8b3386203a0121eef34.wav",
+      "x": 22,
+      "y": 246,
+      "radius": 11,
+      "volume": 0.33
+    },
+    {
+      "id": "potion-counter",
+      "name": "Potion counter",
+      "preset": "upload:main-potion-kettle--199ba8ce889cf958d2be6bfbad40381ad9aaac5afca709260171b8603d0b9c1a.wav",
+      "x": 151,
+      "y": 414,
+      "radius": 8,
+      "volume": 0.35
+    },
+    {
+      "id": "blacksmiths-anvil",
+      "name": "Blacksmith’s anvil",
+      "preset": "upload:main-smithy--fe4ba2f64206dbd77b4f2c77e15f2868c11dafcc982eff22d323237c422d33b9.wav",
+      "x": 153,
+      "y": 439,
+      "radius": 9,
+      "volume": 0.34
+    },
+    {
+      "id": "west-dunes",
+      "name": "West dunes",
+      "preset": "upload:main-dune-wind--10102caee1b928cb1dc3289fc1c994a216f9c3c3c9c96358d70db60f9e35a009.wav",
+      "x": 20,
+      "y": 93,
+      "radius": 22,
+      "volume": 0.31
+    },
+    {
+      "id": "desert-mesa",
+      "name": "Desert mesa",
+      "preset": "upload:main-dune-wind--10102caee1b928cb1dc3289fc1c994a216f9c3c3c9c96358d70db60f9e35a009.wav",
+      "x": 47,
+      "y": 88,
+      "radius": 24,
+      "volume": 0.29
+    },
+    {
+      "id": "east-dunes",
+      "name": "East dunes",
+      "preset": "upload:main-dune-wind--10102caee1b928cb1dc3289fc1c994a216f9c3c3c9c96358d70db60f9e35a009.wav",
+      "x": 70,
+      "y": 74,
+      "radius": 22,
       "volume": 0.3
+    },
+    {
+      "id": "graveyard-west-trees",
+      "name": "Graveyard west trees",
+      "preset": "upload:main-graveyard-crows--b27264fa6b9fb4198188f7ac1806b2aba73619809d772f3c7f463a66c216c83c.wav",
+      "x": 27,
+      "y": 116,
+      "radius": 20,
+      "volume": 0.34
+    },
+    {
+      "id": "graveyard-east-trees",
+      "name": "Graveyard east trees",
+      "preset": "upload:main-graveyard-crows--b27264fa6b9fb4198188f7ac1806b2aba73619809d772f3c7f463a66c216c83c.wav",
+      "x": 66,
+      "y": 119,
+      "radius": 21,
+      "volume": 0.29
+    },
+    {
+      "id": "forest-pool",
+      "name": "Forest pool",
+      "preset": "upload:burrwood-shallow-brook--9e8cd7139296c5dfbeac139039455a71c120454149eb7b3998391b539e4fd3f0.wav",
+      "x": 76,
+      "y": 160,
+      "radius": 14,
+      "volume": 0.36
+    },
+    {
+      "id": "forest-footbridge",
+      "name": "Forest footbridge",
+      "preset": "upload:burrwood-shallow-brook--9e8cd7139296c5dfbeac139039455a71c120454149eb7b3998391b539e4fd3f0.wav",
+      "x": 20,
+      "y": 149,
+      "radius": 10,
+      "volume": 0.31
+    },
+    {
+      "id": "forest-crossing",
+      "name": "Forest crossing",
+      "preset": "upload:burrwood-oak-canopy--14f52e0c2d967e6ac8902e537ee519e5e9058a39f340bb8cd1b8394e3a10740e.wav",
+      "x": 43,
+      "y": 178,
+      "radius": 19,
+      "volume": 0.35
+    },
+    {
+      "id": "forest-canopy",
+      "name": "Forest canopy",
+      "preset": "upload:burrwood-oak-canopy--14f52e0c2d967e6ac8902e537ee519e5e9058a39f340bb8cd1b8394e3a10740e.wav",
+      "x": 45,
+      "y": 152,
+      "radius": 18,
+      "volume": 0.33
+    },
+    {
+      "id": "beach-jetty",
+      "name": "Beach jetty",
+      "preset": "upload:main-jetty--28cea91a93c4425820e0cb007b397b69bfa34d67a8e143a11bbd2ba48a950ca1.wav",
+      "x": 60,
+      "y": 302,
+      "radius": 16,
+      "volume": 0.33
+    },
+    {
+      "id": "party-beach-jetty",
+      "name": "Party beach jetty",
+      "preset": "upload:main-jetty--28cea91a93c4425820e0cb007b397b69bfa34d67a8e143a11bbd2ba48a950ca1.wav",
+      "x": 52,
+      "y": 469,
+      "radius": 16,
+      "volume": 0.31
+    },
+    {
+      "id": "beach-palms",
+      "name": "Beach palms",
+      "preset": "upload:burrwood-glider-canvas--daed176f3bb233624f1618b5c95101986f44d06a70a1044897cc21da65085641.wav",
+      "x": 50,
+      "y": 273,
+      "radius": 20,
+      "volume": 0.22
+    },
+    {
+      "id": "west-palms",
+      "name": "West palms",
+      "preset": "upload:burrwood-glider-canvas--daed176f3bb233624f1618b5c95101986f44d06a70a1044897cc21da65085641.wav",
+      "x": 21,
+      "y": 270,
+      "radius": 18,
+      "volume": 0.21
+    },
+    {
+      "id": "party-beach-palms",
+      "name": "Party beach palms",
+      "preset": "upload:burrwood-glider-canvas--daed176f3bb233624f1618b5c95101986f44d06a70a1044897cc21da65085641.wav",
+      "x": 79,
+      "y": 446,
+      "radius": 19,
+      "volume": 0.21
+    },
+    {
+      "id": "lava-bridge",
+      "name": "Lava bridge",
+      "preset": "upload:burrwood-molten-current--4229dd1b672e666c4ed8468621250c36714bd2784571c9e8f45573aaa6e7b3b1.wav",
+      "x": 42,
+      "y": 30,
+      "radius": 15,
+      "volume": 0.17
+    },
+    {
+      "id": "lava-bend",
+      "name": "Lava bend",
+      "preset": "upload:burrwood-molten-current--4229dd1b672e666c4ed8468621250c36714bd2784571c9e8f45573aaa6e7b3b1.wav",
+      "x": 50,
+      "y": 44,
+      "radius": 13,
+      "volume": 0.16
+    },
+    {
+      "id": "lava-crossing",
+      "name": "Lava crossing",
+      "preset": "upload:burrwood-molten-current--4229dd1b672e666c4ed8468621250c36714bd2784571c9e8f45573aaa6e7b3b1.wav",
+      "x": 69,
+      "y": 57,
+      "radius": 14,
+      "volume": 0.17
+    },
+    {
+      "id": "eastern-lava-channel",
+      "name": "Eastern lava channel",
+      "preset": "upload:burrwood-molten-current--4229dd1b672e666c4ed8468621250c36714bd2784571c9e8f45573aaa6e7b3b1.wav",
+      "x": 105,
+      "y": 37,
+      "radius": 14,
+      "volume": 0.16
+    },
+    {
+      "id": "flame-pillars",
+      "name": "Flame pillars",
+      "preset": "upload:burrwood-kiln-draught--7403589a6e38b16ff5542df9a3d233e2986deecc355f2e65f92a8555f2157db3.wav",
+      "x": 154,
+      "y": 65,
+      "radius": 12,
+      "volume": 0.32
+    },
+    {
+      "id": "cave-bridge",
+      "name": "Cave bridge",
+      "preset": "upload:burrwood-limestone-spring--e161a6ec768c234516ecfd741e065eb8344fca73d680213a200effa58399906e.wav",
+      "x": 140,
+      "y": 224,
+      "radius": 10,
+      "volume": 0.35
+    },
+    {
+      "id": "cave-pool",
+      "name": "Cave pool",
+      "preset": "upload:burrwood-limestone-spring--e161a6ec768c234516ecfd741e065eb8344fca73d680213a200effa58399906e.wav",
+      "x": 125,
+      "y": 162,
+      "radius": 6,
+      "volume": 0.34
+    },
+    {
+      "id": "cave-well",
+      "name": "Cave well",
+      "preset": "upload:burrwood-limestone-spring--e161a6ec768c234516ecfd741e065eb8344fca73d680213a200effa58399906e.wav",
+      "x": 130,
+      "y": 113,
+      "radius": 7,
+      "volume": 0.34
+    },
+    {
+      "id": "gauntlet-bridge",
+      "name": "Gauntlet bridge",
+      "preset": "upload:burrwood-limestone-spring--e161a6ec768c234516ecfd741e065eb8344fca73d680213a200effa58399906e.wav",
+      "x": 29,
+      "y": 366,
+      "radius": 10,
+      "volume": 0.34
+    },
+    {
+      "id": "gauntlet-west-lava",
+      "name": "Gauntlet west lava",
+      "preset": "upload:burrwood-molten-current--4229dd1b672e666c4ed8468621250c36714bd2784571c9e8f45573aaa6e7b3b1.wav",
+      "x": 66,
+      "y": 369,
+      "radius": 9,
+      "volume": 0.16
+    },
+    {
+      "id": "gauntlet-east-lava",
+      "name": "Gauntlet east lava",
+      "preset": "upload:burrwood-molten-current--4229dd1b672e666c4ed8468621250c36714bd2784571c9e8f45573aaa6e7b3b1.wav",
+      "x": 75,
+      "y": 369,
+      "radius": 9,
+      "volume": 0.16
+    },
+    {
+      "id": "gauntlet-south-lava",
+      "name": "Gauntlet south lava",
+      "preset": "upload:burrwood-molten-current--4229dd1b672e666c4ed8468621250c36714bd2784571c9e8f45573aaa6e7b3b1.wav",
+      "x": 25,
+      "y": 402,
+      "radius": 8,
+      "volume": 0.16
     }
   ],
   "placedFx": [

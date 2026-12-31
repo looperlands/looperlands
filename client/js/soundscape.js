@@ -23,6 +23,10 @@
                 const envelope = chirp ? Math.sin((cycle - .3) / .55 * Math.PI) ** 2 : 0;
                 phase += 2 * Math.PI * (2100 + 900 * Math.sin(cycle * 28) + 400 * Math.sin(t * 7)) / rate;
                 value = Math.sin(phase) * envelope * .13;
+            } else if (preset === 'rain') {
+                if (random() < 33 / rate) crackle = random() * .28;
+                crackle *= crackleDecay;
+                value = noise * (.055 + crackle) + low * .23;
             } else if (preset === 'lava') {
                 value = low * 1.4 + Math.sin(t * 2 * Math.PI * 58) * .035 * (1 + Math.sin(t * 2 * Math.PI / 3));
             } else {
@@ -125,13 +129,20 @@
                 return;
             }
             if (!this.context || this.context.state !== 'running') return;
-            const audible = entries.map(row => ({row, ...Config.spatial(row, listener)}))
-                .filter(v => v.gain > .001).sort((a, b) => b.gain - a.gain).slice(0, 8);
+            const audible = [];
+            for (const row of entries) {
+                if (Math.abs(row.x - listener.x) >= row.radius || Math.abs(row.y - listener.y) >= row.radius) continue;
+                const {gain, pan} = Config.spatial(row, listener);
+                if (gain > .001) audible.push({row, gain, pan});
+            }
+            audible.sort((a, b) => b.gain - a.gain);
+            if (audible.length > 8) audible.length = 8;
             const ids = new Set(audible.map(v => v.row.id)), now = this.context.currentTime;
             for (const [id, voice] of this.voices) if (!ids.has(id)) {
                 voice.gain.gain.setTargetAtTime(0, now, .08);
                 voice.source.stop(now + .4); this.voices.delete(id); this.cues.add(voice);
             }
+            let loudest = 0, power = 0;
             for (const {row, gain, pan} of audible) {
                 let voice = this.voices.get(row.id);
                 if (voice && voice.preset !== row.preset) {voice.source.stop(); this.voices.delete(row.id); voice = null;}
@@ -142,7 +153,17 @@
                     voice = this.connect(buffer, true, 0, pan, this.ambientBus);
                     voice.preset = row.preset; this.voices.set(row.id, voice);
                 }
-                voice.gain.gain.setTargetAtTime(gain / Math.sqrt(Math.max(1, audible.length)), now, .12);
+                loudest = Math.max(loudest, gain);
+                power += gain * gain;
+            }
+            // Share the loudest source's power among playing voices. A distant or
+            // still-loading loop should not duck the rest of the scene on entry.
+            if (!power) return;
+            const mix = loudest / Math.sqrt(power);
+            for (const {row, gain, pan} of audible) {
+                const voice = this.voices.get(row.id);
+                if (!voice) continue;
+                voice.gain.gain.setTargetAtTime(gain * mix, now, .12);
                 voice.pan?.pan.setTargetAtTime(pan, now, .08);
             }
         }
@@ -159,11 +180,11 @@
             voice.gain.gain.setTargetAtTime(0, now, .012);
             voice.source.stop(now + .055);
         }
-        cue(material, position = {gain: 1, pan: 0}, footstep = false) {
-            this.playCue(c => this.materialBuffer(c, material, footstep), position, {level: footstep ? .22 : .65});
+        cue(material, position = {gain: 1, pan: 0}) {
+            this.playCue(c => this.materialBuffer(c, material), position, {level: .65});
         }
-        materialBuffer(c, material, footstep) {
-            const duration = footstep ? .075 : .16;
+        materialBuffer(c, material) {
+            const duration = .16;
             const buffer = c.createBuffer(1, Math.ceil(c.sampleRate * duration), c.sampleRate), out = buffer.getChannelData(0);
             const frequency = (material === 'stone' ? 1250 : material === 'wood' ? 340 : 160) * (.9 + Math.random() * .2);
             let low = 0;
