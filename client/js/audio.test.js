@@ -2,6 +2,7 @@ const fs = require('fs');
 const vm = require('vm');
 const crystalSites = require('../../shared/js/burrwood-crystals');
 const WorldTime = require('./worldtime-worker');
+const beachShow = require('./new-year-showtime-worker');
 
 function setup({safari = true, webAudio = true, howler = true, local = true, mp3 = true, mobile = true, crystals} = {}) {
     const media = [], effects = [], timers = [];
@@ -82,9 +83,11 @@ function setup({safari = true, webAudio = true, howler = true, local = true, mp3
         sandbox.CrystalSounds = factory(sandbox.AmbientConfig, crystals || crystalSites, require('./burrwood-light-worker'));
     };
     vm.runInContext(fs.readFileSync(require.resolve('./burrwood-crystal-sounds'), 'utf8'), sandbox);
+    sandbox.define = (_, factory) => {sandbox.BeachSounds = factory(sandbox.AmbientConfig, WorldTime, beachShow);};
+    vm.runInContext(fs.readFileSync(require.resolve('./new-year-beach-sounds'), 'utf8'), sandbox);
     sandbox.define = (dependencies, factory) => {sandbox.AudioManager = factory(sandbox.Area, sandbox.MusicPlayer, sandbox.AmbientConfig,
         sandbox.Soundscape, sandbox.FishingSounds, sandbox.BowlingClatter, require('../../shared/js/cabinet-cues'), sandbox.thunderSound,
-        sandbox.CrystalSounds, sandbox.FootstepSounds);};
+        sandbox.CrystalSounds, sandbox.FootstepSounds, sandbox.BeachSounds);};
     vm.runInContext(fs.readFileSync(require.resolve('./audio'), 'utf8'), sandbox);
     const manager = new sandbox.AudioManager({renderer: {mobile}, playerPositionReady: true, player: {gridX: 1, gridY: 1}});
     const dispatch = event => documentListeners.get(event)?.forEach(callback => callback());
@@ -204,6 +207,108 @@ function installWebAudio(sandbox) {
     sandbox.window.AudioContext = jest.fn(() => context);
     return context;
 }
+
+function beach() {
+    const {manager, sandbox, dispatch} = setup();
+    const context = installWebAudio(sandbox), game = manager.game;
+    const scene = {id: '633'}, shore = {sceneId: 633, x: 58, y: 466};
+    game.started = true;
+    game.map = {mapId: 'main', isLoaded: true};
+    game.renderer = {getWidth: () => 960, getHeight: () => 448, scale: 2};
+    game.player = {gridX: 63, gridY: 465, getScene: () => scene};
+    game.worldFx = {enabled: (name, animated = true) => name === 'ambience' && !game.quiet && !(animated && game.reduced)};
+    game.worldAmbience = {config: {rendererExtensions: [{id: 'new-year-fireworks', data: shore}]}};
+    sandbox.window.AbortController = AbortController;
+    sandbox.window.fetch = jest.fn(async url => ({ok: true, arrayBuffer: async () => ({url})}));
+    context.decodeAudioData = async ({url}) => ({url, duration: url.includes('launch') ? .9 : 2});
+    dispatch('pointerdown');
+    const tick = time => {
+        game.getWorldTime = () => WorldTime.duration * 20 / 24 + time;
+        manager.updateAmbience();
+    };
+    return {manager, game, scene, tick, audio: manager.soundscape, fetch: sandbox.window.fetch, document: sandbox.document};
+}
+
+test('Party Beach preloads nearby and pans the flight and burst on the ambience channel in show time', async () => {
+    const {manager, tick, audio, fetch, scene} = beach();
+    manager.setVolumes({sound: 0});
+    const [palm, shell] = beachShow.shots;
+    tick(palm.at - 50);
+    await new Promise(resolve => setImmediate(resolve));
+    expect(fetch).toHaveBeenCalledTimes(3);
+    tick(palm.at);
+    tick(palm.at);
+    const [launch] = audio.cues;
+    expect(launch.source.buffer.url).toBe('audio/sounds/firework-launch.mp3');
+    expect(launch.source.buffer.duration / launch.source.playbackRate.value).toBeCloseTo(palm.burstAt / 1000);
+    expect(launch.pan.connect).toHaveBeenCalledWith(audio.ambientBus);
+    expect(launch.pan.pan.value).toBeLessThan(0);
+    for (let t = 100; t < palm.burstAt; t += 100) tick(palm.at + t);
+    tick(palm.at + palm.burstAt);
+    expect(audio.cues.size).toBe(2);
+    const [, boom] = audio.cues;
+    expect(boom.source.buffer.url).toBe('audio/sounds/firework-boom.mp3');
+    expect(boom.gain.gain.value).toBeGreaterThan(launch.gain.gain.value);
+    expect(boom.pan.pan.value).toBeLessThan(launch.pan.pan.value);
+    launch.source.onended();
+    boom.source.onended();
+    tick(shell.at + shell.burstAt - 20);
+    tick(shell.at + shell.burstAt);
+    const [crackle] = audio.cues;
+    expect(crackle.source.buffer.url).toBe('audio/sounds/firework-crackle.mp3');
+    expect(crackle.pan.pan.value).toBeGreaterThan(0);
+    scene.id = 1;
+    tick(shell.at + shell.burstAt + 20);
+    expect(crackle.source.stop).toHaveBeenCalled();
+    expect(fetch).toHaveBeenCalledTimes(3);
+});
+
+test('the phone mix follows the narrower fan when a shell moves to the other side of a listener', async () => {
+    const {tick, game, audio} = beach();
+    game.renderer = {getWidth: () => 480, getHeight: () => 224, scale: 2};
+    game.player.gridX = 59;
+    const left = beachShow.shots.find(shot => shot.x < 0);
+    const burst = left.at + left.burstAt;
+    tick(burst - 50);
+    await new Promise(resolve => setImmediate(resolve));
+    tick(burst);
+    const [voice] = audio.cues;
+    expect(voice.pan.pan.value).toBeGreaterThan(0);
+});
+
+test('the beach stays silent outside the local show and skips missed cues on decode, late arrival and clock jumps', async () => {
+    const {manager, game, tick, audio, fetch, document} = beach();
+    const [first, second] = beachShow.shots;
+    tick(-1);
+    tick(beachShow.duration);
+    game.player.gridX = 12;
+    tick(0);
+    game.player.gridX = 63;
+    game.reduced = true;
+    tick(0);
+    game.reduced = false;
+    game.quiet = true;
+    tick(0);
+    game.quiet = false;
+    manager.setVolumes({ambient: 0});
+    tick(0);
+    manager.setVolumes({ambient: 1});
+    document.hidden = true;
+    tick(0);
+    document.hidden = false;
+    expect(fetch).not.toHaveBeenCalled();
+    tick(first.at - 10);
+    tick(first.at);
+    await new Promise(resolve => setImmediate(resolve));
+    tick(first.at + 10);
+    tick(second.at + second.burstAt);
+    tick(first.at);
+    game.worldAmbience.config = null;
+    tick(first.at + first.burstAt - 10);
+    tick(first.at + first.burstAt);
+    expect(fetch).toHaveBeenCalledTimes(3);
+    expect(audio.cues.size).toBe(0);
+});
 
 function walking() {
     const {manager, sandbox, dispatch} = setup();

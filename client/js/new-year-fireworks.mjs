@@ -2,7 +2,7 @@ import {PixelFxPainter, rotatePixels} from './pixelfxpainter.mjs';
 import {composite} from './lib/pixelfx/core/index.mjs';
 
 // The four repeating sky cues occupy about 24 MiB cropped, or 85 MiB at full size.
-// Party Beach has a longer, non-repeating score and only needs its recent frames.
+// Party Beach batches its own particles in new-year-shells-worker.js.
 export class FireworkPainter extends PixelFxPainter {
     constructor(cacheBytes = 26 * 1024 * 1024) {
         super(undefined, undefined, cacheBytes);
