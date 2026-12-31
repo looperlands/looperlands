@@ -207,7 +207,26 @@ fn oakDrift(p:vec2f, spread:f32, seed:f32, proximity:f32, behind:vec4f) -> vec4f
     return behind;
 }
 
+@group(0) @binding(17) var plumAtlas:texture_2d<f32>;
+
+fn plum(p:vec2f, slot:i32, high:bool) -> vec4f {
+    let size = vec2i(192,160);
+    let at = vec2i(round((p+vec2f(0,6))/.70)) + vec2i(96,142);
+    let columns = i32(textureDimensions(plumAtlas).x)/size.x;
+    if (high == (p.y < -23.) && all(at>=vec2i(0)) && all(at<size)) {
+        let origin = vec2i(slot%columns, slot/columns)*size;
+        let color = textureLoad(plumAtlas,origin+at,0);
+        if (color.a>0.) { return color; }
+    }
+    if (!high) {
+        let d = length((p+vec2f(1,6))/vec2f(23,7));
+        return vec4f(.09,.04,.18,.4*(1.-smoothstep(.55,1.1,d)));
+    }
+    return vec4f(0.);
+}
+
 fn tree(local:vec2f, model:vec4f, high:bool)->vec4f {
+    if (model.w<0.) {return plum(floor(local),i32(-model.w)-1,high);}
     let seed=hash(model.xy);
     let p=floor(local);
     if(!high) {return oakWood(p,seed);}

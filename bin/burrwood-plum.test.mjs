@@ -1,0 +1,76 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {grow, WOOD, BLOSSOM, HOLLOW, DRIFT, GUST, STRIDE} from '../client/js/burrwood-plum.mjs';
+
+function parts(seed) {
+    const data = grow(seed);
+    assert.equal(data.length % STRIDE, 0);
+    const rows = [];
+    for (let i = 0; i < data.length; i += STRIDE) rows.push(data.subarray(i, i + STRIDE));
+    return rows;
+}
+
+test('returning to a seed recovers the same tree, including its petal sources', () => {
+    const original = grow(1001);
+    const structure = rows => rows.filter(part => part[3] === WOOD);
+    assert.notDeepEqual(structure(parts(1001)), structure(parts(812)));
+    assert.deepEqual(grow(1001), original);
+});
+
+test('each drifting petal originates at a flower cluster, including the burst on a gust', () => {
+    const rows = parts(64);
+    const blooms = rows.filter(part => part[3] === BLOSSOM);
+    for (const kind of [DRIFT, GUST]) {
+        const falling = rows.filter(part => part[3] === kind);
+        assert.ok(falling.length);
+        for (const [x, y, , , phase, duration] of falling) {
+            assert.ok(blooms.some(bloom => bloom[0] === x && bloom[1] === y));
+            assert.ok(duration > 0 && phase >= 0 && phase < 1);
+        }
+    }
+});
+
+test('the hollow stays in the trunk and the crown leaves room for wind in the 192 × 160 export', () => {
+    for (let seed = 1; seed <= 256; seed++) {
+        const rows = parts(seed);
+        const hollows = rows.filter(part => part[3] === HOLLOW);
+        assert.equal(hollows.length, 1);
+        const [[hx, hy]] = hollows;
+        assert.ok(rows.some(([x,y,r,k]) => k === WOOD && Math.hypot(x-hx,y-hy) < r));
+        for (const [x,y,r,kind] of rows) {
+            assert.ok(Number.isFinite(x+y+r) && r > 0);
+            if (kind !== BLOSSOM) continue;
+            assert.ok(Math.abs(x)+1.21*r+8 < 96 && -y+1.4*r+2 < 142, 'clipped at seed ' + seed);
+        }
+    }
+});
+
+test('only selected, complete, collision-backed stamps bloom and keep stable seeds across reordering', async () => {
+    const {planPlums} = await import('../client/js/burrwood-plum-atlas.mjs');
+    const {readFileSync} = await import('node:fs');
+    const {runInNewContext} = await import('node:vm');
+    const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+    const map = JSON.parse(read('client/maps/world_client_burrwood.json'));
+    const blocked = new Set(JSON.parse(read('server/maps/world_server_burrwood.json')).collisions);
+    const self = {};
+    runInNewContext(read('client/js/burrwood-trees.js'), {self});
+    const {trees} = self.BurrwoodTrees.find(map);
+    const snapshot = trees.slice();
+    const {sites, drawModels} = planPlums(trees, trees.length/4);
+    assert.deepEqual(trees, snapshot);
+    assert.equal(sites.length, 15);
+    assert.equal(new Set(sites.map(site => site.seed)).size, sites.length);
+    assert.equal(new Set(sites.map(site => site.palette)).size, 5);
+    for (let i = 0; i < trees.length; i += 4) {
+        const [x,y,,height] = drawModels.subarray(i,i+4);
+        if (height >= 0) {
+            assert.deepEqual(trees.subarray(i,i+4), drawModels.subarray(i,i+4));
+            continue;
+        }
+        const site = sites[-height-1];
+        assert.equal(x, site.x);
+        assert.equal(y, site.y);
+        assert.ok(blocked.has((y/16-1)*map.width + Math.floor(x/16)));
+        assert.deepEqual(planPlums(trees.subarray(i,i+4), 1).sites, [site]);
+    }
+});

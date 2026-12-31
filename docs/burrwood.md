@@ -543,6 +543,12 @@ Open [the campfire](http://127.0.0.1:18993/native/campfire?sky=night), [Village 
 
 The comparison controls are local to `/native/` in Burrwood. Ordinary play [prefers WebGPU on every map](world-renderer.md). Both modes use the same game simulation, assets and HTML interface. WebGPU draws the world directly, including actors, lights, weather and in-world labels. Asset loading can still use Canvas 2D for one-time metadata. The older `/gpu/` route previews the landscape on the original renderer.
 
+### Flowering plums
+
+Visit [Trout Run](http://127.0.0.1:18993/world/plumrun), [Stump Square](http://127.0.0.1:18993/world/plum), [Briarberry Covert](http://127.0.0.1:18993/world/plumpond) or [Seven Falls](http://127.0.0.1:18993/world/plumfalls). Walk near a trunk to shake loose petals. Watch the hollows for a shy pair of eyes. Switch **Main artwork** to **Original art** to compare the underlying map stamps.
+
+The WebGPU landscape selects complete Crown stamps by their bottom middle tile. The root coordinates seed each tree's limbs, flowers, colour and movement. Keep collision and shadows on the original stamp. Run `node --test bin/burrwood-plum.test.mjs` to check the generator and placement against the shipped map.
+
 ## Editing the world
 
 The [Tiled source](../tools/maps/tmx/burrwood.tmx) has 172 × 968 cells of 16 × 16 pixels. The forest occupies rows 0–159, the canopy 160–259, the tunnels 260–359, the waters 360–419, and the six rooms 420–499. The Flying Yard, Sundew Mere and Seven Falls share rows 500–575. The Upside Down roost occupies rows 576–619. The four connected hunting caverns share rows 620–731. The Long Table and Under the Table share rows 732–791. Lost Post and Dewmill share rows 792–851. Amethyst Choir and The Letterwood share rows 852–911. Lavaland occupies columns 0–85 of rows 912–967. The transparent collision tile is GID 120. Keep trigger, landing and waypoint cells open.

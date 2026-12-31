@@ -36,6 +36,7 @@ test('each link starts a fresh local session on open ground in its own Burrwood 
     const destinations = {falls: 206, cascade: 206, mere: 205, heron: 2, square: 4, clubhouse: 599, windows: 599, toothmark: 3, orchard: 975, grove: 405, trail: 12,
         siphon: 11, run: 12, crossing: 7, crown: 8, yard: 204, lower: 206, upside: 207, pool: 4,
         glen: 4, bank: 2, briar: 1, hollow: 1, log: 1, rookery: 6, spring: 2, koi: 205,
+        plum: 4, plumpond: 1, plumrun: 12, plumfalls: 206,
         shrubs: 4, bracken: 5, woodland: 4, brook: 2, dock: 2, jetty: 2, kite: 7, pads: 205, dam: 3, lamps: 4, campfire: 2, autumn: 5, pier: 206};
     for (const [index, id] of [undefined, ...Object.keys(destinations)].entries()) {
         const sessionId = 'local-' + index;
@@ -61,6 +62,10 @@ test.each([
     ['glen', {}, 'sunrise', 'all','0'],
     ['glen', {sky:'rainnight'}, 'rainnight', 'all','0'],
     ['rookery', {}, 'dusk', 'all','0'],
+    ['plum', {}, 'day', 'all','0'],
+    ['plumpond', {}, 'day', 'all','0'],
+    ['plumrun', {}, 'day', 'all','0'],
+    ['plumfalls', {}, 'day', 'all','0'],
     ['square', {}, 'rain', 'all','0'],
     ['square', {simulation:'birds'}, 'day','birds','0'],
     ['square', {simulation:'fauna'}, 'day','fauna','0'],
