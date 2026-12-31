@@ -74,7 +74,11 @@ Levels 7–9 introduce open water and snow. Levels 10–13 add solid snow walls 
 
 ## New Year at Party Beach and the Champagne Lounge
 
-Start at **Party Beach · fireworks** and watch the water. For the route a player takes in-game, start at **Town · Party Beach fireworks notice**, read the board near the market, and follow either marked Town entrance or the one at the regular Beach. The sign by the stage points towards the shore. The clock starts shortly before the evening show. The twelve lanterns begin lighting at 20:00 game time. The show lasts 90 real seconds. Hold the local time slider at 20:03 for the first gold rocket, 20:13 for the answering pair, 20:24 for the ice sweep or 20:35 for the duck finale. **Resume clock** returns to the running game time. Open the beach start button again to replay the whole show. The display repeats once each game day. To see moving effects, turn on ambience and turn off reduced motion in game settings.
+Start at **Party Beach · fireworks** and watch the water. For the route a player takes in-game, start at **Town · Party Beach fireworks notice**, read the board near the market, and follow either marked Town entrance or the one at the regular Beach. The sign by the stage points towards the shore. The clock starts shortly before the evening show. The twelve lanterns begin lighting at 20:00 game time. The show lasts 90 real seconds and repeats once each game day.
+
+Hold the local time slider at 20:03 for the first gold palm, 20:24 for the ice sweep, 20:31 for the double ring, 20:34 for the gold willow or 20:35 for the duck. **Resume clock** returns to running game time. Open the beach start button again to replay the whole show.
+
+Enable **Game audio** and raise **Ambience** to hear the launches and bursts. With the clock running, listen for the first rocket on the left and its answer on the right. Pausing or skipping ahead should never replay missed sounds. Reduced motion or disabled world ambience leaves the lamps lit and silences the show.
 
 The regular m88n entrance into the lounge checks for a Golden Ticket. The preview starts you inside. At **Champagne Lounge · downstairs**, speak to Pip on m88n. Take the staircase at (101, 105) and talk to Nib on the m88n2 upper floor. Carry the toast back to Pip, then inspect the glinting golden cup at (93, 108) and raise it to earn **Pip’s Toast**. Characters who already delivered the speech can go straight to the cup. The upstairs preview button also lets you start there directly. Back in Town, look for the snowman’s new paper crown.
 

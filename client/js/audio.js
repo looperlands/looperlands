@@ -1,7 +1,7 @@
 
 define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', 'bowling-clatter', '../../shared/js/cabinet-cues',
-    'thunder-sound', 'burrwood-crystal-sounds', 'footstep-sounds'], function (Area, MusicPlayer, AmbientConfig, Soundscape, FishingSounds,
-    bowlingClatter, CabinetCues, thunderSound, CrystalSounds, FootstepSounds) {
+    'thunder-sound', 'burrwood-crystal-sounds', 'footstep-sounds', 'new-year-beach-sounds'], function (Area, MusicPlayer, AmbientConfig,
+    Soundscape, FishingSounds, bowlingClatter, CabinetCues, thunderSound, CrystalSounds, FootstepSounds, BeachSounds) {
 
     // Music plays directly on a media element. Positional sounds also pass through
     // the Web Audio master and distance attenuation before reaching the listener.
@@ -187,6 +187,7 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
                 this.soundscape.clear();
                 this.ambientMap = map;
                 this.crystals = map?.mapId === 'burrwood' ? new CrystalSounds(this.soundscape) : null;
+                this.fireworks = map?.mapId === 'main' ? new BeachSounds(this.soundscape, this.extension) : null;
             }
             const sources = [...(map?.ambientSounds || []), ...(game.worldAmbience?.config?.ambientSounds || [])];
             const active = this.ambienceActive();
@@ -203,6 +204,16 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
                 !!(active && (!game.minigameLoaded || game.arcadeSession?.keepRoomAudio)), bowlingVoice);
             if (active && this.crystals && !game.minigameLoaded && !this.crystalPuzzleOpen && this.volumes.ambient) {
                 this.crystals.nearby(listener, game.player.getScene?.(), game.getWorldTime?.());
+            }
+            if (this.fireworks) {
+                const shore = game.worldAmbience?.config?.rendererExtensions?.find(row => row.id === 'new-year-fireworks')?.data;
+                if (active && shore && !game.minigameLoaded && this.volumes.ambient && game.worldFx.enabled('ambience')) {
+                    const {renderer} = game;
+                    this.fireworks.update(shore, listener, {
+                        sceneId: game.player.getScene()?.id, worldTime: game.getWorldTime(),
+                        width: renderer.getWidth() / renderer.scale, height: renderer.getHeight() / renderer.scale
+                    });
+                } else this.fireworks.stop();
             }
             this.updateBowlingSpectator();
             game.pinballRoomAudio?.updateVolume();
