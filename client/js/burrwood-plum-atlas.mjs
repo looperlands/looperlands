@@ -78,7 +78,7 @@ class PlumAtlas {
         let pass;
         for (const tree of this.entries) {
             const {slot,x,y} = tree;
-            if (x < left-56 || x > left+w+56 || y < top-8 || y > top+h+108) continue;
+            if (x < left-width/2 || x > left+w+width/2 || y < top-12 || y > top+h+148) continue;
             if (!tree.group) this.prepareTree(tree);
             const {frame} = tree;
             if (!pass) {

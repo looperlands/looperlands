@@ -193,10 +193,14 @@ struct TreeVertex {
     let origin=model.xy-s.viewport.zw;
     let lamp=model.z<=0.;
     // For ferns the last component selects the original sprite in the strip.
+    let height=select(model.w,32.,model.z==32.);
+    var span=select(vec2f(model.z+24.,height+20.),vec2f(36.,32.),lamp);
+    var corner=origin-vec2f(span.x*.5,select(height+12.,1.,lamp));
     // Flowering Crown stamps use the fourth field for a negative atlas index.
-    let height=select(select(model.w,96.,model.w<0.),32.,model.z==32.);
-    let span=select(vec2f(model.z+24.,height+20.),vec2f(36.,32.),lamp);
-    let corner=origin-vec2f(span.x*.5,select(height+12.,1.,lamp));
+    if(!lamp && model.w<0.){
+        span=vec2f(plumSize);
+        corner=origin-vec2f(plumRoot);
+    }
     if(any(corner>=s.viewport.xy)||any(corner+span<=vec2f(0.))){
         return TreeVertex(vec4f(2,2,0,1),model);
     }
@@ -274,7 +278,12 @@ fn roadLantern(local:vec2f, angle:f32) -> vec4f {
         return roadLantern(local-vec2f(shift,0.),0.);
     }
     if(input.model.z==0.){return roadLantern(local,input.model.w);}
-    let foliage=tree(local,input.model,true);
+    var foliage=tree(local,input.model,true);
+    // Reveal the player under the taller, overhanging boughs.
+    if(input.model.w<0. && foliage.a>0.){
+        let distance=length(local+input.model.xy-s.hero.xy+vec2f(0.,8.));
+        foliage.a*=.22+.78*smoothstep(9.,22.,distance);
+    }
     let tips=smoothstep(.55,1.,max(foliage.r,foliage.g));
     let shade=mix(vec3f(.38,.45,.58),vec3f(.79,.81,.82),tips);
     return gardenArt(local+input.model.xy,foliage,shade,.48);
