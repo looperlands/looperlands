@@ -21,6 +21,7 @@ const cases = [
     ['Move', [actor], 'move_callback', [81, 42, 216]],
     ['Despawn', [81], 'despawn_callback', [81]],
     ['Teleport', [actor], 'teleport_callback', [81, 42, 216]],
+    ['Teleport', [actor, 'dive'], 'teleport_callback', [81, 42, 216, 'dive']],
     ['LootMove', [actor, {id: 91}], 'lootmove_callback', [81, 91]],
     ['Attack', [81, 92], 'attack_callback', [81, 92]],
     ['Health', [73, false], 'health_callback', [73, false, undefined, false]],
@@ -64,6 +65,10 @@ test.each(cases)('%s survives server serialization and client dispatch', (name, 
     const packet = JSON.parse(JSON.stringify(new Messages[name](...args).serialize()));
     game.receiveAction(packet);
     expect(game[callback]).toHaveBeenCalledWith(...expected);
+});
+
+test('ordinary teleports keep the four-field wire format', () => {
+    expect(new Messages.Teleport(actor).serialize()).toEqual([Types.Messages.TELEPORT, 81, 42, 216]);
 });
 
 test('ordinary damage keeps the legacy packet and critical damage adds optional metadata', () => {

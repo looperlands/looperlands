@@ -110,6 +110,39 @@ test('a courier preference accepts only a boolean for the sending player', () =>
     expect(format.check([Types.Messages.COURIER_TRAIL, 42, true])).toBe(false);
 });
 
+test('a dive takes no coordinates and only moves on a valid scene landing, echoing the jump to the diver', async () => {
+    const {player} = setup();
+    const {CLIFF_DIVE, TELEPORT, MOVE} = Types.Messages;
+    expect(format.check([CLIFF_DIVE, 21, 512])).toBe(false);
+    const landing = jest.fn(() => ({x: 21, y: 512}));
+    Object.assign(player, {x: 21, y: 504, hasEnteredGame: true, clearTarget: jest.fn(), move_callback: jest.fn(),
+        zone_callback: jest.fn(), broadcast_callback: jest.fn(), _super(x, y) {this.x = x; this.y = y;}});
+    player.server.isValidPosition = (x, y) => x === 21 && y === 512;
+    player.server.server.activity = {meaningful: jest.fn()};
+    await player.handleMessage([CLIFF_DIVE]);
+    player.server.scenes = new Map([['burrwood-cliff', {landing}]]);
+    landing.mockReturnValueOnce(undefined).mockReturnValueOnce({x: 21, y: 513});
+    await player.handleMessage([CLIFF_DIVE]);
+    await player.handleMessage([CLIFF_DIVE]);
+    expect(player).toMatchObject({x: 21, y: 504});
+    expect(player.broadcast_callback).not.toHaveBeenCalled();
+    expect(player.clearTarget).not.toHaveBeenCalled();
+    await player.handleMessage([CLIFF_DIVE]);
+    expect(player.connection.close).not.toHaveBeenCalled();
+    expect(player.move_callback).toHaveBeenCalledWith(21, 512);
+    expect(player.zone_callback).toHaveBeenCalledTimes(1);
+    expect(player.server.server.activity.meaningful).toHaveBeenCalledTimes(1);
+    const [[jump, ignoreSelf]] = player.broadcast_callback.mock.calls;
+    expect(ignoreSelf).toBe(false);
+    expect(jump.serialize()).toEqual([TELEPORT, player.id, 21, 512, 'dive']);
+
+    await player.handleMessage([MOVE, 21, 512]);
+    const [walk, ignoreWalker] = player.broadcast_callback.mock.calls[1];
+    expect(ignoreWalker).toBe(true);
+    expect(walk.serialize()).toEqual([MOVE, player.id, 21, 512]);
+    expect(player.server.server.activity.meaningful).toHaveBeenCalledTimes(1);
+});
+
 test.each(['login', 'quest'])('only earned boots can share a trail after %s, independently of sparks and speed', async source => {
     const {player, session} = setup();
     const share = enabled => player.handleMessage([Types.Messages.COURIER_TRAIL, enabled]);

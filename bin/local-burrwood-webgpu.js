@@ -22,6 +22,9 @@ const spots = {
     run: {x: 144, y: 396, checkpointId: 12},
     crossing: {x: 85, y: 184, checkpointId: 7},
     crown: {x: 154, y: 186, checkpointId: 8},
+    dive: {x: 21, y: 504, checkpointId: 13},
+    steps: {x: 103, y: 51, checkpointId: 5},
+    roots: {x: 85, y: 611, checkpointId: 40},
     yard: {x: 38, y: 545, checkpointId: 13},
     lower: {x: 118, y: 552, checkpointId: 15},
     upside: {x: 75, y: 597, checkpointId: 40},
@@ -95,7 +98,9 @@ server.app.get(['/gpu/', '/gpu/:id', '/native/', '/native/:id', '/surfaces/', '/
             body: JSON.stringify({
                 ...catalog.defaults, mapId: 'burrwood', ...spots[spot],
                 nftId: avatar?.nftId ?? catalog.defaults.nftId, title: 'Scout', level: 50,
-                weaponId: weapon.id, weaponLevel: 50, timeOfDay: dayWalk ? '12:00' : '21:30', localDoorAccess: 'allow-all'
+                // Keep the diver's silhouette clear of oversized collectible weapons.
+                ...(spot === 'dive' ? {} : {weaponId: weapon.id, weaponLevel: 50}),
+                timeOfDay: dayWalk ? '12:00' : '21:30', localDoorAccess: 'allow-all'
             })
         });
         const session = await response.json();

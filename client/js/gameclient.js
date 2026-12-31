@@ -212,6 +212,10 @@ define(['player', 'entityfactory', 'lib/bison', 'mob'], function(Player, EntityF
             }
         },
 
+        sendCliffDive: function() {
+            this.sendMessage([Types.Messages.CLIFF_DIVE]);
+        },
+
         sendSkippingStone: function(x, y) {
             if (this.supportsSkippingStone) this.sendMessage([Types.Messages.SKIPPING_STONE, x, y]);
         },
@@ -569,7 +573,8 @@ define(['player', 'entityfactory', 'lib/bison', 'mob'], function(Player, EntityF
                 y = data[3];
         
             if(this.teleport_callback) {
-                this.teleport_callback(id, x, y);
+                if (data[4] === 'dive') this.teleport_callback(id, x, y, 'dive');
+                else this.teleport_callback(id, x, y);
             }
         },
     

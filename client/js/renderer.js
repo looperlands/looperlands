@@ -582,21 +582,21 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
     
                 const brew = this.game.brewActors?.[entity.id];
                 const brewing = brew && entity instanceof Player && !entity.isDead && !entity.isDying && brew.expiresAt > Date.now();
-                const costume = brewing && !pose && !entity.invincible && brew.costume;
+                const costume = brewing && (!pose || pose.keepCostume) && !entity.invincible && brew.costume;
                 const suit = costume?.sprite && this.game.sprites[costume.sprite];
-                const suitAnimation = suit?.isLoaded && suit.animationData?.[entity.currentAnimation?.name?.replace('_left', '_right')];
+                const anim = projectedAnimation || entity.currentAnimation;
+                const suitAnimation = suit?.isLoaded && suit.animationData?.[anim?.name?.replace('_left', '_right')];
                 var sprite = suitAnimation ? suit : entity.sprite,
                     shadow = this.game.shadows["small"],
-                    anim = projectedAnimation || entity.currentAnimation,
                     os = this.upscaledRendering ? 1 : this.scale,
                     ds = this.upscaledRendering ? this.scale : 1;
                 const groundOffsetY = sprite?.groundOffsetY || 0;
                 // The worker verifies the sprite's fixed ground anchor separately from animated lift.
                 const motion = !pose && this.game.worldFx?.motion?.get(entity);
-                if (motion?.height || entity.surfPose || (entity.path && entity.path === entity.glidePath)) {
+                if (motion?.height || pose?.airborne || entity.surfPose || (entity.path && entity.path === entity.glidePath)) {
                     entityData.skipFootprints = true;
                 }
-                const offsetY = groundOffsetY - (motion?.height || 0);
+                const offsetY = groundOffsetY - (motion?.height || 0) + (pose?.sink || 0);
                 if (sprite?.groundAnchorSpriteName) {
                     entityData.bodySpriteName = sprite.groundAnchorSpriteName;
                     entityData.groundOffsetY = groundOffsetY;
@@ -697,7 +697,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                             entityData.localPlayer = {x: worldX, y: worldY + offsetY};
                         }
                         if (brewing) entityData.brewActor = {id: entity.id, x: worldX, y: worldY + offsetY};
-                        const hasContactShadow = !entity.surfPose && entity.hasShadow();
+                        const hasContactShadow = !pose?.airborne && !entity.surfPose && entity.hasShadow();
                         if(hasContactShadow) {
                             entityData.drawData.push({
                                 "id": shadow.id,
@@ -810,7 +810,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 this.game.worldFx?.decorate?.(entity, entityData, this.scale);
                 this.game.combatFeedback?.hitFeel?.decorate(entity, entityData, this.scale, this.game.currentTime);
                 const water = this.game.map?.waterSurfaces;
-                if (water && !entity.surfPose && entity instanceof Character && anim && sprite && entity.isVisible() && !entity.isDead && !entityData.groundEffect) {
+                if (water && !pose?.airborne && !entity.surfPose && entity instanceof Character && anim && sprite && entity.isVisible() && !entity.isDead && !entityData.groundEffect) {
                     const x = worldX + 8, y = worldY + 15;
                     // Use the authored pose even while the mob is highlighted or hurt.
                     const waterPose = entity instanceof Mob ? (entity.normalSprite || sprite).waterPose : undefined;
@@ -842,7 +842,16 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
     
                 var self = this;
                 const player = this.game.player;
-                const pose = this.playerRenderPose;
+                const dive = this.game.arcadeSession?.scene ? null : this.game.cliffDive;
+                const divers = dive?.activeActors;
+                const projections = divers || this.playerRenderPose ? new Map() : null;
+                if (divers) {
+                    for (const actor of divers) {
+                        const pose = dive.poseFor(actor);
+                        if (pose) projections.set(actor, pose);
+                    }
+                }
+                if (this.playerRenderPose && player) projections.set(player, this.playerRenderPose);
 
                 function handleDrawingEntity(entity) {
                     let stuckEntity = entity.lastUpdate !== undefined ? self.game.currentTime - entity.lastUpdate > 1000 : false;
@@ -851,7 +860,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                         return;
                     }
                     if(entity.isLoaded) {
-                        let [newTextData, entityData] = self.drawEntity(entity, entity === player ? pose : null);
+                        let [newTextData, entityData] = self.drawEntity(entity, projections?.get(entity));
                         if (newTextData !== undefined) {
                             textData = textData.concat(newTextData);
                         }
@@ -865,7 +874,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 let drawAfter =[];
     
                 if (!this.game.arcadeSession?.scene) this.game.forEachVisibleEntityByDepth(function(entity){
-                    if (pose && entity === player) return;
+                    if (projections?.has(entity)) return;
                     if (Types.isFieldEffect(entity.kind)) { //draw FieldEffects first
                         handleDrawingEntity(entity);
                     } else {
@@ -873,10 +882,11 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                     }
                 });
     
-                // Insert the local player at the visual depth even if the real tile is outside the camera.
-                if (pose && !pose.hidden && player) {
-                    const index = drawAfter.findIndex(entity => entity.y > pose.y);
-                    drawAfter.splice(index < 0 ? drawAfter.length : index, 0, player);
+                // A diver's landing tile can already be outside the camera at takeoff.
+                if (projections) for (const [actor, pose] of projections) {
+                    if (pose.hidden) continue;
+                    const index = drawAfter.findIndex(entity => (projections.get(entity)?.y ?? entity.y) > pose.y);
+                    drawAfter.splice(index < 0 ? drawAfter.length : index, 0, actor);
                 }
                 drawAfter.forEach((entity) => handleDrawingEntity(entity));
                 return [textData, entities];

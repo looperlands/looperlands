@@ -933,6 +933,50 @@ test('four ponds have deep swimming lanes and more than one dry way out without 
     expect(swimming.size).toBe(0);
 });
 
+test('the Heron Steps keep the five-tile trail open between the sandstone banks', () => {
+    const clientWalls = new Set([...client.collisions, ...client.blocking]);
+    for (let y = 47; y <= 50; y++) {
+        for (let x = 101; x <= 105; x++) {
+            const cell = tile(x, y);
+            expect(walls.has(cell) || clientWalls.has(cell) || doors.has(cell)).toBe(false);
+            expect(waterGround.has(terrain(client.data[cell]))).toBe(false);
+        }
+    }
+    for (const [x, y] of [[99, 48], [100, 48], [106, 48], [107, 48], [100, 49], [106, 49]]) {
+        const cell = tile(x, y);
+        expect(walls.has(cell) && clientWalls.has(cell)).toBe(true);
+    }
+});
+
+test('the Flying Yard cliff has a dry approach, deep landings and a return via the east steps', () => {
+    const {Field, tile: size} = require('../../client/js/watersurfaces');
+    const water = new Field(waterSurfaces, client);
+    const clientWalls = new Set([...client.collisions, ...client.blocking]);
+    const open = (x, y) => {
+        const cell = tile(x, y);
+        expect(walls.has(cell) || clientWalls.has(cell) || doors.has(cell)).toBe(false);
+        return water.sample((x + .5) * size, (y + .5) * size);
+    };
+
+    for (let y = 505; y <= 507; y++) {
+        for (let x = 17; x <= 26; x++) {
+            const cell = tile(x, y);
+            expect(walls.has(cell) && clientWalls.has(cell)).toBe(true);
+        }
+        for (const x of [27, 28]) expect(open(x, y)).toBeNull();
+    }
+
+    // Follow the dry bank up both steps to the lip, then swim back along the shore.
+    expect(open(28, 508)).toBeNull();
+    for (let x = 20; x <= 28; x++) expect(open(x, 504)).toBeNull();
+    for (const x of [20, 21, 22]) {
+        expect(open(x, 512)?.depth).toBe(1);
+        for (let y = 509; y < 512; y++) expect(open(x, y)).toBeTruthy();
+    }
+    for (let x = 23; x <= 27; x++) expect(open(x, 509)).toBeTruthy();
+    expect(open(27, 508)).toBeTruthy();
+});
+
 test('open water and molten lava along reachable banks support casts in every direction', () => {
     const reachable = explore([...chapters, 'BURR_FLIGHT', 'BURR_MILL', 'BURR_DOCK']);
     const missing = [], invalid = [];
