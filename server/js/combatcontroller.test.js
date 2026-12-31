@@ -210,3 +210,39 @@ test.each(['wall','door','occupied','wrong target'])('a visible swing cannot pla
     expect(s.combat.fieldAttacks.attacks.size).toBe(0);expect([s.mob.x,s.mob.y]).toEqual([10,10]);
     expect(s.one.original).toHaveBeenCalledWith([s.M.HURT,50,0]);
 });
+
+test.each([1, 8])('a delayed reserved step and the following second of walking stay in sync (player count %i)', count => {
+    const s = setup();
+    const walkers = [s.one, ...Array.from({length: count - 1}, (_, i) => s.player(i + 2))];
+    const encounters = walkers.map(walker => walker.ready());
+    function report(walker, step) {
+        const x = 10 + step;
+        walker.handlers.combat({action: 'move', x, y: 11, next: {x: x + 1, y: 11}, correction: 1});
+    }
+    for (const walker of walkers) report(walker, 0);
+    // One client's first completed step waits 960 ms. Other players keep moving normally.
+    for (let step = 1; step <= 9; step++) {
+        s.advance(120);
+        for (const walker of walkers.slice(1)) report(walker, step);
+    }
+    for (let step = 1; step <= 9; step++) report(s.one, step);
+    s.advance(120);
+    for (const walker of walkers) report(walker, 10);
+    for (const encounter of encounters) {
+        expect(encounter.stats.corrections).toBe(0);
+        expect(encounter.player.x).toBe(20);
+    }
+});
+
+test('reserving every step cannot manufacture time or sustain a faster pace', () => {
+    const s = setup(), encounter = s.one.ready();
+    const report = x => s.one.handlers.combat({action: 'move', x, y: 11, next: {x: x + 1, y: 11}, correction: 1});
+    report(10);
+    s.advance(1080);
+    for (let x = 11; x <= 19; x++) report(x);
+    expect(s.one.p.x).toBe(19);
+    s.advance(60);
+    report(20);
+    expect(encounter.stats.corrections).toBe(1);
+    expect(s.one.p.x).toBe(19);
+});
