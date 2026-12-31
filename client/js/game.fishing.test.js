@@ -43,6 +43,32 @@ afterEach(() => { jest.useRealTimers(); jest.restoreAllMocks(); });
 const settle = async () => { await Promise.resolve(); await Promise.resolve(); };
 const catchResponse = {data: {allowed: true, fish: 'm88ndreamduckyy', difficulty: 5, speed: 20, bullseyeSize: 1}};
 
+test('changing camera zoom during a bite keeps the fish and bullseye in the same meter coordinates', () => {
+    jest.spyOn(Math, 'random').mockReturnValue(0.5);
+    const {game} = setup();
+    const elements = Object.fromEntries(['fish', 'fish-box', 'fishingtarget', 'fishingtargetbullseye']
+        .map(id => [id, {style: {}}]));
+    vm.runInNewContext(fs.readFileSync(require.resolve('./app'), 'utf8'), {
+        Class: {extend: methods => methods},
+        document: {getElementById: id => elements[id]},
+        define: (_, factory) => { game.app = factory(() => ({addClass() {}, removeClass() {}})); }
+    });
+    game.app.game = game;
+    game.renderer.scale = 2;
+    game.fish.pennyfin = {getUrlByScale: scale => 'img/' + scale + '/pennyfin.png'};
+    game.player.isFishing = true;
+    game.playCatchFish('pennyfin', 20, 10, 2);
+    game.renderer.scale = 3;
+    const bullseye = parseInt(elements.fishingtarget.style.top) + parseInt(elements.fishingtargetbullseye.style.top);
+    jest.advanceTimersByTime((bullseye - 12) * 10);
+    expect(elements.fish.style.backgroundImage).toContain('img/1/pennyfin.png');
+    expect(elements.fishingtarget.style.height).toBe('20px');
+    expect(elements.fishingtargetbullseye.style.height).toBe('2px');
+    expect(parseInt(elements['fish-box'].style.marginTop) + 12).toBe(bullseye);
+    game.clickFishingBar();
+    expect(game.client.sendFishingResult).toHaveBeenCalledWith(true, true);
+});
+
 test('a denied cast releases the fishing state so another pond can be tried', async () => {
     const {game, axios} = setup();
     axios.get.mockResolvedValueOnce({data: {allowed: false, reqLevel: 7}}).mockResolvedValue(catchResponse);

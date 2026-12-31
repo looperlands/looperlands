@@ -11787,20 +11787,14 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 let self = this;
                 const fishEscapeDuration = 7000;
 
-                let fishName = AltNames.getName(fish);
-                let fishSpriteUrl;
-                if (this.fish[fish]) {
-                    fishSpriteUrl = this.fish[fish].getUrlByScale(this.renderer.scale);
-                }
-
-                this.fishingData.fishName = fishName;
+                this.fishingData.fishName = AltNames.getName(fish);
                 this.fishingData.fishTime = new Date().getTime();
                 const float = this.floats[this.player.id];
                 if (float) {
                     float.biteAt = this.fishingData.fishTime;
                     this.audioManager.playFishingSound('bite', float);
                 }
-                this.app.setFish(fishSpriteUrl);
+                this.app.setFish(this.fish[fish]);
                 this.generateFishingTarget(difficulty, bullseyeSize);
                 clearInterval(this.slidingFish);
                 this.slidingFish = setInterval(self.tickMovingFish.bind(self), 10, speed);
