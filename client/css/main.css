@@ -170,6 +170,9 @@ footer, header, hgroup, menu, nav, section {
 
 html {-webkit-text-size-adjust: 100%}
 html, body {height:100%;}
+@media (pointer: coarse) {
+    html:has(body.started) { overscroll-behavior-x: none; }
+}
 
 body {padding:0;margin:0;background:#111;overflow:hidden;image-rendering:-moz-crisp-edges; image-rendering:-webkit-optimize-contrast;}
 

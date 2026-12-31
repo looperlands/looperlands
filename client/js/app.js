@@ -1843,10 +1843,14 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             node.classList.add('showing');
             if (node.scrollHeight > node.parentElement?.clientHeight) node.classList.add('expanded');
             clearTimeout(this.messageTimer);
-            this.messageTimer = setTimeout(() => {
+            const dismiss = () => {
+                if (this.messageTimer !== timer) return;
+                clearTimeout(timer);
                 node.classList.remove('showing');
                 node.removeAttribute('title');
-            }, Math.max(5000, Math.min(15000, node.title.length * 80)));
+            };
+            const timer = this.messageTimer = setTimeout(dismiss, Math.max(5000, Math.min(15000, node.title.length * 80)));
+            return dismiss;
         },
 
         showAnnouncement: function(message, timeToShow) {
