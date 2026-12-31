@@ -32,3 +32,14 @@ test.each([
     const nearby = ambientSounds.filter(row => row.preset.startsWith('upload:' + mapId + '-' + recording + '--'));
     expect(nearby.some(row => config.spatial(row, {x, y}).gain > .1)).toBe(true);
 });
+
+test.each([
+    ['main', 'first checkpoint', 'water', [{x: 14, y: 210}, {x: 22, y: 211}]],
+    ['burrwood', 'west path through Stump Square', 'upload:burrwood-oak-canopy--', [{x: 56, y: 98}, {x: 61, y: 98}]]
+])('%s ambience reaches both ends of the %s', (mapId, route, preset, listeners) => {
+    const {ambientSounds} = require('../worlds/' + mapId + '.json');
+    const sources = ambientSounds.filter(row => row.preset.startsWith(preset));
+    for (const listener of listeners) {
+        expect(sources.some(row => config.spatial(row, listener).gain > .05)).toBe(true);
+    }
+});

@@ -28,7 +28,7 @@ define(function () {
             const index = Math.floor(Math.random() * choices);
             const offset = (surface * takes + pool.order[index]) * duration;
             const clip = {offset, duration, rate: .94 + Math.random() * .12};
-            const gain = (this.light ? .18 : .23) * (.84 + Math.random() * .32);
+            const gain = (this.light ? .36 : .46) * (.84 + Math.random() * .32);
             const voice = this.soundscape.playCue(() => buffer, {gain, pan: 0}, {clip});
             if (!voice) return;
 

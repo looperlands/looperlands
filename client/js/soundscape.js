@@ -47,7 +47,8 @@
     }
 
     class Soundscape {
-        constructor(host = window, doc = document) {
+        constructor(host = window, doc = document, assetRoot = '') {
+            this.ambientPath = assetRoot + 'audio/ambient/';
             this.host = host; this.doc = doc; this.voices = new Map(); this.cues = new Set();
             this.buffers = new Map(); this.pending = new Map(); this.errors = new Map(); this.enabled = true;
             this.effectsVolume = 1; this.ambientVolume = 1;
@@ -82,7 +83,7 @@
         bufferFor(preset) {
             const builtIn = Object.hasOwn(Config.presets, preset);
             const filename = Config.uploadFile(preset) || (builtIn && Config.presets[preset].file);
-            return this.recording(preset, filename && '/audio/ambient/' + filename,
+            return this.recording(preset, filename && this.ambientPath + filename,
                 builtIn ? () => texture(this.context, preset) : null);
         }
         recording(key, url, fallback) {
