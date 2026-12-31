@@ -111,6 +111,8 @@ body.intro .alert { position: relative; z-index: 1100; }
 .splash-fire::before {
     --frames: 30;
     background-image: url('../img/common/splash-hearth.png');
+    /* Fit each frame to the stone rim before applying the campfire glow. */
+    mask: url('../img/common/splash-firepit.svg') 0 0 / calc(100% / var(--frames)) 100% round no-repeat;
 }
 #map-transition[data-splash] .map-transition-panel {
     max-width: none;
