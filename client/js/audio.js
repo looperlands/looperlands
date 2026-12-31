@@ -1,7 +1,7 @@
 
 define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', 'bowling-clatter', '../../shared/js/cabinet-cues',
-    'thunder-sound', 'burrwood-crystal-sounds'], function (Area, MusicPlayer, AmbientConfig, Soundscape, FishingSounds,
-    bowlingClatter, CabinetCues, thunderSound, CrystalSounds) {
+    'thunder-sound', 'burrwood-crystal-sounds', 'footstep-sounds'], function (Area, MusicPlayer, AmbientConfig, Soundscape, FishingSounds,
+    bowlingClatter, CabinetCues, thunderSound, CrystalSounds, FootstepSounds) {
 
     // At full sliders, reproduce the reference mix without changing spatial attenuation.
     const BASE_MIX = Object.freeze({music: .13, sound: .09, ambient: .88});
@@ -43,6 +43,7 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
 
             this.enabled = true;
             this.soundscape = new Soundscape();
+            this.footsteps = new FootstepSounds();
             this.extension = Detect.canPlayMP3() ? "mp3" : "ogg";
             this.sounds = {};
             this.soundEffects = {};
@@ -186,12 +187,18 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
                 this.ambientMap = map;
                 this.crystals = map?.mapId === 'burrwood' ? new CrystalSounds(this.soundscape) : null;
             }
-            const sceneSounds = game.worldAmbience?.config?.ambientSounds || [];
+            const sources = [...(map?.ambientSounds || []), ...(game.worldAmbience?.config?.ambientSounds || [])];
             const active = this.ambienceActive();
             const listener = this.listenerPosition();
+            const rain = game.rainfall;
+            if (active && rain && this.volumes.ambient && (map.mapId === 'main' || map.mapId === 'burrwood') &&
+                rain.mapId === map.mapId && rain.sceneId === game.player.getScene?.()?.id) {
+                // Keep rain centered on the listener and on the same budget as local loops.
+                sources.push({id: 'weather:rain', preset: 'rain', ...listener, radius: 1, volume: .3 * rain.intensity});
+            }
             // Keep the lane's own shot while world ambience is suppressed in the arcade.
             const bowlingVoice = active && game.minigameLoaded ? this.bowlingVoice : undefined;
-            this.soundscape.update([...(map?.ambientSounds || []), ...sceneSounds], listener,
+            this.soundscape.update(sources, listener,
                 !!(active && (!game.minigameLoaded || game.arcadeSession?.keepRoomAudio)), bowlingVoice);
             if (active && this.crystals && !game.minigameLoaded && !this.crystalPuzzleOpen && this.volumes.ambient) {
                 this.crystals.nearby(listener, game.player.getScene?.(), game.getWorldTime?.());
@@ -212,7 +219,10 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
         },
 
         playFootstep: function (surface) {
-            if (this.enabled) this.soundscape.cue(surface, {gain: 1, pan: 0}, true);
+            if (!this.ambienceActive() || this.game.minigameLoaded || !this.volumes.sound) return;
+            // Fast movement can place visual marks more often than a boot can land.
+            if (this.soundscape.cues.has(this.lastStep)) return;
+            this.lastStep = this.soundscape.playCue(context => this.footsteps.next(context, surface), {gain: .7, pan: 0});
         },
 
         setCrystalPuzzleOpen: function (open) {

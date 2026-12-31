@@ -155,6 +155,21 @@ test('PixelFX preserves its original simulation and uploads premultiplied textur
     expect([...gpu.device.queue.writeTexture.mock.calls.at(-1)[1]]).toEqual([128,0,64,128]);
 });
 
+test('foreground effects use the same device uploader on screen and in world photos', async () => {
+    const {gpu, extensions, actor, draw, frame, packet, Batch} = await scene();
+    const uploads = [];
+    extensions.register('fireworks', {layer: 'foreground', draw(ctx, data, view) {
+        uploads.push(view.uploadEffect);
+        ctx.drawImage(view.uploadEffect(1, 1, new Uint8ClampedArray([255, 0, 128, 128])), 0, 0);
+    }});
+    frame.extensions.fireworks = {};
+    draw();
+    frame.captureOnly = true;
+    actor.draw(frame, packet, {extensions}, new Batch(gpu, 'uiForeground'));
+    expect(uploads).toEqual([actor.uploadPixels, actor.uploadPixels]);
+    expect(gpu.draw.mock.calls.map(([layer, image]) => [layer, image.label])).toEqual([['ui', 'PixelFX'], ['uiForeground', 'PixelFX']]);
+});
+
 test('snow is uploaded on movement and the collision mask still excludes blocked tiles', async () => {
     const {gpu,actor,extensions,view,packet,frame} = await scene();
     vm.runInNewContext(read('living-world-worker.js'),{self:{RendererExtensions:extensions}});

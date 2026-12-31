@@ -1940,6 +1940,24 @@ test('night particles use the authored daylight window and shared map weather ta
     expect(draw).not.toHaveBeenCalled();
 });
 
+test('rain reports follow the rendered forecast without sending duplicate frames and clear on entering shelter', () => {
+    const worker = setup(), packet = frame();
+    worker.sandbox.self.SceneWeather = {...require('./weather-worker'), draw: jest.fn(), drawCloudLight: jest.fn()};
+    const scene = {...packet.scene, id: 624, weatherExposure: 'outdoor'};
+    const send = () => worker.send({...packet, mapId: 'main', scene, previewWeather: 'storm'});
+    send();
+    send();
+    scene.weatherExposure = 'indoor';
+    send();
+    send();
+    const reports = worker.sandbox.self.postMessage.mock.calls.map(([message]) => message)
+        .filter(message => message.type === 'rainfall');
+    expect(reports).toEqual([
+        {type: 'rainfall', rain: {mapId: 'main', sceneId: 624, intensity: .85}},
+        {type: 'rainfall', rain: undefined}
+    ]);
+});
+
 test('the local forecast advances under a held sun, honors presets and stays out of sheltered scenes', () => {
     const worker = setup(), api = worker.sandbox, E = require('./sceneenvironment');
     api.self.SceneWeather = {...require('./weather-worker'), draw: jest.fn(), drawCloudLight: jest.fn()};

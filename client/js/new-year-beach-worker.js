@@ -4,7 +4,8 @@
     else {
         if (!root.WorldTime) importScripts('worldtime-worker.js');
         if (!root.NewYearShowTime) importScripts('new-year-showtime-worker.js');
-        const show = factory(root.NewYearShowTime, root.WorldTime.duration, () => import('./pixelfxpainter.mjs').then(({PixelFxPainter}) => new PixelFxPainter()));
+        const show = factory(root.NewYearShowTime, root.WorldTime.duration,
+            () => import('./new-year-fireworks.mjs').then(({FireworkPainter}) => new FireworkPainter(4 * 1024 * 1024)));
         root.RendererExtensions.register('new-year-lanterns', {layer: 'entities', entries: show.lanterns});
         root.RendererExtensions.register('new-year-fireworks', {layer: 'foreground', draw: show.fireworks});
     }
@@ -124,7 +125,7 @@
                 ctx.drawImage(glass, 20, 11, 8, 7, x + i * 16 + 4, lanternTop + 11, 8, 7);
             }
         }
-        fx?.beginFrame();
+        fx?.beginFrame(view.uploadEffect);
         for (const shot of shots) {
             const age = time - shot.at;
             if (age < 0 || age >= shot.duration) continue;

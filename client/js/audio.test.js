@@ -76,13 +76,15 @@ function setup({safari = true, webAudio = true, howler = true, local = true, mp3
     vm.runInContext(fs.readFileSync(require.resolve('./bowling-clatter'), 'utf8'), sandbox);
     sandbox.define = factory => {sandbox.thunderSound = factory();};
     vm.runInContext(fs.readFileSync(require.resolve('./thunder-sound'), 'utf8'), sandbox);
+    sandbox.define = factory => {sandbox.FootstepSounds = factory();};
+    vm.runInContext(fs.readFileSync(require.resolve('./footstep-sounds'), 'utf8'), sandbox);
     sandbox.define = (_, factory) => {
         sandbox.CrystalSounds = factory(sandbox.AmbientConfig, crystals || crystalSites, require('./burrwood-light-worker'));
     };
     vm.runInContext(fs.readFileSync(require.resolve('./burrwood-crystal-sounds'), 'utf8'), sandbox);
     sandbox.define = (dependencies, factory) => {sandbox.AudioManager = factory(sandbox.Area, sandbox.MusicPlayer, sandbox.AmbientConfig,
         sandbox.Soundscape, sandbox.FishingSounds, sandbox.BowlingClatter, require('../../shared/js/cabinet-cues'), sandbox.thunderSound,
-        sandbox.CrystalSounds);};
+        sandbox.CrystalSounds, sandbox.FootstepSounds);};
     vm.runInContext(fs.readFileSync(require.resolve('./audio'), 'utf8'), sandbox);
     const manager = new sandbox.AudioManager({renderer: {mobile}, playerPositionReady: true, player: {gridX: 1, gridY: 1}});
     const dispatch = event => documentListeners.get(event)?.forEach(callback => callback());
@@ -202,6 +204,48 @@ function installWebAudio(sandbox) {
     sandbox.window.AudioContext = jest.fn(() => context);
     return context;
 }
+
+test('footsteps use the effects slider and stay silent outside active play', () => {
+    const {manager, sandbox, dispatch} = setup();
+    const context = installWebAudio(sandbox);
+    dispatch('pointerdown');
+    manager.playFootstep('wood');
+    Object.assign(manager.game, {started: true, map: {isLoaded: true}});
+    manager.setVolumes({sound: 0});
+    manager.playFootstep('wood');
+    manager.setVolumes({sound: .5, ambient: 0});
+    manager.game.minigameLoaded = true;
+    manager.playFootstep('wood');
+    expect(context.createBuffer).not.toHaveBeenCalled();
+    manager.game.minigameLoaded = false;
+    manager.playFootstep('wood');
+    const [footstep] = manager.soundscape.cues;
+    expect(footstep.pan.connect).toHaveBeenCalledWith(manager.soundscape.effectsBus);
+    expect(manager.soundscape.effectsBus.gain.value).toBe(.045);
+    expect(footstep.source.loop).toBe(false);
+    manager.playFootstep('wood');
+    expect(context.createBufferSource).toHaveBeenCalledTimes(1);
+    footstep.source.onended();
+    manager.playFootstep('stone');
+    expect(context.createBufferSource).toHaveBeenCalledTimes(2);
+    const [next] = manager.soundscape.cues;
+    manager.disable();
+    expect(next.source.stop).toHaveBeenCalled();
+});
+
+test.each(['ground', 'grass', 'soil', 'stone', 'sand', 'wood', 'rug', 'water', 'snow'])('%s steps vary, taper and reuse buffers', surface => {
+    const {manager, sandbox} = setup();
+    const context = installWebAudio(sandbox);
+    const steps = Array.from({length: 12}, () => manager.footsteps.next(context, surface));
+    expect(context.createBuffer).toHaveBeenCalledTimes(4);
+    for (let i = 1; i < steps.length; i++) expect(steps[i]).not.toBe(steps[i - 1]);
+    for (const step of new Set(steps)) {
+        const data = step.getChannelData(0);
+        expect(Math.abs(data[0]) + Math.abs(data[data.length - 1])).toBe(0);
+        expect(Math.max(...data.map(Math.abs))).toBeLessThan(1);
+        expect(Math.sqrt(data.reduce((sum, v) => sum + v * v, 0) / data.length)).toBeGreaterThan(.015);
+    }
+});
 
 test('thunder varies by strike, runs once on the ambience bus and stops with the game', () => {
     const {manager, sandbox, dispatch} = setup();
@@ -699,6 +743,38 @@ test('ambience uses interpolated player tiles, clears map changes, and respects 
     manager.game.map = {isLoaded: true}; manager.updateAmbience(); expect(clear).toHaveBeenCalledTimes(2);
     manager.game.isStopped = true; manager.updateAmbience(); expect(update.mock.calls.at(-1)[2]).toBe(false);
     manager.game.isStopped = false; manager.disable(); manager.updateAmbience(); expect(update.mock.calls.at(-1)[2]).toBe(false);
+});
+
+test.each(['main', 'burrwood'])('rain in %s follows the listener, fades indoors and ignores stale weather', mapId => {
+    const {manager, sandbox, dispatch} = setup();
+    const game = manager.game;
+    const scene = {id: 4};
+    Object.assign(game, {started: true, map: {isLoaded: true, mapId}, rainfall: {mapId, sceneId: 4, intensity: .4}});
+    game.player.getScene = () => scene;
+    installWebAudio(sandbox);
+    dispatch('pointerdown');
+    manager.setVolumes({ambient: 0});
+    manager.updateAmbience();
+    expect(manager.soundscape.voices.size).toBe(0);
+    manager.setVolumes({ambient: 1, sound: 0});
+    manager.updateAmbience();
+    const [rain] = manager.soundscape.voices.values();
+    expect(rain.pan.connect).toHaveBeenCalledWith(manager.soundscape.ambientBus);
+    const level = () => rain.gain.gain.setTargetAtTime.mock.calls.at(-1)[0];
+    const drizzle = level();
+    game.player.x = 390;
+    game.rainfall.intensity = .8;
+    manager.updateAmbience();
+    expect(level()).toBeCloseTo(2 * drizzle);
+    expect(rain.pan.pan.setTargetAtTime.mock.calls.at(-1)[0]).toBe(0);
+    scene.id = 5;
+    manager.updateAmbience();
+    expect(level()).toBe(0);
+    expect(rain.source.stop).toHaveBeenCalled();
+    game.map = {isLoaded: true, mapId: mapId === 'main' ? 'burrwood' : 'main'};
+    scene.id = 4;
+    manager.updateAmbience();
+    expect(manager.soundscape.voices.size).toBe(0);
 });
 
 test('scene sound sources join the map mix and expire without resetting existing map voices or saved volumes', () => {

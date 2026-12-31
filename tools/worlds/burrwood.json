@@ -8425,7 +8425,7 @@
       "x": 24,
       "y": 917,
       "radius": 5,
-      "volume": 0.44
+      "volume": 0.24
     },
     {
       "id": "cinder-copper-falls",
@@ -8434,7 +8434,7 @@
       "x": 48,
       "y": 922,
       "radius": 10,
-      "volume": 0.56
+      "volume": 0.31
     },
     {
       "id": "cinder-split-channel",
@@ -8443,7 +8443,7 @@
       "x": 43,
       "y": 926,
       "radius": 11,
-      "volume": 0.48
+      "volume": 0.26
     },
     {
       "id": "cinder-north-fork",
@@ -8452,7 +8452,7 @@
       "x": 72,
       "y": 926,
       "radius": 11,
-      "volume": 0.52
+      "volume": 0.29
     },
     {
       "id": "cinder-west-spring",
@@ -8461,7 +8461,7 @@
       "x": 14,
       "y": 930,
       "radius": 12,
-      "volume": 0.49
+      "volume": 0.27
     },
     {
       "id": "cinder-red-bend",
@@ -8470,7 +8470,7 @@
       "x": 26,
       "y": 935,
       "radius": 13,
-      "volume": 0.58
+      "volume": 0.32
     },
     {
       "id": "cinder-furnace",
@@ -8479,7 +8479,7 @@
       "x": 57,
       "y": 932,
       "radius": 12,
-      "volume": 0.48
+      "volume": 0.26
     },
     {
       "id": "cinder-east-crossing",
@@ -8488,7 +8488,7 @@
       "x": 60,
       "y": 944,
       "radius": 12,
-      "volume": 0.6
+      "volume": 0.33
     },
     {
       "id": "cinder-basin",
@@ -8497,7 +8497,7 @@
       "x": 48,
       "y": 951,
       "radius": 12,
-      "volume": 0.57
+      "volume": 0.31
     },
     {
       "id": "cinder-west-crossing",
@@ -8506,7 +8506,7 @@
       "x": 39,
       "y": 950,
       "radius": 11,
-      "volume": 0.51
+      "volume": 0.28
     },
     {
       "id": "cinder-lower-chute",
@@ -8515,7 +8515,7 @@
       "x": 48,
       "y": 960,
       "radius": 10,
-      "volume": 0.52
+      "volume": 0.29
     },
     {
       "id": "cinder-south-pool",
@@ -8524,7 +8524,7 @@
       "x": 69,
       "y": 956,
       "radius": 13,
-      "volume": 0.55
+      "volume": 0.3
     },
     {
       "id": "cinder-outflow",
@@ -8533,7 +8533,7 @@
       "x": 25,
       "y": 960,
       "radius": 11,
-      "volume": 0.44
+      "volume": 0.24
     },
     {
       "id": "cinder-lift-spring",
@@ -8542,42 +8542,141 @@
       "x": 10,
       "y": 951,
       "radius": 10,
-      "volume": 0.47
-    },
-    {
-      "id": "plum-trail",
-      "name": "Plum Forest trail",
-      "preset": "upload:burrwood-oak-canopy--14f52e0c2d967e6ac8902e537ee519e5e9058a39f340bb8cd1b8394e3a10740e.wav",
-      "x": 131,
-      "y": 921,
-      "radius": 9,
       "volume": 0.26
     },
     {
-      "id": "plum-west",
-      "name": "Western plum grove",
-      "preset": "upload:burrwood-oak-canopy--14f52e0c2d967e6ac8902e537ee519e5e9058a39f340bb8cd1b8394e3a10740e.wav",
-      "x": 106,
-      "y": 933,
-      "radius": 23,
+      "id": "ferry-pond-ducks",
+      "name": "Ferry pond ducks",
+      "preset": "upload:burrwood-paddling-ducks--c8980bcadc443bd54f99e505d783564e0c5468fe44862149a13dae74ed859765.wav",
+      "x": 46,
+      "y": 144,
+      "radius": 15,
       "volume": 0.32
     },
     {
-      "id": "plum-east",
-      "name": "Eastern plum grove",
+      "id": "inn-pond-teal",
+      "name": "Inn pond teal",
+      "preset": "upload:burrwood-paddling-ducks--c8980bcadc443bd54f99e505d783564e0c5468fe44862149a13dae74ed859765.wav",
+      "x": 134,
+      "y": 143,
+      "radius": 15,
+      "volume": 0.3
+    },
+    {
+      "id": "stump-pond-ducks",
+      "name": "Stump Pond ducks",
+      "preset": "upload:burrwood-paddling-ducks--c8980bcadc443bd54f99e505d783564e0c5468fe44862149a13dae74ed859765.wav",
+      "x": 104,
+      "y": 89,
+      "radius": 13,
+      "volume": 0.26
+    },
+    {
+      "id": "flying-yard-ducks",
+      "name": "Flying Yard ducks",
+      "preset": "upload:burrwood-paddling-ducks--c8980bcadc443bd54f99e505d783564e0c5468fe44862149a13dae74ed859765.wav",
+      "x": 17,
+      "y": 513,
+      "radius": 14,
+      "volume": 0.31
+    },
+    {
+      "id": "sundew-mere-ducks",
+      "name": "Sundew Mere ducks",
+      "preset": "upload:burrwood-paddling-ducks--c8980bcadc443bd54f99e505d783564e0c5468fe44862149a13dae74ed859765.wav",
+      "x": 94,
+      "y": 528,
+      "radius": 15,
+      "volume": 0.32
+    },
+    {
+      "id": "seven-falls-ducks",
+      "name": "Seven Falls ducks",
+      "preset": "upload:burrwood-paddling-ducks--c8980bcadc443bd54f99e505d783564e0c5468fe44862149a13dae74ed859765.wav",
+      "x": 154,
+      "y": 514,
+      "radius": 15,
+      "volume": 0.32
+    },
+    {
+      "id": "kingfisher-reed-frogs",
+      "name": "Kingfisher reed frogs",
+      "preset": "upload:burrwood-marsh-chorus--1fff2189d895f0b621cdfd6e196cf5183ebad9c671957a30a4a2fc9b2998bd7e.wav",
+      "x": 124,
+      "y": 135,
+      "radius": 12,
+      "volume": 0.29
+    },
+    {
+      "id": "briarberry-reed-frogs",
+      "name": "Briarberry reed frogs",
+      "preset": "upload:burrwood-marsh-chorus--1fff2189d895f0b621cdfd6e196cf5183ebad9c671957a30a4a2fc9b2998bd7e.wav",
+      "x": 32,
+      "y": 58,
+      "radius": 14,
+      "volume": 0.28
+    },
+    {
+      "id": "seven-falls-reed-frogs",
+      "name": "Seven Falls reed frogs",
+      "preset": "upload:burrwood-marsh-chorus--1fff2189d895f0b621cdfd6e196cf5183ebad9c671957a30a4a2fc9b2998bd7e.wav",
+      "x": 142,
+      "y": 558,
+      "radius": 13,
+      "volume": 0.3
+    },
+    {
+      "id": "dry-sock-inn-soup-counter",
+      "name": "Dry Sock Inn soup counter",
+      "preset": "upload:burrwood-serving-table--983d189fb1dafc23a41fbaec64d373a09b2c6f04abaf64b9c578088baa2f824a.wav",
+      "x": 149,
+      "y": 479,
+      "radius": 8,
+      "volume": 0.38
+    },
+    {
+      "id": "rye-bakery-pie-counter",
+      "name": "Rye Bakery pie counter",
+      "preset": "upload:burrwood-serving-table--983d189fb1dafc23a41fbaec64d373a09b2c6f04abaf64b9c578088baa2f824a.wav",
+      "x": 149,
+      "y": 439,
+      "radius": 12,
+      "volume": 0.35
+    },
+    {
+      "id": "long-table-servings",
+      "name": "Long Table servings",
+      "preset": "upload:burrwood-serving-table--983d189fb1dafc23a41fbaec64d373a09b2c6f04abaf64b9c578088baa2f824a.wav",
+      "x": 43,
+      "y": 759,
+      "radius": 14,
+      "volume": 0.37
+    },
+    {
+      "id": "moleworks-lift-wheel",
+      "name": "Moleworks lift wheel",
+      "preset": "upload:burrwood-timber-gears--72f461740784796816be1d3fcced697689822c41778659b7413b28c0d540228e.wav",
+      "x": 67,
+      "y": 316,
+      "radius": 17,
+      "volume": 0.29
+    },
+    {
+      "id": "plum-canopy",
+      "name": "Plum Forest canopy",
       "preset": "upload:burrwood-oak-canopy--14f52e0c2d967e6ac8902e537ee519e5e9058a39f340bb8cd1b8394e3a10740e.wav",
-      "x": 153,
-      "y": 945,
-      "radius": 23,
+      "x": 116,
+      "y": 940,
+      "radius": 28,
       "volume": 0.32
     },
     {
       "id": "plum-pond",
       "name": "Plum Forest pond",
       "preset": "upload:burrwood-reed-beds--366c3d3b134f4d62875250291e9a6a7a7ccb376f73a3a8b3386203a0121eef34.wav",
-      "x": 130,
-      "y": 939,
-      "radius": 23,
+      "x": 140,
+      "y": 940,
+      "radius": 28,
       "volume": 0.36
     }
   ],

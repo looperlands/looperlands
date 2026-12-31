@@ -138,6 +138,8 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                         self.handleTilesetReady(e.data);
                     } else if (e.data.type === 'snowCover') {
                         self.game.snowCover = e.data.cover;
+                    } else if (e.data.type === 'rainfall') {
+                        self.game.rainfall = e.data.rain;
                     } else if (e.data.type === 'thunder') {
                         self.game.audioManager?.playThunder(e.data);
                     }

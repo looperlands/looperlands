@@ -2,7 +2,9 @@
 
 Open **Ambient sounds** under **Map & world** in the Mapmaker Toolbox. Choose your map, select a preset, click **Place sound**, then click the source tile. The source is invisible in the game: place matching artwork in Tiled. Campfires and other scenery can use blocked tiles.
 
-The five presets are **Campfire**, **Flowing water**, **Sea shore**, **Birds** and **Lava**. Campfire, water, shore and birds use bundled CC0 field recordings; lava is synthesized. Source links and adaptation details are in `client/audio/ambient/CREDITS.md`. Clips load only when nearby, from the game itself. If a bundled recording cannot load, a synthesized texture is used.
+The six presets are **Campfire**, **Flowing water**, **Sea shore**, **Birds**, **Rain** and **Lava**. Campfire, water, shore and birds use bundled CC0 field recordings. Rain uses an original loop and lava is synthesized. Source links and adaptation details are in `client/audio/ambient/CREDITS.md`. Clips load only when nearby, from the game itself. If a bundled recording cannot load, a synthesized texture is used.
+
+On Main and Burrwood, rain already follows the local forecast. A storm brings up the rain level and entering shelter fades it out. A placed Rain preset plays whenever the listener is in range, even in clear weather. Use it for a permanent effect such as drops falling from a roof.
 
 ## Upload your own sounds
 
@@ -18,7 +20,7 @@ Select a numbered marker or a source in the searchable list. Set its name, sound
 
 The dashed circle is the audible radius in tiles. The sound is loudest at its center and fades smoothly to silence at the edge. Sources left of the player pan left; sources to the right pan right. Vertical distance also reduces volume. Movement uses the player's interpolated position, independent of the camera. Walls do not occlude sound, so keep indoor radii small.
 
-Start with a radius of 6–9 tiles for fires, 12–15 for streams and 18–22 for shorelines. Keep volume modest where sources overlap. The game mixes up to eight nearby sources and reduces their combined level to leave room for music and gameplay effects.
+Start with a radius of 6–9 tiles for fires, 12–15 for streams and 18–22 for shorelines. Keep volume modest where sources overlap. Up to eight nearby sources share the mix. Their gains are balanced by strength, so crossing the edge of a quiet source leaves a louder one almost unchanged.
 
 ## Listen before saving
 
@@ -34,8 +36,19 @@ Start a fresh local session to load saved sources. Build the client after changi
 
 **Settings → Audio** has independent Music, Sound effects and Ambience sliders. Changes apply and save immediately in this browser. All sliders default to 100%, balanced to the previous 13% music, 9% effects and 88% ambience. Music also controls streams. Previously saved slider settings are retained; set all three to 100% to use the new base mix. The Game audio switch controls regular music, effects and ambience, while Stream music retains its separate switch. Audio begins after a click, key press or touch gesture. Sources stop on death, disconnect, pause, hidden tabs and map transitions. Browsers without Web Audio keep the existing sampled effects but cannot play positional ambience.
 
-## Main map and gameplay effects
+## Listening routes
 
-The main map includes sources at nine campfires, the town fireplace, the forest river, both beach shorelines, three lavafalls and two forest bird locations. Edit or remove them using this tool.
+Try these listening positions in the Toolbox. The preview plays placed loops. Use a game session for weather and footsteps.
 
-Walking adds quiet surface-dependent footsteps. Tool contact frames add water, soil, wood or stone sounds where the tool's impact is configured; nearby actors' tool effects fade and pan from their target tile. These cues remain independent of reduced-motion and particle settings, and respect the audio switch.
+| Map | Position | Listen for |
+| --- | --- | --- |
+| Main | 38, 213 | Market stalls near the Burrwood entrance |
+| Main | 151, 443 | Hammer strikes and forge air behind the shop door |
+| Main | 153, 418 | The potion kettle bubbling behind the counter |
+| Main | 60, 299 | The jetty creaking over the surf |
+| Burrwood | 39, 143 | Ducks paddling at the ferry |
+| Burrwood | 142, 558 | Calls among the reeds below Seven Falls |
+| Burrwood | 149, 480 | Dishes at the Dry Sock Inn counter over the fire |
+| Burrwood | 67, 316 | The Moleworks lift wheel |
+
+On Main and Burrwood the local player's boots follow painted ground, including wooden docks, bridges, stone floors and rugs. Water and fresh snow take precedence. Surfing and gliding skip the boot sounds. Other tilesets use scene names for the underlying material. Footsteps and tool impacts follow the Sound effects slider independently of visual marks and particles.
