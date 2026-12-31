@@ -1,6 +1,6 @@
 # World renderer
 
-All maps select WebGPU automatically on supported devices. The page checks for the API and the worker requests a hardware adapter, a device and a WebGPU canvas. During startup the original renderer can keep drawing. Once the device is ready, the page sends WebGPU frames and shows the new surface only after the worker presents a frame.
+By default, all maps select WebGPU automatically on supported devices. The page checks for the API and the worker requests a hardware adapter, a device and a WebGPU canvas. During startup the original renderer can keep drawing. Once the device is ready, the page sends WebGPU frames and shows the new surface only after the worker presents a frame.
 
 If setup fails, a draw fails or the device is lost, the original renderer continues in the same game session with the same map, sprites and camera. It uses Canvas 2D with WebGL2 composition when available. Burrwood’s optional landscape is a separate feature that can use WebGPU on either world renderer.
 
@@ -12,7 +12,8 @@ The game still requires worker rendering with OffscreenCanvas and 2D support. Te
 | --- | --- |
 | WebGPU available in the worker | The WebGPU world surface becomes visible. Switching maps uses the same device. |
 | WebGPU unavailable, software-only or still starting | The original renderer draws with WebGL2 where supported. |
-| WebGPU device lost during play | The next original frame takes over without a reload. |
+| WebGPU device lost during play | The next original frame takes over without a reload. A map transition keeps the fallback; a fresh page load can attempt WebGPU again. |
+| Low graphics enabled, saved and page reloaded | The world uses Canvas without projected shadows, dynamic lighting or source glow. Dialogue appears immediately. |
 | Neither GPU backend available | Canvas 2D draws the world. |
 | WebGL context lost while using the original renderer | Movement and drawing continue on Canvas. The worker recreates WebGL resources after restoration. |
 | Small landscape touch screen | Tap a destination, switch locations and use **Skip stone** without a keyboard. Check that the HUD remains accessible. |
@@ -56,7 +57,13 @@ The map’s ambience flag controls the spatial skylight, haze and water glints. 
 - **Animated lights** controls flicker and pulses. The game keeps lights steady and hides this option while the system requests reduced motion.
 - **World shadows** controls shadows from scenery, mobs and other players. **My shadow** controls your character’s cast shadow.
 
-Renderer selection is automatic. The game ignores any `enhancedLighting` preference saved by earlier versions. Local playtests can pin Canvas or WebGL2, and saving settings leaves the preview in place.
+Renderer selection is automatic unless **Low graphics** is enabled. The game ignores any `enhancedLighting` preference saved by earlier versions. Local playtests can pin Canvas or WebGL2, and saving settings leaves the preview in place.
+
+### Troubleshooting flicker or stutter
+
+In ordinary gameplay (no local renderer override), open **Settings → Display**, enable **Low graphics**, choose **Save Settings**, then reload the page. The setting is stored in this browser, and the renderer is selected when the page loads.
+
+Compare the same NPC conversation, walking route and map transition before and after the reload. Check that the player and dialogue remain visible and that input still works. If performance improves, report which browser and device were used and whether the issue returns after disabling **Low graphics**, saving and reloading again. The previous individual lighting preferences are preserved. This is a workaround and a comparison, not proof of a particular GPU or dialogue bug.
 
 Use the same clock, forecast, camera and settled ground conditions for comparisons. At the forest, check moving crowns and the ground together. At the beach, check that the shore stays fixed when toggling reflections. At night, compare the light around windows and the paths between lamps. Pressing a movement key should leave the patches of light attached to the map.
 
