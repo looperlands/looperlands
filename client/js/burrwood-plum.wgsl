@@ -31,9 +31,9 @@ const petals = array<vec3f,40>(
     // Deep coral
     vec3f(54,24,61),vec3f(91,26,64),vec3f(137,28,64),vec3f(182,33,60),
     vec3f(218,49,55),vec3f(246,84,64),vec3f(255,131,84),vec3f(255,191,126),
-    // Pearl
-    vec3f(39,37,77),vec3f(56,60,106),vec3f(81,93,136),vec3f(112,140,177),
-    vec3f(146,179,204),vec3f(182,213,225),vec3f(222,239,237),vec3f(255,250,226)
+    // Spring greens from the Stump Square oaks, with golden blossom
+    vec3f(15,48,48),vec3f(18,76,51),vec3f(28,110,51),vec3f(54,150,46),
+    vec3f(105,180,51),vec3f(165,210,56),vec3f(224,233,73),vec3f(255,221,92)
 );
 
 fn petal(tone:u32) -> vec3f {
