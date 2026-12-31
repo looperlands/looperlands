@@ -1,5 +1,5 @@
 
-define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation', 'objective-guide', 'burrwood-guide', 'nowplaying', 'map-splash'], function($, App, ClientUpdates, FieldMenu, MenuNavigation, ObjectiveGuide, BurrwoodGuide, NowPlaying, mapSplash) {
+define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation', 'objective-guide', 'burrwood-guide', 'nowplaying', 'map-splash', 'sessionhistory'], function($, App, ClientUpdates, FieldMenu, MenuNavigation, ObjectiveGuide, BurrwoodGuide, NowPlaying, mapSplash, SessionHistory) {
     var app, game;
     const preview = new URLSearchParams(window.location.search);
     const localSession = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname) && preview.get('sessionId');
@@ -9,6 +9,7 @@ define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation', 'object
     var initApp = function() {
         $(document).ready(function() {
         	app = new App();
+            app.sessionHistory = new SessionHistory(window);
             app.clientUpdates = new ClientUpdates(app);
 
             app.clientUpdates.loadSession().then(() => {
@@ -405,6 +406,7 @@ define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation', 'object
                     if (new URLSearchParams(window.location.search).get('questHints') === '1') game.objectiveGuide.enabled = true;
                     game.touchListener = new TouchListener(game, document.getElementById('mobile-controls'));
                     game.gamepadListener = new GamePadListener(game);
+                    if (app.usesMobileLayout()) app.sessionHistory.bindMobileBack(game);
                 }
                 if (new URLSearchParams(window.location.search).get('profileKills') === '1' && !window.__killAudioProbe) {
                     require(['kill-audio-probe'], function (probe) {

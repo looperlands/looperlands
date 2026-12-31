@@ -27,6 +27,7 @@ function fixture() {
     const app = {sessionId: 'old-session', storage: {loadData:jest.fn().mockResolvedValue()},
         game: {started: true, client: {isReloading: false}, showNotification: jest.fn()}};
     const location = {href: 'https://game.test/?sessionId=old-session&map=main#hud', replace: jest.fn()};
+    app.sessionHistory = {replaceClient: location.replace};
     const apiFetch = jest.fn(async () => ({ok: true, json: async () => ({revision: OLD, serverRevision: OLD, mode: 'none', ready: true})}));
     const assets = jest.fn(async () => ({ok:true, arrayBuffer:async () => new ArrayBuffer(0)}));
     const fetch = jest.fn((url, options) => String(url).includes('/_client/') ? assets(url, options) : apiFetch(url, options));

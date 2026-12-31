@@ -306,10 +306,11 @@ test('a later HUD message keeps its own full lifetime and renders player text li
         const status = {classList: {add: name => classes.add(name), remove: name => classes.delete(name)},
             removeAttribute: name => {delete status[name];}};
         document.getElementById.mockReturnValue(status);
-        app.showMessage('First');
+        const dismissFirst = app.showMessage('First');
         jest.advanceTimersByTime(4500);
         const message = 'Welcome <img src=x>!';
         app.showMessage(message);
+        dismissFirst();
         jest.advanceTimersByTime(600);
         expect(status.textContent).toBe(message);
         expect(status.title).toBe(message);

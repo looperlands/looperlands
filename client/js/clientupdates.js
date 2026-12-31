@@ -246,7 +246,7 @@ define(function () {
             this.navigating = true;
             this.app.game.client.isReloading = true;
             this.socket.disconnect();
-            this.location.replace(url.href);
+            this.app.sessionHistory.replaceClient(url.href);
         }
     }
     return ClientUpdates;

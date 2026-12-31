@@ -54,6 +54,7 @@ async function setup(mapId = 'first', location = {search: ''}) {
     const KeyBoardHandler = jest.fn();
     const TouchListener = jest.fn();
     const GamePadListener = jest.fn();
+    const sessionHistory = {bindMobileBack: jest.fn()};
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'main.js'), 'utf8'), {
         document, window, URLSearchParams, console: {log: jest.fn()},
         KeyBoardHandler, TouchListener, GamePadListener, TRANSITIONEND: 'transitionend',
@@ -61,10 +62,10 @@ async function setup(mapId = 'first', location = {search: ''}) {
         require: (names, callback) => callback(function Game() {return game;}),
         define: (names, factory) => factory($, function App() {return app;}, function ClientUpdates() {
             return {loadSession: () => Promise.resolve(), start: startUpdates};
-        }, FieldMenu, MenuNavigation, ObjectiveGuide, {}, NowPlaying, mapSplash),
+        }, FieldMenu, MenuNavigation, ObjectiveGuide, {}, NowPlaying, mapSplash, function SessionHistory() {return sessionHistory;}),
     });
     await Promise.resolve();
-    return {started, clickWorld, clickBody, game, app, window, resizeBindings, KeyBoardHandler, TouchListener, GamePadListener, startUpdates, welcome, splash};
+    return {started, clickWorld, clickBody, game, app, window, resizeBindings, KeyBoardHandler, TouchListener, GamePadListener, startUpdates, welcome, splash, sessionHistory};
 }
 
 test('a local Canvas comparison pins the original path without changing ordinary play', async () => {
@@ -111,6 +112,15 @@ test('all configured maps have an illustration, including destinations without p
     expect(mapSplash('taikotown').theme).toBe('taiko');
     expect(mapSplash('cobsfarm').theme).toBe('farm');
     expect(mapSplash('cobsfarmcity').theme).toBe('farm');
+});
+
+test.each([true, false])('only mobile games bind browser Back, once across map changes (mobile %s)', async mobile => {
+    const {app, game, started, sessionHistory} = await setup();
+    app.usesMobileLayout = () => mobile;
+    started();
+    started();
+    expect(sessionHistory.bindMobileBack).toHaveBeenCalledTimes(mobile ? 1 : 0);
+    if (mobile) expect(sessionHistory.bindMobileBack).toHaveBeenCalledWith(game);
 });
 
 test('another map welcome updates the socket and icons without duplicating input listeners', async () => {

@@ -8,8 +8,15 @@
     /* Leave room for the badge outline and a gap without moving controls on arrival. */
     --hud-bottom: calc(17 * var(--px) + var(--hud-frame) + var(--chat-badge-offset) + 4px);
     --pad-key: calc(46 * var(--control-px));
-    --pad-top: calc(var(--hud-bottom) + 3 * var(--pad-key) + 8px);
+    --action-size: calc(64 * var(--control-px));
+    --control-gap: calc(8 * var(--control-px));
+    /* Leave room for edge gestures without shrinking the buttons on narrow phones. */
+    --control-inset: clamp(0px, 50vw / var(--frame-scale) - 1.5 * var(--pad-key) - var(--action-size) - var(--control-gap), 32 * var(--control-px));
+    --control-clearance: calc(56 * var(--control-px));
+    --pad-bottom: var(--hud-bottom);
+    --pad-top: calc(var(--pad-bottom) + 3 * var(--pad-key) + 8px);
 }
+.mobile-fullscreen #canvasborder { --pad-bottom: max(var(--hud-bottom), var(--control-clearance)); }
 #bar-container {
     --sheet: url(../img/1/barsheet.png);
     position: relative;
@@ -262,12 +269,12 @@
 #mobile-controls:not([hidden]) {
     position: absolute;
     z-index: 12;
-    bottom: var(--hud-bottom);
-    left: calc(var(--hud-frame) + 12 * var(--control-px));
-    right: calc(var(--hud-frame) + 12 * var(--control-px));
+    bottom: var(--pad-bottom);
+    left: var(--control-inset);
+    right: var(--control-inset);
     display: flex;
     align-items: flex-end;
-    gap: calc(8 * var(--control-px));
+    gap: var(--control-gap);
     pointer-events: none;
     -webkit-touch-callout: none;
     -webkit-tap-highlight-color: transparent;
@@ -312,8 +319,8 @@
         71% 100%, 71% 80%, 57% 80%, 57% 60%, 43% 60%, 43% 80%, 29% 80%, 29% 100%, 0 100%);
 }
 #mobile-controls [data-action] {
-    width: calc(64 * var(--unit));
-    height: calc(64 * var(--unit));
+    width: var(--action-size);
+    height: var(--action-size);
     gap: calc(3 * var(--unit));
     margin-bottom: calc(10 * var(--unit));
 }
@@ -344,7 +351,7 @@
    viewport around it while keeping the game itself at its chosen size. */
 #container:not(.mobile-fullscreen):has(#mobile-controls:not([hidden])) { clip-path: none; }
 #container:not(.mobile-fullscreen) #mobile-controls {
-    --edge: calc(50% - 50vw / var(--frame-scale) + 12 * var(--control-px));
+    --edge: calc(50% - 50vw / var(--frame-scale) + var(--control-inset));
     left: var(--edge);
     right: var(--edge);
 }
@@ -353,7 +360,7 @@
 }
 @media (orientation: portrait) {
     #container:not(.mobile-fullscreen) #mobile-controls {
-        bottom: calc(50% - 50dvh / var(--frame-scale) + 24 * var(--control-px));
+        bottom: calc(50% - 50dvh / var(--frame-scale) + var(--control-clearance));
     }
     .mobile-fullscreen #mobile-controls:not([hidden]) + #field-hud,
     .mobile-fullscreen #mobile-controls:not([hidden]) ~ #chat-mini {
@@ -366,7 +373,7 @@
 @media (orientation: landscape) {
     #mobile-controls:not([hidden]) + #field-hud #consumable-hud {
         /* Reserve the width of the pad and a gap on each side of the slots. */
-        max-width: calc(100vw / var(--frame-scale) - 2 * (3 * var(--pad-key) + 20 * var(--control-px)));
+        max-width: calc(100vw / var(--frame-scale) - 2 * (3 * var(--pad-key) + var(--control-inset) + var(--control-gap)));
         flex-wrap: wrap-reverse;
         justify-content: center;
     }

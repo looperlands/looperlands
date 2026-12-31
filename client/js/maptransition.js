@@ -3,8 +3,6 @@ define(['map', 'storage', 'map-splash'], function (Mapx, Storage, mapSplash) {
         constructor(game, options = {}) {
             this.game = game;
             this.http = options.http || axios;
-            this.location = options.location || window.location;
-            this.history = options.history || window.history;
             this.later = options.later || ((fn, delay) => setTimeout(fn, delay));
             this.cancel = options.cancel || (timer => clearTimeout(timer));
             this.active = false;
@@ -95,9 +93,7 @@ define(['map', 'storage', 'map-splash'], function (Mapx, Storage, mapSplash) {
             context.phase = 'renderer';
             await covered;
             this.game.resetForMapTransition(context.map, context.storage);
-            const url = new URL(this.location.href);
-            url.searchParams.set('sessionId', context.sessionId);
-            this.history.replaceState(null, '', url.href);
+            this.game.app.sessionHistory.replaceSessionId(context.sessionId);
             // Also wait for the renderer worker's decoded tilesheet. Image.onload
             // in the main thread alone does not guarantee a renderable first frame.
             await this.deadline(this.game.renderer.whenTilesetReady(), 20000);

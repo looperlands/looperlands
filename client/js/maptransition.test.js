@@ -1,4 +1,7 @@
 const fs = require('fs'), vm = require('vm');
+const SessionHistory = vm.runInNewContext(fs.readFileSync(require.resolve('./sessionhistory'), 'utf8'), {
+    define: factory => factory(), URL,
+});
 const turn = async () => {for (let i = 0; i < 30; i++) await Promise.resolve();};
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => jest.useRealTimers());
@@ -18,7 +21,7 @@ function fixture() {
     };
     const storageLoad = jest.fn().mockResolvedValue();
     const http = {post: jest.fn(async () => {order.push('ticket'); return {status: 200, data: {sessionId: 'new-' + (storages.length + 1)}};})};
-    const history = {replaceState: jest.fn()};
+    const history = {state: {looperlands: 'playing'}, replaceState: jest.fn()};
     const mapSplash = jest.fn(() => ({message: 'Traveling to the harbour…', theme: 'nexus'}));
     vm.runInNewContext(fs.readFileSync(require.resolve('./maptransition'), 'utf8'), {
         define: (names, factory) => {
@@ -30,8 +33,9 @@ function fixture() {
             }, mapSplash);
         }, setTimeout, clearTimeout, URL, performance, console: {error: jest.fn(), debug: jest.fn()},
     });
-    const transition = game.mapTransition = new MapTransition(game, {http, history,
+    game.app.sessionHistory = new SessionHistory({history,
         location: {href: 'https://game.test/?sessionId=old&test=1#hud'}});
+    const transition = game.mapTransition = new MapTransition(game, {http});
     return {game, transition, maps, storages, storageLoad, http, history, order, mapSplash};
 }
 
@@ -47,7 +51,7 @@ test('travel loads map and session once, updates URL without navigation, and wai
     expect(f.storageLoad).toHaveBeenCalledTimes(1);
     expect(f.storageLoad).toHaveBeenCalledWith({timeout: 35000});
     expect(f.http.post).toHaveBeenCalledWith('/session/old/teleport', {map: 'destination', x: 7, y: 9}, {timeout: 15000});
-    expect(f.history.replaceState).toHaveBeenCalledWith(null, '', 'https://game.test/?sessionId=new-1&test=1#hud');
+    expect(f.history.replaceState).toHaveBeenCalledWith({looperlands: 'playing'}, '', 'https://game.test/?sessionId=new-1&test=1#hud');
     expect(f.transition.active).toBe(true);
     f.transition.complete();
     expect(await pending).toBe(true);
