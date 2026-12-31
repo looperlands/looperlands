@@ -191,7 +191,8 @@
             // Foreground subjects must be drawn exactly once, including while
             // the shutter is using a wider view than the player's display.
             const foreground = photoForeground || ui;
-            extensions?.draw('foreground',foreground,data,{...view,scene:frame.scene,lightIntensity:frame.lightIntensity ?? 1});
+            extensions?.draw('foreground',foreground,data,{...view,scene:frame.scene,
+                uploadEffect:this.uploadPixels,lightIntensity:frame.lightIntensity ?? 1});
             if (frame.captureOnly) return foreground;
             const hud = new Batch(gpu,'uiHud');
             if (feedback?.shake) hud.translate(feedback.shake.x*scale,feedback.shake.y*scale);

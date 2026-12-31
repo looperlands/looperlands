@@ -178,3 +178,73 @@ const fresh = createFrame(...acid.meta.size), expected = new Uint8ClampedArray(f
 reference.draw(fresh);
 composite(fresh, expected);
 assert.deepEqual(uploads.at(-1), expected, 'Returning to a particle simulation must preserve its 20 Hz timeline');
+
+// Compare the cropped sky animation to uninterrupted playback, including a
+// spectator joining halfway through and later seeing the complete loop.
+const {FireworkPainter} = await import('../client/js/new-year-fireworks.mjs');
+const sky = new FireworkPainter();
+let textureCount = 0;
+const upload = (width, height, rgba) => {
+    textureCount++;
+    return {width, height, pixels: rgba.slice()};
+};
+const cues = [
+    ['rocket', 'gold', 31], ['burst', 'cyber', 32], ['burst', 'arcane', 33], ['rocket', 'ice', 34]
+];
+const replay = [];
+for (const [kind, palette, seed] of cues) {
+    const id = 'explosions/firework-' + kind, appearance = {palette, seed};
+    const {size, origin, duration} = effects[id];
+    sky.beginFrame(upload);
+    sky.frame(id, 1500, appearance);
+    const module = await sky.load(id);
+    await Promise.resolve();
+    assert.ok(sky.frame(id, 1500, appearance));
+    const full = createFrame(...size), pixels = new Uint8ClampedArray(full.w * full.h * 4);
+    const live = createFx(module, {x: origin[0], y: origin[1], seed, palette: PAL[palette]});
+    for (let time = 0; time < duration; time += 50) {
+        live.update(time / 1000 - live.t);
+        live.draw(clearFrame(full));
+        composite(full, pixels);
+        sky.beginFrame(upload);
+        const context = {drawImage(image, x, y, width, height) {
+            assert.equal(width, image.width);
+            assert.equal(height, image.height);
+            const restored = new Uint8ClampedArray(pixels.length);
+            for (let row = 0; row < height; row++) {
+                restored.set(image.pixels.subarray(row * width * 4, (row + 1) * width * 4), ((y + row) * full.w + x) * 4);
+            }
+            assert.deepEqual(restored, pixels, kind + ' at ' + time + ' ms must retain every spark and halo');
+            replay.push([id, time, appearance, image]);
+        }};
+        assert.ok(sky.draw(context, id, time, ...origin, 1, appearance));
+    }
+}
+const warmed = textureCount;
+for (const [id, time, appearance, image] of replay) {
+    sky.beginFrame(upload);
+    assert.equal(sky.frame(id, time, appearance), image, 'An entire outdoor loop must fit in the frame cache');
+}
+assert.equal(textureCount, warmed, 'Replaying a warm sky must not upload new textures');
+const [rocket, age, appearance] = replay[0];
+globalThis.ImageData = class {constructor(data) {this.data = data;}};
+sky.beginFrame();
+sky.frame(rocket, age, appearance);
+await sky.load(rocket);
+await Promise.resolve();
+assert.ok(sky.frame(rocket, age, appearance) instanceof OffscreenCanvas, 'A Canvas fallback must not receive stale GPU textures');
+console.log('Replayed the full sky without uploads and matched untrimmed PixelFX pixels, including mid-flight joins.');
+
+// Different players can launch at different times. Their common opening palm
+// should survive a whole animation without displacing other entity effects.
+const {openingRocket} = createRequire(import.meta.url)('../client/js/new-year-showtime-worker.js');
+const audience = {...view, uploadEffect: upload};
+const launch = time => draw({...openingRocket, time, x: view.cameraX + 150, y: view.cameraY + 120}, audience);
+launch(0);
+await new Promise(resolve => setImmediate(resolve));
+launch(0);
+await new Promise(resolve => setImmediate(resolve));
+for (let time = 0; time < openingRocket.duration; time += 50) assert.equal(launch(time).length, 1);
+const ready = textureCount;
+for (const time of [3400, 100, 2200, 0, 1800]) assert.equal(launch(time).length, 1);
+assert.equal(textureCount, ready, 'Staggered emotes must reuse the same frames');

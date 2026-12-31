@@ -6,7 +6,7 @@
         if (!root.NewYearShowTime) importScripts('new-year-showtime-worker.js');
         if (!root.SceneEnvironment) importScripts('sceneenvironment.js');
         const draw = factory(root.WorldTime.duration, root.NewYearShowTime,
-            () => import('./pixelfxpainter.mjs').then(({PixelFxPainter}) => new PixelFxPainter()), root.SceneEnvironment.outdoors);
+            () => import('./new-year-fireworks.mjs').then(({FireworkPainter}) => new FireworkPainter()), root.SceneEnvironment.outdoors);
         root.RendererExtensions.register('new-year-world-fireworks', {layer: 'foreground', draw});
     }
 })(typeof self !== 'undefined' ? self : null, function (dayDuration, beachShow, loadPainter, outdoors = require('./sceneenvironment').outdoors) {
@@ -45,7 +45,7 @@
         }
         const {width, height} = context.canvas;
         const {cameraX = 0, cameraY = 0} = view;
-        painter.beginFrame();
+        painter.beginFrame(view.uploadEffect);
         for (const slot of [launch - 1, launch]) {
             const index = ((slot % cues.length) + cues.length) % cues.length;
             const cue = cues[index];

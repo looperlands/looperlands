@@ -2,12 +2,22 @@ import {createFrame, clearFrame, createFx, composite, PAL} from './lib/pixelfx/c
 
 // Lazy loading and bounded frame caching are shared by the game worker and Toolbox.
 export class PixelFxPainter {
-    constructor(canvas = (w,h) => new OffscreenCanvas(w,h), upload) {
+    static fps = 20;
+
+    constructor(canvas = (w,h) => new OffscreenCanvas(w,h), upload, cacheBytes = 16 * 1024 * 1024) {
+        this.cacheBytes = cacheBytes;
         this.upload = upload;
         this.canvas = canvas; this.modules = new Map(); this.metadata = new Map(); this.instances = new Map(); this.frames = new Map(); this.bytes = 0;
         this.seed=1+Math.floor(Math.random()*2147483646);
     }
     beginFrame() {this.frameSpent=0;}
+    resetOutput(upload) {
+        // Cached images and the last-frame budget fallback belong to a specific renderer.
+        this.upload = upload;
+        this.frames.clear();
+        this.instances.clear();
+        this.bytes = 0;
+    }
     load(id) {
         if (!/^[a-z0-9-]+\/[a-z0-9-]+$/.test(id)) return Promise.reject(new Error('Invalid PixelFX ID'));
         if (!this.modules.has(id)) {
@@ -28,7 +38,8 @@ export class PixelFxPainter {
         // Retain hue only for older saved placements until a palette is selected.
         if (palette) hue=0;
         const instanceKey=JSON.stringify([id,palette || 'original',seed,Object.entries(options).sort(([a],[b])=>a.localeCompare(b))]);
-        const step = Math.floor(Math.max(0,time)/1000*20), key = instanceKey+':'+step+':'+hue+':'+removeBackdrop;
+        const step = Math.floor(Math.max(0, time) * PixelFxPainter.fps / 1000);
+        const key = instanceKey+':'+step+':'+hue+':'+removeBackdrop;
         if (this.frames.has(key)) {const frame=this.frames.get(key); this.frames.delete(key); this.frames.set(key,frame); return frame;}
         let item = this.instances.get(instanceKey);
         if (!item) {
@@ -42,10 +53,15 @@ export class PixelFxPainter {
         if (simulateOnly && !item.mod.create && !item.mod.update) return null;
         if(this.frameSpent>12) return item.lastHue===hue && item.lastBackdrop===removeBackdrop ? item.last || null : null;
         const started=performance.now();
-        const mod=item.mod, t=step/20, [w,h]=mod.meta.size;
-        if (!item.fx || item.fx.t !== t) {
-            if (!item.fx || item.fx.t>t) item.fx=createFx(mod,{...options,x:mod.meta.origin[0],y:mod.meta.origin[1],seed,...(palette?{palette:PAL[palette]}:{})});
-            item.fx.update(Math.max(0,t-item.fx.t));
+        const mod = item.mod, [w, h] = mod.meta.size;
+        if (!item.fx || item.step > step) {
+            item.fx = createFx(mod, {...options, x:mod.meta.origin[0], y:mod.meta.origin[1], seed,
+                ...(palette ? {palette:PAL[palette]} : {})});
+            item.step = -1;
+        }
+        if (item.step < step) {
+            this.advance(item.fx, item.step + 1, step);
+            item.step = step;
         }
         if (simulateOnly) {
             this.frameSpent = (this.frameSpent || 0) + performance.now() - started;
@@ -53,6 +69,23 @@ export class PixelFxPainter {
         }
         item.raw ||= createFrame(w,h); clearFrame(item.raw); item.fx.draw(item.raw);
         if(removeBackdrop) removeDarkBackdrop(item.raw.color);
+        const frame = this.rasterize(item, hue);
+        item.last=frame;item.lastHue=hue;item.lastBackdrop=removeBackdrop;this.frameSpent=(this.frameSpent || 0)+performance.now()-started;
+        this.frames.set(key,frame);
+        // Uploaders may trim transparent borders. Count the stored image on both insertion and eviction.
+        this.bytes += frame.width * frame.height * 4;
+        while (this.bytes > this.cacheBytes && this.frames.size) {
+            const first = this.frames.keys().next().value, old = this.frames.get(first);
+            this.bytes -= old.width * old.height * 4;
+            this.frames.delete(first);
+        }
+        return frame;
+    }
+    advance(fx, firstStep, lastStep) {
+        fx.update(Math.max(0, lastStep / PixelFxPainter.fps - fx.t));
+    }
+    rasterize(item, hue) {
+        const [w, h] = item.mod.meta.size;
         // A renderer owns immutable copies of these frames. The simulation
         // reuses its RGBA buffer for the next step on both backends.
         let frame;
@@ -68,9 +101,6 @@ export class PixelFxPainter {
             rotatePixels(pixels.data,hue);
             ctx.putImageData(pixels,0,0);
         }
-        item.last=frame;item.lastHue=hue;item.lastBackdrop=removeBackdrop;this.frameSpent=(this.frameSpent || 0)+performance.now()-started;
-        this.frames.set(key,frame); this.bytes+=w*h*4;
-        while(this.bytes>16*1024*1024) {const first=this.frames.keys().next().value, old=this.frames.get(first);this.bytes-=old.width*old.height*4;this.frames.delete(first);}
         return frame;
     }
     draw(ctx, effect, milliseconds, x, y, scale, appearance = {}) {
