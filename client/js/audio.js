@@ -43,7 +43,7 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
 
             this.enabled = true;
             this.soundscape = new Soundscape();
-            this.footsteps = new FootstepSounds();
+            this.footsteps = new FootstepSounds(this.soundscape);
             this.extension = Detect.canPlayMP3() ? "mp3" : "ogg";
             this.sounds = {};
             this.soundEffects = {};
@@ -220,9 +220,7 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
 
         playFootstep: function (surface) {
             if (!this.ambienceActive() || this.game.minigameLoaded || !this.volumes.sound) return;
-            // Fast movement can place visual marks more often than a boot can land.
-            if (this.soundscape.cues.has(this.lastStep)) return;
-            this.lastStep = this.soundscape.playCue(context => this.footsteps.next(context, surface), {gain: .7, pan: 0});
+            this.footsteps.play(surface);
         },
 
         setCrystalPuzzleOpen: function (open) {

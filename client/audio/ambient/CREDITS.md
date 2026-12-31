@@ -51,3 +51,12 @@ The smithy layers in the kiln draught, the kettle uses the shallow brook,
 and the marsh chorus combines pitch-shifted calls with reed beds. The serving
 table blends crockery, the kettle, wood embers and distant market chatter.
 All nine location loops use the Toolbox content hash in their filenames.
+
+## Footsteps
+
+`../sounds/bootsteps.wav` combines seven original Foley recordings generated
+with OpenAI Sound. Individual steps on dirt, grass, boards, stone, sand, snow
+and shallow water were trimmed, filtered and layered into nine sets of eight
+footfalls, including quieter ground and rug variations. Each clip occupies
+280 ms of the mono 16 kHz, 16-bit PCM file in the order listed in
+`client/js/footstep-sounds.js`.

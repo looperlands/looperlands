@@ -80,18 +80,22 @@
             if (this.ambientBus) this.ambientBus.gain.value = this.ambientVolume;
         }
         bufferFor(preset) {
-            if (this.buffers.has(preset)) {
-                const buffer = this.buffers.get(preset);
-                this.buffers.delete(preset); this.buffers.set(preset, buffer);
-                return buffer;
-            }
             const builtIn = Object.hasOwn(Config.presets, preset);
             const filename = Config.uploadFile(preset) || (builtIn && Config.presets[preset].file);
-            if (filename && this.host.fetch && !this.errors.has(preset)) {
-                if (!this.pending.has(preset) && this.pending.size < 8) {
+            return this.recording(preset, filename && '/audio/ambient/' + filename,
+                builtIn ? () => texture(this.context, preset) : null);
+        }
+        recording(key, url, fallback) {
+            if (this.buffers.has(key)) {
+                const buffer = this.buffers.get(key);
+                this.buffers.delete(key); this.buffers.set(key, buffer);
+                return buffer;
+            }
+            if (url && this.host.fetch && !this.errors.has(key)) {
+                if (!this.pending.has(key) && this.pending.size < 8) {
                     const controller = new this.host.AbortController();
-                    this.pending.set(preset, controller);
-                    this.host.fetch('/audio/ambient/' + filename, {signal: controller.signal})
+                    this.pending.set(key, controller);
+                    this.host.fetch(url, {signal: controller.signal})
                         .then(response => {if (!response.ok) throw new Error('Audio file unavailable.'); return response.arrayBuffer();})
                         .then(bytes => {if (bytes.byteLength > 1400000) throw new Error('Audio file too large.'); return this.context.decodeAudioData(bytes);})
                         .then(buffer => {
@@ -99,19 +103,19 @@
                             if (!Number.isFinite(buffer.duration) || buffer.duration > 30 || buffer.duration < .1) throw new Error('Invalid audio duration.');
                             // Eight voices plus an LRU cache: visiting many maps cannot retain every recording.
                             if (this.buffers.size >= 16) this.buffers.delete(this.buffers.keys().next().value);
-                            this.buffers.set(preset, buffer);
+                            this.buffers.set(key, buffer);
                         })
-                        .catch(error => {if (!controller.signal.aborted) this.errors.set(preset, error.message);})
-                        .finally(() => {if (this.pending.get(preset) === controller) this.pending.delete(preset);});
+                        .catch(error => {if (!controller.signal.aborted) this.errors.set(key, error.message);})
+                        .finally(() => {if (this.pending.get(key) === controller) this.pending.delete(key);});
                 }
                 return null;
             }
-            if (builtIn) {
-                const buffer = texture(this.context, preset); this.buffers.set(preset, buffer); return buffer;
+            if (fallback) {
+                const buffer = fallback(); this.buffers.set(key, buffer); return buffer;
             }
             return null;
         }
-        connect(buffer, loop, gainValue, panValue, bus) {
+        connect(buffer, loop, gainValue, panValue, bus, clip) {
             const c = this.context, source = c.createBufferSource(), gain = c.createGain();
             const pan = c.createStereoPanner ? c.createStereoPanner() : null;
             source.buffer = buffer; source.loop = loop; source.connect(gain);
@@ -120,7 +124,10 @@
             else gain.connect(bus);
             const voice = {source, gain, pan};
             source.onended = () => {source.disconnect(); gain.disconnect(); pan?.disconnect(); this.cues.delete(voice);};
-            source.start(0, loop ? Math.random() * buffer.duration : 0);
+            if (clip) {
+                source.playbackRate.value = clip.rate;
+                source.start(0, clip.offset, clip.duration);
+            } else source.start(0, loop ? Math.random() * buffer.duration : 0);
             return voice;
         }
         update(entries, listener, active = true, keepCue) {
@@ -167,10 +174,10 @@
                 voice.pan?.pan.setTargetAtTime(pan, now, .08);
             }
         }
-        playCue(makeBuffer, position, {level = 1, channel = 'effects'} = {}) {
+        playCue(makeBuffer, position, {level = 1, channel = 'effects', clip} = {}) {
             if (!this.enabled || this.doc.hidden || this.context?.state !== 'running' || this.cues.size >= 16 || position.gain <= .001) return;
             const bus = channel === 'ambient' ? this.ambientBus : this.effectsBus;
-            const voice = this.connect(makeBuffer(this.context), false, position.gain * level, position.pan, bus);
+            const voice = this.connect(makeBuffer(this.context), false, position.gain * level, position.pan, bus, clip);
             this.cues.add(voice);
             return voice;
         }

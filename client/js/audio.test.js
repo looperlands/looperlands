@@ -195,7 +195,7 @@ function installWebAudio(sandbox) {
     });
     const context = {
         state: 'running', currentTime: 0, createGain: node, createStereoPanner: node,
-        createBufferSource: jest.fn(() => ({...node(), start: jest.fn(), stop: jest.fn()})),
+        createBufferSource: jest.fn(() => ({...node(), playbackRate: {}, start: jest.fn(), stop: jest.fn()})),
         createBuffer: jest.fn((channels, length, sampleRate) => {
             const samples = new Float32Array(length);
             return {length, sampleRate, getChannelData: () => samples};
@@ -205,10 +205,20 @@ function installWebAudio(sandbox) {
     return context;
 }
 
-test('footsteps use the effects slider and stay silent outside active play', () => {
+function walking() {
     const {manager, sandbox, dispatch} = setup();
     const context = installWebAudio(sandbox);
+    const bytes = fs.readFileSync(require.resolve('../audio/sounds/bootsteps.wav'));
+    const recording = {duration: bytes.readUInt32LE(40) / bytes.readUInt32LE(28)};
+    sandbox.window.AbortController = AbortController;
+    sandbox.window.fetch = jest.fn(async () => ({ok: true, arrayBuffer: async () => bytes}));
+    context.decodeAudioData = jest.fn(async () => recording);
     dispatch('pointerdown');
+    return {manager, context, host: sandbox.window, recording, bytes};
+}
+
+test('footsteps load once during active play, with no delayed sounds when decoding finishes', async () => {
+    const {manager, context, host, recording} = walking();
     manager.playFootstep('wood');
     Object.assign(manager.game, {started: true, map: {isLoaded: true}});
     manager.setVolumes({sound: 0});
@@ -216,35 +226,85 @@ test('footsteps use the effects slider and stay silent outside active play', () 
     manager.setVolumes({sound: .5, ambient: 0});
     manager.game.minigameLoaded = true;
     manager.playFootstep('wood');
-    expect(context.createBuffer).not.toHaveBeenCalled();
+    expect(host.fetch).not.toHaveBeenCalled();
     manager.game.minigameLoaded = false;
     manager.playFootstep('wood');
+    manager.playFootstep('wood');
+    await new Promise(resolve => setImmediate(resolve));
+    expect(context.createBufferSource).not.toHaveBeenCalled();
+    manager.playFootstep('wood');
+    expect(host.fetch).toHaveBeenCalledTimes(1);
+    const base = 'https://game.looperlands.io/_client/revision/';
+    expect(new URL(host.fetch.mock.calls[0][0], base).href).toBe(base + 'audio/sounds/bootsteps.wav');
     const [footstep] = manager.soundscape.cues;
+    expect(footstep.source.buffer).toBe(recording);
     expect(footstep.pan.connect).toHaveBeenCalledWith(manager.soundscape.effectsBus);
     expect(manager.soundscape.effectsBus.gain.value).toBe(.045);
     expect(footstep.source.loop).toBe(false);
-    manager.playFootstep('wood');
-    expect(context.createBufferSource).toHaveBeenCalledTimes(1);
-    footstep.source.onended();
-    manager.playFootstep('stone');
-    expect(context.createBufferSource).toHaveBeenCalledTimes(2);
-    const [next] = manager.soundscape.cues;
     manager.disable();
-    expect(next.source.stop).toHaveBeenCalled();
+    expect(footstep.source.stop).toHaveBeenCalled();
 });
 
-test.each(['ground', 'grass', 'soil', 'stone', 'sand', 'wood', 'rug', 'water', 'snow'])('%s steps vary, taper and reuse buffers', surface => {
-    const {manager, sandbox} = setup();
-    const context = installWebAudio(sandbox);
-    const steps = Array.from({length: 12}, () => manager.footsteps.next(context, surface));
-    expect(context.createBuffer).toHaveBeenCalledTimes(4);
-    for (let i = 1; i < steps.length; i++) expect(steps[i]).not.toBe(steps[i - 1]);
-    for (const step of new Set(steps)) {
-        const data = step.getChannelData(0);
-        expect(Math.abs(data[0]) + Math.abs(data[data.length - 1])).toBe(0);
-        expect(Math.max(...data.map(Math.abs))).toBeLessThan(1);
-        expect(Math.sqrt(data.reduce((sum, v) => sum + v * v, 0) / data.length)).toBeGreaterThan(.015);
+test('a sustained walk over alternating tiles stays quiet and paced even after a short clip ends', () => {
+    const {manager, context, recording} = walking();
+    Object.assign(manager.game, {started: true, map: {isLoaded: true}});
+    manager.soundscape.buffers.set('bootsteps', recording);
+    const steps = [];
+    for (let tick = 0; tick < 100; tick++) {
+        context.currentTime = tick / 10;
+        manager.playFootstep(tick % 2 ? 'wood' : 'stone');
+        const [step] = manager.soundscape.cues;
+        if (!step) continue;
+        steps.push(step);
+        step.source.onended();
     }
+    expect(steps.length).toBeGreaterThanOrEqual(24);
+    expect(steps.length).toBeLessThanOrEqual(30);
+    expect(Math.max(...steps.map(step => step.gain.gain.value))).toBeLessThan(.3);
+    expect(new Set(steps.map(step => step.source.playbackRate.value)).size).toBeGreaterThan(1);
+    expect(new Set(steps.map(step => step.gain.gain.value)).size).toBeGreaterThan(1);
+});
+
+test('each surface draws distinct, tapered clips and excludes its last four footfalls', () => {
+    const {manager, context, recording, bytes} = walking();
+    Object.assign(manager.game, {started: true, map: {isLoaded: true}});
+    manager.soundscape.buffers.set('bootsteps', recording);
+    const sampleRate = bytes.readUInt32LE(24);
+    const pcm = new Int16Array(bytes.buffer, bytes.byteOffset + 44, (bytes.length - 44) / 2);
+    const played = new Set();
+    for (const surface of ['ground', 'grass', 'soil', 'stone', 'sand', 'wood', 'rug', 'water', 'snow']) {
+        const offsets = [];
+        for (let i = 0; i < 24; i++) {
+            context.currentTime += .4;
+            manager.playFootstep(surface);
+            const [step] = manager.soundscape.cues;
+            const [, offset, duration] = step.source.start.mock.calls[0];
+            expect(offsets.slice(-4)).not.toContain(offset);
+            offsets.push(offset);
+            if (i < 8) {
+                const start = Math.round(offset * sampleRate);
+                const clip = pcm.slice(start, start + Math.round(duration * sampleRate));
+                expect(clip.length).toBe(Math.round(duration * sampleRate));
+                expect(Math.abs(clip[0]) + Math.abs(clip.at(-1))).toBe(0);
+                expect(Math.max(...clip.map(Math.abs))).toBeGreaterThan(1000);
+                played.add(start);
+            }
+            step.source.onended();
+        }
+    }
+    expect(played.size).toBe(72);
+});
+
+test('a missing footstep asset stays silent without retrying on every stride', async () => {
+    const {manager, context, host} = walking();
+    Object.assign(manager.game, {started: true, map: {isLoaded: true}});
+    host.fetch.mockResolvedValue({ok: false});
+    manager.playFootstep('grass');
+    await new Promise(resolve => setImmediate(resolve));
+    context.currentTime = 1;
+    manager.playFootstep('stone');
+    expect(host.fetch).toHaveBeenCalledTimes(1);
+    expect(context.createBufferSource).not.toHaveBeenCalled();
 });
 
 test('thunder varies by strike, runs once on the ambience bus and stops with the game', () => {
