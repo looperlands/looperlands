@@ -9,6 +9,55 @@ define(['courier-trail'], function (CourierTrail) {
         if (/cave|castle|tower|fortress/i.test(name || '')) return 'stone';
         return 'ground';
     }
+
+    // One-based tile IDs in each native atlas. Only classify supporting surfaces,
+    // so plants and other detail painted over a path don't change the footfall.
+    const mainGrass = new Set([153, 154, 155, 156, 158, 159, 160, 173, 174, 175, 176, 177, 178, 179, 180,
+        198, 199, 200, 546, 547, 566, 567]);
+    const mainSoil = new Set([13, 14, 15, 16, 33, 34, 35, 36, 419, 420, 439, 440, 459, 460, 479, 480,
+        552, 553, 572, 573, 1715, 1716, 1735, 1736]);
+    const mainSand = new Set([299, 300, 319, 320, 335, 336, 339, 340, 355, 356, 359, 360, 379, 380, 400,
+        558, 559, 578, 579, 871, 872, 891, 892, 1781]);
+    const mainStone = new Set([1358, 1359, 1378, 1379, 2633]);
+    const mainWood = new Set([8, 9, 1487, 1488, 1507, 1508]);
+
+    function inStamp(id, first, columns, width, height) {
+        const offset = id - first;
+        return offset >= 0 && offset < columns * height && offset % columns < width;
+    }
+
+    function mainFloor(id) {
+        if (mainGrass.has(id)) return 'grass';
+        if (mainSoil.has(id)) return 'soil';
+        if (mainSand.has(id)) return 'sand';
+        if (mainStone.has(id)) return 'stone';
+        if (inStamp(id, 825, 20, 3, 3) || inStamp(id, 1609, 20, 3, 3)) return 'rug';
+        // The three-tile dock widens at the fishing platform.
+        if (mainWood.has(id) || inStamp(id, 3331, 20, 3, 5) || inStamp(id, 3429, 20, 7, 3)) return 'wood';
+    }
+
+    function burrwoodFloor(id) {
+        if ((id >= 1 && id <= 21) || (id >= 113 && id <= 119)) return 'grass';
+        if (id >= 22 && id <= 35) return 'soil';
+        if (id >= 99 && id <= 105) return 'rug';
+        if ((id >= 50 && id <= 91) || (id >= 12913 && id <= 12920)) return 'stone';
+        // Floorboards, canopy bridges, painted boardwalks and Cinder Orchard decks.
+        if ((id >= 92 && id <= 98) || inStamp(id, 2016, 64, 4, 2) ||
+            inStamp(id, 3046, 64, 4, 4) || inStamp(id, 3062, 64, 3, 4) ||
+            (id >= 11137 && id <= 12912) || (id >= 13041 && id <= 13048)) return 'wood';
+    }
+
+    function floorAt(map, x, y) {
+        const material = map?.mapId === 'main' ? mainFloor : map?.mapId === 'burrwood' ? burrwoodFloor : null;
+        if (!material) return;
+        const stack = map.data?.[y * map.width + x];
+        if (!Array.isArray(stack)) return material(stack);
+        for (let i = stack.length - 1; i >= 0; i--) {
+            const floor = material(stack[i]);
+            if (floor) return floor;
+        }
+    }
+
     class FootstepFeedback {
         constructor(game) { this.game = game; this.clear(); }
         clear() {
@@ -46,22 +95,29 @@ define(['courier-trail'], function (CourierTrail) {
             stride.lastStep = time;
             stride.side *= -1;
 
+            if (actor.surfPose) return;
             const x = actor.x + 8, y = actor.y + 14;
             const local = actor === this.game.player;
             const water = this.game.map?.waterSurfaces?.sample(x, y + 1);
             // Only the local player keeps a cached scene.
             const scene = local ? actor.getScene() : this.game.map?.getCurrentScene?.(actor);
-            const surface = water ? 'water' : surfaceFor(scene?.name);
-            if (local) this.game.audioManager?.playFootstep(surface);
-            if (water || actor.surfPose || actor.isVisible?.() === false) return;
+            const surface = surfaceFor(scene?.name);
+            const tileX = Math.floor(x / 16), tileY = Math.floor(y / 16);
+            const snow = !water && (local || marks) && this.game.isSnowCovered?.(tileX, tileY);
+            const gliding = actor.path && actor.path === actor.glidePath;
+            if (local && !gliding) {
+                const material = water ? 'water' : snow ? 'snow' : floorAt(this.game.map, tileX, tileY);
+                this.game.audioManager?.playFootstep(material || surface);
+            }
+            if (water || actor.isVisible?.() === false) return;
             // A glide carries the last planted stance without another footfall.
-            const planted = delta > 0 && !(actor.path && actor.path === actor.glidePath);
+            const planted = delta > 0 && !gliding;
             if (planted && showTrail && !actor.isDying) {
                 this.trailSteps ||= new CourierTrail.Steps(this.game, maxSteps);
                 this.trailSteps.step(actor, time, {x, y, dx: dx / delta, dy: dy / delta, side: stride.side});
             }
             if (!marks) return;
-            if (this.game.isSnowCovered?.(Math.floor(x / 16), Math.floor(y / 16))) {
+            if (snow) {
                 if (!planted) return;
                 const side = stride.side * 2 / delta;
                 this.steps.push({startedAt: time, lifetime: printLifetime, sceneId: this.game.snowCover.sceneId,

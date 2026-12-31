@@ -101,6 +101,28 @@ test('effects and ambience have independent buses, including zero before audio u
 });
 const uploaded = 'upload:brook--' + 'a'.repeat(64) + '.wav';
 const settle = () => new Promise(resolve => setImmediate(resolve));
+test('faint, loading and missing neighbors never abruptly halve the power of a nearby loop', async () => {
+    const {engine, host} = setup();
+    engine.unlock();
+    const listener = {x: 10, y: 10};
+    engine.update([fire()], listener);
+    const level = () => engine.voices.get('fire').gain.gain.setTargetAtTime.mock.calls.at(-1)[0];
+    engine.update([fire(), fire({id: 'edge', x: 19})], listener);
+    expect(level()).toBeCloseTo(.5, 3);
+    host.AbortController = AbortController;
+    host.fetch = jest.fn(async () => ({ok: false}));
+    const missing = fire({id: 'missing', preset: uploaded});
+    engine.update([fire(), missing], listener);
+    expect(level()).toBe(.5);
+    await settle();
+    engine.update([fire(), missing], listener);
+    expect(level()).toBe(.5);
+    engine.update([fire(), fire({id: 'closer', volume: .25})], listener);
+    const other = engine.voices.get('closer').gain.gain.setTargetAtTime.mock.calls.at(-1)[0];
+    expect(level()).toBeCloseTo(2 * other);
+    expect(Math.hypot(level(), other)).toBeCloseTo(.5);
+});
+
 test('uploaded clips load only nearby, share decoded data, and use the positional mix', async () => {
     const {engine, host, context} = setup(); host.AbortController = AbortController;
     host.fetch = jest.fn(async () => ({ok: true, arrayBuffer: async () => new ArrayBuffer(100)}));
