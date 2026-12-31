@@ -1,7 +1,7 @@
 /* global RendererExtensions, AttackWarning */
 (() => {
     importScripts('attackwarning-worker.js', 'wildlife-worker.js');
-    let Painter, sheets, defaults;
+    let Painter, sheets, defaults, rockets, loadingRockets;
     const outputs = new WeakMap();
     import('./spritesheetpainter.mjs').then(({SpriteSheetPainter})=>{sheets=new SpriteSheetPainter();}).catch(error=>console.warn('Sprite renderer:',error.message));
     import('./pixelfxpainter.mjs').then(({PixelFxPainter}) => {Painter=PixelFxPainter;defaults=new Painter();}).catch(error=>console.warn('PixelFX renderer:',error.message));
@@ -11,14 +11,24 @@
         if (view.uploadEffect && !outputs.has(view.uploadEffect)) {
             outputs.set(view.uploadEffect, new Painter(undefined, view.uploadEffect));
         }
-        const painter = view.uploadEffect ? outputs.get(view.uploadEffect) : defaults;
-        painter.beginFrame();
+        const standard = view.uploadEffect ? outputs.get(view.uploadEffect) : defaults;
+        standard.beginFrame();
+        rockets?.beginFrame(view.uploadEffect);
         // The entity pass supplies native viewport dimensions, but draws in
         // scaled coordinates. Cull against the same rounded edges as drawImage.
         const width = view.viewportWidth * view.scale, height = view.viewportHeight * view.scale;
         const entries = [];
         for (const e of effects) {
             if (view.terrainLayers?.replacesEffect?.(e.id)) continue;
+            // Staggered Midnight Firework emotes share a single 76-frame animation.
+            // Keep those frames together without evicting combat and scenery effects.
+            const rocket = e.effect === 'explosions/firework-rocket';
+            if (rocket && !loadingRockets) {
+                loadingRockets = import('./new-year-fireworks.mjs').then(({FireworkPainter}) => {
+                    rockets = new FireworkPainter(8 * 1024 * 1024);
+                }).catch(error => console.warn('Firework renderer:', error.message));
+            }
+            const painter = rocket && rockets ? rockets : standard;
             const dx = e.x - view.cameraX, dy = e.y - view.cameraY;
             const x = dx * view.scale, y = dy * view.scale, scale = e.scale * view.scale;
             // Keep the existing warm-up range for sprite sheets and lazy modules.
@@ -27,7 +37,7 @@
             if (!rect && !nearby) continue;
             const appearance = !e.sprite && {palette:e.palette,seed:e.seed,options:e.options,hue:e.hue,removeBackdrop:e.removeBackdrop};
             if (rect && (rect.left >= width || rect.top >= height || rect.left + rect.width <= 0 || rect.top + rect.height <= 0)) {
-                if (nearby) painter.frame(e.effect, e.time, {...appearance, simulateOnly: true});
+                if (nearby && painter === standard) painter.frame(e.effect, e.time, {...appearance, simulateOnly: true});
                 continue;
             }
             entries.push({y:e.y,renderAbove:e.sprite?.renderAbove,draw(ctx){
