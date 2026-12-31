@@ -153,7 +153,10 @@
     };
     $('.ambient-add').onclick = () => {if (preview) stop(); setMode('place');};
     $('.ambient-preview').onclick = () => {
-        listener = {x: current()?.x || 0, y: current()?.y || 0}; preview = new window.Soundscape(); preview.unlock();
+        listener = {x: current()?.x || 0, y: current()?.y || 0};
+        // The Toolbox runs under /local/ and serves draft recordings from the site root.
+        preview = new window.Soundscape(window, document, '/');
+        preview.unlock();
         if (!preview.context) {stop(); status('This browser does not support the audio preview.', true); return;}
         setMode('listen'); renderListener(); controls(); refresh(); timer = setInterval(refresh, 100);
     };

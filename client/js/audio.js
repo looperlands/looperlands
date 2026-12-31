@@ -3,8 +3,9 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
     'thunder-sound', 'burrwood-crystal-sounds', 'footstep-sounds'], function (Area, MusicPlayer, AmbientConfig, Soundscape, FishingSounds,
     bowlingClatter, CabinetCues, thunderSound, CrystalSounds, FootstepSounds) {
 
-    // At full sliders, reproduce the reference mix without changing spatial attenuation.
-    const BASE_MIX = Object.freeze({music: .13, sound: .09, ambient: .88});
+    // Music plays directly on a media element. Positional sounds also pass through
+    // the Web Audio master and distance attenuation before reaching the listener.
+    const BASE_MIX = Object.freeze({music: .035, sound: .09, ambient: 1});
 
     function playerJoinChime(context) {
         const rate = 22050, duration = .38;

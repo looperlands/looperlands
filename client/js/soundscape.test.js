@@ -1,6 +1,6 @@
 const Soundscape = require('./soundscape'), Config = require('./ambientconfig');
 const fire = (patch = {}) => ({id: 'fire', name: 'Fire', preset: 'campfire', x: 10, y: 10, radius: 10, volume: .5, ...patch});
-function setup() {
+function setup(assetRoot) {
     const listeners = new Map(), sources = [];
     const param = () => ({value: 0, setTargetAtTime: jest.fn()});
     const node = () => ({connect: jest.fn(), disconnect: jest.fn(), gain: param(), pan: param()});
@@ -11,7 +11,7 @@ function setup() {
         resume: jest.fn(() => Promise.resolve()), close: jest.fn(() => Promise.resolve())};
     const doc = {hidden: false, addEventListener: (name, fn) => listeners.set(name, fn), removeEventListener: (name, fn) => {if (listeners.get(name) === fn) listeners.delete(name);}};
     const host = {AudioContext: jest.fn(() => context)};
-    return {engine: new Soundscape(host, doc), context, doc, host, listeners, sources};
+    return {engine: new Soundscape(host, doc, assetRoot), context, doc, host, listeners, sources};
 }
 test('distance is radial, centered at the source, silent at the boundary, and stereo is relative to the listener', () => {
     expect(Config.spatial(fire(), {x: 10, y: 10})).toEqual({gain: .5, pan: 0});
@@ -121,6 +121,21 @@ test('faint, loading and missing neighbors never abruptly halve the power of a n
     const other = engine.voices.get('closer').gain.gain.setTargetAtTime.mock.calls.at(-1)[0];
     expect(level()).toBeCloseTo(2 * other);
     expect(Math.hypot(level(), other)).toBeCloseTo(.5);
+});
+
+test.each([
+    [undefined, '/_client/revision/', '/_client/revision/audio/ambient/'],
+    [undefined, '/', '/audio/ambient/'],
+    ['/', '/local/', '/audio/ambient/']
+])('bundled and uploaded ambience resolve against the correct assets from %s at %s', async (assetRoot, page, expected) => {
+    const {engine, host} = setup(assetRoot);
+    host.AbortController = AbortController;
+    host.fetch = jest.fn(async () => ({ok: false}));
+    engine.unlock();
+    engine.update([fire(), fire({id: 'brook', preset: uploaded})], {x: 10, y: 10});
+    const paths = host.fetch.mock.calls.map(([url]) => new URL(url, 'https://game.looperlands.io' + page).pathname);
+    expect(paths).toEqual([expected + 'campfire.wav', expected + Config.uploadFile(uploaded)]);
+    await settle();
 });
 
 test('uploaded clips load only nearby, share decoded data, and use the positional mix', async () => {

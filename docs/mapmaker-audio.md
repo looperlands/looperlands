@@ -34,7 +34,7 @@ The preview plays the same sound engine as the game. **Stop preview**, leaving t
 
 Start a fresh local session to load saved sources. Build the client after changing sound-engine code. Normal production builds include the same source definitions in both client map formats. Tiled map exports and visual artwork remain separate.
 
-**Settings → Audio** has independent Music, Sound effects and Ambience sliders. Changes apply and save immediately in this browser. All sliders default to 100%, balanced to the previous 13% music, 9% effects and 88% ambience. Music also controls streams. Previously saved slider settings are retained; set all three to 100% to use the new base mix. The Game audio switch controls regular music, effects and ambience, while Stream music retains its separate switch. Audio begins after a click, key press or touch gesture. Sources stop on death, disconnect, pause, hidden tabs and map transitions. Browsers without Web Audio keep the existing sampled effects but cannot play positional ambience.
+**Settings → Audio** has independent Music, Sound effects and Ambience sliders. Changes apply and save immediately in this browser. All three sliders default to 100% and retain saved settings. At full volume the game applies a base gain of 3.5% to music and streams, 9% to effects and 100% to ambience. Positional sounds also fade with distance. The Sound effects slider controls footsteps, combat and tool impacts together. The Game audio switch controls regular music, effects and ambience, while Stream music retains its separate switch. Audio begins after a click, key press or touch gesture. Sources stop on death, disconnect, pause, hidden tabs and map transitions. Browsers without Web Audio keep the existing sampled effects but cannot play positional ambience.
 
 ## Listening routes
 
@@ -42,10 +42,12 @@ Try these listening positions in the Toolbox. The preview plays placed loops. Us
 
 | Map | Position | Listen for |
 | --- | --- | --- |
+| Main | 14, 210 | Distant river at the first checkpoint |
 | Main | 38, 213 | Market stalls near the Burrwood entrance |
 | Main | 151, 443 | Hammer strikes and forge air behind the shop door |
 | Main | 153, 418 | The potion kettle bubbling behind the counter |
 | Main | 60, 299 | The jetty creaking over the surf |
+| Burrwood | 58, 98 | Birds above the western path through Stump Square |
 | Burrwood | 39, 143 | Ducks paddling at the ferry |
 | Burrwood | 142, 558 | Calls among the reeds below Seven Falls |
 | Burrwood | 149, 480 | Dishes at the Dry Sock Inn counter over the fire |

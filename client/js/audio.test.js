@@ -245,7 +245,7 @@ test('footsteps load once during active play, with no delayed sounds when decodi
     expect(footstep.source.stop).toHaveBeenCalled();
 });
 
-test('a sustained walk over alternating tiles stays quiet and paced even after a short clip ends', () => {
+test('a sustained walk stays audible and paced across alternating tiles even after a short clip ends', () => {
     const {manager, context, recording} = walking();
     Object.assign(manager.game, {started: true, map: {isLoaded: true}});
     manager.soundscape.buffers.set('bootsteps', recording);
@@ -260,9 +260,11 @@ test('a sustained walk over alternating tiles stays quiet and paced even after a
     }
     expect(steps.length).toBeGreaterThanOrEqual(24);
     expect(steps.length).toBeLessThanOrEqual(30);
-    expect(Math.max(...steps.map(step => step.gain.gain.value))).toBeLessThan(.3);
+    const gains = steps.map(step => step.gain.gain.value);
+    expect(Math.min(...gains)).toBeGreaterThan(.3);
+    expect(Math.max(...gains)).toBeLessThan(.55);
     expect(new Set(steps.map(step => step.source.playbackRate.value)).size).toBeGreaterThan(1);
-    expect(new Set(steps.map(step => step.gain.gain.value)).size).toBeGreaterThan(1);
+    expect(new Set(gains).size).toBeGreaterThan(1);
 });
 
 test('each surface draws distinct, tapered clips and excludes its last four footfalls', () => {
@@ -618,6 +620,7 @@ test('area changes reuse the permitted media element and cancel an old fade', as
     manager.addArea(10, 0, 10, 10, 'forest');
     manager.updateMusic();
     await Promise.resolve();
+    const originalVolume = media[0].volume;
     manager.fadeOutCurrentMusic();
     expect(intervals.size).toBe(1);
     manager.game.player.gridX = 11;
@@ -626,7 +629,7 @@ test('area changes reuse the permitted media element and cancel an old fade', as
     expect(media[0].src).toBe('audio/music/forest.mp3');
     expect(media[0].play).toHaveBeenCalledTimes(2);
     expect(intervals.size).toBe(0);
-    expect(media[0].volume).toBe(.13);
+    expect(media[0].volume).toBe(originalVolume);
 });
 
 test('a blocked area track retries on interaction without requiring player movement', async () => {
@@ -851,7 +854,7 @@ test('scene sound sources join the map mix and expire without resetting existing
     manager.game.worldAmbience.config = {ambientSounds: []}; manager.updateAmbience();
     expect(update).toHaveBeenLastCalledWith([mapSound], {x: 10, y: 20}, true, undefined);
     expect(clear).toHaveBeenCalledTimes(1);
-    expect(manager.soundscape.ambientVolume).toBe(.44);
+    expect(manager.soundscape.ambientVolume).toBe(.5);
     manager.game.worldAmbience.config = null; manager.game.map = {isLoaded: true}; manager.updateAmbience();
     expect(update).toHaveBeenLastCalledWith([], {x: 10, y: 20}, true, undefined);
     expect(clear).toHaveBeenCalledTimes(2);
@@ -865,11 +868,11 @@ test('zero-based achievement sound IDs work and mute stops native samples too', 
 
 test('separate volumes apply to existing and future effects, regular music and streams', () => {
     const {manager} = setup({safari: false}); manager.playMusicByName('village');
-    expect(manager.musicPlayer.sound.volume).toBe(.13);
+    const fullVolume = manager.musicPlayer.sound.volume;
     manager.setVolumes({music: .12, sound: 0, ambient: .6});
     manager.playSound('hit1'); expect(manager.sounds.hit1[0].volume).toBe(0);
-    expect(manager.soundscape.effectsVolume).toBe(0); expect(manager.soundscape.ambientVolume).toBeCloseTo(.6 * .88);
-    manager.playStreamMusic('https://example.com/music.mp3'); expect(manager.streamMusic.sound.volume).toBeCloseTo(.12 * .13);
+    expect(manager.soundscape.effectsVolume).toBe(0); expect(manager.soundscape.ambientVolume).toBeCloseTo(.6);
+    manager.playStreamMusic('https://example.com/music.mp3'); expect(manager.streamMusic.sound.volume).toBeCloseTo(.12 * fullVolume, 6);
     manager.setVolumes({music: 0}); expect(manager.streamMusic.sound.volume).toBe(0);
 });
 test('Safari effects follow the effects volume independently of music', () => {
@@ -878,17 +881,18 @@ test('Safari effects follow the effects volume independently of music', () => {
 });
 test('music fades use normalized levels and cannot restore full volume or get stuck at mute', () => {
     const {manager, intervals} = setup(); manager.playMusicByName('village');
+    const fullVolume = manager.musicPlayer.sound.volume;
     manager.setVolumes({music: .2}); manager.lowerCurrentMusicVolume();
     for (let i = 0; i < 60; i++) for (const interval of [...intervals]) interval.callback();
-    expect(manager.musicPlayer.sound.volume).toBeLessThan(.2 * .13 * .3);
+    expect(manager.musicPlayer.sound.volume).toBeLessThan(.2 * fullVolume * .3);
     manager.setVolumes({music: .1}); manager.raiseCurrentMusicVolume();
     for (let i = 0; i < 60; i++) for (const interval of [...intervals]) interval.callback();
-    expect(manager.musicPlayer.sound.volume).toBeCloseTo(.1 * .13);
+    expect(manager.musicPlayer.sound.volume).toBeCloseTo(.1 * fullVolume, 6);
     manager.setVolumes({music: 0}); manager.fadeOutCurrentMusic();
     for (let i = 0; i < 60; i++) for (const interval of [...intervals]) interval.callback();
     expect(intervals.size).toBe(0); expect(manager.musicPlayer.active).toBe(false);
     manager.playMusicByName('forest'); expect(manager.musicPlayer.sound.volume).toBe(0);
-    manager.setVolumes({music: .15}); expect(manager.musicPlayer.sound.volume).toBeCloseTo(.15 * .13);
+    manager.setVolumes({music: .15}); expect(manager.musicPlayer.sound.volume).toBeCloseTo(.15 * fullVolume, 6);
 });
 
 test('confirmed impact bass follows the effects slider and mute even on a shared context', () => {
@@ -904,26 +908,26 @@ test('confirmed impact bass follows the effects slider and mute even on a shared
     manager.setVolumes({sound: .4}); manager.disable(); expect(manager.impactGain.gain.value).toBe(0);
     manager.enable(); expect(manager.impactGain.gain.value).toBeCloseTo(.4 * .09);
 });
-test('full sliders reproduce the reference mix across native and Web Audio channels', () => {
+test('full sliders keep music and streams behind ambience without boosting other effects', () => {
     const {manager} = setup({safari: false});
     expect(manager.volumes).toEqual({music: 1, sound: 1, ambient: 1, piano: 1});
     manager.playMusicByName('village');
     manager.playStreamMusic('https://example.com/music.mp3');
-    expect(manager.musicPlayer.sound.volume).toBe(.13);
-    expect(manager.streamMusic.sound.volume).toBe(.13);
+    expect(manager.musicPlayer.sound.volume).toBe(.035);
+    expect(manager.streamMusic.sound.volume).toBe(.035);
     expect(manager.sounds.hit1[0].volume).toBe(.09);
     expect(manager.soundscape.effectsVolume).toBe(.09);
-    expect(manager.soundscape.ambientVolume).toBe(.88);
+    expect(manager.soundscape.ambientVolume).toBe(1);
     manager.setVolumes({sound: .5, ambient: .5});
     manager.loadSound('new-effect');
     expect(manager.sounds['new-effect'][0].volume).toBeCloseTo(.045);
     expect(manager.sounds.hit1[0].volume).toBeCloseTo(.045);
     expect(manager.soundscape.effectsVolume).toBeCloseTo(.045);
-    expect(manager.soundscape.ambientVolume).toBe(.44);
+    expect(manager.soundscape.ambientVolume).toBe(.5);
     manager.setVolumes({music: 2, sound: -1, ambient: NaN});
-    expect(manager.musicPlayer.sound.volume).toBe(.13);
+    expect(manager.musicPlayer.sound.volume).toBe(.035);
     expect(manager.sounds.hit1[0].volume).toBe(0);
-    expect(manager.soundscape.ambientVolume).toBe(.44);
+    expect(manager.soundscape.ambientVolume).toBe(.5);
 });
 
 test('bowling spectator impacts attenuate in the world, respecting mute, map and radius', () => {
