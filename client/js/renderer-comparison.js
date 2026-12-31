@@ -1,6 +1,7 @@
 // Local playtest tools. The badge follows the backend that actually presented.
 define(function () {
     const places = {
+        plumpetal: 'Petal’s dormice', plumgate: 'Blossom trail', plumforest: 'Plum Forest', plumpool: 'Plum Forest pond',
         plum: 'Stump plum', plumpond: 'Briarberry plum', plumrun: 'Trout Run plums', plumfalls: 'Seven Falls plum',
         square: 'Stump Square', toothmark: 'Dam spillway', windows: 'Clubhouse windows', clubhouse: 'The Long Table',
         shrubs: 'Village shrubs', bracken: 'Autumn shrubs',

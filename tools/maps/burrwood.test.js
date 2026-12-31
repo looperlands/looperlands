@@ -462,7 +462,7 @@ test('the roost has sky below its banks and retains a walkable stair landing', (
 test('all seven piers have animated water up to the dry planks, without a permanent float', () => {
     const {Field, tile: size} = require('../../client/js/watersurfaces');
     const water = new Field(waterSurfaces, client);
-    for (const {x, y, width, height} of client.fishingAreas) {
+    for (const {x, y, width, height} of client.fishingAreas.filter(area => area.scope === 'area')) {
         for (let column = x; column < x + width; column++) {
             const middle = (column + .5) * size;
             expect(water.sample(middle, y * size - 1)).toBeNull();
@@ -474,8 +474,8 @@ test('all seven piers have animated water up to the dry planks, without a perman
     expect(placedFx.map(effect => effect.id).filter(id => /^float\d+$/.test(id))).toEqual([]);
 });
 
-test('each fishing area has a complete, walkable pier with the posts at its outer corners', () => {
-    for (const {x, y, width} of client.fishingAreas) {
+test('each pier has a complete, walkable deck with the posts at its outer corners', () => {
+    for (const {x, y, width} of client.fishingAreas.filter(area => area.scope === 'area')) {
         // The Spray pier has one extra plank beside the casting area.
         const columns = x === 133 && y === 550 ? [0, 1, 1, 2, 3] : [0, 1, 2, 3];
         expect(columns.length).toBeGreaterThanOrEqual(width);
@@ -1261,8 +1261,9 @@ test('each chapter opens on foot, including shortcuts, without bypassing the nex
         expect(doors.has(tile(x, y))).toBe(false);
         expect(interactions.actions[action]).toBeDefined();
     }
-    expect(server.fishingAreas).toHaveLength(7);
-    for (const area of server.fishingAreas) {
+    const piers = server.fishingAreas.filter(area => area.scope === 'area');
+    expect(piers).toHaveLength(7);
+    for (const area of piers) {
         const firstStage = area.y < 360 || area.y >= 500 ? 0 : area.x < 104 ? 3 : 4;
         for (let x = area.x; x < area.x + area.width; x++) {
             expect(stage(tile(x, area.y - 1))).toBe(firstStage);
@@ -1348,6 +1349,27 @@ test('every wildlife portrait has a safe sighting before any story doors open', 
     expect(portraits.size).toBe(16);
     expect(book.ordered).toBe(false);
     expect(book.objectives.map(o => o.target).sort()).toEqual([...portraits].sort());
+});
+
+test('the forest paths and both pond banks offer reachable subjects for the wildlife album', () => {
+    const {nearby} = require('../../server/js/quests/photographs');
+    const album = require('../quests/burrwood.json').quests.find(q => q.id === 'BURR_PHOTOS');
+    const forest = server.scenes.find(scene => scene.id === 991);
+    const rows = placedFx.filter(row => inBounds(forest, row.x, row.y));
+    const subjects = new Set(rows.map(row => 'fx:' + row.id));
+    const open = explore([]);
+    for (const [x, y, expected] of [
+        [131, 915, ['butterfly', 'sky-jay']],
+        [129, 957, ['fox-kit', 'butterfly']],
+        [106, 951, ['robin', 'hedgehog']],
+        [128, 945, ['reed-frog', 'river-otter']],
+        [128, 926, ['alder', 'sky-jay']]
+    ]) {
+        expect(open.has(tile(x, y))).toBe(true);
+        const seen = nearby({x, y, server: {npcs: {}, placedFx: {rows}}}, subjects);
+        const portraits = album.objectives.filter(o => seen.has(o.target)).map(o => o.id);
+        expect(portraits).toEqual(expect.arrayContaining(expected));
+    }
 });
 
 test('passive photo subjects stay in their habitats throughout their animation, including on the treetop islands', () => {
@@ -1574,6 +1596,43 @@ test('both optional lifts and the hunting caverns work without story unlocks or 
         expect(guarded.filter(inside).map(c => c.fixedLevel).sort((a, b) => a - b)).toEqual([max - 2, max - 1, max]);
     }
     expect(guarded.filter(c => c.fixedLevel === 50)).toMatchObject([{type: 'burrwood_kilnking', nb: 1}]);
+});
+
+test('Plum Forest has a public round trip from Stump Square and a reachable fishing bank', () => {
+    const forest = server.scenes.find(scene => scene.id === 991);
+    expect(forest).toMatchObject({name: 'Plum Forest', weatherExposure: 'outdoor', dn_cycle: 'true'});
+    const trail = server.doors.filter(d => inBounds(forest, d.x, d.y) || inBounds(forest, d.tx, d.ty));
+    expect(trail).toHaveLength(6);
+    const open = explore([]);
+    const bank = {x: 132, y: 944};
+    const back = explore([], walls, bank);
+    for (const dx of [-1, 0, 1]) {
+        expect(doors.get(tile(86 + dx, 157))).toMatchObject({tx: 131 + dx, ty: 915, to: 'd'});
+        expect(doors.get(tile(131 + dx, 913))).toMatchObject({tx: 86 + dx, ty: 155, to: 'u'});
+        for (const [x, from, to] of [[86 + dx, 148, 157], [131 + dx, 913, 920]]) {
+            for (let y = from; y <= to; y++) {
+                const cell = tile(x, y);
+                expect(walls.has(cell)).toBe(false);
+                expect(terrain(client.data[cell])).toBeGreaterThanOrEqual(22);
+                expect(terrain(client.data[cell])).toBeLessThanOrEqual(28);
+            }
+        }
+        expect(back.has(tile(86 + dx, 151))).toBe(true);
+    }
+    for (const d of trail) {
+        expect(d.tmap || d.tquest || d.tcollection || d.ttravel_prompt).toBeFalsy();
+        expect(open.has(tile(d.x, d.y))).toBe(true);
+        expect(open.has(tile(d.tx, d.ty))).toBe(true);
+        expect(doors.has(tile(d.tx, d.ty))).toBe(false);
+    }
+    expect(open.has(tile(bank.x, bank.y))).toBe(true);
+    const [pond] = server.fishingAreas.filter(area => area.name === 'Plum Forest pond');
+    expect(pond).toMatchObject({scope: 'existing', level: 1, sourceLake: 'burrwoodBrook'});
+    expect(pond.fish).toContainEqual({item: 'petalfin', rarity: 'common'});
+    const casts = fishing.cells(pond, server);
+    expect(casts).toHaveLength(121);
+    expect(casts).toContain(tile(bank.x, bank.y - 1));
+    expect(Object.keys(server.fishingTiles).filter(i => server.fishingTiles[i] === fishing.id(pond)).map(Number)).toEqual(casts);
 });
 
 test('Lavaland has an open round trip, dry bridge decks and patrols clear of the lift', () => {

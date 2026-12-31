@@ -1,7 +1,7 @@
 PXA 2
 SIZE 16 16
 NAME "Burrwood · wild infusions"
-PAL #4f6951 #765278 #934331 #d46b39 #ffb737 #ffdf71 #fff9ce #266044 #48a55f #b5d968 #2b85a8 #81e2d5 #b4a1ef #9154a6 #ec5462 #fa883c
+PAL #4f6951 #765278 #934331 #d46b39 #ffb737 #ffdf71 #fff9ce #266044 #48a55f #b5d968 #2b85a8 #81e2d5 #b4a1ef #9154a6 #ec5462 #fa883c #8c2857 #cb376b #fb6c98 #ffb0bd
 LAYER foliage "Foliage" 1 0
 LAYER flower "Bloom" 1 0
 LAYER glint "Dew" 1 0
@@ -191,6 +191,29 @@ SPAN 0 4 ...E6565E
 SPAN 0 5 ...FEFEFE
 SPAN 0 6 ....DEED
 SPAN 0 7 .....DD
+ENDPART
+PART plumheart 11 10
+SPAN 0 0 ...JJI.IJ
+SPAN 0 1 ..J6JJJJI
+SPAN 0 2 ..IJIIIIH
+SPAN 0 3 JJI55H55IJJ
+SPAN 0 4 6JI65656IJI
+SPAN 0 5 IJI45654IJH
+SPAN 0 6 .HII454IIH
+SPAN 0 7 ..JJI4IJIG
+SPAN 0 8 ..IIHGIIH
+SPAN 0 9 ...HG.GG
+ENDPART
+PART plumheartBud 11 10
+SPAN 0 1 ...JJI.IJ
+SPAN 0 2 ..J6JJJJI
+SPAN 0 3 ..IJIIIJH
+SPAN 0 4 .JIHI5IHIJ
+SPAN 0 5 .JI56565JI
+SPAN 0 6 .IIH454IJH
+SPAN 0 7 ..IJH4IJG
+SPAN 0 8 ...IIHIIH
+SPAN 0 9 ...HG.GG
 ENDPART
 PART glow 5 5
 SPAN 0 0 ..5
@@ -1143,4 +1166,65 @@ USE leaves leaf 1 1
 USE stalk stem 6 1
 CEL flower
 USE bud batberry 0 5
+ANIM plumheart "plumheart" 6
+FRAME plumheart0 160 CLEAR KEY
+CEL foliage
+USE stalk stem 6 7
+USE leaves leaf 1 9
+CEL flower
+USE bud plumheart 2 1
+CEL glint
+USE star glow 13 3
+RESIZE star 1 1
+FRAME plumheart1 160 CLEAR INBETWEEN
+CEL foliage
+USE stalk stem 6 7
+USE leaves leaf 1 9
+CEL flower
+USE bud plumheart 2 1
+CEL glint
+USE star glow 12 2
+RESIZE star 3 3
+FRAME plumheart2 160 CLEAR INBETWEEN
+CEL foliage
+USE stalk stem 6 7
+USE leaves leaf 1 9
+CEL flower
+USE bud plumheart 3 1
+CEL glint
+USE star glow 13 3
+RESIZE star 1 1
+FRAME plumheart3 160 CLEAR INBETWEEN
+CEL foliage
+USE stalk stem 6 7
+USE leaves leaf 1 9
+CEL flower
+USE bud plumheartBud 3 2
+FRAME plumheart4 160 CLEAR KEY
+CEL foliage
+USE stalk stem 6 7
+USE leaves leaf 1 9
+CEL flower
+USE bud plumheartBud 2 2
+FRAME plumheart5 160 CLEAR INBETWEEN
+CEL foliage
+USE stalk stem 6 7
+USE leaves leaf 1 9
+CEL flower
+USE bud plumheartBud 1 2
+FRAME plumheart6 160 CLEAR INBETWEEN
+CEL foliage
+USE stalk stem 6 7
+USE leaves leaf 1 9
+CEL flower
+USE bud plumheart 1 1
+FRAME plumheart7 160 CLEAR INBETWEEN
+CEL foliage
+USE stalk stem 6 7
+USE leaves leaf 1 9
+CEL flower
+USE bud plumheart 2 1
+CEL glint
+USE star glow 13 3
+RESIZE star 1 1
 END

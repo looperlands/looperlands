@@ -6,7 +6,10 @@ const {restoreFishingWeapon} = require('./fishingequipment');
 const rods = Object.values(Types.Entities).filter(kind => typeof kind === 'number' && Types.isFishingRod(kind));
 const rod = rods[0];
 const willow = Types.getKindFromString('burrwood_willowrod');
-beforeAll(() => require('../world-definitions/burrwood').register(require('./worlddefinitions').definitions));
+beforeAll(() => {
+    require('./fishingareas').installDefinitions(require('path').resolve(__dirname, '../..'), Lakes);
+    require('../world-definitions/burrwood').register(require('./worlddefinitions').definitions);
+});
 let player, world, session, params, equipment;
 const model = (level = 10) => ({getLevel: () => level, loadItemData: jest.fn().mockResolvedValue(), syncExperience: jest.fn()});
 beforeEach(() => {
@@ -122,6 +125,31 @@ test('the Willow Rod reaches the millpool from Pike’s dock and cannot select i
     expect(Lakes.burrwoodMillpool.fish[body.fish]).toBeDefined();
     expect(player.pendingFish).toMatchObject({lakeName: target.lakeName, name: body.fish});
     expect(world.announceSpawnFloat).toHaveBeenCalledTimes(1);
+});
+
+test('a starter Willow Rod catches Petalfin in Plum Forest but cannot claim its pond from the brook', async () => {
+    const {width, height, fishingTiles} = require('../maps/world_server_burrwood.json');
+    world.map = {width, height, getLakeName: (x, y) => fishingTiles[y * width + x]};
+    holdSword();
+    session.mapId = 'burrwood';
+    session.gameData = {items: {[willow]: 1}};
+    const lakeName = world.map.getLakeName(132, 943);
+    const attempt = (x, y) => requestFish(session, {burrwood: world}, {x, y, lakeName}, 1000, equipment);
+    Object.assign(player, {x: 124, y: 136});
+    expect((await attempt(124, 137)).body.allowed).toBe(false);
+    expect(player.pendingFish).toBeUndefined();
+    Object.assign(player, {x: 132, y: 944});
+    const utils = require('./utils');
+    const roll = jest.spyOn(utils, 'random').mockReturnValue(0);
+    const pick = jest.spyOn(utils, 'shuffleAndGetRandom').mockImplementation(pool => pool.find(id => id === 'petalfin'));
+    try {
+        const {body} = await attempt(132, 943);
+        expect(body).toMatchObject({allowed: true, rod: 'burrwood_willowrod', fish: 'petalfin'});
+        expect(player.pendingFish).toMatchObject({name: 'petalfin', lakeLvl: 1, spot: {x: 132, y: 943}});
+    } finally {
+        roll.mockRestore();
+        pick.mockRestore();
+    }
 });
 
 test('Lavaland needs the first Willow upgrade and rejects casts on the deck or with a forged pool', async () => {
@@ -270,6 +298,25 @@ test('a denied recast leaves the already equipped rod and remembered weapon inta
     expect(player.weapon).toBe(rod); expect(player.nftWeapon).toBe(equippedRod);
     expect(player.fishingWeapon.nftWeapon).toBe(sword);
     expect(equipment.getInventory).toHaveBeenCalledTimes(1);
+});
+
+test.each([[1, 0, 998], [20, 998, 0]])('Starfall doubles the level %i target and keeps a legendary from either roll', async (level, first, second) => {
+    const {mix} = require('../../shared/js/burrwood-brewing');
+    const ingredients = require('../world-definitions/burrwood-ingredients');
+    const itemEffects = require('../world-definitions/burrwood-brew-effects')(world);
+    world.scenes = {itemEffects};
+    player.nftWeapon = model(level);
+    const {width, fishingTiles} = require('../maps/world_server_burrwood.json');
+    const bend = fishingTiles[122 * width + 132];
+    const normal = Lakes.getDifficulty(level, bend);
+    itemEffects.apply(player, mix(ingredients.get('fallstar'), ingredients.get('petalfin'), ingredients.get('glasslotus')), Date.now());
+    const roll = jest.spyOn(require('./utils'), 'random').mockReturnValueOnce(first).mockReturnValueOnce(second);
+    try {
+        const {body} = await castBurrwood(bend);
+        expect(body).toMatchObject({allowed: true, fish: 'willowveil', difficulty: 2 * normal.difficulty, bullseyeSize: normal.bullseye});
+        expect(roll).toHaveBeenCalledTimes(2);
+        expect(player.pendingFish).toMatchObject({name: 'willowveil', double: false});
+    } finally {roll.mockRestore();}
 });
 
 test('a fishing bonus rolls on the verified table and scales the target without awarding extra catches', async () => {

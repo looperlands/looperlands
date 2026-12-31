@@ -81,6 +81,14 @@ const Lakes = {
             kilnkey: "rare"
         }
     },
+    // Each species needs one home lake. The Plum Forest fishing area mixes
+    // Petalfin with brook fish only on the pond's marked water tiles.
+    burrwoodPlum: {
+        level: 1,
+        fish: {
+            petalfin: "common"
+        }
+    },
     mainPonds: {
         level: 1,
         fish: {

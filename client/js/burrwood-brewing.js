@@ -46,6 +46,7 @@ define(['../../shared/js/burrwood-brewing', 'burrwood-brew-sounds', 'burrwood-bo
         const discovery = {
             ghost: 'Turn ghostly beneath the moon.',
             river: 'Mark legendary fishing piers within 14 tiles.',
+            starfall: 'Try Kingfisher bend for better legendary odds.',
             bloom: 'Double regen for a companion within 6 tiles at first sip.',
             skipper: 'Look like an Acorn Skipper.'
         }[brew.secret];

@@ -139,6 +139,9 @@
   "kilnkey": {
     "hint": "Someone dropped a brass key in the lava. Fish beside a copper bridge in Cinder Orchard."
   },
+  "petalfin": {
+    "hint": "Follow the south path from Stump Square to Plum Forest. Cast a Willow Rod into the pond under the blossoms."
+  },
   "cobtrashbag": {
     "hint": "Try fishing in the bathtub."
   },

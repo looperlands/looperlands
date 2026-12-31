@@ -1,16 +1,16 @@
 // Composition root for world scenery features; Renderer remains content-agnostic.
-define(['penguincrossing', 'photowall', 'tumble-pitch', 'burrwood-sky', 'burrwood-couriers', 'courier-trail', 'burrwood-brewing', 'burrwood-botanicals', 'cliffdive'],
-    function (PenguinCrossing, PhotoWall, TumblePitch, Sky, Couriers, CourierTrail, Brewing, Botanicals, CliffDive) {
+define(['penguincrossing', 'photowall', 'tumble-pitch', 'burrwood-sky', 'burrwood-interactions', 'courier-trail', 'burrwood-brewing', 'burrwood-botanicals', 'cliffdive'],
+    function (PenguinCrossing, PhotoWall, TumblePitch, Sky, Interactions, CourierTrail, Brewing, Botanicals, CliffDive) {
     return {
         sky: Sky,
         trail: CourierTrail,
         prompt(game) {
             const config = game.worldAmbience?.config;
-            return game.cliffDive?.prompt() || (config?.couriers && Couriers.prompt(game)) || Botanicals?.prompt?.(game) || (config?.sky && Sky.prompt(game));
+            return game.cliffDive?.prompt() || Interactions?.prompt(game) || Botanicals?.prompt?.(game) || (config?.sky && Sky.prompt(game));
         },
         interact(game) {
             const config = game.worldAmbience?.config;
-            return game.cliffDive?.interact() || (config?.couriers && Couriers.interact(game)) || Botanicals?.interact?.(game) || (config?.sky && Sky.interact(game));
+            return game.cliffDive?.interact() || Interactions?.interact(game) || Botanicals?.interact?.(game) || (config?.sky && Sky.interact(game));
         },
         playReply(game, npc, reply) {
             return TumblePitch.playReply(game, npc, reply);

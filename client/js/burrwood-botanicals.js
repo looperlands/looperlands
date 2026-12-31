@@ -1,4 +1,5 @@
 define(['scenery-prompt', 'burrwood-brew-sounds'], function (prompt, play) {
+    const sheetRows = 17;
     const pending = new WeakSet();
     function nearby(game) {
         const {player} = game;
@@ -38,7 +39,7 @@ define(['scenery-prompt', 'burrwood-brew-sounds'], function (prompt, play) {
     function icon(row) {
         const bud = document.createElement('span');
         bud.className = 'brew-herb';
-        bud.style.backgroundPositionY = row * 100 / 15 + '%';
+        bud.style.backgroundPositionY = row * 100 / (sheetRows - 1) + '%';
         bud.setAttribute('aria-hidden', 'true');
         return bud;
     }

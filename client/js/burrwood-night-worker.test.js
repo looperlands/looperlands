@@ -4,6 +4,7 @@ const createRegistry = require('./render-extensions-worker');
 const map = require('../maps/world_client_burrwood.json');
 const {gardens, sheets} = require('../img/burrwood/light-nights/art.json');
 const data = {'burrwood-night': {}};
+const orchard = map.scenes.find(scene => scene.id === 975);
 
 function pngSize(name) {
     const png = fs.readFileSync(require.resolve('../img/burrwood/light-nights/' + name + '.png'));
@@ -28,7 +29,6 @@ test('each Burrwood scene has lights on its own map cells and every source crop 
         expect(props.filter(([name, u, v]) => !frames.has(name) ||
             u < x || u >= x + w || v < y || v >= y + h)).toEqual([]);
     }
-    const orchard = map.scenes.find(scene => scene.id === 975);
     expect(pngSize('gorge')).toEqual([orchard.w * 16, orchard.h * 16]);
     expect(pngSize('boil')).toEqual([200, 40]);
     const lifts = gardens.flatMap(garden => garden.props).filter(([name]) => name === 'lift');
@@ -332,9 +332,19 @@ test('Lavaland plants stay on solid margins with anchored roots and a still fram
     expect(frame(250, true)).toEqual(frame(750, true));
 });
 
+test('Lavaland daylight keeps the lift but skips night flowers from the adjacent forest', async () => {
+    const {view, registry, context} = await worker(undefined, [
+        {scene: orchard.id, props: [['lift', 10, 940]]},
+        {scene: 991, props: [['lotus', 122, 932]]}
+    ]);
+    registry.draw('ground', context, data, {...view, sceneId: orchard.id, cameraX: 0, cameraY: 912 * 16, reducedMotion: true});
+    const plants = context.drawImage.mock.calls.filter(([source]) => String(source).endsWith('/night-garden.png'));
+    expect(plants.map(call => call.slice(1, 5))).toEqual([sheets['night-garden'].lift.slice(0, 4)]);
+});
+
 test('sheltered lava uses the world clock and keeps its bridge and lift in daylight and reduced motion', async () => {
     const {view, registry, context} = await worker();
-    const scene = {...map.scenes.at(-1), width: 86, height: 56};
+    const scene = {...orchard, width: orchard.w, height: orchard.h};
     const indoor = {...view, scene, daylight: 1, x: 8 * 16, y: 939 * 16, sceneId: scene.id, reducedMotion: true,
         cameraX: 8 * 16, cameraY: 939 * 16};
     expect(registry.terrainVariant(data, indoor).opacity).toBe(1);
@@ -355,7 +365,7 @@ test('lava glints follow hot pixels, stay still in reduced motion and reuse the 
     gorge.data.set([48, 34, 55, 255], 5 * 4);
     gorge.data.set([255, 101, 8, 255], 10 * 4);
     const {view, registry, context, read} = await worker(gorge);
-    const scene = {...map.scenes.at(-1), width: 86, height: 56};
+    const scene = {...orchard, width: orchard.w, height: orchard.h};
     const river = {...view, scene, sceneId: scene.id, x: 0, y: scene.y * 16,
         cameraX: 0, cameraY: scene.y * 16, parallaxTime: 1960};
     registry.terrainVariant(data, river);
@@ -379,7 +389,7 @@ test('daytime currents and boils stay anchored to the river and off the copper d
         }
     }
     const {view, registry, context, read, paint} = await worker(gorge);
-    const scene = map.scenes.at(-1);
+    const scene = orchard;
     const draw = (time, cameraX, options) => registry.draw('ground', context, data, {...view,
         scene, sceneId: scene.id, cameraX, cameraY: scene.y * 16, parallaxTime: time, ...options});
     draw(0, 0, {reducedMotion: true});

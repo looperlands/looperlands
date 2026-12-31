@@ -69,7 +69,13 @@
             stats: {hpRegen: 100, attackRate: -15}},
         'bellringer+velvetcap+cinderfig': {name: 'Midnight Mischief', seconds: 60, fx: 'honey', secret: 'skipper',
             hint: 'Start with the Bellringer. Add a red mushroom and finish with a fig from the kiln.',
-            stats: {attackRate: 25, meleeDamageDealt: -15}}
+            stats: {attackRate: 25, meleeDamageDealt: -15}},
+        'petalfin+plumheart+woodmint': {name: 'Plum Blossom Tea', seconds: 90, fx: 'firefly', secret: 'plum',
+            hint: 'Look for a pink flower and a pink-finned fish in Plum Forest. Finish with mint from Stump Square.',
+            stats: {forageRadius: 12, targetWidth: 12}},
+        'fallstar+petalfin+glasslotus': {name: 'Starfall Draught', seconds: 90, fx: 'ripple', secret: 'starfall',
+            hint: 'Pair a pink fin from Plum Forest with a star from the Seven Falls shallows. Finish with a bloom from Pike’s dock.',
+            stats: {targetWidth: 100, rareCatch: 100}}
     };
 
     const discoveries = [
@@ -106,7 +112,7 @@
         if (pair === 'Angling+Fortune') {
             discovery = 'silver';
             fx = 'ripple';
-            // Sky River keeps the best odds. No finish guarantees a second roll.
+            // Even the strongest Silvercurrent stays below Sky River.
             add('rareCatch', Math.min(65, Math.round((25 + potency * 10) * power)));
             add('targetWidth', -15);
         } else if (ingredients === 'glowmorel+woodmint') {
@@ -168,6 +174,8 @@
     };
     function describe(stat, n) {
         if (stat === 'lavaWard') return n + '% less damage from Lavaland vents';
+        if (stat === 'targetWidth' && n === 100) return '2× fishing target size';
+        if (stat === 'rareCatch' && n === 100) return 'Keep the rarer of two rolls on every cast';
         if (stat === 'rareCatch') return n + '% chance to roll twice and hook the rarer catch';
         if (stat === 'extraDrop') return n + '% chance to retry an empty drop for provisions';
         if (stat === 'reflect') return 'Return ' + n + '% melee damage to ordinary mobs';

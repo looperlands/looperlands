@@ -5,13 +5,14 @@ const {quest: moments} = require('./quests/a-quiet-second');
 const {quest: morning} = require('./quests/burrwood-morning');
 const {quest: sky} = require('./quests/sky-in-pieces');
 const {quest: couriers, bags, tree} = require('./quests/burrwood-couriers');
+const {quest: plum, nest, mice} = require('../world-definitions/burrwood-dormice-quest');
 const {placements, actions} = require('../../tools/tiles/burrwood.json');
 const map = require('../maps/world_server_burrwood.json');
 const {quests} = require('../../tools/quests/burrwood.json');
 const wildlife = quests.find(q => q.id === 'BURR_PHOTOS');
 const jobs = [...quests, ...require('../world-definitions/burrwood-mill').quests, ...require('../world-definitions/burrwood-bakery').quests,
     ...require('../world-definitions/burrwood-stitch').quests, ...require('../world-definitions/burrwood-orchard').quests,
-    ...require('../world-definitions/burrwood-choir').quests, morning, questFor(map), villagePortraits(map, wildlife), moments, sky, couriers];
+    ...require('../world-definitions/burrwood-choir').quests, plum, morning, questFor(map), villagePortraits(map, wildlife), moments, sky, couriers];
 const byId = Object.fromEntries(jobs.map(q => [q.id, q]));
 const stages = [];
 function add(group, id, label, x, y, check, setup = {}) {
@@ -61,6 +62,16 @@ for (const boat of [false, true]) {
 }
 
 const side = 'Side stories';
+add(side, 'plum-petal', plum.name + ' · Petal', 103, 108,
+    'Ask Petal about her ear. Cross the bridge south of the balloon and follow the postmarks to Plum Forest.');
+add(side, 'plum-trail', plum.name + ' · Trail', 86, 151,
+    'Walk south between the flowering plum trees. Press E beside each dormouse in any order and watch the line grow.', {quest: plum.id});
+add(side, 'plum-nest', plum.name + ' · Nest', nest.x, nest.y + 1,
+    'Press E to tuck all three into their nest. Walk north past the pond to return to Stump Square.', {quest: plum.id, steps: mice.length});
+add(side, 'plum-return', plum.name + ' · Home', 131, 919,
+    'Walk north into Stump Square. Head northeast from the portal, cross the bridge and tell Petal.', {quest: plum.id, report: true});
+add(side, 'plum-walk', plum.name + ' · Walk', nest.x, nest.y + 1,
+    'Press E at the leaf nest to take the dormice for another walk around the pond.', {finished: [plum.id]});
 add(side, 'orchard-inn', 'Cinder Orchard · Sorrel', 142, 480,
     'Talk to Sorrel about the lights. Take the camera job and ask about her missing lunchbox.');
 add(side, 'orchard-photos', 'Lights with Feet · Landing', 10, 942,

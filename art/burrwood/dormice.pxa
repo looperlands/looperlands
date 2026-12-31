@@ -1,0 +1,448 @@
+PXA 2
+SIZE 120 96
+NAME "Plum Forest dormice"
+PAL #24162d #51243b #853943 #bf5d3c #e99344 #ffc767 #ffe9ac #fffcdf #fa8683 #db4357 #544154 #87605f #b18170 #e9ac7a #97485b #d66b51 #ff9e67 #ffc981 #1f4542 #35754a #69a53a #a4cc47 #6e2b54 #ae375f #f75375 #ff9b94 #ffe46f
+LAYER mice "Dormice" 1 0
+LAYER nest "Leaf nest" 1 0
+OUTLINE 0
+PART twig 11 7
+SPAN 2 0 111.....1
+SPAN 2 1 244311123
+SPAN 2 2 123444431
+SPAN 0 3 13311223321
+SPAN 1 4 244321111
+SPAN 2 5 1223332
+SPAN 4 6 111
+ENDPART
+PART leaf 8 8
+SPAN 6 0 JL
+SPAN 3 1 JLLLK
+SPAN 2 2 JLLKKJ
+SPAN 1 3 JLLJJJI
+SPAN 0 4 JKKJKKJI
+SPAN 0 5 IKJKKJI
+SPAN 0 6 IJJJJI
+SPAN 1 7 III
+ENDPART
+PART plum 8 9
+SPAN 3 0 I..KL
+SPAN 3 1 IJLK
+SPAN 2 2 MMIM
+SPAN 1 3 MOPOOM
+SPAN 0 4 MOPPOONM
+SPAN 0 5 MOOOOONM
+SPAN 0 6 MNOOONNM
+SPAN 1 7 MNNNNM
+SPAN 2 8 MMMM
+ENDPART
+PART star 5 5
+SPAN 2 0 P
+SPAN 1 1 PQP
+SPAN 0 2 PQ6QP
+SPAN 1 3 PQP
+SPAN 2 4 P
+ENDPART
+PART acorn 6 6
+SPAN 3 0 J
+SPAN 1 1 1211
+SPAN 0 2 122221
+SPAN 1 3 4543
+SPAN 1 4 3433
+SPAN 2 5 32
+ENDPART
+PART bloom 6 5
+SPAN 1 0 NN..N
+SPAN 0 1 NPPNPO
+SPAN 1 2 POQON
+SPAN 0 3 NOPPON
+SPAN 1 4 NN.N
+ENDPART
+PART sprig 7 4
+SPAN 1 0 LL...L
+SPAN 1 1 JLK.LK
+SPAN 2 2 JKLJ
+SPAN 3 3 JJ
+ENDPART
+PART plumberry 6 6
+SPAN 2 0 J..K
+SPAN 2 1 IJK
+SPAN 1 2 OOIO
+SPAN 0 3 OPONNM
+SPAN 0 4 OONNNM
+SPAN 1 5 NNNM
+ENDPART
+PART eyes 8 3
+SPAN 1 0 00...00
+SPAN 1 1 700..70
+SPAN 1 2 000..00
+ENDPART
+PART sleep 10 2
+SPAN 0 0 0..0..0..0
+SPAN 1 1 00....00
+ENDPART
+PART feet 4 2
+SPAN 2 0 88
+SPAN 1 1 833
+ENDPART
+PART foot 4 1
+SPAN 1 0 883
+ENDPART
+PART cobnut-tail 9 11
+SPAN 2 0 554
+SPAN 1 1 5432
+SPAN 0 2 4432
+SPAN 0 3 532
+SPAN 0 4 432
+SPAN 0 5 432
+SPAN 0 6 3432....3
+SPAN 1 7 35433332
+SPAN 2 8 3454432
+SPAN 3 9 233322
+SPAN 5 10 11
+ENDPART
+PART cobnut-coat 11 9
+SPAN 4 0 44444
+SPAN 2 1 45554443
+SPAN 1 2 4554544432
+SPAN 1 3 4544444332
+SPAN 0 4 34444333566
+SPAN 0 5 34443325666
+SPAN 1 6 3323256655
+SPAN 1 7 232225551
+SPAN 2 8 1111111
+ENDPART
+PART cobnut-head 13 10
+SPAN 3 0 4555543
+SPAN 2 1 455654443
+SPAN 1 2 4555444443
+SPAN 1 3 4544444433
+SPAN 0 4 34455545553
+SPAN 0 5 34356656666
+SPAN 1 6 385666566681
+SPAN 1 7 33856665661
+SPAN 2 8 235666651
+SPAN 4 9 211111
+ENDPART
+PART cobnut-ear 6 6
+SPAN 1 0 4554
+SPAN 0 1 452234
+SPAN 0 2 529984
+SPAN 0 3 429884
+SPAN 1 4 3293
+SPAN 2 5 33
+ENDPART
+PART figlet-tail 9 11
+SPAN 2 0 HHG
+SPAN 1 1 HGFE
+SPAN 0 2 GGFE
+SPAN 0 3 HFE
+SPAN 0 4 GFE
+SPAN 0 5 GFE
+SPAN 0 6 FGFE....F
+SPAN 1 7 FHGFFFFE
+SPAN 2 8 FGHGGFE
+SPAN 3 9 EFFFEE
+SPAN 5 10 11
+ENDPART
+PART figlet-coat 11 9
+SPAN 4 0 GGGGG
+SPAN 2 1 GHHHGGGF
+SPAN 1 2 GHHGHGGGFE
+SPAN 1 3 GHGGGGGFFE
+SPAN 0 4 FGGGGFFFH66
+SPAN 0 5 FGGGFFEH666
+SPAN 1 6 FFEFEH66HH
+SPAN 1 7 EFEEEHHH1
+SPAN 2 8 1111111
+ENDPART
+PART figlet-head 13 10
+SPAN 3 0 GHHHHGF
+SPAN 2 1 GHH6HGGGF
+SPAN 1 2 GHHHGGGGGF
+SPAN 1 3 GHGGGGGGFF
+SPAN 0 4 FGGHHHGHHHF
+SPAN 0 5 FGFH66H6666
+SPAN 1 6 F8H666H66681
+SPAN 1 7 FF8H666H661
+SPAN 2 8 EFH6666H1
+SPAN 4 9 E11111
+ENDPART
+PART figlet-ear 6 6
+SPAN 1 0 GHHG
+SPAN 0 1 GHEEFG
+SPAN 0 2 HE998G
+SPAN 0 3 GE988G
+SPAN 1 4 FE9F
+SPAN 2 5 FF
+ENDPART
+PART smudge-tail 9 11
+SPAN 2 0 DDC
+SPAN 1 1 DCBA
+SPAN 0 2 CCBA
+SPAN 0 3 DBA
+SPAN 0 4 CBA
+SPAN 0 5 CBA
+SPAN 0 6 BCBA....B
+SPAN 1 7 BDCBBBBA
+SPAN 2 8 BCDCCBA
+SPAN 3 9 ABBBAA
+SPAN 5 10 11
+ENDPART
+PART smudge-coat 11 9
+SPAN 4 0 CCCCC
+SPAN 2 1 CDDDCCCB
+SPAN 1 2 CDDCDCCCBA
+SPAN 1 3 CDCCCCCBBA
+SPAN 0 4 BCCCCBBBD66
+SPAN 0 5 BCCCBBAD666
+SPAN 1 6 BBABAD66DD
+SPAN 1 7 ABAAADDD1
+SPAN 2 8 1111111
+ENDPART
+PART smudge-head 13 10
+SPAN 3 0 CDDDDCB
+SPAN 2 1 CDD6DCCCB
+SPAN 1 2 CDDDCCCCCB
+SPAN 1 3 CDCCCCCCBB
+SPAN 0 4 BCCDDDCDDDB
+SPAN 0 5 BCBD66D6666
+SPAN 1 6 B8D666D66681
+SPAN 1 7 BB8D666D661
+SPAN 2 8 ABD6666D1
+SPAN 4 9 A11111
+ENDPART
+PART smudge-ear 6 6
+SPAN 1 0 CDDC
+SPAN 0 1 CDAABC
+SPAN 0 2 DA998C
+SPAN 0 3 CA988C
+SPAN 1 4 BA9B
+SPAN 2 5 BB
+ENDPART
+PART bowl 36 18
+SPAN 10 0 1111111111111111
+SPAN 7 1 1114444555544444444111
+SPAN 5 2 11344554433333332233455411
+SPAN 3 3 113443332211111111112233345411
+SPAN 2 4 12343221111111111111111222333432
+SPAN 1 5 1233221112222222222221111111112221
+SPAN 1 6 1232211222233333333332222111111221
+SPAN 0 7 123211122333344334444433332221111211
+SPAN 0 8 122111233344444444455444444322111211
+SPAN 0 9 111112333444455555555555544332211111
+SPAN 0 10 121112334445555555555555555433211211
+SPAN 0 11 134211223344455555555555543332211431
+SPAN 1 12 2344321123333444444444433322112441
+SPAN 1 13 1224454321112233333333222112345511
+SPAN 2 14 122234455443322222222233445543211
+SPAN 3 15 111232334445555455555444332211
+SPAN 5 16 11122333222233322233322211
+SPAN 8 17 11111111111111111111
+ENDPART
+ANIM atlas "Plum Forest" 1
+FRAME sheet 1000 CLEAR KEY
+CEL mice
+USE cobnut0-tail cobnut-tail 1 10
+PIVOT cobnut0-tail 7 8
+USE cobnut0-coat cobnut-coat 7 12
+PIVOT cobnut0-coat 5 6
+USE cobnut0-far-ear cobnut-ear 15 5
+PIVOT cobnut0-far-ear 2 5
+USE cobnut0-ear cobnut-ear 8 5
+PIVOT cobnut0-ear 4 5
+USE cobnut0-head cobnut-head 9 8
+PIVOT cobnut0-head 4 7
+USE cobnut0-eyes eyes 11 11
+PIVOT cobnut0-eyes 3 1
+USE cobnut0-twig acorn 5 2
+PIVOT cobnut0-twig 3 3
+USE cobnut0-back-foot foot 8 21
+PIVOT cobnut0-back-foot 1 0
+USE cobnut0-paw foot 15 21
+PIVOT cobnut0-paw 1 0
+USE cobnut1-tail cobnut-tail 25 10
+USE cobnut1-coat cobnut-coat 31 12
+USE cobnut1-far-ear cobnut-ear 39 5
+USE cobnut1-ear cobnut-ear 32 5
+USE cobnut1-head cobnut-head 33 8
+USE cobnut1-eyes sleep 34 12
+USE cobnut1-twig acorn 29 2
+USE cobnut1-back-foot foot 32 21
+USE cobnut1-paw foot 39 21
+USE cobnut2-tail cobnut-tail 49 8
+USE cobnut2-coat cobnut-coat 55 10
+USE cobnut2-far-ear cobnut-ear 63 4
+USE cobnut2-ear cobnut-ear 56 4
+USE cobnut2-head cobnut-head 57 7
+USE cobnut2-eyes eyes 59 10
+USE cobnut2-twig acorn 53 1
+USE cobnut2-back-foot foot 53 18
+USE cobnut2-paw foot 65 18
+USE cobnut3-tail cobnut-tail 73 10
+USE cobnut3-coat cobnut-coat 79 12
+USE cobnut3-far-ear cobnut-ear 87 6
+USE cobnut3-ear cobnut-ear 80 6
+USE cobnut3-head cobnut-head 81 9
+USE cobnut3-eyes eyes 83 12
+USE cobnut3-twig acorn 77 3
+USE cobnut3-back-foot foot 80 21
+USE cobnut3-paw foot 85 21
+USE cobnut4-tail cobnut-tail 97 11
+USE cobnut4-coat cobnut-coat 103 12
+USE cobnut4-far-ear cobnut-ear 111 8
+USE cobnut4-ear cobnut-ear 104 8
+USE cobnut4-head cobnut-head 105 11
+USE cobnut4-eyes sleep 106 15
+USE cobnut4-twig acorn 101 5
+USE cobnut4-back-foot foot 104 21
+USE cobnut4-paw foot 111 21
+USE figlet0-tail figlet-tail 1 34
+PIVOT figlet0-tail 7 8
+USE figlet0-coat figlet-coat 7 36
+PIVOT figlet0-coat 5 6
+USE figlet0-far-ear figlet-ear 15 29
+PIVOT figlet0-far-ear 2 5
+USE figlet0-ear figlet-ear 8 29
+PIVOT figlet0-ear 4 5
+USE figlet0-head figlet-head 9 32
+PIVOT figlet0-head 4 7
+USE figlet0-eyes eyes 11 35
+PIVOT figlet0-eyes 3 1
+USE figlet0-twig plumberry 5 26
+PIVOT figlet0-twig 3 3
+USE figlet0-back-foot foot 8 45
+PIVOT figlet0-back-foot 1 0
+USE figlet0-paw foot 15 45
+PIVOT figlet0-paw 1 0
+USE figlet1-tail figlet-tail 25 34
+USE figlet1-coat figlet-coat 31 36
+USE figlet1-far-ear figlet-ear 39 29
+USE figlet1-ear figlet-ear 32 29
+USE figlet1-head figlet-head 33 32
+USE figlet1-eyes sleep 34 36
+USE figlet1-twig plumberry 29 26
+USE figlet1-back-foot foot 32 45
+USE figlet1-paw foot 39 45
+USE figlet2-tail figlet-tail 49 32
+USE figlet2-coat figlet-coat 55 34
+USE figlet2-far-ear figlet-ear 63 28
+USE figlet2-ear figlet-ear 56 28
+USE figlet2-head figlet-head 57 31
+USE figlet2-eyes eyes 59 34
+USE figlet2-twig plumberry 53 25
+USE figlet2-back-foot foot 53 42
+USE figlet2-paw foot 65 42
+USE figlet3-tail figlet-tail 73 34
+USE figlet3-coat figlet-coat 79 36
+USE figlet3-far-ear figlet-ear 87 30
+USE figlet3-ear figlet-ear 80 30
+USE figlet3-head figlet-head 81 33
+USE figlet3-eyes eyes 83 36
+USE figlet3-twig plumberry 77 27
+USE figlet3-back-foot foot 80 45
+USE figlet3-paw foot 85 45
+USE figlet4-tail figlet-tail 97 35
+USE figlet4-coat figlet-coat 103 36
+USE figlet4-far-ear figlet-ear 111 32
+USE figlet4-ear figlet-ear 104 32
+USE figlet4-head figlet-head 105 35
+USE figlet4-eyes sleep 106 39
+USE figlet4-twig plumberry 101 29
+USE figlet4-back-foot foot 104 45
+USE figlet4-paw foot 111 45
+USE smudge0-tail smudge-tail 1 58
+PIVOT smudge0-tail 7 8
+USE smudge0-coat smudge-coat 7 60
+PIVOT smudge0-coat 5 6
+USE smudge0-far-ear smudge-ear 15 53
+PIVOT smudge0-far-ear 2 5
+USE smudge0-ear smudge-ear 8 53
+PIVOT smudge0-ear 4 5
+USE smudge0-head smudge-head 9 56
+PIVOT smudge0-head 4 7
+USE smudge0-eyes eyes 11 59
+PIVOT smudge0-eyes 3 1
+USE smudge0-twig sprig 5 50
+PIVOT smudge0-twig 3 3
+USE smudge0-back-foot foot 8 69
+PIVOT smudge0-back-foot 1 0
+USE smudge0-paw foot 15 69
+PIVOT smudge0-paw 1 0
+USE smudge1-tail smudge-tail 25 58
+USE smudge1-coat smudge-coat 31 60
+USE smudge1-far-ear smudge-ear 39 53
+USE smudge1-ear smudge-ear 32 53
+USE smudge1-head smudge-head 33 56
+USE smudge1-eyes sleep 34 60
+USE smudge1-twig sprig 29 50
+USE smudge1-back-foot foot 32 69
+USE smudge1-paw foot 39 69
+USE smudge2-tail smudge-tail 49 56
+USE smudge2-coat smudge-coat 55 58
+USE smudge2-far-ear smudge-ear 63 52
+USE smudge2-ear smudge-ear 56 52
+USE smudge2-head smudge-head 57 55
+USE smudge2-eyes eyes 59 58
+USE smudge2-twig sprig 53 49
+USE smudge2-back-foot foot 53 66
+USE smudge2-paw foot 65 66
+USE smudge3-tail smudge-tail 73 58
+USE smudge3-coat smudge-coat 79 60
+USE smudge3-far-ear smudge-ear 87 54
+USE smudge3-ear smudge-ear 80 54
+USE smudge3-head smudge-head 81 57
+USE smudge3-eyes eyes 83 60
+USE smudge3-twig sprig 77 51
+USE smudge3-back-foot foot 80 69
+USE smudge3-paw foot 85 69
+USE smudge4-tail smudge-tail 97 59
+USE smudge4-coat smudge-coat 103 60
+USE smudge4-far-ear smudge-ear 111 56
+USE smudge4-ear smudge-ear 104 56
+USE smudge4-head smudge-head 105 59
+USE smudge4-eyes sleep 106 63
+USE smudge4-twig sprig 101 53
+USE smudge4-back-foot foot 104 69
+USE smudge4-paw foot 111 69
+CEL nest
+USE bowl bowl 6 76
+USE leaf-1 leaf 4 76 FX
+USE leaf-2 leaf 2 80 FX
+USE leaf-3 leaf 34 74
+USE leaf-4 leaf 36 79
+USE leaf-5 leaf 31 86
+USE leaf-6 leaf 8 86 FX
+USE plum-1 plum 5 77
+USE plum-2 plum 34 76
+USE petal bloom 17 89
+USE leaves leaf 21 86
+USE twig-front twig 23 87
+USE tiny star 13 76
+BONE cobnut0-tail mice cobnut0-tail PARENT cobnut0-coat
+BONE cobnut0-coat mice cobnut0-coat PARENT -
+BONE cobnut0-far-ear mice cobnut0-far-ear PARENT cobnut0-head
+BONE cobnut0-ear mice cobnut0-ear PARENT cobnut0-head
+BONE cobnut0-head mice cobnut0-head PARENT cobnut0-coat
+BONE cobnut0-eyes mice cobnut0-eyes PARENT cobnut0-head
+BONE cobnut0-twig mice cobnut0-twig PARENT cobnut0-ear
+BONE cobnut0-back-foot mice cobnut0-back-foot PARENT cobnut0-coat
+BONE cobnut0-paw mice cobnut0-paw PARENT cobnut0-coat
+BONE figlet0-tail mice figlet0-tail PARENT figlet0-coat
+BONE figlet0-coat mice figlet0-coat PARENT -
+BONE figlet0-far-ear mice figlet0-far-ear PARENT figlet0-head
+BONE figlet0-ear mice figlet0-ear PARENT figlet0-head
+BONE figlet0-head mice figlet0-head PARENT figlet0-coat
+BONE figlet0-eyes mice figlet0-eyes PARENT figlet0-head
+BONE figlet0-twig mice figlet0-twig PARENT figlet0-ear
+BONE figlet0-back-foot mice figlet0-back-foot PARENT figlet0-coat
+BONE figlet0-paw mice figlet0-paw PARENT figlet0-coat
+BONE smudge0-tail mice smudge0-tail PARENT smudge0-coat
+BONE smudge0-coat mice smudge0-coat PARENT -
+BONE smudge0-far-ear mice smudge0-far-ear PARENT smudge0-head
+BONE smudge0-ear mice smudge0-ear PARENT smudge0-head
+BONE smudge0-head mice smudge0-head PARENT smudge0-coat
+BONE smudge0-eyes mice smudge0-eyes PARENT smudge0-head
+BONE smudge0-twig mice smudge0-twig PARENT smudge0-ear
+BONE smudge0-back-foot mice smudge0-back-foot PARENT smudge0-coat
+BONE smudge0-paw mice smudge0-paw PARENT smudge0-coat
+END

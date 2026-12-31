@@ -46,6 +46,8 @@ plant('rainbell', 'Rainbell', 'Insight', 'Wisp', 'The Upside Down near the glide
     [[80, 598], [92, 598], [91, 609]]);
 plant('batberry', 'Batberry', 'Veil', 'Moonlit', 'The Upside Down outer paths', 120, 207,
     [[56, 602], [76, 592], [109, 599], [110, 604]]);
+plant('plumheart', 'Plumheart', 'Mending', 'Wisp', 'Plum Forest pond paths', 15, 991,
+    [[121, 925], [132, 926], [142, 930], [115, 938], [136, 949]]);
 
 function growing(world, player, herbs, now) {
     const room = world.map?.getSceneAt?.(player.x, player.y)?.id;

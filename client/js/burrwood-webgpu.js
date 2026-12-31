@@ -23,9 +23,9 @@ define(function () {
             const {x, y, width: w, height: h} = map.scenes[4];
             // The square's middle street runs between the two wooded approaches.
             const village = [x + 8, y + 32, x + w - 8, y + h - 36];
-            const basin = map.scenes[405];
+            const bounds = ({x, y, width, height}) => ({x, y, width, height});
             renderer.worker.postMessage({type: 'burrwoodGPULandscape', width, height, data, high, channels,
-                village, basin: {x: basin.x, y: basin.y, width: basin.width, height: basin.height}});
+                village, basin: bounds(map.scenes[405]), plumForest: map.scenes[991] && bounds(map.scenes[991])});
             renderer.setExtensionData('burrwood-webgpu', this.preview || {enabled: true, cast: 0, elements: 0});
         }
     };

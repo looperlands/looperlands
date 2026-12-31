@@ -70,6 +70,7 @@ const AltNames = {
     glassjaw: "Glassjaw",
     sunforge: "Sunforge koi",
     kilnkey: "Kiln key",
+    petalfin: "Petalfin",
     pennyfin: "Pennyfin",
     lilyperch: "Lily Perch",
     millpondkoi: "Millpond Koi",

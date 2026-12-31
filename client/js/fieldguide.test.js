@@ -276,7 +276,7 @@ test('Journal shortcuts switch between Quests and Field Guide and preserve text 
     expect(guide.close).not.toHaveBeenCalled();
     expect(guide.switchView).not.toHaveBeenCalled();
 });
-function renderQuest(quest, {sprites = {}, Types, mapId = 'burrwood', setupElement, clock = 0, sky, photoStore, onOpen} = {}) {
+function renderQuest(quest, {sprites = {}, Types, mapId = 'burrwood', sceneId, setupElement, clock = 0, sky, photoStore, onOpen} = {}) {
     let Journal, notebook, couriers;
     const element = () => ({
         children: [], dataset: {}, style: {setProperty() {}}, classList: {add() {}},
@@ -303,7 +303,7 @@ function renderQuest(quest, {sprites = {}, Types, mapId = 'burrwood', setupEleme
         document, Types, define: (_, factory) => {Journal = factory({}, sprites, null, notebook, couriers, null, require('./burrwood-moments-worker'));}
     });
     const panel = element();
-    const game = {mapId, getWorldTime: () => clock, worldAmbience: {config: {sky}}};
+    const game = {mapId, player: {getScene: () => ({id: sceneId})}, getWorldTime: () => clock, worldAmbience: {config: {sky}}};
     const journal = {quests: [quest], questFilter: 'all', app: {game}};
     Journal.prototype.renderQuests.call(journal, panel);
     onOpen?.(journal);
@@ -435,6 +435,24 @@ describe('Burrwood illustrated pages', () => {
         expect(toggle['aria-pressed']).toBe('false');
     });
 
+    test('the plum quest leads with the trail outside the forest, the next dormouse inside and Petal after rescue', () => {
+        const quest = quests.find(q => q.id === 'BURR_PLUM');
+        const page = (sceneId, rescued) => {
+            const objectives = quest.objectives.map((step, index) => ({...step, amount: 1, count: Number(index < rescued), done: index < rescued}));
+            const next = objectives.find(step => !step.done);
+            return renderQuest({...quest, status: 'IN_PROGRESS', readyToReport: !next, objectives,
+                desc: next?.label || quest.returnHint, longDesc: quest.longText}, {sceneId})
+                .filter(node => node.className === 'journal-description').map(node => node.textContent);
+        };
+        expect(page(4, 0)).toEqual([expect.stringMatching(/bridge.*balloon.*southwest.*portal.*south.*Plum Forest/)]);
+        expect(page(4, 1)).toEqual([quest.longText]);
+        expect(page(991, 0)).toEqual([expect.stringContaining('Figlet')]);
+        expect(page(991, 1)).toEqual([expect.stringContaining('Smudge')]);
+        expect(page(991, 3)).toEqual([expect.stringContaining('leaf nest')]);
+        expect(page(991, 4)).toEqual([expect.stringContaining('Petal')]);
+        expect(page(4, 4)).toEqual([quest.returnHint]);
+    });
+
     test('every authored and registered quest keeps its own illustration across maps and progress states', () => {
         const scenes = new Set();
         for (const quest of quests) {
@@ -445,7 +463,7 @@ describe('Burrwood illustrated pages', () => {
             };
             const scene = page('IN_PROGRESS', 'burrwood');
             expect(page('COMPLETED', 'main')).toBe(scene);
-            expect(scene).toMatch(/^(?:yarn|morning|sky|couriers|lights|moments|lunchbox|quartz-choir|\d+(?:\.\d+)?% \d+(?:\.\d+)?%)$/);
+            expect(scene).toMatch(/^(?:yarn|morning|sky|couriers|lights|moments|lunchbox|quartz-choir|dormice|\d+(?:\.\d+)?% \d+(?:\.\d+)?%)$/);
             scenes.add(scene);
         }
         expect(scenes.size).toBe(quests.length);

@@ -6,13 +6,27 @@ import {grow, STRIDE} from './burrwood-plum.mjs';
 const seedFor = (x, y) => y*1000 + x;
 const flowering = new Set([
     [27,26], [125,54], [36,88], [67,137], [143,146], // Forest paths
+    [82,154], [90,153],                             // Southern trail into Plum Forest
     [42,228], [74,214], [151,224],                  // Canopy
     [124,378], [131,370],                           // Trout Run
     [18,545], [72,515], [62,538], [141,569], [102,591]
 ].map(([x,y]) => seedFor(x,y)));
 const width = 192, height = 160;
+const rootX = width/2, rootY = 148; // World anchor in the atlas, matching plumRoot in WGSL.
 
-export function planPlums(models, treeCount) {
+// The forest abuts Lavaland and the Letterwood. Allow crowns to overhang
+// paths inside the forest, but never paint their tips into a neighbouring map.
+function clipToForest(x, y, forest) {
+    const ox = x-rootX, oy = y-rootY;
+    const left = Math.max(0, forest.x*16-ox);
+    const top = Math.max(0, forest.y*16-oy);
+    const right = Math.min(width, (forest.x+forest.width)*16-ox);
+    const bottom = Math.min(height, (forest.y+forest.height)*16-oy);
+    return {left, top, width:right-left, height:bottom-top};
+}
+const full = {left:0, top:0, width, height};
+
+export function planPlums(models, treeCount, forest) {
     const sites = [];
     // Only the GPU copy uses negative heights as atlas indices. Other systems
     // use the actual height to locate reflections, footfalls and foliage.
@@ -21,16 +35,23 @@ export function planPlums(models, treeCount) {
         const x = models[i], y = models[i+1];
         const tileX = Math.floor(x/16), tileY = y/16 - 1;
         const seed = seedFor(tileX, tileY);
-        if (!flowering.has(seed)) continue;
+        // In Plum Forest, grow both plum stamps (484 and 489). The spread
+        // encoded by BurrwoodTrees.find distinguishes these from green oaks.
+        const spread = models[i+2];
+        const forestPlum = forest && (spread === 84 || spread === 85) &&
+            tileX >= forest.x && tileX < forest.x + forest.width &&
+            tileY >= forest.y && tileY < forest.y + forest.height;
+        if (!forestPlum && !flowering.has(seed)) continue;
         const palette = hash(seed, 1) % 5;
         const phase = ((seed*37) % 503) / 100;
-        sites.push({x, y, seed, palette, phase});
+        const clip = forestPlum ? clipToForest(x, y, forest) : full;
+        sites.push({x, y, seed, palette, phase, clip});
         drawModels[i+3] = -sites.length;
     }
     return {sites, drawModels};
 }
 
-export async function preparePlums(device, models, count) {
+export async function preparePlums(device, models, count, forest) {
     const response = await fetch(new URL('burrwood-plum.wgsl', import.meta.url));
     if (!response.ok) throw new Error('Could not load the Burrwood plum shader');
     const module = device.createShaderModule({label: 'Burrwood plum', code: await response.text()});
@@ -39,7 +60,7 @@ export async function preparePlums(device, models, count) {
         fragment: {module, entryPoint: 'paint', targets: [{format:'rgba8unorm'}]},
         primitive: {topology: 'triangle-strip'}
     });
-    const {sites, drawModels} = planPlums(models, count);
+    const {sites, drawModels} = planPlums(models, count, forest);
     return {drawModels, create: (buffer, texture) => new PlumAtlas(device, pipeline, sites, buffer, texture)};
 }
 
@@ -64,7 +85,7 @@ class PlumAtlas {
         const data = grow(seed);
         const parts = buffer(data.byteLength, GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST);
         device.queue.writeBuffer(parts.buffer, 0, data);
-        const frame = new Float32Array([0,10,0,.86,96,142,width,height,0,0,palette,phase]);
+        const frame = new Float32Array([0,10,0,.86,rootX,rootY-6,width,height,0,0,palette,phase]);
         const params = buffer(frame.byteLength, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST);
         const group = device.createBindGroup({layout: pipeline.getBindGroupLayout(0), entries: [
             {binding:0, resource:params}, {binding:1, resource:parts}
@@ -77,8 +98,8 @@ class PlumAtlas {
         const reduced = scene[25] > 0;
         let pass;
         for (const tree of this.entries) {
-            const {slot,x,y} = tree;
-            if (x < left-width/2 || x > left+w+width/2 || y < top-12 || y > top+h+148) continue;
+            const {slot,x,y,clip} = tree;
+            if (x < left-rootX || x > left+w+rootX || y < top-(height-rootY) || y > top+h+rootY) continue;
             if (!tree.group) this.prepareTree(tree);
             const {frame} = tree;
             if (!pass) {
@@ -94,7 +115,9 @@ class PlumAtlas {
             frame[1] = reduced ? 10 : time-tree.lastGust;
             frame[3] = reduced ? 0 : .86 + scene[11]*.58;
             this.device.queue.writeBuffer(tree.params.buffer, 0, frame);
-            pass.setViewport((slot%this.columns)*width, Math.floor(slot/this.columns)*height, width, height, 0, 1);
+            const u = (slot%this.columns)*width, v = Math.floor(slot/this.columns)*height;
+            pass.setViewport(u, v, width, height, 0, 1);
+            pass.setScissorRect(u+clip.left, v+clip.top, clip.width, clip.height);
             pass.setBindGroup(0, tree.group);
             pass.draw(4, tree.count);
         }

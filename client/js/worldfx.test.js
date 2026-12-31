@@ -42,7 +42,8 @@ test('ordinary Burrwood visits send one landscape, keep live weather, and releas
     const river = {x: 4, y: 7, width: 3, rows: [[0, 3]], flow: 'east'};
     game.map = {mapId: 'burrwood', width: 172, height: 1000, data: [1], high: [],
         renderedWater: {wet: [{...river, edges: 'omitted'}]},
-        scenes: {4: {x: 56, y: 80, width: 60, height: 80}, 405: {x: 86, y: 620, width: 86, height: 56}}};
+        scenes: {4: {x: 56, y: 80, width: 60, height: 80}, 405: {x: 86, y: 620, width: 86, height: 56},
+            991: {x: 86, y: 912, width: 86, height: 56, name: 'Plum Forest'}}};
     render();
     expect(renderer.worker.postMessage).not.toHaveBeenCalled();
     game.map.isLoaded = true;
@@ -52,7 +53,8 @@ test('ordinary Burrwood visits send one landscape, keep live weather, and releas
     expect(renderer.worker.postMessage).toHaveBeenCalledTimes(1);
     expect(renderer.worker.postMessage).toHaveBeenCalledWith(expect.objectContaining({
         type: 'burrwoodGPULandscape', data: game.map.data, channels: [river],
-        village: [64, 112, 108, 124], basin: game.map.scenes[405]
+        village: [64, 112, 108, 124], basin: game.map.scenes[405],
+        plumForest: {x: 86, y: 912, width: 86, height: 56}
     }));
     expect(renderer.setExtensionData).toHaveBeenCalledWith('burrwood-webgpu', expect.objectContaining({enabled: true, cast: 0}));
     expect(renderer.setExtensionData).toHaveBeenCalledWith('living-ground',

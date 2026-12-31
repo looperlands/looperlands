@@ -10,6 +10,7 @@ define(['jquery', 'sprites', 'fieldguidereveals', 'sky-notebook', 'courier-journ
         BURR_PIE: {emblem: 'pie', scene: 4},
         BURR_BOOT: {emblem: 'boot', scene: 5},
         BURR_FLIGHT: {emblem: 'feather', scene: 6},
+        BURR_PLUM: {emblem: 'boot', scene: 'dormice'},
         BURR_CHOIR: {emblem: 'crystal', scene: 'quartz-choir'},
         BURR_STITCH: {emblem: 'yarn', scene: 'yarn'},
         BURR_SHIFT: {emblem: 'lantern', scene: 7},
@@ -312,6 +313,11 @@ define(['jquery', 'sprites', 'fieldguidereveals', 'sky-notebook', 'courier-journ
         const active = quest.status === 'IN_PROGRESS';
         if (!quest.objectives?.length) {
             detail.append(description(quest.longDesc || quest.desc));
+        } else if (art?.scene === 'dormice' && active) {
+            const {game} = journal.app;
+            const inForest = game.mapId === 'burrwood' && game.player?.getScene()?.id === 991;
+            const desc = inForest || quest.readyToReport ? quest.desc : quest.longDesc;
+            appendObjectives(detail, {...quest, desc, longDesc: null}, active);
         } else if (art?.scene === 'morning') {
             morningCatches(quest, detail);
         } else if (quest.objectives.every(step => step.photoName && step.amount === 1)) {

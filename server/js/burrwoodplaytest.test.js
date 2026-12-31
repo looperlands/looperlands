@@ -13,13 +13,14 @@ const {quest: morning} = require('./quests/burrwood-morning');
 const {completed} = require('./quests/queststate');
 const sky = require('./quests/sky-in-pieces');
 const {quest: couriers, bags, tree, route: courierRoute} = require('./quests/burrwood-couriers');
+const {quest: plum, nest, mice} = require('../world-definitions/burrwood-dormice-quest');
 const {quests} = require('../../tools/quests/burrwood.json');
 const map = require('../maps/world_server_burrwood.json');
 const client = require('../../client/maps/world_client_burrwood.json');
 const wildlife = quests.find(q => q.id === 'BURR_PHOTOS');
 const jobs = [...quests, ...require('../world-definitions/burrwood-mill').quests, ...require('../world-definitions/burrwood-bakery').quests,
     ...require('../world-definitions/burrwood-stitch').quests, ...require('../world-definitions/burrwood-orchard').quests,
-    ...require('../world-definitions/burrwood-choir').quests, morning, questFor(map), villagePortraits(map, wildlife), moments, sky.quest, couriers];
+    ...require('../world-definitions/burrwood-choir').quests, plum, morning, questFor(map), villagePortraits(map, wildlife), moments, sky.quest, couriers];
 const definitions = Object.fromEntries(jobs.map(q => [q.id, q]));
 const scenes = Object.fromEntries(client.scenes.map(s => [s.id, {...s, isOutOfBounds(x, y) {
     return x < s.x || y < s.y || x >= s.x + s.w || y >= s.y + s.h;
@@ -72,6 +73,31 @@ test('every prepared jump starts on a safe tile and restores the advertised obje
         const leg = guide.route({...game, player: {gridX: x, gridY: y}}, goal, completed);
         expect({stage: stage.id, clue: leg?.clue}).toEqual({stage: stage.id, clue: expect.any(String)});
     }
+});
+
+test('Petal’s postmarks lead through the blossom trail, around the pond and back to Stump Square', () => {
+    const route = (stage, {x: gridX, y: gridY}) => {
+        const {goals, completed} = hints(setup(stage), definitions, world);
+        const goal = goals.find(g => g.id === plum.id);
+        return guide.route({...game, player: {gridX, gridY}}, goal, completed);
+    };
+    const petal = npcs.find(npc => npc.kind === plum.npc);
+    const start = route({}, {x: 86, y: 121});
+    expect(start.clue).toContain('Petal');
+    expect(route({quest: plum.id}, petal).clue).toContain('bridge south of the striped balloon');
+    expect(route({quest: plum.id}, {x: 86, y: 151}).clue).toContain('south between the blossoms');
+    const [cobnut, figlet, smudge] = mice;
+    let from = {x: 131, y: 915};
+    for (const [steps, mouse] of [figlet, smudge, cobnut].entries()) {
+        const leg = route({quest: plum.id, steps}, from);
+        expect(leg.clue).toContain(mouse.name);
+        const [x, y] = leg.path.at(-1);
+        expect(Math.abs(mouse.x - x) + Math.abs(mouse.y - y)).toBeLessThanOrEqual(1);
+        from = {x, y};
+    }
+    expect(route({quest: plum.id, steps: mice.length}, from).clue).toContain('nest');
+    expect(route({quest: plum.id, report: true}, nest).clue).toContain('back to Stump Square');
+    expect(route({quest: plum.id, report: true}, {x: 86, y: 155}).clue).toContain('Petal');
 });
 
 test('Bobbin’s previews start after the tutorial, supply rod parts, leave one catch or show the earned float', () => {

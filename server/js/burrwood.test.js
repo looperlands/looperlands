@@ -152,14 +152,42 @@ test('visiting forest animals and leaving them alone are both independent of que
     const {talk, data} = adventure();
     for (const who of ['petal', 'conker', 'dapple', 'tumble', 'thistle', 'bramble']) {
         const welcome = await talk(who);
-        const choices = who === 'tumble' ? ['visit', 'match', 'leave'] :
-            who === 'thistle' ? ['visit', 'root', 'leave'] : ['visit', 'leave'];
+        const extra = {tumble: 'match', thistle: 'root', petal: 'plums'}[who];
+        const choices = extra ? ['visit', extra, 'leave'] : ['visit', 'leave'];
         expect(welcome.options.map(option => option.goto)).toEqual(choices);
         expect((await talk(who, 'visit')).text).not.toEqual((await talk(who, 'leave')).text);
     }
     expect((await talk('tumble', 'match')).text).toMatch(/Teal is yours/);
     expect(data.gameData.choices).toEqual([]);
     expect(data.gameData.quests).toEqual({});
+});
+
+test('Petal waits for the full nest and still offers forest walks after hand-in', async () => {
+    const {talk, data, broker} = adventure();
+    const {player} = broker;
+    const {quest, nest, mice} = require('../world-definitions/burrwood-dormice-quest');
+    player.server.map = {getSceneAt: () => ({id: 991})};
+    const scene = require('../world-definitions/burrwood-dormice').createScene(player.server);
+    player.server.scenes = scene;
+    const options = async () => (await talk('petal')).options.map(option => option.goto);
+    const visit = ({x, y}, key) => {
+        Object.assign(player, {x, y: y + 1});
+        return scene.interact(player, key);
+    };
+
+    await talk('petal', 'plums', 'leave');
+    expect(data.gameData.quests).toEqual({});
+    expect((await talk('petal', 'plums', 'accept')).text).toMatch(/bridge.*balloon.*portal.*south.*Plum Forest/);
+    expect(await options()).toEqual(['visit', 'directions', 'leave']);
+    for (const mouse of [...mice].reverse()) await visit(mouse, mouse.id);
+    expect(await options()).not.toContain('home');
+    await visit(nest, 'nest');
+    expect(await options()).toEqual(['home', 'leave']);
+    expect((await talk('petal', 'home')).text).toContain('leaf nest');
+    expect(quests.hasCompletedQuest(quest.id, data)).toBe(true);
+    expect(await options()).toEqual(['visit', 'walk', 'leave']);
+    expect((await talk('petal', 'walk')).text).toContain('Press E');
+    expect(await visit(nest, 'walk')).toBeDefined();
 });
 
 test('Sorrel accepts a peaceful survey in either order and leaves the bridge job optional', async () => {
