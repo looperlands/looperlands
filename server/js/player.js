@@ -372,21 +372,20 @@ module.exports = Player = Character.extend({
             let emoticon = Types.emotions[emotion];
             discord.sendMessage(`**${self.name}** ${emoticon}`);
         }
-        else if (action === Types.Messages.MOVE) {
-            if (self.move_callback) {
-                var x = message[1],
-                    y = message[2];
+        else if (action === Types.Messages.MOVE || action === Types.Messages.CLIFF_DIVE) {
+            if (!self.move_callback) return;
+            const diving = action === Types.Messages.CLIFF_DIVE;
+            const target = diving ? self.server.scenes?.get?.('burrwood-cliff')?.landing(self) : {x: message[1], y: message[2]};
+            if (!target || !self.server.isValidPosition(target.x, target.y)) return;
 
-                if (self.server.isValidPosition(x, y)) {
-                    const changedPosition = self.x !== x || self.y !== y;
-                    self.setPosition(x, y);
-                    self.clearTarget();
-                    self.broadcast(new Messages.Move(self));
-                    self.move_callback(self.x, self.y);
-                    if (changedPosition) self.server.server.activity?.meaningful(self);
-                    self.zone_callback();
-                }
-            }
+            const changedPosition = self.x !== target.x || self.y !== target.y;
+            self.setPosition(target.x, target.y);
+            self.clearTarget();
+            if (diving) self.broadcast(new Messages.Teleport(self, 'dive'), false);
+            else self.broadcast(new Messages.Move(self));
+            self.move_callback(self.x, self.y);
+            if (changedPosition) self.server.server.activity?.meaningful(self);
+            self.zone_callback();
         }
         else if (action === Types.Messages.SUMMON_FOLLOW) {
             if (!self.isBot() || !self.move_callback) return;

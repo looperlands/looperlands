@@ -155,3 +155,40 @@ test('a remote potion costume follows the visible actor and restores their equip
     expect(render().brewActor).toBeUndefined();
     expect(sprites()).toContain('sword');
 });
+
+test('divers draw once at their visual depth even when their landing is outside the visible grid', () => {
+    const {host, actor} = fixture();
+    const diver = id => Object.assign(new Player(), actor, {id, x: id * 16, y: 192, isLoaded: true});
+    const local = diver(1), remote = diver(2), visible = diver(3), bystander = diver(4);
+    bystander.y = 48;
+    const poses = new Map([
+        [visible, {x: 48, y: 48}], [remote, {x: 32, y: 48}], [local, {x: 16, y: 64}],
+    ]);
+    host.game.player = local;
+    host.game.cliffDive = {get activeActors() {return poses.keys();}, poseFor: actor => poses.get(actor)};
+    host.game.forEachVisibleEntityByDepth = visit => [bystander, visible, local].forEach(visit);
+    const positions = () => host.drawEntities()[1].map(({translateX, translateY}) => [translateX, translateY]);
+    expect(positions()).toEqual([[64, 48], [48, 48], [32, 48], [16, 64]]);
+    host.playerRenderPose = {x: 16, y: 32};
+    expect(positions()).toEqual([[16, 32], [64, 48], [48, 48], [32, 48]]);
+    host.game.arcadeSession = {scene: {}};
+    expect(positions()).toEqual([[16, 32]]);
+});
+
+test('a dive carries the visible costume over water and immerses it at the fixed landing line', () => {
+    const {host, actor} = fixture();
+    const sample = jest.fn(() => ({depth: 1, area: {id: 'pond'}}));
+    host.game.map = {waterSurfaces: {sample}, waterReflections: {reflectsActor: () => false}};
+    host.game.brewActors = {[actor.id]: {expiresAt: Date.now() + 30000, costume: {sprite: 'burrwood_skipper'}}};
+    const suit = {...actor.sprite, name: 'burrwood_skipper', isLoaded: true};
+    host.game.sprites.burrwood_skipper = suit;
+    const pose = {x: 32, y: 32, airborne: true, keepCostume: true};
+    const flight = host.drawEntity(actor, pose)[1];
+    expect(flight.skipFootprints).toBe(true);
+    expect(flight.drawData.map(draw => draw.spriteName)).toEqual(['burrwood_skipper']);
+    expect(sample).not.toHaveBeenCalled();
+    Object.assign(pose, {airborne: false, y: 48, sink: 20});
+    const wet = host.drawEntity(actor, pose)[1];
+    expect(wet).toMatchObject({immersion: 1, waterY: 63, waterBody: 'burrwood_skipper'});
+    expect(wet.drawData.find(draw => draw.spriteName === suit.name).dy).toBe(suit.offsetY + 20);
+});

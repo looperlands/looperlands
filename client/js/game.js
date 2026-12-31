@@ -7378,7 +7378,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     return;
                 }
                 const {renderer, player} = this;
-                const focus = this.band?.stageFocus();
+                const focus = this.cliffDive?.focus || this.band?.stageFocus();
                 if (focus || !this.canUseCenteredCamera()) {
                     this.motionCamera = null;
                     if (focus) renderer.camera.follow(focus);
@@ -7417,6 +7417,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     this.updater.update();
                     if (this.movementSpeedLimitSync) this.flushMovementSpeedLimit();
                     this.scriptedSequence?.tick(this.currentTime);
+                    this.cliffDive?.tick(this.currentTime);
                     this.objectiveGuide?.update();
                     this.touchListener?.updateControls();
                     this.turtleSurfer?.render();
@@ -8636,7 +8637,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         }
                     });
 
-                    self.client.onPlayerTeleport(function (id, x, y) {
+                    self.client.onPlayerTeleport(function (id, x, y, arrival) {
                         if (self.scriptedSequence?.ownsActor(id)) return;
                         self.clearPendingEntityAttack(id);
                         var entity = null,
@@ -8650,6 +8651,10 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                             if (id === self.playerId || entity instanceof Npc) entity.stop();
                             self.makeCharacterTeleportTo(entity, x, y);
                             entity.setOrientation(currentOrientation);
+                            if (arrival === 'dive') {
+                                entity.cancelPath();
+                                self.cliffDive?.arrive(entity);
+                            }
 
                             entity.forEachAttacker(function (attacker) {
                                 attacker.disengage();
@@ -8661,7 +8666,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
                         if (id === self.playerId) {
                             self.handleScene(entity);
-                            self.resetCamera();
+                            if (arrival !== 'dive' || !self.cliffDive?.locked) self.resetCamera();
                         }
                     });
 
@@ -8685,10 +8690,10 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         self.christmasWeather = config?.christmasWeather;
                         self.app.christmasPostcards?.setAvailable(true, config?.christmasPostcards === true);
                         self.worldAmbience.setConfig(config);
-                        if (self.playerPositionReady) WorldScenery.prompt?.(self);
                         self.worldFx?.configure?.(config);
                         self.combatPrototype?.configure(config);
                         WorldScenery.update(self.renderer, config, self);
+                        if (self.playerPositionReady) WorldScenery.prompt?.(self);
                     });
 
                     self.client.onChatMessage(function (entityId, message, options) {
@@ -9334,7 +9339,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
              * @see makeCharacterGoTo
              */
             makePlayerGoTo: function (x, y) {
-                if (this.scriptedSequence?.locked) return;
+                if (this.scriptedSequence?.locked || this.cliffDive?.locked) return;
                 this.makeCharacterGoTo(this.player, x, y);
             },
 
@@ -9415,7 +9420,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
              *
              */
             makePlayerAttack: function (mob) {
-                if (this.player?.surfPose || this.scriptedSequence?.locked || this.movementSpeedLimitSync) return;
+                if (this.player?.surfPose || this.scriptedSequence?.locked || this.cliffDive?.locked || this.movementSpeedLimitSync) return;
                 if (this.beachWaves?.scenery.has(mob.id)) {
                     this.showNotification('Step outside the corners to fight ordinary mobs.');
                     return;
@@ -10113,7 +10118,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
              */
             click: function (pos) {
                 if (this.app?.christmasPostcards?.isOpen() || this.movementSpeedLimitSync) return;
-                if (this.scriptedSequence?.locked) return;
+                if (this.scriptedSequence?.locked || this.cliffDive?.locked) return;
                 if (this.combatPrototype?.locked()) return;
 
                 if ($('body').hasClass('inventory')
