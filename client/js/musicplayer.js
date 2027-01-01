@@ -21,25 +21,47 @@ define(function () {
             document.addEventListener('visibilitychange', this.retryPlayback);
         },
 
-        getSound: function () {
+        getSound: function (volumeContext) {
             if (!this.sound) {
                 this.sound = document.createElement('audio');
                 this.sound.preload = 'auto';
                 this.sound.loop = true;
-                this.sound.volume = this.volume * this.level;
+                // iOS can accept element volume at first, then reset it to 1 when playback starts.
+                if (volumeContext?.createMediaElementSource) this.connectVolumeControl(volumeContext);
+                this.applyVolume();
                 this.sound.addEventListener('canplay', this.retryPlayback);
             }
             return this.sound;
         },
 
+        connectVolumeControl: function (context) {
+            let gain;
+            try {
+                gain = context.createGain();
+                gain.connect(context.destination);
+                this.mediaSource = context.createMediaElementSource(this.sound);
+            } catch (_) {
+                gain?.disconnect();
+                return; // Keep ordinary playback when media sources are unavailable.
+            }
+            this.mediaSource.connect(gain);
+            this.outputGain = gain;
+        },
+
+        applyVolume: function () {
+            const level = this.volume * this.level;
+            if (this.outputGain) this.outputGain.gain.value = level;
+            else if (this.sound) this.sound.volume = level;
+        },
+
         setVolume: function (volume) {
             this.volume = Math.max(0, Math.min(1, volume));
-            if (this.sound) this.sound.volume = this.volume * this.level;
+            this.applyVolume();
         },
 
         setLevel: function (level) {
             this.level = Math.max(0, Math.min(1, level));
-            if (this.sound) this.sound.volume = this.volume * this.level;
+            this.applyVolume();
         },
 
         play: function (source) {
@@ -96,6 +118,8 @@ define(function () {
                 document.removeEventListener(event, self.retryPlayback, true);
             });
             document.removeEventListener('visibilitychange', this.retryPlayback);
+            this.mediaSource?.disconnect();
+            this.outputGain?.disconnect();
             if (this.sound) {
                 this.sound.removeEventListener('canplay', this.retryPlayback);
                 this.sound.removeAttribute('src');

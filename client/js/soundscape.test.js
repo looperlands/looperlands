@@ -23,6 +23,7 @@ test('distance is radial, centered at the source, silent at the boundary, and st
 });
 test('no context starts before a gesture; movement smooths a reused voice and leaving range releases it', () => {
     const {engine, host, listeners, sources} = setup();
+    listeners.get('visibilitychange')();
     engine.update([fire()], {x: 10, y: 10}); expect(host.AudioContext).not.toHaveBeenCalled();
     listeners.get('pointerdown')(); engine.update([fire()], {x: 8, y: 10});
     const voice = engine.voices.get('fire'); expect(voice.pan.pan.setTargetAtTime.mock.calls[0][0]).toBeGreaterThan(0);

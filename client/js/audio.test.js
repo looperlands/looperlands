@@ -40,11 +40,14 @@ function setup({safari = true, webAudio = true, howler = true, local = true, mp3
         Detect: {canPlayMP3: () => mp3, isSafari: () => safari, isWindows: () => false},
         document: {
             createElement: jest.fn(element), hidden: false,
-            addEventListener: (event, callback) => {
-                if (!documentListeners.has(event)) documentListeners.set(event, new Set());
-                documentListeners.get(event).add(callback);
+            addEventListener: (event, callback, capture = false) => {
+                if (!documentListeners.has(event)) documentListeners.set(event, new Map());
+                documentListeners.get(event).set(callback, capture);
             },
-            removeEventListener: (event, callback) => documentListeners.get(event)?.delete(callback),
+            removeEventListener: (event, callback, capture = false) => {
+                const listeners = documentListeners.get(event);
+                if (listeners?.get(callback) === capture) listeners.delete(callback);
+            },
         },
         _: {
             size: value => value.length,
@@ -90,7 +93,9 @@ function setup({safari = true, webAudio = true, howler = true, local = true, mp3
         sandbox.CrystalSounds, sandbox.FootstepSounds, sandbox.BeachSounds);};
     vm.runInContext(fs.readFileSync(require.resolve('./audio'), 'utf8'), sandbox);
     const manager = new sandbox.AudioManager({renderer: {mobile}, playerPositionReady: true, player: {gridX: 1, gridY: 1}});
-    const dispatch = event => documentListeners.get(event)?.forEach(callback => callback());
+    const dispatch = (event, stopped = false) => documentListeners.get(event)?.forEach((capture, callback) => {
+        if (!stopped || capture) callback();
+    });
     return {manager, media, effects, timers, intervals, sandbox, dispatch};
 }
 
@@ -198,6 +203,7 @@ function installWebAudio(sandbox) {
     });
     const context = {
         state: 'running', currentTime: 0, createGain: node, createStereoPanner: node,
+        resume: jest.fn(async () => {context.state = 'running';}), close: jest.fn(async () => {}),
         createBufferSource: jest.fn(() => ({...node(), playbackRate: {}, start: jest.fn(), stop: jest.fn()})),
         createBuffer: jest.fn((channels, length, sampleRate) => {
             const samples = new Float32Array(length);
@@ -207,6 +213,134 @@ function installWebAudio(sandbox) {
     sandbox.window.AudioContext = jest.fn(() => context);
     return context;
 }
+
+test('game audio requests media playback for Web Audio and releases only its own session on mute', () => {
+    const {manager, sandbox} = setup();
+    const audioSession = {type: 'auto'};
+    sandbox.window.navigator = {audioSession, maxTouchPoints: 5};
+    manager.enable();
+    expect(audioSession.type).toBe('playback');
+    manager.enable();
+    manager.disable();
+    expect(audioSession.type).toBe('auto');
+    audioSession.type = 'play-and-record';
+    manager.enable();
+    expect(audioSession.type).toBe('play-and-record');
+    manager.destroy();
+    expect(audioSession.type).toBe('play-and-record');
+});
+
+test('a refused session change leaves browser audio available', () => {
+    const {manager, sandbox, dispatch} = setup();
+    sandbox.window.navigator = {maxTouchPoints: 5, audioSession: {
+        get type() {return 'auto';},
+        set type(value) {throw new Error('Unsupported session ' + value);}
+    }};
+    const scene = installWebAudio(sandbox);
+    manager.enable();
+    manager.playSound('loot');
+    expect(manager.soundEffects.loot.play).toHaveBeenCalled();
+    scene.state = 'interrupted';
+    dispatch('touchend');
+    expect(scene.state).toBe('running');
+});
+
+test('desktop Safari keeps its existing audio session', () => {
+    const {manager, sandbox} = setup({mobile: false});
+    const audioSession = {type: 'auto'};
+    sandbox.window.navigator = {audioSession, maxTouchPoints: 0};
+    manager.enable();
+    expect(audioSession.type).toBe('auto');
+});
+
+function setupFixedMediaVolume() {
+    const audio = setup();
+    const {manager, sandbox} = audio;
+    sandbox.window.navigator = {audioSession: {type: 'auto'}, maxTouchPoints: 5};
+    const context = installWebAudio(sandbox);
+    const source = {connect: jest.fn(), disconnect: jest.fn()};
+    context.createMediaElementSource = jest.fn(() => source);
+    manager.enable();
+    return {...audio, context, source};
+}
+
+test('fixed-volume iPhone music follows the game mix and fades across local tracks, leaving streams independent', () => {
+    const {manager, media, context, source} = setupFixedMediaVolume();
+    manager.playMusicByName('village');
+    expect(context.createMediaElementSource).toHaveBeenCalledWith(media[0]);
+    expect(media[0].volume).toBe(1); // The gain node alone applies the mix.
+    const [output] = source.connect.mock.calls[0];
+    expect(output.connect).toHaveBeenCalledWith(context.destination);
+    expect(output.gain.value).toBeCloseTo(.035);
+    manager.setVolumes({music: .5, ambient: 0, sound: 0});
+    manager.musicPlayer.setLevel(.3);
+    expect(output.gain.value).toBeCloseTo(.035 * .5 * .3, 6);
+    manager.playMusicByName('forest');
+    expect(output.gain.value).toBeCloseTo(.035 * .5, 6);
+    expect(media[0].src).toBe('audio/music/forest.mp3');
+    expect(media[0].volume).toBe(1);
+    manager.setVolumes({music: 0});
+    expect(output.gain.value).toBe(0);
+    manager.playStreamMusic('https://example.com/radio.mp3');
+    expect(media[1].play).toHaveBeenCalled();
+    expect(context.createMediaElementSource).toHaveBeenCalledTimes(1);
+    manager.destroy();
+    expect(source.disconnect).toHaveBeenCalled();
+    expect(output.disconnect).toHaveBeenCalled();
+});
+
+test('a browser refusing a media source can still play the area track directly', () => {
+    const {manager, media, context} = setupFixedMediaVolume();
+    context.createMediaElementSource.mockImplementation(() => {throw new Error('Unsupported');});
+    manager.playMusicByName('village');
+    expect(media[0].play).toHaveBeenCalled();
+    expect(media[0].paused).toBe(false);
+    manager.destroy();
+});
+
+test.each(['touchend', 'click'])('a %s consumed by a game control unlocks Safari effects and ambience', event => {
+    const {manager, sandbox, dispatch} = setup();
+    const scene = installWebAudio(sandbox);
+    const effects = sandbox.window.Howler.ctx = {state: 'suspended', resume: jest.fn(async () => {effects.state = 'running';})};
+    scene.state = 'suspended';
+    dispatch(event, true);
+    expect(scene.state).toBe('running');
+    expect(effects.state).toBe('running');
+    dispatch(event, true);
+    expect(effects.resume).toHaveBeenCalledTimes(1);
+    expect(scene.resume).toHaveBeenCalledTimes(1);
+});
+
+test('interrupted Web Audio retries on return and on the next tap without waking muted or destroyed audio', async () => {
+    const {manager, sandbox, dispatch} = setup();
+    const scene = installWebAudio(sandbox);
+    const effects = sandbox.window.Howler.ctx = {state: 'running', resume: jest.fn(async () => {effects.state = 'running';})};
+    manager.enable();
+    sandbox.document.hidden = true;
+    scene.state = effects.state = 'interrupted';
+    dispatch('visibilitychange');
+    dispatch('touchend');
+    expect(effects.resume).not.toHaveBeenCalled();
+    expect(scene.resume).not.toHaveBeenCalled();
+    scene.resume.mockRejectedValueOnce(new Error('Gesture required'));
+    sandbox.document.hidden = false;
+    dispatch('visibilitychange');
+    await Promise.resolve();
+    expect(effects.state).toBe('running');
+    expect(scene.resume).toHaveBeenCalledTimes(1);
+    dispatch('touchend', true);
+    expect(scene.state).toBe('running');
+    manager.disable();
+    scene.state = effects.state = 'interrupted';
+    dispatch('touchend');
+    dispatch('visibilitychange');
+    expect(effects.state).toBe('interrupted');
+    expect(scene.state).toBe('interrupted');
+    manager.destroy();
+    dispatch('click');
+    expect(effects.state).toBe('interrupted');
+    expect(scene.state).toBe('interrupted');
+});
 
 function beach() {
     const {manager, sandbox, dispatch} = setup();
