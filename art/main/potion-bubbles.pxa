@@ -1,0 +1,347 @@
+PXA 2
+SIZE 48 64
+NAME "Looporia • Potion shop / Crimson fizz"
+PAL #6d2544 #932c2c #ac3232 #e13e3e #fb7979 #fbb0b0 #fff6d8 #acfbf2 #ff647b #bf3059
+LAYER fizz "Under the surface" 1 0
+LAYER rings "Ripples" 1 0
+LAYER air "Bubbles" 1 0
+
+PART pin 1 1
+SPAN 0 0 5
+ENDPART
+PART glint 1 1
+SPAN 0 0 6
+ENDPART
+PART spark 3 3
+SPAN 1 0 5
+SPAN 0 1 565
+SPAN 1 2 5
+ENDPART
+PART bead 3 3
+SPAN 1 0 5
+SPAN 0 1 645
+SPAN 1 2 4
+ENDPART
+PART rise 4 4
+SPAN 1 0 54
+SPAN 0 1 6.34
+SPAN 0 2 4..5
+SPAN 1 3 34
+ENDPART
+PART drop 3 3
+SPAN 1 0 4
+SPAN 0 1 68
+SPAN 1 2 90
+ENDPART
+PART tiny 4 4
+SPAN 1 0 43
+SPAN 0 1 6589
+SPAN 0 2 3890
+SPAN 1 3 90
+ENDPART
+PART small 5 5
+SPAN 1 0 444
+SPAN 0 1 46589
+SPAN 0 2 35.89
+SPAN 0 3 38940
+SPAN 1 4 990
+ENDPART
+PART round 7 7
+SPAN 2 0 444
+SPAN 1 1 455839
+SPAN 0 2 368..39
+SPAN 0 3 45...89
+SPAN 0 4 38..340
+SPAN 1 5 93450
+SPAN 2 6 090
+ENDPART
+PART globe 9 9
+SPAN 3 0 444
+SPAN 2 1 56883
+SPAN 1 2 455..89
+SPAN 0 3 465....39
+SPAN 0 4 45.....89
+SPAN 0 5 38....850
+SPAN 1 6 98..350
+SPAN 2 7 93440
+SPAN 3 8 000
+ENDPART
+PART arch 8 4
+SPAN 2 0 4444
+SPAN 1 1 465883
+SPAN 0 2 35888889
+SPAN 0 3 88888883
+ENDPART
+PART crest 4 2
+SPAN 1 0 54
+SPAN 0 1 5883
+ENDPART
+PART foam 9 7
+SPAN 2 0 44444
+SPAN 1 1 4658833
+SPAN 0 2 458888839
+SPAN 0 3 388888839
+SPAN 0 4 388833340
+SPAN 1 5 3333340
+SPAN 2 6 99340
+ENDPART
+PART burst 10 10
+SPAN 3 0 5
+SPAN 3 1 6
+SPAN 7 3 56
+SPAN 0 4 5
+SPAN 0 5 4
+SPAN 8 7 4
+SPAN 3 8 54...5
+ENDPART
+PART flash 12 11
+SPAN 6 0 7
+SPAN 2 1 5...6
+SPAN 11 2 5
+SPAN 0 6 54
+SPAN 8 8 54
+SPAN 5 9 4
+SPAN 5 10 5
+ENDPART
+PART rim 11 3
+SPAN 2 0 5554444
+SPAN 0 1 45.......34
+SPAN 2 2 3244443
+ENDPART
+PART ripple 14 3
+SPAN 2 0 444.....33
+SPAN 0 1 43..........34
+SPAN 2 2 314...4444
+ENDPART
+PART settle 15 3
+SPAN 2 0 33........3
+SPAN 0 1 3.............3
+SPAN 5 2 44...3
+ENDPART
+
+ANIM simmer "Simmer" 10
+FRAME simmer1 100 CLEAR
+CEL fizz
+USE liftL bead 7 42
+USE fizzR rise 43 43
+CEL rings
+CEL air
+USE ruby crest 6 36
+USE cherry round 36 20
+USE cherryLight glint 38 21
+USE spritzL tiny 4 17
+USE spritzR crest 43 38
+USE speckR drop 32 28
+FRAME simmer2 100 CLEAR
+CEL fizz
+USE liftL pin 9 40
+USE fizzR bead 44 41
+CEL rings
+CEL air
+USE ruby arch 4 34
+USE cherry round 35 18
+USE cherryLight glint 37 19
+USE spritzL spark 5 17
+USE spritzR tiny 43 36
+USE speckR pin 34 27
+FRAME simmer3 100 CLEAR
+CEL fizz
+USE fizzR pin 46 40
+CEL rings
+CEL air
+USE ruby foam 4 32
+USE cherry round 34 16
+USE cherryLight glint 36 17
+USE spritzL pin 6 18
+USE spritzR tiny 44 34
+USE speckR pin 34 25
+FRAME simmer4 100 CLEAR
+CEL fizz
+CEL rings
+USE wakeL rim 3 39
+CEL air
+USE ruby round 5 30
+USE rubyLight glint 7 31
+USE cherry round 34 14
+USE cherryLight glint 36 15
+USE spritzR tiny 44 32
+FRAME simmer5 100 CLEAR
+CEL fizz
+CEL rings
+USE wakeL ripple 1 39
+CEL air
+USE ruby round 5 28
+USE rubyLight glint 7 29
+USE cherry round 34 11
+USE cherryLight glint 36 12
+USE spritzR tiny 44 30
+FRAME simmer6 100 CLEAR
+CEL fizz
+USE liftR pin 39 60
+USE fizzL pin 2 54
+CEL rings
+USE wakeL settle 1 39
+CEL air
+USE ruby round 4 26
+USE rubyLight glint 6 27
+USE cherry round 34 8
+USE cherryLight glint 36 9
+USE spritzR small 43 28
+USE speckL pin 14 37
+FRAME simmer7 100 CLEAR
+CEL fizz
+USE liftR pin 40 57
+USE fizzL pin 3 52
+CEL rings
+CEL air
+USE ruby round 3 24
+USE rubyLight glint 5 25
+USE cherry round 34 5
+USE cherryLight glint 36 6
+USE spritzR small 42 26
+USE speckL drop 13 34
+FRAME simmer8 100 CLEAR
+CEL fizz
+USE liftR bead 39 53
+USE fizzL bead 2 49
+CEL rings
+CEL air
+USE ruby round 3 22
+USE rubyLight glint 5 23
+USE cherry burst 32 2
+USE spritzR small 41 24
+USE speckL drop 13 32
+FRAME simmer9 100 CLEAR
+CEL fizz
+USE liftR bead 39 50
+USE fizzL bead 2 47
+CEL rings
+CEL air
+USE ruby globe 2 19
+USE rubyLight glint 4 21
+USE cherry spark 34 3
+USE spritzR small 41 22
+USE speckL drop 12 30
+FRAME simmer10 100 CLEAR
+CEL fizz
+USE liftR rise 37 47
+USE fizzL rise 0 44
+CEL rings
+CEL air
+USE ruby globe 3 17
+USE rubyLight glint 5 19
+USE cherry pin 35 4
+USE spritzR small 41 20
+USE speckL drop 12 28
+FRAME simmer11 100 CLEAR
+CEL fizz
+USE liftR rise 37 44
+USE fizzL rise 0 42
+CEL rings
+CEL air
+USE ruby globe 4 15
+USE rubyLight glint 6 17
+USE spritzL crest 0 37
+USE spritzR tiny 41 18
+USE speckL pin 14 27
+FRAME simmer12 100 CLEAR
+CEL fizz
+USE liftR bead 38 42
+USE fizzL bead 1 41
+CEL rings
+CEL air
+USE ruby globe 5 12
+USE rubyLight glint 7 14
+USE cherry crest 38 37
+USE spritzL tiny 0 35
+USE spritzR tiny 41 16
+USE speckL pin 14 25
+FRAME simmer13 100 CLEAR
+CEL fizz
+USE liftR pin 40 40
+USE fizzL pin 3 40
+CEL rings
+CEL air
+USE ruby round 7 10
+USE rubyLight glint 9 11
+USE cherry arch 36 35
+USE spritzL tiny 0 33
+USE spritzR spark 42 16
+FRAME simmer14 100 CLEAR
+CEL fizz
+CEL rings
+CEL air
+USE ruby round 7 7
+USE rubyLight glint 9 8
+USE cherry foam 36 33
+USE spritzL small 0 31
+USE spritzR pin 43 17
+FRAME simmer15 100 CLEAR
+CEL fizz
+USE liftL pin 8 58
+CEL rings
+USE wakeR rim 35 40
+CEL air
+USE ruby burst 5 4
+USE cherry round 37 31
+USE cherryLight glint 39 32
+USE spritzL small 0 29
+FRAME simmer16 100 CLEAR
+CEL fizz
+USE liftL pin 9 55
+USE fizzR pin 45 56
+CEL rings
+USE wakeR ripple 33 40
+CEL air
+USE ruby flash 4 3
+USE cherry round 38 29
+USE cherryLight glint 40 30
+USE spritzL small 1 27
+FRAME simmer17 100 CLEAR
+CEL fizz
+USE liftL bead 8 52
+USE fizzR pin 46 54
+CEL rings
+USE wakeR settle 33 40
+CEL air
+USE ruby spark 11 4
+USE cherry round 38 28
+USE cherryLight glint 40 29
+USE spritzL small 2 25
+USE speckR pin 34 37
+FRAME simmer18 100 CLEAR
+CEL fizz
+USE liftL bead 8 49
+USE fizzR bead 45 50
+CEL rings
+CEL air
+USE ruby pin 12 5
+USE cherry round 38 26
+USE cherryLight glint 40 27
+USE spritzL small 2 23
+USE speckR drop 33 34
+FRAME simmer19 100 CLEAR
+CEL fizz
+USE liftL rise 6 46
+USE fizzR bead 45 48
+CEL rings
+CEL air
+USE cherry round 38 24
+USE cherryLight glint 40 25
+USE spritzL small 3 21
+USE speckR drop 33 32
+FRAME simmer20 100 CLEAR
+CEL fizz
+USE liftL rise 6 43
+USE fizzR rise 43 45
+CEL rings
+CEL air
+USE cherry round 37 22
+USE cherryLight glint 39 23
+USE spritzL tiny 3 19
+USE speckR drop 32 30
+BONE ruby air ruby PARENT -
+BONE rubyLight air rubyLight PARENT ruby
+BONE cherry air cherry PARENT -
+BONE cherryLight air cherryLight PARENT cherry
+END

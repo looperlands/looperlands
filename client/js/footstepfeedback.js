@@ -32,6 +32,11 @@ define(['courier-trail'], function (CourierTrail) {
         if (mainSand.has(id)) return 'sand';
         if (mainStone.has(id)) return 'stone';
         if (inStamp(id, 825, 20, 3, 3) || inStamp(id, 1609, 20, 3, 3)) return 'rug';
+        // The shop floors occupy several free rectangles in the Main tilesheet.
+        // Check the apothecary's moon rug and door mat before its floorboards.
+        if (inStamp(id, 3114, 20, 5, 3) || id === 3196) return 'rug';
+        if (inStamp(id, 3089, 20, 12, 6) || inStamp(id, 2909, 20, 3, 3)) return 'wood';
+        if (inStamp(id, 3377, 20, 4, 5) || inStamp(id, 3361, 20, 8, 6) || id === 2794) return 'stone';
         // The three-tile dock widens at the fishing platform.
         if (mainWood.has(id) || inStamp(id, 3331, 20, 3, 5) || inStamp(id, 3429, 20, 7, 3)) return 'wood';
     }

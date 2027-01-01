@@ -280,8 +280,10 @@ class HeightProxyAtlasTest(unittest.TestCase):
                 ('Desert column', 28, 1280, 64, 94, 7),
                 ('Desert posts', 6, 576, 9, 92, 7),
                 ('Desert fossil', 22, 656, 19, 93, 10),
-                ('Smith barrel', 159, 2096, 148, 442, 5),
-                ('Smith anvil', 159, 2066, 153, 440, 4),
+                ('Smith barrel', 220, 2276, 159, 442, 5),
+                ('Smith anvil', 53, 2709, 154, 439, 4),
+                ('Apothecary counter', 166, 2496, 148, 415, 5),
+                ('Brewing cauldron', 151, 2294, 159, 414, 8),
                 ('Party beach parasol', 17, 396, 62, 441, 6),
             ]
             for name, px, py, tx, ty, depth in samples:
