@@ -151,3 +151,48 @@ test('server ocean spans reproduce the client shoreline without loading client t
     expect(server.sample(30, 15)).not.toBeNull();
     expect(server.sample(3, 15)).toBeNull();
 });
+
+test('GPU effects reach both deployed client formats and invalid overrides block writes', () => {
+    const defaults = {sceneId: '*', cycle: true, dayDarkness: 0, nightDarkness: .8,
+        color: '#123456', music: null, particles: [], gpuEffects: {weather: true, wind: true}};
+    const scene = {...defaults, sceneId: '1', gpuEffects: {wind: false, fireflies: true, light: true}};
+    const doc = {version: 1, atmosphere: [defaults, scene]};
+    const file = path.join(root, 'client/maps/world_client_one.json');
+    const before = fs.readFileSync(file, 'utf8');
+    write('tools/worlds/one.json', {...doc, atmosphere: [{...scene, gpuEffects: {script: true}}]});
+    expect(() => Content.build(root)).toThrow('GPU effects');
+    expect(fs.readFileSync(file, 'utf8')).toBe(before);
+    write('tools/worlds/one.json', doc);
+    expect(Content.build(root)).toBe(3);
+    const map = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const script = {};
+    vm.runInNewContext(fs.readFileSync(file.replace(/\.json$/, '.js'), 'utf8'), script);
+    expect(script.mapData.scenes).toEqual(map.scenes);
+    expect(map.scenes[0].gpuEffects).toEqual({weather: true, wind: false, fireflies: true, light: true});
+    expect(map.scenes[1].gpuEffects).toEqual(defaults.gpuEffects);
+    expect(map.scenes[0].authoringAtmosphere.color).toBe(scene.color);
+
+    const runtime = vm.createContext({_: require('underscore')});
+    const load = name => vm.runInContext(fs.readFileSync(require.resolve('../../client/js/' + name), 'utf8'), runtime);
+    load('lib/class');
+    runtime.define = factory => {runtime.Area = factory();};
+    load('area');
+    runtime.define = (names, factory) => {runtime.Client = factory(...names.map(name => name === 'area' ? runtime.Area : {}));};
+    load('map');
+    const areas = runtime.Client.prototype._getScenes(map);
+    expect(areas['1'].gpuEffects).toEqual(map.scenes[0].gpuEffects);
+    expect(areas['mapmaker-default'].gpuEffects).toEqual(defaults.gpuEffects);
+
+    // Check what the renderer actually receives after a scene transition.
+    const active = new Map(), renderer = {
+        game: {map: {mapId:'one'}}, registerExtension: jest.fn(),
+        setExtensionData(id, data) {if (data) active.set(id, data); else active.delete(id);}
+    };
+    const effects = require('../../client/js/gpueffects');
+    effects.sync(renderer, areas['mapmaker-default'], {ambienceEnabled:true});
+    expect([...active.keys()]).toEqual(['world-weather','world-wind']);
+    effects.sync(renderer, areas['1'], {ambienceEnabled:true});
+    expect([...active.keys()].sort()).toEqual(['world-fireflies','world-light','world-weather']);
+    expect(active.get('world-weather').regions[0]).toMatchObject({width:160,height:160});
+    expect(renderer.registerExtension).toHaveBeenCalledTimes(2);
+});
