@@ -246,6 +246,7 @@
             const visible = box => box.x < x+w && box.y < y+h && box.x+box.w > x && box.y+box.h > y;
             const wet = painter.surfaces.filter(({box, wetPixels}) => visible(box) && (!wetPixels || wetPixels(x,y,w,h)));
             if (!wet.length) {
+                painter.quality = null;
                 painter.actors.clear();
                 painter.marks.length = 0;
                 return;
@@ -270,6 +271,10 @@
             for (const id of painter.stoneImpacts.keys()) if (!active.has(id)) painter.stoneImpacts.delete(id);
             const flying = stones.map(([id, arcs]) => painter.stone(arcs,now,view.reducedMotion,id));
 
+            // Measure only visible detail preparation, never wait on the device.
+            const clock = !view.waterEffects && !view.reducedMotion && root.performance;
+            const start = clock && clock.now();
+            const low = frame.graphics?.quality === 'low';
             const fish = new root.GpuActorBatch(gpu,'waterFish');
             const batch = new root.GpuActorBatch(gpu,'waterDetails');
             fish.translate(-x,-y);
@@ -277,12 +282,14 @@
             for (const surface of wet) {
                 const {area, box, wetPixels} = surface;
                 if (externalOcean && area.kind === 'ocean') continue;
-                if (area.kind === 'ocean') this.ocean.drawFish(fish,surface,screen,view,painter.marks,false,art);
+                if (area.kind === 'ocean') this.ocean.drawFish(fish,surface,screen,view,painter.marks,low,art);
                 if (options.tide !== false && surface.banks) for (const bank of surface.banks) {
                     if (bank.y+44 >= y && bank.y < y+h) root.Ocean.art.breakers(batch,bank,x,x+w,seconds);
                 }
-                painter.surfaceDetails(batch,area,box,screen,tick,time,wetPixels,false,sky);
+                painter.surfaceDetails(batch,area,box,screen,tick,time,wetPixels,low,sky);
             }
+            if (clock) painter.sampleOcean(time, clock.now() - start);
+            else painter.quality = null;
             const roughness = Math.min(1,view.rain || 0);
             if (reflect) for (const source of painter.sources) {
                 if (visible(source.box)) scenery(gpu,input.tileset,source,this.data.columns || input.tileset.width/16,screen,tick,roughness);
@@ -297,7 +304,7 @@
             const {params,buffer,pipeline} = this;
             params.fill(0);
             // 0 disables refraction, 1 draws splash rings, 2 adds the moving light net.
-            params.set([x,y,seconds,options.refraction === false ? 0 : externalOcean ? 1 : 2]);
+            params.set([x,y,seconds,options.refraction === false ? 0 : externalOcean || low ? 1 : 2]);
             let bankCount = 0;
             for (const {area,banks: beaches} of coasts) {
                 for (const bank of beaches) params.set([bank.left,bank.right,bank.y], shoreOffset + 4 * bankCount++);

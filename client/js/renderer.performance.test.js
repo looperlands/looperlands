@@ -3100,3 +3100,20 @@ test('low graphics uses Canvas and skips lighting effects even with all lighting
         shadows: false, playerShadow: false, dynamicLights: false, emissiveGlow: false
     });
 });
+
+test('graphics policy follows the active renderer, water budget and player preferences', () => {
+    const {sandbox} = setup();
+    const policy = vm.runInContext(`(native, packet, view, backend) => {
+        activeCompositor = backend && {backend};
+        nativeWorld = {terrain:{water:{data:waterData,painter:{quality:{low:true}}}},
+            gpu:{device:{features:new Set(['timestamp-query'])}}};
+        return graphicsForFrame({view}, packet, native);
+    }`, sandbox);
+    expect(policy(true, {}, {})).toMatchObject({backend:'webgpu', compute:true, shader:true,
+        timestamps:true, quality:'low', ambience:true});
+    expect(policy(true, {}, {waterEffects:{}}).quality).toBe('high');
+    expect(policy(false, {}, {ambienceEnabled:false}, 'webgl2')).toMatchObject({backend:'webgl2',
+        compute:false, shader:true, timestamps:false, quality:'high', ambience:false});
+    expect(policy(false, {lowGraphics:true}, {reducedMotion:true})).toMatchObject({backend:'canvas',
+        compute:false, shader:false, quality:'low', reducedMotion:true});
+});

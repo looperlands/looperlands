@@ -1544,7 +1544,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                     ...(surfaceMode ? {surfaceMode, surfacePointer} : {}),
                     ...(simulation && {simulation}),
                     ...(surfaceClick && {surfaceClick}),
-                    enhancedLighting,
+                    enhancedLighting, lowGraphics: !!this.lowGraphics,
                     player: {x: player?.x ?? 0, y: player?.y ?? 0},
                     serverTime: this.game.serverTime,
                     worldTime: this.game.getWorldTime(),
