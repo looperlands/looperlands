@@ -3,13 +3,87 @@
     else root.RendererExtensions = factory();
 })(typeof self !== 'undefined' ? self : null, function () {
     const extensions = new Map(), materials = new Map(), groundLightClips = new Map();
+    const hooks = ['prepare', 'beforeLight', 'afterLight', 'composite'];
+    const instances = new Map(), failed = new Set(), retired = [];
+    let device, map, scene, scratch = false;
+
+    function destroy({id, api, state}) {
+        try {api.destroy?.(state);}
+        catch (error) {console.error('Failed to release GPU extension ' + id, error);}
+    }
+
+    function releaseGpu() {
+        for (const effect of instances.values()) destroy(effect);
+        for (const effect of retired.splice(0)) destroy(effect);
+        instances.clear();
+        failed.clear();
+        if (scratch) device.releaseLayer('extensionScratch');
+        scratch = false;
+        device = undefined;
+    }
+
+    function beginGpu(gpu, frame) {
+        const data = frame.extensions || {};
+        if (gpu !== device || map !== frame.mapId || scene !== frame.scene?.id) {
+            releaseGpu();
+            device = gpu;
+            map = frame.mapId;
+            scene = frame.scene?.id;
+        }
+        // A failing callback may already have encoded work. Retire its resources
+        // only after the previous submission, never while building that frame.
+        for (const effect of retired.splice(0)) destroy(effect);
+        for (const [id, effect] of instances) {
+            if (data[id] != null && effect.api === extensions.get(id)?.webgpu) continue;
+            instances.delete(id);
+            destroy(effect);
+        }
+        for (const [id, {webgpu: api}] of extensions) {
+            if (!api || data[id] == null || instances.has(id) || failed.has(id)) continue;
+            try {instances.set(id, {id, api, state: api.create?.(gpu)});}
+            catch (error) {
+                failed.add(id);
+                console.error('Disabled GPU extension ' + id, error);
+            }
+        }
+        if (scratch && !Array.from(instances.values()).some(effect => effect.api.composite)) {
+            device.releaseLayer('extensionScratch');
+            scratch = false;
+        }
+    }
+
+    function runGpu(phase, frame, packet, inputs) {
+        // Registration order is stable even when an effect is re-enabled.
+        if (!instances.size) return;
+        for (const id of extensions.keys()) {
+            const effect = instances.get(id);
+            if (!effect?.api[phase]) continue;
+            const {api, state} = effect;
+            try {
+                const data = frame.extensions[id];
+                if (phase === 'composite') {
+                    scratch = true;
+                    if (api.composite(state, frame, packet, inputs, data,
+                        device.texture('lit'), device.texture('extensionScratch')) === true) {
+                        device.swapTargets('lit', 'extensionScratch');
+                    }
+                } else api[phase](state, frame, packet, inputs, data);
+            } catch (error) {
+                instances.delete(id);
+                retired.push(effect);
+                failed.add(id);
+                console.error('Disabled GPU extension ' + id, error);
+            }
+        }
+    }
+
     // Delay allocating a native emission surface until a visible extension
     // actually requests one. Faulty effects cannot take down the renderer.
     const emission = method => (data = {}, view) => {
         const painters = [];
         if (!view) return painters;
         for (const [id, extension] of extensions) {
-            if (typeof extension[method] !== 'function' || data[id] == null) continue;
+            if (instances.has(id) || typeof extension[method] !== 'function' || data[id] == null) continue;
             try {
                 const painter = extension[method](data[id], view);
                 if (typeof painter !== 'function') continue;
@@ -30,6 +104,7 @@
         return painters;
     };
     return {
+        beginGpu, runGpu, releaseGpu,
         register(id, extension) {
             const layer = extension?.layer;
             if (!/^[a-z][a-z0-9-]*$/.test(id)) throw new Error('Invalid render extension');
@@ -40,6 +115,11 @@
             }
             if (!['background', 'ground', 'entities', 'lighting', 'foreground'].includes(layer) ||
                 typeof (layer === 'entities' ? extension.entries : extension.draw) !== 'function') throw new Error('Invalid render extension');
+            const api = extension.webgpu;
+            if (api && (!hooks.some(name => typeof api[name] === 'function') ||
+                [...hooks, 'create', 'destroy'].some(name => api[name] != null && typeof api[name] !== 'function'))) {
+                throw new Error('Invalid WebGPU extension');
+            }
             extensions.set(id, extension);
             if (extension.clipGroundLight) groundLightClips.set(extension.mapId, extension.clipGroundLight);
         },
@@ -150,7 +230,7 @@
         sorted(data = {}, view) {
             const entries = [];
             for (const [id, extension] of extensions) {
-                if (extension.layer !== 'entities' || data[id] == null) continue;
+                if (instances.has(id) || extension.layer !== 'entities' || data[id] == null) continue;
                 try {
                     for (const entry of extension.entries(data[id], view).slice(0, 512)) {
                         if (!Number.isFinite(entry.y) || typeof entry.draw !== 'function') continue;
@@ -176,7 +256,7 @@
             for (const [id, extension] of extensions) {
                 // A feature can paint lit scenery and a foreground cue from the same frame data.
                 const draw = extension.layer === layer ? extension.draw : layer === 'ground' && extension.drawGround;
-                if (!draw || data[id] == null) continue;
+                if (instances.has(id) || !draw || data[id] == null) continue;
                 context.save();
                 try {
                     const projection = (layer === 'ground' || layer === 'lighting') && !extension.subpixel ? {...view,

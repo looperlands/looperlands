@@ -141,3 +141,62 @@ test('world materials skip invalid or failed samples and allow the next active m
     expect(log).toHaveBeenCalledTimes(1);
     log.mockRestore();
 });
+
+test('native instances follow data, scene, map and device and suppress only their own fallback', () => {
+    const registry = createRegistry(), gpu = {}, draw = jest.fn(), other = jest.fn();
+    const api = {create:jest.fn(() => 'state'), prepare:jest.fn(), destroy:jest.fn()};
+    const frame = {mapId:'a', scene:{id:7}, extensions:{mist:{x:1}, other:{}}};
+    registry.register('mist', {layer:'ground', draw, webgpu:api});
+    registry.register('other', {layer:'ground', draw:other});
+    const paint = () => registry.draw('ground', {save(){},restore(){}}, frame.extensions, {});
+    registry.beginGpu(gpu, frame);
+    registry.beginGpu(gpu, frame);
+    registry.runGpu('prepare', frame, {}, {});
+    expect(api.prepare).toHaveBeenCalledWith('state',frame,{},{},{x:1});
+    paint();
+    expect(draw).not.toHaveBeenCalled();
+    expect(other).toHaveBeenCalledTimes(1);
+    expect(api.create).toHaveBeenCalledTimes(1);
+    frame.scene.id++;
+    registry.beginGpu(gpu, frame);
+    frame.mapId = 'b';
+    registry.beginGpu(gpu, frame);
+    registry.beginGpu({}, frame);
+    expect(api.create).toHaveBeenCalledTimes(4);
+    registry.beginGpu(gpu, {...frame,extensions:{}});
+    registry.releaseGpu();
+    expect(api.destroy).toHaveBeenCalledTimes(4);
+    paint();
+    expect(draw).toHaveBeenCalledTimes(1);
+});
+
+test('native composition swaps completed targets in order and isolates failed hooks', () => {
+    const registry = createRegistry(), targets = {lit:'a',extensionScratch:'b'}, log = [];
+    const gpu = {texture:key=>targets[key], releaseLayer:jest.fn(),
+        swapTargets(a,b){[targets[a],targets[b]] = [targets[b],targets[a]];}};
+    const frame = {extensions:{mist:{},storm:{},rain:{},stars:{}}};
+    const error = jest.spyOn(console,'error').mockImplementation(()=>{});
+    const destroy = jest.fn();
+    for (const id of Object.keys(frame.extensions)) {
+        registry.register(id, {layer:'foreground',draw(){},webgpu:{
+            composite(state,f,p,i,d,source,target) {
+                if (id === 'storm') throw new Error('test');
+                log.push([id,source,target]);
+                return id !== 'rain';
+            },destroy
+        }});
+    }
+    for (let i=0; i<2; i++) {
+        registry.beginGpu(gpu,frame);
+        registry.runGpu('composite',frame,{},{});
+    }
+    expect(error).toHaveBeenCalledTimes(1);
+    error.mockRestore();
+    const order = [['mist','a','b'],['rain','b','a'],['stars','b','a']];
+    expect(log).toEqual([...order,...order]);
+    expect(destroy).toHaveBeenCalledTimes(1);
+    registry.releaseGpu();
+    expect(destroy).toHaveBeenCalledTimes(4);
+    expect(gpu.releaseLayer).toHaveBeenCalledWith('extensionScratch');
+    expect(() => registry.register('bad',{layer:'ground',draw(){},webgpu:{prepare:42}})).toThrow();
+});

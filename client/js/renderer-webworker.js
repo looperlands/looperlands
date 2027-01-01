@@ -1036,6 +1036,7 @@ function renderFrame(packet) {
             return;
         }
         if (!native) {
+            rendererExtensions?.releaseGpu?.();
             if (!contexes.combined) initOriginalLayers(gpuSession.canvas);
             if (!heightShadows && proxyAtlas) heightShadows = new self.HeightShadows.Pass(bodyMap, proxyAtlas);
             if (!waterPainter && waterData?.wet.length) waterPainter = new self.WaterPainter(waterData);
@@ -1427,6 +1428,7 @@ function nativeFailed(error) {
     if (comparison) console.warn('WebGPU renderer unavailable', error);
     self.postMessage({type: 'gpuUnavailable', message: error?.message || 'WebGPU could not render this scene'});
     if (self.GpuWorld) self.GpuWorld.deviceReady = Promise.resolve(null);
+    rendererExtensions?.releaseGpu?.();
     nativeWorld?.gpu.device.destroy();
     nativeWorld = null;
 }
