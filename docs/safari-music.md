@@ -18,3 +18,11 @@ Stream polling starts when the map is ready. Empty responses and disabling Strea
 6. Change maps while a stream request is pending. The old song must not restart. Switch away from Safari and return; paused requested music should recover on return or the next interaction.
 
 Automated tests cover blocked playback, pending and stale attempts, element reuse, readiness, visibility, settings, stream polling, and navigation cleanup. They do not replace an audible retest in native Safari.
+
+## iPhone effects and ambience
+
+On touch devices running Safari, enabling game audio requests the playback audio session when the browser exposes a default session. This lets Web Audio effects and ambience use the same playback category as music in [Silent Mode](https://bugs.webkit.org/show_bug.cgi?id=251532#c6). Disabling game audio returns a session the game selected to its default. Taps reach the audio handlers before game controls can consume them. On return to Safari, the game retries suspended or interrupted audio, with another attempt on the next tap.
+
+When the game acquires the playback session, local music keeps its streaming element and uses a separate gain node for the music slider and fades. This keeps the intended mix when iOS resets the element volume to full during playback. Remote streams stay on their own element because [Web Audio can silence cross-origin sources](https://www.w3.org/TR/webaudio-1.0/#MediaElementAudioSourceNode-security).
+
+On an iPhone, enable **Game audio** and set **Music**, **Sound effects** and **Ambience** above zero. Tap an on-screen control, hit a mob, pick up loot and walk close to an ambient source. Repeat in Silent Mode and after leaving and returning to Safari. Check that lowering Music leaves hits and ambience audible and that muting each channel affects only that channel.

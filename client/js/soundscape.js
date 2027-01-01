@@ -4,6 +4,8 @@
     else root.Soundscape = factory(root.AmbientConfig);
 }(typeof self !== 'undefined' ? self : this, function (Config) {
     'use strict';
+    const unlockEvents = ['pointerdown', 'keydown', 'touchend', 'click'];
+
     // Synthesized fallback textures keep presets available if a recording cannot load.
     function texture(context, preset, random = Math.random) {
         const rate = 22050, seconds = 12;
@@ -47,6 +49,12 @@
     }
 
     class Soundscape {
+        static resumeContext(context) {
+            if (context?.state !== 'suspended' && context?.state !== 'interrupted') return;
+            // Safari can still require a gesture after the page becomes visible.
+            try {context.resume().catch(() => {});} catch (_) { /* Retry on the next gesture. */ }
+        }
+
         constructor(host = window, doc = document, assetRoot = '') {
             this.ambientPath = assetRoot + 'audio/ambient/';
             this.host = host; this.doc = doc; this.voices = new Map(); this.cues = new Set();
@@ -54,6 +62,7 @@
             this.effectsVolume = 1; this.ambientVolume = 1;
             this.unlock = () => {
                 if (!this.enabled || this.doc.hidden || this.destroyed) return;
+                this.onUnlock?.();
                 try {
                     if (!this.context) {
                         const Context = this.host.AudioContext || this.host.webkitAudioContext;
@@ -66,11 +75,15 @@
                         this.ambientBus = this.context.createGain(); this.ambientBus.connect(this.master);
                         this.setVolumes(this.effectsVolume, this.ambientVolume);
                     }
-                    if (this.context.state === 'suspended') this.context.resume().catch(() => {});
+                    Soundscape.resumeContext(this.context);
                 } catch (_) { /* Existing sampled effects remain available without Web Audio. */ }
             };
-            this.visibility = () => {if (this.doc.hidden) this.clear();};
-            for (const event of ['pointerdown', 'keydown', 'touchend']) doc.addEventListener(event, this.unlock);
+            this.visibility = () => {
+                if (this.doc.hidden) this.clear();
+                else if (this.context) this.unlock();
+            };
+            // HUD controls can consume a tap before it bubbles to the document.
+            for (const event of unlockEvents) doc.addEventListener(event, this.unlock, true);
             doc.addEventListener('visibilitychange', this.visibility);
         }
         setEnabled(enabled) {this.enabled = enabled; if (!enabled) this.clear();}
@@ -221,7 +234,7 @@
         }
         destroy() {
             this.clear(); this.destroyed = true;
-            for (const event of ['pointerdown', 'keydown', 'touchend']) this.doc.removeEventListener(event, this.unlock);
+            for (const event of unlockEvents) this.doc.removeEventListener(event, this.unlock, true);
             this.doc.removeEventListener('visibilitychange', this.visibility);
             this.context?.close().catch(() => {}); this.buffers.clear();
         }

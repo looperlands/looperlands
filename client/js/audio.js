@@ -3,7 +3,7 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
     'thunder-sound', 'burrwood-crystal-sounds', 'footstep-sounds', 'new-year-beach-sounds'], function (Area, MusicPlayer, AmbientConfig,
     Soundscape, FishingSounds, bowlingClatter, CabinetCues, thunderSound, CrystalSounds, FootstepSounds, BeachSounds) {
 
-    // Music plays directly on a media element. Positional sounds also pass through
+    // Music streams from a media element. Positional sounds also pass through
     // the Web Audio master and distance attenuation before reaching the listener.
     const BASE_MIX = Object.freeze({music: .035, sound: .09, ambient: 1});
 
@@ -44,6 +44,7 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
 
             this.enabled = true;
             this.soundscape = new Soundscape();
+            this.soundscape.onUnlock = () => Soundscape.resumeContext(window.Howler?.ctx || this.impactContext);
             this.footsteps = new FootstepSounds(this.soundscape);
             this.extension = Detect.canPlayMP3() ? "mp3" : "ogg";
             this.sounds = {};
@@ -126,8 +127,24 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
             this.streamMusic.setVolume(mix);
         },
 
+        // On iOS the default session can silence Web Audio while HTML music keeps playing.
+        setPlaybackSession: function (enabled) {
+            if (!Detect.isSafari() || !window.navigator?.maxTouchPoints) return;
+            try {
+                const session = window.navigator.audioSession;
+                if (enabled && session?.type === 'auto') {
+                    session.type = 'playback';
+                    this.ownsPlaybackSession = session.type === 'playback';
+                } else if (!enabled && this.ownsPlaybackSession) {
+                    this.ownsPlaybackSession = false;
+                    if (session?.type === 'playback') session.type = 'auto';
+                }
+            } catch (_) { /* Audio Session is optional and may be read-only. */ }
+        },
+
         disable: function () {
             this.enabled = false;
+            this.setPlaybackSession(false);
             this.soundscape.setEnabled(false);
             if (this.impactGain) this.impactGain.gain.value = 0;
             _.each(this.sounds, function (channels) {
@@ -159,6 +176,7 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
         enable: function ({showMusicPlayer = false} = {}) {
             this.showMusicPlayer = showMusicPlayer;
             this.enabled = true;
+            this.setPlaybackSession(true);
             this.soundscape.setEnabled(true);
             if (this.impactGain) this.impactGain.gain.value = this.outputVolumes.sound;
             this.soundscape.unlock();
@@ -418,8 +436,7 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
                 const shared = window.Howler?.ctx;
                 const Context = window.AudioContext || window.webkitAudioContext;
                 if (!shared && !this.impactContext && Context) this.impactContext = new Context();
-                const context = shared || this.impactContext;
-                if (context?.state === 'suspended') context.resume().catch(() => {});
+                Soundscape.resumeContext(shared || this.impactContext);
             } catch (_) { /* Hit samples remain available when Web Audio is unsupported. */ }
         },
 
@@ -570,7 +587,8 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
 
         playMusic: function (music) {
             if (this.enabled && !this.streamMusic.active && music) {
-                music.sound = this.musicPlayer.getSound();
+                // Only local tracks can safely use Web Audio. Cross-origin streams can be silenced by CORS.
+                music.sound = this.musicPlayer.getSound(this.ownsPlaybackSession ? this.soundscape.context : null);
                 var fadeIn = music.sound.fadingOut && this.musicPlayer.source === music.src;
                 this.clearFadeIn(music);
                 this.clearFadeOut(music);
