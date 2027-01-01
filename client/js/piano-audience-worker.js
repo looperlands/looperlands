@@ -28,7 +28,7 @@ function drawPianoPlaque(ctx, x, y, {title, startedAt, duration}, now) {
 }
 
 self.RendererExtensions.register('piano-audience', {
-    layer: 'foreground',
+    layer: 'overlay',
     draw(ctx, state, view) {
         const {anchor, notes} = state;
         const x = anchor.x * 16 - view.cameraX;

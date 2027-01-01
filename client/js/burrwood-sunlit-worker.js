@@ -201,5 +201,5 @@
             }
         }
     }
-    return {layer: 'foreground', mapId: 'burrwood', clipGroundLight, drawGround, draw};
+    return {layer: 'overlay', mapId: 'burrwood', clipGroundLight, drawGround, draw};
 });

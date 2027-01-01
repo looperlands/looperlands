@@ -78,7 +78,7 @@
             if (!frame.persistentTracks) simulation = undefined;
             simulation?.prepare(frame, packet, inputs);
             extensions?.runGpu?.('prepare', frame, packet, inputs);
-            const foreground = this.actors.draw(frame, packet, inputs,
+            const display = this.actors.draw(frame, packet, inputs,
                 request && new self.GpuActorBatch(gpu, 'uiForeground'));
             if (frame.persistentTracks) this.surfaces.wildlife?.draw(frame, inputs.landscape, simulation?.flocking, !!simulation?.fauna);
             gpu.flush('actors');
@@ -95,9 +95,16 @@
                 gpu.draw('halo', inputs.landscape.halo, 0, 0, gpu.width, gpu.height, 0, 0, gpu.width, gpu.height);
                 gpu.flush('halo', gpu.texture('lit'), true, gpu.screenPipeline);
             }
-            const {ambience, view, scene, clock, animationClock, weather} = frame;
-            inputs.helpers.drawWorldAmbience(foreground, ambience, view, gpu.outputWidth, gpu.outputHeight, clock, scene);
-            if (weather) inputs.helpers.drawSceneWeather(foreground, frame.weatherScene, view, clock, animationClock, weather);
+            const {ambience, view, scene, clock, animationClock, weather, scale} = frame;
+            const foreground = new self.GpuActorBatch(gpu, 'foreground');
+            const nativeView = {...view, scale:1};
+            inputs.helpers.drawWorldAmbience(foreground, ambience, nativeView, gpu.width, gpu.height, clock, scene);
+            if (weather) inputs.helpers.drawSceneWeather(foreground, frame.weatherScene, nativeView, clock, animationClock, weather);
+            // The same nearest-neighbour enlargement as the lit map, once for
+            // the entire batch. The display queue already owns camera shake.
+            if (gpu.layers.get('foreground')?.count) {
+                display.drawImage(gpu.flush('foreground'), 0, 0, gpu.width * scale, gpu.height * scale);
+            }
             const shake = packet.combatFeedback?.shake;
             if (request) {
                 // Reuse one rendering of foreground wildlife and weather across

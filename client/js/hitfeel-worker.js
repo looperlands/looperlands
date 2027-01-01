@@ -26,6 +26,26 @@
         }else ctx.drawImage(image,sx,sy,sW,sH,dx,dy,dW,dH);
         ctx.restore();
     }
+    // Sample the two-pixel stroke once at native pixel centres. Each cell is
+    // painted only once so the fading slash stays uniformly translucent.
+    const slashPixels = [], outerRadius = 19;
+    for (let y = -outerRadius; y < outerRadius; y++) for (let x = -outerRadius; x < outerRadius; x++) {
+        const radius = Math.hypot(x + .5, y + .5);
+        if (radius >= outerRadius - 2 && radius < outerRadius) {
+            slashPixels.push({x, y, angle: Math.atan2(y + .5, x + .5)});
+        }
+    }
+
+    function drawSlash(ctx, x, y, scale, start) {
+        const turn = 2 * Math.PI;
+        ctx.fillStyle = '#fff2bf';
+        for (const pixel of slashPixels) {
+            if ((pixel.angle - start + turn) % turn <= 1.9) {
+                ctx.fillRect(x + pixel.x * scale, y + pixel.y * scale, scale, scale);
+            }
+        }
+    }
+
     function drawImpacts(ctx,feedback){
         const scale=feedback.scale;
         const point=(x,y)=>[Math.round(x-feedback.cameraX)*scale,Math.round(y-feedback.cameraY)*scale];
@@ -34,8 +54,8 @@
             const progress=impact.age/280;
             if(impact.slash&&impact.age<110){
                 const [x,y]=point(impact.sourceX,impact.sourceY),direction=Math.atan2(impact.dirY,impact.dirX);
-                ctx.globalAlpha=1-impact.age/110;ctx.strokeStyle='#fff2bf';ctx.lineWidth=2*scale;
-                ctx.beginPath();ctx.arc(x,y,18*scale,direction-1+progress,direction+.9+progress);ctx.stroke();
+                ctx.globalAlpha=1-impact.age/110;
+                drawSlash(ctx,x,y,scale,direction-1+progress);
             }
             ctx.globalAlpha=1-progress;
             const travel=(1-Math.pow(1-progress,3))*(impact.critical?22:16);

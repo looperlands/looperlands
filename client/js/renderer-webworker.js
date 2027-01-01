@@ -627,9 +627,15 @@ function drawCanvasLayers(ctx, includeUi, width, height) {
     ctx.globalCompositeOperation = 'source-over';
 }
 
+// Foreground painters work in world pixels. The camera still measures subject
+// bounds and focus in the final, potentially cropped, display coordinates.
+function nativeForegroundView(view, displayWidth, displayHeight) {
+    return {...view, scale: 1, displayScale: view.scale, displayWidth, displayHeight};
+}
+
+let foregroundCanvas;
 function drawWorldEffects(ctx, frame, includeUi) {
     const {scale, view, scene, lightOptions, clock, animationClock, extensions, ambience} = frame;
-    const {width, height} = canvases.combined;
     if (frameTerrainBounce.length && view) {
         ctx.save();
         ctx.scale(scale, scale);
@@ -651,21 +657,38 @@ function drawWorldEffects(ctx, frame, includeUi) {
         drawWorldUi(ctx, view);
         composingWorld = false;
     }
-    if (view?.rain) view.rainGroundAt = terrainCache.get('background')?.rainGroundAt;
-    const foregroundView = {...view, scene, lightIntensity: GLOBAL_LIGHT_INTENSITY,
-        photoSubjects: includeUi ? null : view?.photoSubjects};
+    if (!view) return;
+    const display = {...view, scene, lightIntensity: GLOBAL_LIGHT_INTENSITY,
+        photoSubjects: includeUi ? null : view.photoSubjects};
+    if (view.rain) display.rainGroundAt = terrainCache.get('background')?.rainGroundAt;
+    // Additive lights need the lit world behind them. Labels use display-sized glyphs.
+    rendererExtensions?.draw('overlay', ctx, extensions, display);
+    if (!ambience && !frameWeather && (!rendererExtensions || rendererExtensions.hasForeground?.(extensions) === false)) return;
+
+    // Rasterize the entire foreground on the same grid as the actors, including
+    // scaled atlas crops, rotated particles and strokes. Only zoom the final pixels.
+    const {width, height} = canvases.entities;
+    foregroundCanvas ??= new OffscreenCanvas(width, height);
+    if (foregroundCanvas.width !== width) foregroundCanvas.width = width;
+    if (foregroundCanvas.height !== height) foregroundCanvas.height = height;
+    const foreground = foregroundCanvas.getContext('2d');
+    foreground.imageSmoothingEnabled = false;
+    foreground.clearRect(0, 0, width, height);
+    const foregroundView = nativeForegroundView(display, canvases.combined.width, canvases.combined.height);
     if (frameWeather?.cloudLight || (frameSky && activeCompositor?.shadeForeground)) {
         if (!frameWeather?.cloudLight && activeCompositor?.shadeForegroundSprites) {
             foregroundView.shadeForegroundSprites = sprites => activeCompositor.shadeForegroundSprites(sprites);
         }
         foregroundView.shadePlacedForeground = group => {
-            if (frameWeather?.cloudLight) drawFrameClouds(group, view.cameraX, view.cameraY, scale, 'source-atop');
+            if (frameWeather?.cloudLight) drawFrameClouds(group, view.cameraX, view.cameraY, 1, 'source-atop');
             if (frameSky) return activeCompositor?.shadeForeground?.(group.canvas);
         };
     }
-    rendererExtensions?.draw('foreground', ctx, extensions, foregroundView);
-    drawWorldAmbience(ctx, ambience, view, width, height, clock, scene);
-    if (frameWeather) drawSceneWeather(ctx, frameWeatherScene, view, clock, animationClock, frameWeather);
+    rendererExtensions?.draw('foreground', foreground, extensions, foregroundView);
+    drawWorldAmbience(foreground, ambience, foregroundView, width, height, clock, scene);
+    if (frameWeather) drawSceneWeather(foreground, frameWeatherScene, foregroundView, clock, animationClock, frameWeather);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(foregroundCanvas, 0, 0, width * scale, height * scale);
 }
 
 function resizeWorkerLayers(scale) {

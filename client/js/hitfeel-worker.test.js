@@ -35,23 +35,47 @@ test('flash masks only the sprite and reuses its canvas without reallocating unc
         expect(resize).toHaveBeenCalledTimes(2);
     }finally{delete global.OffscreenCanvas;}
 });
-test('slash arcs follow attack direction in camera coordinates and sparks shrink as they expire',()=>{
-    const ctx={...context(),beginPath:jest.fn(),arc:jest.fn(),stroke:jest.fn(),fillRect:jest.fn()};
+test('a leftward slash wraps across both sides of the attack axis on the same pixel grid at every zoom', () => {
+    const impact = {sourceX: 20.7, sourceY: 30.7, dirX: -1, dirY: 0, age: 55, slash: true, sparks: 0};
+    function pixels(scale) {
+        const opacity = new Set();
+        const ctx = {...context(), fillRect: jest.fn(() => opacity.add(ctx.globalAlpha))};
+        renderer.drawImpacts(ctx, {scale, cameraX: 10.4, cameraY: 20.4, hitFeel: [impact]});
+        expect([...opacity]).toEqual([.5]);
+        const cells = ctx.fillRect.mock.calls.map(([x, y, w, h]) => {
+            expect([w, h]).toEqual([scale, scale]);
+            return [x / scale, y / scale];
+        });
+        expect(new Set(cells.map(String)).size).toBe(cells.length);
+        return cells;
+    }
+    const native = pixels(1);
+    expect(native).toEqual(expect.arrayContaining([[-9, 9], [-8, 10], [-5, 0], [-5, 20]]));
+    expect(native.every(([x, y]) => Number.isInteger(x) && Number.isInteger(y) && x < 10)).toBe(true);
+    expect(pixels(2)).toEqual(native);
+    expect(pixels(3)).toEqual(native);
+});
+test('the slash is drawn behind the sparks and expires before they shrink',()=>{
+    const ctx={...context(),fillRect:jest.fn()};
     const impact={sourceX:20,sourceY:30,x:25,y:32,dirX:0,dirY:1,age:0,slash:true,sparks:12,critical:true};
     const feedback={scale:2,cameraX:10,cameraY:20,hitFeel:[impact]};
     renderer.drawImpacts(ctx,feedback);
-    expect(ctx.arc).toHaveBeenCalledWith(20,20,36,Math.PI/2-1,Math.PI/2+.9);
+    const slash = ctx.fillRect.mock.calls.slice(0, -12);
+    expect(slash).toContainEqual([20, 56, 2, 2]);
+    expect(slash.every(([, y]) => y > 20)).toBe(true);
+    expect(ctx.fillRect.mock.calls.slice(-12).every(call=>call[2]===4&&call[3]===4)).toBe(true);
+    ctx.fillRect.mockClear();
+    renderer.drawImpacts(ctx,{...feedback,hitFeel:[{...impact,age:110}]});
     expect(ctx.fillRect).toHaveBeenCalledTimes(12);
-    expect(ctx.fillRect.mock.calls.every(call=>call[2]===4&&call[3]===4)).toBe(true);
-    ctx.arc.mockClear();ctx.fillRect.mockClear();
+    ctx.fillRect.mockClear();
     renderer.drawImpacts(ctx,{...feedback,hitFeel:[{...impact,age:200,critical:false}]});
-    expect(ctx.arc).not.toHaveBeenCalled();expect(ctx.fillRect).toHaveBeenCalledTimes(12);
+    expect(ctx.fillRect).toHaveBeenCalledTimes(12);
     expect(ctx.fillRect.mock.calls.every(call=>call[2]===2&&call[3]===2)).toBe(true);
     expect(ctx.globalAlpha).toBeCloseTo(1-200/280);
 });
 test('absent impact data draws nothing',()=>{
-    const ctx={...context(),fillRect:jest.fn(),arc:jest.fn()};renderer.drawImpacts(ctx,{scale:2,cameraX:0,cameraY:0});
-    expect(ctx.fillRect).not.toHaveBeenCalled();expect(ctx.arc).not.toHaveBeenCalled();expect(ctx.restore).toHaveBeenCalledTimes(1);
+    const ctx={...context(),fillRect:jest.fn()};renderer.drawImpacts(ctx,{scale:2,cameraX:0,cameraY:0});
+    expect(ctx.fillRect).not.toHaveBeenCalled();expect(ctx.restore).toHaveBeenCalledTimes(1);
 });
 
 test.each([
@@ -59,12 +83,11 @@ test.each([
     [true, ['#24465e', '#eafaff', '#24465e', '#7ac9ed']]
 ])('incoming sparks with deflected=%s use a distinct palette without an outgoing slash', (deflected, palette) => {
     const colors = [];
-    const ctx = {...context(), arc: jest.fn(), fillRect: jest.fn(() => colors.push(ctx.fillStyle))};
+    const ctx = {...context(), fillRect: jest.fn(() => colors.push(ctx.fillStyle))};
     renderer.drawImpacts(ctx, {
         scale: 2, cameraX: 10, cameraY: 20,
         hitFeel: [{x: 25, y: 32, age: 0, slash: false, sparks: 2, incoming: true, deflected}]
     });
-    expect(ctx.arc).not.toHaveBeenCalled();
     expect(colors).toEqual(palette);
     expect(ctx.fillRect.mock.calls[0]).toEqual([38, 26, 4, 4]);
 });

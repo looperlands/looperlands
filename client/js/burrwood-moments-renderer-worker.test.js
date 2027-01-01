@@ -40,6 +40,33 @@ test('a live watch requires the right pose, window and all four corners of the v
     expect(draw(spot,12,native)).toEqual([]);
 });
 
+test.each([1, 2, 3])('native wildlife keeps the shutter focus and clips both far edges at %ix', displayScale => {
+    const {ctx,draw} = setup();
+    const spot = scenes.find(row=>row.id==='stag');
+    const momentSubject = {id:'stag',x:spot.x*16+40,y:spot.y*16+40,width:24,height:32};
+    const pose = {momentSimulation:true,momentSubject,scale:displayScale};
+    ctx.canvas = {width:320*displayScale,height:224*displayScale};
+    const expected = draw(spot,6.5,pose);
+    expect(expected).toHaveLength(1);
+    ctx.canvas = {width:320,height:224};
+    const native = {...pose,scale:1,displayScale};
+    expect(draw(spot,6.5,native)).toEqual(expected);
+    expect(draw(spot,6.5,{...native,cameraX:momentSubject.x-309})).toEqual([]);
+    expect(draw(spot,6.5,{...native,cameraY:momentSubject.y-209})).toEqual([]);
+});
+
+test('a partially visible last pixel cannot complete a wildlife silhouette outside the shutter', () => {
+    const {ctx,draw} = setup();
+    const spot = scenes.find(row=>row.id==='stag');
+    const momentSubject = {id:'stag',x:spot.x*16,y:spot.y*16,width:24,height:32};
+    ctx.canvas = {width:320,height:224};
+    const edge = {momentSimulation:true,momentSubject,scale:1,displayScale:3,
+        cameraX:momentSubject.x-308,cameraY:momentSubject.y-208};
+    expect(draw(spot,6.5,{...edge,displayWidth:960,displayHeight:672})).toHaveLength(1);
+    expect(draw(spot,6.5,{...edge,displayWidth:958,displayHeight:672})).toEqual([]);
+    expect(draw(spot,6.5,{...edge,displayWidth:960,displayHeight:670})).toEqual([]);
+});
+
 test.each(scenes)('the original renderer can draw and photograph $id with reduced motion at its watch point', spot => {
     const {ctx,draw} = setup();
     const hour = {stag:6.5,doe:17.5,koi:8.5,iris:8.5,hollow:2.5}[spot.id] ?? 12;

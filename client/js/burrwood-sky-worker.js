@@ -186,8 +186,8 @@ importScripts('burrwood-sky-art-worker.js');
         }
     }
 
-    function frame(view, scene, x, y, distance) {
-        const {id, preps} = scene, box = Sky.boxes[id], scale = view.scale;
+    function frame(scale, scene, x, y, distance) {
+        const {id, preps} = scene, box = Sky.boxes[id];
         const focus = {x: (x + box.x) * scale, y: (y + box.y) * scale};
         const whole = preps.length > 0 || ['conker', 'friends', 'tea', 'market'].includes(id);
         const points = [];
@@ -221,7 +221,9 @@ importScripts('burrwood-sky-art-worker.js');
         },
         draw(ctx, sky, view) {
             if (view.mapId !== 'burrwood' || !sky.active) return;
-            const width = ctx.canvas.width / view.scale, height = ctx.canvas.height / view.scale;
+            const scale = view.displayScale ?? view.scale;
+            const width = view.displayWidth == null ? ctx.canvas.width / view.scale : view.displayWidth / scale;
+            const height = view.displayHeight == null ? ctx.canvas.height / view.scale : view.displayHeight / scale;
             const bounds = view.scene;
             ctx.imageSmoothingEnabled = false;
             ctx.scale(view.scale, view.scale);
@@ -242,7 +244,7 @@ importScripts('burrwood-sky-art-worker.js');
                 const distance = Math.hypot(view.player.x / 16 - scene.stand.x, view.player.y / 16 - scene.stand.y);
                 if (distance < nearest) {
                     nearest = distance;
-                    target = frame(view, scene, x, y, distance);
+                    target = frame(scale, scene, x, y, distance);
                 }
             }
             if (target) view.photoSubjects.unshift(target);

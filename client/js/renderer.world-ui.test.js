@@ -121,8 +121,9 @@ test('a draw request is acknowledged once the worker composites the destination'
 
 test('world labels stay below lighting and overhead scenery while bars remain above lighting', () => {
     const worker = setup();
+    let surface;
     worker.setExtensions({draw(layer, ctx) {
-        if (layer === 'foreground') ctx.fillRect(1, 2, 3, 4);
+        if (layer === 'foreground') surface = ctx.canvas;
     }});
     worker.send(frame());
 
@@ -135,7 +136,7 @@ test('world labels stay below lighting and overhead scenery while bars remain ab
     const light = worker.operations.findIndex(op => op.canvas === combined && op.method === 'drawImage'
         && op.args[0] === worker.canvases.lighting && op.composite === 'multiply');
     const overlay = copyIndex(ui);
-    const foreground = worker.operations.findIndex(op => op.canvas === combined && op.method === 'fillRect');
+    const foreground = copyIndex(surface);
     expect(names).toBeGreaterThan(-1);
     expect(overhead).toBeGreaterThan(names);
     expect(light).toBeGreaterThan(overhead);
@@ -162,10 +163,10 @@ test('glow affects restored world names but health bars remain on the post-light
     const combined = worker.canvases.combined;
     const copies = worker.operations.filter(op => op.canvas === combined && op.method === 'drawImage');
     expect(copies.map(op => op.composite)).toEqual([
-        'source-over', 'source-over', 'source-over', 'multiply', 'screen', 'source-over'
+        'source-over', 'source-over', 'source-over', 'multiply', 'screen', 'source-over', 'source-over'
     ]);
     expect(copies[1].args[0]).toBe(worker.canvases.text);
-    const ui = copies.at(-1).args[0], glow = copies.at(-2).args[0];
+    const ui = copies.at(-2).args[0], glow = copies.at(-3).args[0], foreground = copies.at(-1).args[0];
     expect(copies.at(-1).alpha).toBe(1);
     expect(glow).toMatchObject({width: 48, height: 48});
     const uiCopies = worker.operations.filter(op => op.canvas === ui && op.method === 'drawImage');
@@ -173,8 +174,9 @@ test('glow affects restored world names but health bars remain on the post-light
         worker.barDraw.mock.calls[0][0].canvas, worker.canvases.highEntities
     ]);
     expect(uiCopies.map(op => op.alpha)).toEqual([1, 1]);
-    expect(worker.operations.indexOf(copies.at(-1))).toBeLessThan(worker.operations.findIndex(op =>
-        op.canvas === combined && op.method === 'fillRect'));
+    expect(foreground.ctx.fillRect).toHaveBeenCalledWith(1, 2, 3, 4);
+    expect(worker.operations.indexOf(copies.at(-2))).toBeLessThan(worker.operations.findIndex(op =>
+        op.canvas === foreground && op.method === 'fillRect'));
     const text = worker.canvases.text.ctx, clears = text.clearRect.mock.calls.length, draws = text.drawImage.mock.calls.length;
     worker.send(frame({hp: 60, time: 100}));
     expect(text.clearRect).toHaveBeenCalledTimes(clears);
@@ -195,6 +197,37 @@ test.each([1, 2, 3])('health bars retain native pixels and camera alignment at d
     const ui = uiSurface(worker);
     expect(ui.ctx.drawImage).toHaveBeenCalledWith(ctx.canvas, 0, 0, 192 / scale, 96 / scale, 0, 0, 192, 96);
     expect(ui.ctx.imageSmoothingEnabled).toBe(false);
+});
+
+test('foreground pixels follow the actor grid through zoom and resize without scaling the UI', () => {
+    const worker = setup(), {combined} = worker.canvases;
+    const registry = require('./render-extensions-worker')();
+    registry.register('pickup', require('./pickup-renderer-worker'));
+    const overlay = jest.fn();
+    registry.register('label', {layer:'overlay', draw:overlay});
+    worker.setExtensions(registry);
+    const pickup = [{x:21, y:32, alpha:1}];
+    let surface;
+    for (const scale of [1, 2, 3, 2]) {
+        const packet = frame({scale, bars:false});
+        worker.send({...packet, extensions:{pickup, label:{}}});
+        const [canvas, ...rect] = combined.ctx.drawImage.mock.lastCall;
+        if (surface) expect(canvas).toBe(surface);
+        surface = canvas;
+        expect(canvas).toMatchObject({width:192 / scale, height:96 / scale});
+        expect(canvas.ctx.imageSmoothingEnabled).toBe(false);
+        expect(canvas.ctx.fillRect).toHaveBeenLastCalledWith(10,12,1,1);
+        expect(rect).toEqual([0,0,192,96]);
+        expect(overlay.mock.lastCall[0]).toBe(combined.ctx);
+        expect(overlay.mock.lastCall[2].scale).toBe(scale);
+    }
+    worker.send({type:'setCanvasSize', width:150, height:75});
+    worker.send({...frame({scale:3}), extensions:{pickup}});
+    expect(surface).toMatchObject({width:50, height:25});
+    expect(combined.ctx.drawImage).toHaveBeenLastCalledWith(surface,0,0,150,75);
+    combined.ctx.drawImage.mockClear();
+    worker.send({...frame({scale:3}), extensions:{pickup:null, label:{}}});
+    expect(combined.ctx.drawImage.mock.calls.some(([image]) => image === surface)).toBe(false);
 });
 
 test('a static name frame stays cached while bar damage trails animate and clean up on departure', () => {

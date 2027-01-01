@@ -34,7 +34,7 @@ const entity = (...drawData) => ({translateX:262,translateY:94,depthY:99,drawDat
 test('native canopy lighting replaces the legacy sunlight overlay on both layers, without mutating the comparison', async () => {
     const {extensions,frame,draw} = await scene();
     const drawGround = jest.fn(), foreground = jest.fn();
-    extensions.register('burrwood-sunlit',{layer:'foreground',drawGround,draw:foreground});
+    extensions.register('burrwood-sunlit',{layer:'overlay',drawGround,draw:foreground});
     frame.extensions['burrwood-sunlit'] = {};
     frame.sunlit = true;
     draw();
@@ -199,7 +199,7 @@ test('foreground effects use the same device uploader on screen and in world pho
     frame.captureOnly = true;
     actor.draw(frame, packet, {extensions}, new Batch(gpu, 'uiForeground'));
     expect(uploads).toEqual([actor.uploadPixels, actor.uploadPixels]);
-    expect(gpu.draw.mock.calls.map(([layer, image]) => [layer, image.label])).toEqual([['ui', 'PixelFX'], ['uiForeground', 'PixelFX']]);
+    expect(gpu.draw.mock.calls.map(([layer, image]) => [layer, image.label])).toEqual([['foreground', 'PixelFX'], ['foreground', 'PixelFX']]);
 });
 
 test('snow is uploaded on movement and the collision mask still excludes blocked tiles', async () => {
@@ -360,9 +360,11 @@ async function photoScene() {
     const transfer = jest.fn(() => 'photo');
     sandbox.OffscreenCanvas = class {transferToImageBitmap = transfer;};
     Object.assign(gpu,{
-        begin(){},present:jest.fn(),encoder:{finish(){}},configure:()=>({getCurrentTexture:()=>({})}),
+        layers:new Map(), begin(){this.layers.clear();},present:jest.fn(),encoder:{finish(){}},configure:()=>({getCurrentTexture:()=>({})}),
         allocate:(name,width,height)=>({name,width,height,destroy:jest.fn()})
     });
+    gpu.draw.mockImplementation(layer => gpu.layers.set(layer, {count:1}));
+    gpu.flush.mockImplementation((name, target) => target || {name, width:gpu.width, height:gpu.height});
     gpu.device.queue.submit = jest.fn();
     gpu.device.queue.onSubmittedWorkDone = jest.fn(() => finished.promise);
     const world = Object.assign(Object.create(sandbox.self.GpuWorld.prototype),{
@@ -370,6 +372,41 @@ async function photoScene() {
     });
     return {sandbox,gpu,world,extensions,frame,view,packet,finished,transfer};
 }
+
+test.each([1, 2, 3])('beach sparks, ambience and rain share one world-resolution pass at %ix', async scale => {
+    const {sandbox,gpu,world,extensions,frame,view,packet} = await photoScene();
+    Object.assign(gpu, {outputWidth: gpu.width * scale, outputHeight: gpu.height * scale});
+    frame.scale = scale;
+    sandbox.self.RendererExtensions = extensions;
+    sandbox.fetch = async () => ({ok:true, blob:async () => ({})});
+    sandbox.createImageBitmap = async () => image();
+    sandbox.importScripts('new-year-beach-worker.js', 'new-year-world-worker.js');
+    expect(extensions.hasForeground({'new-year-world-fireworks':{}})).toBe(true);
+    frame.extensions['new-year-fireworks'] = {sceneId:633, x:58, y:466};
+    Object.assign(view, {scale, cameraX:864, cameraY:7328, sceneId:633, worldTime:3000000 + 13200});
+    packet.combatFeedback = {scale, shake:{x:1,y:-2}, impacts:[]};
+    frame.weather = {};
+    const mist = image(), rain = image();
+    const inputs = {extensions, helpers:{
+        drawWorldAmbience(ctx, state, v, w, h) {
+            expect([v.scale,w,h]).toEqual([1,320,180]);
+            ctx.drawImage(mist,20,10);
+        },
+        drawSceneWeather(ctx, scene, v) {
+            expect(v.scale).toBe(1);
+            ctx.drawImage(rain,30,40);
+        }
+    }};
+    world.draw(frame,packet,inputs);
+    const draws = gpu.draw.mock.calls;
+    const sparks = draws.filter(([,sprite]) => sprite.label === 'Party Beach sparks');
+    expect(sparks.length).toBeGreaterThan(200);
+    expect(sparks.every(([layer]) => layer === 'foreground')).toBe(true);
+    expect(draws.slice(-3,-1).map(([layer,sprite]) => [layer,sprite])).toEqual([['foreground',mist],['foreground',rain]]);
+    expect(draws.at(-1).slice(0,10)).toEqual(['ui', {name:'foreground',width:320,height:180},
+        0,0,320,180,scale,-2*scale,gpu.outputWidth,gpu.outputHeight]);
+    expect(gpu.flush.mock.calls.filter(([name]) => name === 'foreground')).toHaveLength(1);
+});
 
 test.each([0,200])('photo includes foreground subjects, weather and ambience but no UI, exposure %i', async exposure => {
     const {sandbox,gpu,world,extensions,frame,view,packet,finished,transfer} = await photoScene();
@@ -389,7 +426,9 @@ test.each([0,200])('photo includes foreground subjects, weather and ambience but
     frame.captureOnly = !!exposure;
     expect(world.draw(frame,packet,inputs,request)).toBe(!!exposure);
     const sources = name=>gpu.draw.mock.calls.filter(c=>c[0]===name).map(c=>c[1]);
-    expect(sources('uiForeground')).toEqual([bird,mist,rain]);
+    expect(sources('foreground')).toEqual([bird,mist,rain]);
+    expect(sources('uiForeground')).toEqual([{name:'foreground',width:320,height:180}]);
+    expect(gpu.draw.mock.calls.find(c=>c[0]==='uiForeground').slice(2,10)).toEqual([0,0,320,180,0,0,640,360]);
     expect(sources('uiHud')).toEqual(exposure ? [] : [cursor]);
     expect(sources('photo')).toEqual([{width:320,height:180},request.foreground]);
     expect(gpu.present).toHaveBeenCalledTimes(exposure ? 0 : 1);

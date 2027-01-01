@@ -71,7 +71,7 @@ test('a stale forest packet cannot put shafts on another map or over night light
     worker('living-world-worker', {RendererExtensions: registry, SceneWeather: {sunbeams}});
     const ctx = {save() {}, restore() {}, translate() {}, scale() {}};
     const data = {'living-air': {mapId: 'main', sceneId: 628, rays: true}};
-    const draw = change => registry.draw('foreground', ctx, data, {mapId: 'main', sceneId: '628', lightIntensity: .8, clearSky: 1, ...change});
+    const draw = change => registry.draw('overlay', ctx, data, {mapId: 'main', sceneId: '628', lightIntensity: .8, clearSky: 1, ...change});
     draw({mapId: 'other'});
     draw({sceneId: '624'});
     draw({lightIntensity: .2});
@@ -227,7 +227,7 @@ function weatherPasses(options = {}, globals) {
         return view;
     }
     const emissions = (view, changes) => registry.groundEmission(data, {...view, ...changes});
-    const air = (parallaxTime, changes) => registry.draw('foreground', ctx, data,
+    const air = (parallaxTime, changes) => registry.draw('overlay', ctx, data,
         {...frame, parallaxTime, rain: .8, storm: .8, ...changes});
     return {state, ctx, ground, emissions, air, postMessage};
 }
