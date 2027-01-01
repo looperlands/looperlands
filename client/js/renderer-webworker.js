@@ -1036,6 +1036,7 @@ function renderFrame(packet) {
             return;
         }
         if (!native) {
+            rendererExtensions?.releaseGpu?.();
             if (!contexes.combined) initOriginalLayers(gpuSession.canvas);
             if (!heightShadows && proxyAtlas) heightShadows = new self.HeightShadows.Pass(bodyMap, proxyAtlas);
             if (!waterPainter && waterData?.wet.length) waterPainter = new self.WaterPainter(waterData);
@@ -1069,6 +1070,8 @@ function renderFrame(packet) {
     const frame = {view, scale, scene, lightOptions, clock, animationClock, captureOnly: packet.captureOnly, atmosphere: authoredLightAt(scene, clock),
         serverTime: packet.serverTime, mapId: packet.mapId, extensions: frameExtensions, ambience: packet.ambience};
     const shadows = prepareEnvironment(frame, packet, native, viewport);
+    frame.graphics = graphicsForFrame(frame, packet, native);
+    if (view) view.graphics = frame.graphics;
     if (native) {
         activeCompositor = null;
         try {
@@ -1100,7 +1103,7 @@ function renderFrame(packet) {
         } finally {
             composingWorld = false;
         }
-        if (comparison) recordComparison(frameTime, 'webgpu', packet.captureOnly);
+        if (comparison) recordComparison(frameTime, 'webgpu', frame, output, packet.simulation);
         finishDraw();
         return;
     }
@@ -1126,7 +1129,7 @@ function renderFrame(packet) {
     }
     if (comparison) {
         reportArtwork(!!frameTerrainLayers);
-        recordComparison(frameTime, reportedBackend?.backend, packet.captureOnly);
+        recordComparison(frameTime, reportedBackend?.backend, frame, output);
     }
     finishDraw();
 }
@@ -1150,6 +1153,26 @@ function reportRain(mapId, sceneId, rain) {
     if (lastRain && lastRain.intensity === intensity && lastRain.mapId === mapId && lastRain.sceneId === sceneId) return;
     lastRain = intensity ? {mapId, sceneId, intensity} : undefined;
     self.postMessage({type: 'rainfall', rain: lastRain});
+}
+
+// Read the backend that actually started, including mid-session fallback.
+// Keep a single policy for all extensions and both water renderers.
+function graphicsForFrame(frame, packet, native) {
+    const {view, lightOptions} = frame;
+    const backend = native ? 'webgpu' : activeCompositor?.backend || 'canvas';
+    const lowGraphics = !!packet.lowGraphics;
+    const water = nativeWorld?.terrain?.water;
+    const painter = native ? (water?.data === waterData && water?.painter) : waterPainter;
+    const adaptive = !view?.waterEffects && !view?.reducedMotion && painter?.quality?.low === true;
+    return Object.freeze({
+        backend, lowGraphics, compute: native, shader: native || backend === 'webgl2',
+        // Scene effects can follow the world clock without turning on sky lighting.
+        daylight: view?.daylight ?? (frame.scene?.gpuEffects ? sceneDaylight(frame.scene, frame.clock, frame.mapId) : undefined),
+        timestamps: native && !!nativeWorld?.gpu.device.features?.has('timestamp-query'),
+        ambience: view?.ambienceEnabled !== false && lightOptions?.ambience !== false,
+        reducedMotion: !!view?.reducedMotion,
+        quality: lowGraphics || adaptive ? 'low' : 'high'
+    });
 }
 
 function prepareEnvironment(frame, packet, native, viewport) {
@@ -1378,18 +1401,25 @@ function reportArtwork(landscape) {
     self.postMessage({type: 'comparisonArtwork', landscape});
 }
 
-function recordComparison(start, backend, captureOnly) {
-    if (captureOnly) return;
+function recordComparison(start, backend, frame, output, simulation) {
+    if (frame.captureOnly) return;
     const end = performance.now();
     // Batch samples to avoid a worker message on every draw. Count only
     // completed frames and never pool numbers across renderer switches.
-    if (comparison.last !== backend) {
-        comparison.last = backend;
+    const scope = [frame.mapId, frame.view?.sceneId, output.width, output.height, frame.scale].join('/');
+    const key = [backend, scope, simulation?.focus].join('/');
+    if (comparison.last !== key) {
+        comparison.last = key;
         comparison.samples = [];
     }
-    comparison.samples.push([end, end - start]);
+    const sample = [end, end - start];
+    if (backend === 'webgpu') {
+        const {draws, quads, uploads} = nativeWorld.gpu;
+        sample.push(Object.assign(frame.profile || {}, {draws, quads, uploads}));
+    }
+    comparison.samples.push(sample);
     if (comparison.samples.length >= 15) {
-        self.postMessage({type: 'rendererSamples', backend, samples: comparison.samples});
+        self.postMessage({type: 'rendererSamples', backend, scope, focus: simulation?.focus, samples: comparison.samples});
         comparison.samples = [];
     }
 }
@@ -1400,6 +1430,7 @@ function nativeFailed(error) {
     if (comparison) console.warn('WebGPU renderer unavailable', error);
     self.postMessage({type: 'gpuUnavailable', message: error?.message || 'WebGPU could not render this scene'});
     if (self.GpuWorld) self.GpuWorld.deviceReady = Promise.resolve(null);
+    rendererExtensions?.releaseGpu?.();
     nativeWorld?.gpu.device.destroy();
     nativeWorld = null;
 }
@@ -1409,7 +1440,7 @@ function initWebGPU(nativeCanvas) {
         importScripts('gpu-world-worker.js');
         // Optional world extensions can share the same device without
         // acquiring another adapter or owning its lifetime.
-        self.GpuWorld.deviceReady = self.GpuWorld.open(nativeCanvas, nativeFailed).then(world => {
+        self.GpuWorld.deviceReady = self.GpuWorld.open(nativeCanvas, nativeFailed, !!comparison).then(world => {
             if (gpuSession.failed) {
                 world.gpu.device.destroy();
                 return null;

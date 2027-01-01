@@ -79,7 +79,7 @@ server.app.get('/parallax/play/:scene', async (req, res) => {
             gameUrl.searchParams.set('renderer', 'webgl2');
             gameUrl.searchParams.set('weather', destination.effects.rain ? 'rain' : 'clear');
         }
-        if (['webgl2', 'canvas'].includes(req.query.renderer)) gameUrl.searchParams.set('renderer', req.query.renderer);
+        if (['webgl2', 'canvas', 'webgpu'].includes(req.query.renderer)) gameUrl.searchParams.set('renderer', req.query.renderer);
         const weather = req.query.weather ?? destination.weather;
         if (environment.typesForMap(mapId).includes(weather)) gameUrl.searchParams.set('weather', weather);
         const proxyView = req.query.shadowProxies ?? (destination.shadowProxies ? '0' : undefined);

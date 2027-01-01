@@ -73,6 +73,16 @@ The Mapmaker playtest toolbar and Living World previews show completed world fra
 
 For a repeatable GPU comparison, run `NODE_PATH=/tmp/ll-bench/node_modules node bin/benchmark-radiance.js` with an external Playwright install as described in `bin/benchmark-water.js`. The benchmark runs offline in Chrome with a moving camera and 0, 6 or 16 sources. It requires WebGL2 and GPU timer queries. Set `CHROME_PATH` to select a browser and `BASE_REF` to include an earlier Git revision. Results separate CPU submission and GPU time for the compositor. Measure actual gameplay on a phone to include map drawing, UI, device heat and presentation.
 
+### Profile the native WebGPU passes
+
+On localhost, open [Paradise Point](http://127.0.0.1:8141/parallax/play/paradise-point?renderer=webgpu) or [a drier DreamLand view](http://127.0.0.1:8141/parallax/play/dreamland?renderer=webgpu) with the parallax server below. For other maps, add `&renderer=webgpu` to a new local session URL before opening it. The [Burrwood comparison](burrwood.md#compare-the-burrwood-renderers-locally) uses the same profiler. Ordinary sessions request no additional device features.
+
+Select **Benchmark** and stay at the same viewpoint. After a second of warm-up per pass, compare four seconds of worker time and worker frame intervals. Changing the map, scene or render size during sampling invalidates the run. Expand each WebGPU result for the mean per-frame engine counters and optional GPU timings.
+
+- Draws and quads are the renderer’s existing counters. Image uploads count uncached sprite sheets entering the batch, excluding buffer writes. These counters do not cover every custom pass.
+- On devices supporting `timestamp-query`, the worker samples selected render and compute passes at most once every five native frames. Each GPU row reports mean elapsed milliseconds and the number of frames where that pass returned timestamps. Repeated wave steps are summed within their frame. Timer precision varies by browser. Late readbacks are dropped without delaying rendering.
+- Compare **Water surface**, **waterFish** and **waterDetails** near shore. In Burrwood, check **Propagate Burrwood waves** and **Refract Burrwood waves** too. Worker submission time, individual GPU passes and displayed frame cadence are different measurements. The listed passes exclude copies, uninstrumented work and display presentation.
+
 ## Visual checks
 
 - At the cottage after dark, the roof and the grass around the tree were hard to distinguish from their outlines. Cool skylight lifts the midtones away from lamps. Check that the windows stay warm and the black outlines stay black.
@@ -88,9 +98,12 @@ For an image-space effect, use a small pass owned by the compositor. `webgl-devi
 
 ### Moonwave demo
 
-Open [the night playtest](http://127.0.0.1:8139/parallax/play/glow?renderer=webgl2) and click **Moonwave** in the top bar. Walk while it spreads. The seal stays at the cast location, the crest refracts the scene and the light passes behind overhead art. Click again to start a new wave. Reduced motion keeps the seal still. This is a local visual preview with no gameplay or network effects.
+Open [the night playtest](http://127.0.0.1:8141/parallax/play/glow) and check the backend in the top bar. Click **Moonwave** on WebGPU or [pin WebGL2](http://127.0.0.1:8141/parallax/play/glow?renderer=webgl2). Walk while the pulse spreads. The seal stays at the cast location and the crest refracts the scene. Reduced motion keeps the seal still. At [Lava Falls](http://127.0.0.1:8141/parallax/play/lava-falls?explore=1&renderer=webgl2), check that currents keep moving during the cast. Canvas skips the effect. The preview has no gameplay or network effects.
 
-`moonwave-worker.js` shows how to add a WebGL2 material without another full-screen pass. Register a `material` with a shader and a `sample(data, view, mapId)` function. Return four finite numbers for the `effectData` uniform or nothing for an inactive effect. The first active material in registration order supplies `vec3 worldEffect(inout ivec2 pixel)`. It can move the native sampling coordinate within the world texture and returns emitted RGB before labels and overhead art. Only registered worker code supplies GLSL. The compositor caches the shader variant for the current context and keeps the standard lighting program if it fails to compile.
+Use `moonwave-worker.js` as a template. Register a `material` with `sample(data, view, mapId)` returning four finite numbers or nothing for an inactive effect. Only registered worker code supplies shader source. Frame packets supply data.
+
+- **WebGL2** combines each active `shader` in registration order in one world pass. Implement `vec3 worldEffect(inout ivec2 pixel)`, read `effectData` and return emitted RGB. Each material can move the sampling point for the next. Emission adds before labels and overhead art. Keep global declarations unique. The compositor caches the program for each combination and falls back to standard lighting on a compile error.
+- **WebGPU** accepts optional `wgsl` implementing `fn worldEffect(pixel: vec2i, effectData: vec4f) -> WorldEffect`. Return `WorldEffect(point, emission)` with a native pixel coordinate and RGB light. Each ready material gets one pass over the lit world, using the shared scratch texture before HUD rendering. The pass masks overhead art. Compilation is asynchronous and cached per device. A dedicated native shader can instead request a single sample with `materialById(id, data, view, mapId)`, as Lava Falls does for `living-magma`.
 
 ## Multi-map playtest
 
@@ -104,7 +117,7 @@ Both playtests show **FPS** in the top bar. The worker counts completed world dr
 
 ## Living World
 
-All four locations are active during ordinary play on Main. The effects follow the scene in view and the world clock. Forest adds shafts in clear daylight and uses the weather system's own rays during sunny spells. Rain fills puddles across exposed terrain. The cottage has additional hand-placed pools and distant lightning during ordinary rain. Cottage light follows the time of day and the glow setting. Lava Falls uses the WebGL2 material when available. Crystal Beach uses the shared water painter, which also handles water on other maps.
+All four locations are active during ordinary play on Main. The effects follow the scene in view and the world clock. Forest adds shafts in clear daylight and uses the weather system's own rays during sunny spells. Rain fills puddles across exposed terrain. The cottage has additional hand-placed pools and distant lightning during ordinary rain. Cottage light follows the time of day and the glow setting. Lava Falls shares its material clock and controls across WebGPU and WebGL2. Crystal Beach uses the shared water painter, which also handles water on other maps.
 
 The scene picker, individual switches, time and weather overrides and FPS counter are local playtest controls. To check regular play on the local server, start a session and keep only the `sessionId` query parameter in the game URL. In Town, watch pools grow through rain and storms, then shrink during the following fog.
 

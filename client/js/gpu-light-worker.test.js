@@ -147,12 +147,16 @@ test('Main lava uses the map cutout and the material clock, then clears both on 
     Object.assign(frame.view, {mapId:'main', sceneId:631, cameraX:1.75, cameraY:3.2, parallaxTime:750});
     frame.groundMask = {createView: jest.fn()};
     frame.extensions = {river:true,'living-magma':{mapId:'main',sceneId:631,heat:true,currents:true}};
+    const unrelated = jest.fn(() => [10, 20, .5, 1]);
+    input.extensions.register('wave', {layer: 'material', sample: unrelated, shader: 'other'});
+    frame.extensions.wave = {};
     input.extensions.register('river', {
         layer: 'background', draw() {},
         backgroundEmission: () => ctx => ctx.fillRect(5, 6, 32, 16),
         terrainIllumination: () => [{x:32,y:16,w:80,h:64,radius:36,intensity:.75}]
     });
     draw();
+    expect(unrelated).not.toHaveBeenCalled();
     expect(gpu.rect).toHaveBeenCalledWith('backgroundEmission', 5, 6, 32, 16, [0,0,0,1]);
     expect(frame.groundMask.createView).toHaveBeenCalledTimes(1);
     expect(writes.scene[0].data.slice(26,42)).toEqual([1,0,32,16,112,80,2,3,.75,3,32,16,112,80,36,.75]);

@@ -59,5 +59,54 @@
         light += ice * seal * (1.0 - smoothstep(.26, .77, t));
         return light * energy;
     }`;
-    return {layer: 'material', sample, shader};
+
+    const wgsl = `
+    fn band(d: f32, width: f32) -> f32 {
+        return 1.0 - smoothstep(0.0, width, abs(d));
+    }
+
+    fn stars(local: vec2f, t: f32, wake: f32) -> f32 {
+        let p = local + vec2f(0, floor(t * 36.0));
+        let cell = floor(p / 19.0);
+        let seed = fract(sin(dot(cell, vec2f(41.3, 73.7))) * 4375.3);
+        let center = floor(vec2f(seed, fract(seed * 26.0)) * 13.0) + 3.0;
+        let q = abs(p - 19.0 * cell - center);
+        let glint = pow(max(0.0, sin(t * 17.0 + seed * 31.0)), 4.0);
+        let crossLight = step(min(q.x, q.y), .1) * step(max(q.x, q.y), glint * 3.0);
+        return (crossLight + .26 * band(length(q), 4.0)) * (.25 + glint) * wake;
+    }
+
+    fn worldEffect(pixel: vec2i, effectData: vec4f) -> WorldEffect {
+        let local = vec2f(pixel) - effectData.xy;
+        let plane = local * vec2f(1.0, 1.55);
+        let d = length(plane);
+        let t = effectData.z;
+        let angle = atan2(plane.y, plane.x + .001);
+        let radius = 30.0 + 300.0 * t * (1.3 - .3 * t);
+        let ripple = sin(angle * 9.0 + t * 10.0) + sin(angle * 5.0 - t * 13.0);
+        let front = d - radius - ripple * 2.0;
+        let wake = smoothstep(-105.0, -16.0, front) * (1.0 - smoothstep(-16.0, 3.0, front));
+        let energy = effectData.w;
+        var point = pixel;
+        if (t > 0.0) {
+            let shift = (4.0 * band(front + 4.0, 15.0) - 2.5 * band(front - 7.0, 8.0)
+                - 2.0 * band(front + 21.0, 13.0)) * energy;
+            point += vec2i(round(local * shift / max(d, 1.0)));
+        }
+
+        let ice = vec3f(.51, .99, 1.0);
+        let blue = vec3f(.04, .50, .98);
+        let violet = vec3f(.51, .16, 1.0);
+        var light = ice * band(front, 2.6) + blue * (.54 * band(front, 14.0) + .22 * band(front, 34.0));
+        light += violet * (.60 * band(front + 15.0 + ripple * 2.0, 3.0) + .23 * wake);
+        light += vec3f(.97, .97, .71) * stars(local, t, wake);
+
+        let sector = fract((angle + t * 1.4 + .3927) / .7854) * .7854 - .3927;
+        let gem = abs(vec2f(sin(sector), cos(sector)) * d - vec2f(0.0, 26.0));
+        let seal = band(d - 21.0, 1.5) + .7 * band(d - 31.0, 1.7)
+            + band(gem.x * 1.5 + gem.y - 4.0, 1.6) + .28 * band(d - 26.0, 11.0);
+        light += ice * seal * (1.0 - smoothstep(.26, .77, t));
+        return WorldEffect(point, light * energy);
+    }`;
+    return {layer: 'material', sample, shader, wgsl};
 });

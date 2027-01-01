@@ -38,7 +38,7 @@
         };
     }
 
-    const fragment = shader => `#version 300 es
+    const fragment = (shader, count) => `#version 300 es
     precision highp float;
     precision highp int;
     uniform sampler2D world, labels, overhead, lighting, openings, cells, probes;
@@ -48,7 +48,7 @@
     uniform ivec4 lightBounds;
     const vec3 luma = vec3(.24, .65, .11);
     out vec4 pixel;
-    ${shader ? 'uniform vec4 effectData;' + shader : ''}
+    ${shader ? 'uniform vec4 effectData' + (count > 1 ? '[' + count + ']' : '') + ';\n' + shader : ''}
 
     vec4 over(vec4 front, vec4 back) {
         return front + back * (1.0 - front.a);
@@ -182,7 +182,7 @@
 
     function worldPass(gl) {
         const {Pass, Texture} = root.WebGLDevice;
-        const compile = shader => new Pass(gl, fragment(shader), {world: 0, labels: 1, overhead: 2, lighting: 3, openings: 4},
+        const compile = (shader, count) => new Pass(gl, fragment(shader, count), {world: 0, labels: 1, overhead: 2, lighting: 3, openings: 4},
             ['showLabels', 'placed', 'radiance', 'lightBounds', 'cells', 'probes', 'outputSize', 'night', 'sunlight', 'skyX', 'atmosphere', 'offset', 'effectData']);
         const standard = compile(), variants = new Map();
         const world = new Texture(gl, 0), labels = new Texture(gl, 1);
@@ -196,7 +196,7 @@
             const {material, skyX = 0, cameraX = 0, cameraY = 0, atmosphere = false, bloom = true} = environment;
             const shader = material?.shader;
             if (shader && !variants.has(shader)) {
-                try {variants.set(shader, compile(shader));}
+                try {variants.set(shader, compile(shader, material.values.length / 4));}
                 catch (error) {
                     // A broken optional effect must not disable world lighting.
                     variants.set(shader, standard);

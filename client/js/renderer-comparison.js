@@ -30,14 +30,55 @@ define(function () {
             (times.reduce((a,b) => a + b, 0) / times.length).toFixed(2), p95(times), p95(intervals)];
     }
 
+    // Each entry is [worker end, worker duration, optional native counters].
+    // Readbacks belong to their sampled frame. A missing measurement is not a zero.
+    function gpuMetrics(samples) {
+        const frames = samples.map(sample => sample[2]).filter(Boolean);
+        if (!frames.length) return;
+        const mean = values => values.reduce((sum,n) => sum + n, 0) / values.length;
+        const counts = ['draws','quads','uploads'].map(key => mean(frames.map(f => f[key])).toFixed(1));
+        const values = new Map();
+        for (const frame of frames) {
+            for (const [label, ms] of Object.entries(frame.passes || {})) {
+                if (!values.has(label)) values.set(label, []);
+                values.get(label).push(ms);
+            }
+        }
+        const passes = Array.from(values, ([label, times]) => [label, mean(times).toFixed(3), times.length]);
+        return {counts, passes};
+    }
+
+    function showProfile(notice, name, profile) {
+        if (!profile) return;
+        const {counts, passes} = profile;
+        const details = document.createElement('details');
+        const summary = document.createElement('summary');
+        summary.textContent = name + ' · mean per frame · ' + counts[0] + ' draws · ' +
+            counts[1] + ' quads · ' + counts[2] + ' image uploads';
+        details.append(summary);
+        if (!passes.length) details.append('GPU timestamps unsupported or no samples returned.');
+        else {
+            const table = document.createElement('table');
+            for (const row of [['GPU pass','Mean ms','Samples'], ...passes]) {
+                const tr = table.insertRow();
+                for (const value of row) tr.insertCell().textContent = value;
+            }
+            details.append(table);
+        }
+        notice.append(details);
+    }
+
     function start(game, query) {
         const {webgpu: comparison, worker} = game.renderer;
         const surfaces = query.get('surfaces') === '1';
         const world = query.has('simulation');
-        const landscape = game.worldFx.burrwoodGPU;
+        const general = !query.has('spot') && !surfaces && !world;
         const state = {enabled: !comparison.error && query.get('art') !== 'original', cast: 0, elements: 0};
-        landscape.preview = state;
-        if (landscape.map) game.renderer.setExtensionData('burrwood-webgpu', state);
+        if (!general) {
+            const landscape = game.worldFx.burrwoodGPU;
+            landscape.preview = state;
+            if (landscape.map) game.renderer.setExtensionData('burrwood-webgpu', state);
+        }
         const style = document.createElement('link');
         style.rel = 'stylesheet';
         style.href = 'css/burrwood-webgpu.css';
@@ -46,7 +87,7 @@ define(function () {
         root.id = 'burrwood-gpu';
         if (surfaces) root.className = 'surface-preview';
         if (world) root.className = 'world-preview';
-        root.setAttribute('aria-label', 'Burrwood renderer comparison');
+        root.setAttribute('aria-label', 'World renderer comparison');
         root.innerHTML = `
             <div class="gpu-controls">
               <button class="gpu-power" title="Switch renderer without moving (G)">
@@ -97,6 +138,9 @@ define(function () {
         const test = get('test'), notice = get('notice'), art = get('art');
         const surface = get('surfaces'), legend = get('legend'), camera = get('camera');
         const toggle = get('world'), isolate = get('isolate');
+        if (general) {
+            for (const control of [art, spot, sky]) control.style.display = 'none';
+        }
         let baseline = query.get('baseline') === '1';
         function applySimulation() {
             game.renderer.simulation = baseline ? null : {focus:isolate.value, clearing:sky.value === 'clearing'};
@@ -224,13 +268,13 @@ define(function () {
                     'Move the cursor over water or wet ground for ripples. Press Y to cycle surfaces, materials, normals and off.';
                 legend.hidden = surface.disabled || mode !== 2;
             }
-            test.disabled = !comparison.ready || !backend || state.enabled !== activeArt || (world && !native);
+            test.disabled = !comparison.ready || !backend || (!general && state.enabled !== activeArt) || (world && !native);
             sky.disabled = spot.disabled = !!run;
             art.disabled = !!run || !!error || !!landscapeError;
             test.textContent = run ? 'Stop' : 'Benchmark';
             if (error) message('Using the original renderer. ' + error);
             else if (landscapeError) message('Using original art. ' + landscapeError);
-            else if (state.enabled && activeArt === false) message('Original art while the main landscape loads or is unavailable here.');
+            else if (!general && state.enabled && activeArt === false) message('Original art while the main landscape loads or is unavailable here.');
         }
         function end() {
             if (run && world) {
@@ -241,8 +285,16 @@ define(function () {
             message('');
             show();
         }
-        function measure(backend, samples) {
+        function measure(backend, samples, scope, focus) {
             if (!run || (world ? backend !== 'webgpu' : run.second !== (backend === 'webgpu'))) return;
+            if (world && focus !== (run.second ? isolate.value : undefined)) return;
+            run.scope ??= scope;
+            if (run.scope !== scope || (run.backend && run.backend !== backend)) {
+                end();
+                message('View or renderer changed. Restart the benchmark.');
+                return;
+            }
+            run.backend = backend;
             const name = world ? run.second ? 'Effects on' : 'Baseline' : run.second ? 'WebGPU' : original(backend);
             run.start ??= samples[0][0];
             const elapsed = samples.at(-1)[0] - run.start;
@@ -252,8 +304,9 @@ define(function () {
                 ' · ' + (elapsed < 1000 ? 'Warming up' : Math.max(0, Math.ceil(5 - elapsed / 1000)) + ' s'));
             if (elapsed < 5000 || run.frames.length < 2) return;
             const row = [name, ...metrics(run.frames)];
+            const profile = gpuMetrics(run.frames);
             if (!run.second) {
-                run = {initial: run.initial, second: true, frames: [], row};
+                run = {initial: run.initial, second: true, frames: [], row, profile, scope};
                 if (world) {
                     baseline = false;
                     applySimulation();
@@ -262,6 +315,7 @@ define(function () {
                 return;
             }
             const rows = [run.row, row];
+            const first = run.profile;
             end();
             const table = document.createElement('table');
             table.style.cssText = 'width:100%;margin-bottom:6px;line-height:1.55';
@@ -275,6 +329,8 @@ define(function () {
             close.onclick = () => message('');
             notice.prepend(table);
             notice.append(' ', close);
+            showProfile(notice, rows[0][0], first);
+            showProfile(notice, name, profile);
         }
         test.onclick = () => {
             if (run) return end();
@@ -290,7 +346,8 @@ define(function () {
             art.blur();
             refresh();
         };
-        weather();
+        if (general) game.localPreviewWeather = query.get('weather') || '';
+        else weather();
         sky.onchange = () => {weather(); sky.blur(); refresh();};
         power.onclick = () => {comparison.enabled = !comparison.enabled;};
         fold.onclick = () => {
@@ -322,7 +379,7 @@ define(function () {
             if (data.type === 'comparisonArtwork') {
                 activeArt = data.landscape;
                 live = [];
-                if (run && state.enabled !== activeArt) end();
+                if (run && !general && state.enabled !== activeArt) end();
                 if (!run) message('');
                 show();
             }
@@ -333,7 +390,7 @@ define(function () {
                 end();
             }
             if (data.type === 'rendered' && game.map?.mapId) {
-                const away = game.map.mapId !== 'burrwood';
+                const away = !general && game.map.mapId !== 'burrwood';
                 if (away && run) end();
                 if (root.hidden !== away || (surfaces && mobileLayout !== game.renderer.mobile)) {
                     root.hidden = away;
@@ -352,9 +409,9 @@ define(function () {
             live = live.slice(-60);
             const [fps, workerTime] = metrics(live);
             get('rate').textContent = fps + ' fps · ' + workerTime + ' ms';
-            measure(data.backend, data.samples);
+            measure(data.backend, data.samples, data.scope, data.focus);
         });
         show();
     }
-    return {start, metrics};
+    return {start, metrics, gpuMetrics};
 });
