@@ -118,11 +118,14 @@
             if (!spot || bookState.done.includes(spot.id) || !book.ready(spot.id,view.worldTime)) return;
             const subject = view.momentSimulation ? view.momentSubject : fallback(ctx,view,spot.id);
             if (!view.photoSubjects || subject?.id!==spot.id) return;
-            const {scale} = view;
+            // The shutter measures the enlarged output, even when the foreground is drawn at 1x.
+            const scale = view.displayScale ?? view.scale;
+            const width = view.displayWidth ?? ctx.canvas.width*scale/view.scale;
+            const height = view.displayHeight ?? ctx.canvas.height*scale/view.scale;
             const x = (subject.x+Math.round(-view.cameraX))*scale;
             const y = (subject.y+Math.round(-view.cameraY))*scale;
             const w = (subject.width-1)*scale/2, h = (subject.height-1)*scale/2;
-            if (x<w || y<h || x+w>=ctx.canvas.width || y+h>=ctx.canvas.height) return;
+            if (x<w || y<h || x+w>=width || y+h>=height) return;
             // Keep the entire silhouette in the shutter crop, including the
             // last duckling and the tips of the wings in a passing formation.
             view.photoSubjects.unshift({id:'moment:'+spot.id,focus:{x,y},whole:true,

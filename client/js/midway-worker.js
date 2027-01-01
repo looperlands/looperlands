@@ -31,7 +31,7 @@
     self.RendererExtensions.register('midway-screens', {
         layer: 'foreground',
         draw(ctx, displays, view) {
-            // Foreground is at presentation resolution, so miniatures retain detail.
+            // Project each miniature onto the cabinet’s world pixel grid.
             const scale = view.scale;
             ctx.imageSmoothingEnabled = false;
             for (const display of displays) {

@@ -495,7 +495,7 @@
         }
         if (state.snowCover && ground.snow > 0) settledSnow(ctx, view, ground.snow);
     }});
-    registry.register('living-air', {layer: 'foreground', draw(ctx, state, view) {
+    registry.register('living-air', {layer: 'overlay', draw(ctx, state, view) {
         if (!inScene(state, view)) {strike = null; return;}
         const t = seconds(view);
         if (state.rays && view.lightIntensity > .45 && view.clearSky > 0) {

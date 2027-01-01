@@ -227,6 +227,20 @@ test('placed foliage uses the enhanced surface when available and the original g
     expect(s.ctx.drawImage).toHaveBeenLastCalledWith(shadePlacedForeground.mock.lastCall[0].canvas, 0, 0);
 });
 
+test.each(['shadeForegroundSprites', 'shadePlacedForeground'])('%s copies the native WebGL viewport without scaling or stale borders', async method => {
+    const s = setup();
+    Object.assign(s.layer, {placed:true, factorX:1, factorY:1, width:64, height:64});
+    s.state.scenes[0].placements = [{x:245, y:300}];
+    await ready(s);
+    const display = {width:960, height:720};
+    const view = {...s.view, [method]: () => display};
+    s.renderer.foreground(s.ctx, s.state, view);
+    expect(s.ctx.drawImage).toHaveBeenLastCalledWith(display, 0, 480, 320, 240, 0, 0, 320, 240);
+    Object.assign(s.ctx.canvas, {width:480, height:360});
+    s.renderer.foreground(s.ctx, s.state, view);
+    expect(s.ctx.drawImage).toHaveBeenLastCalledWith(display, 0, 360, 480, 360, 0, 0, 480, 360);
+});
+
 test('foreground sprite batches reuse the same displayed crowns and preserve intervening mist', async () => {
     const s = setup(), scene = s.state.scenes[0];
     const crown = {...s.layer, placed:true, width:53, height:41, factorX:1.02, factorY:1,

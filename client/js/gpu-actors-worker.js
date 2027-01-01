@@ -194,12 +194,12 @@
                 labels(ui, renderData.find(c => c?.type === 'text'));
                 this.bars.draw(ui,bars,view,view.healthTime || 0,view.reducedMotion);
             }
-            // Foreground subjects must be drawn exactly once, including while
-            // the shutter is using a wider view than the player's display.
-            const foreground = photoForeground || ui;
-            extensions?.draw('foreground',foreground,data,{...view,scene:frame.scene,
-                uploadEffect:this.uploadPixels,lightIntensity:frame.lightIntensity ?? 1});
-            if (frame.captureOnly) return foreground;
+            const display = photoForeground || ui;
+            const projection = {...view, scene:frame.scene, uploadEffect:this.uploadPixels, lightIntensity:frame.lightIntensity ?? 1};
+            extensions?.draw('overlay', display, data, projection);
+            extensions?.draw('foreground', new Batch(gpu,'foreground'), data,
+                nativeForegroundView(projection, gpu.outputWidth, gpu.outputHeight));
+            if (frame.captureOnly) return display;
             const hud = new Batch(gpu,'uiHud');
             if (feedback?.shake) hud.translate(feedback.shake.x*scale,feedback.shake.y*scale);
             drawCombatFeedback(hud,feedback);
@@ -208,7 +208,7 @@
             const cursor = renderData.find(c => c?.cursor !== undefined);
             if (cursor) gpu.draw('uiHud',inputs.cursors[cursor.name],0,0,14*cursor.os,14*cursor.os,
                 cursor.mx,cursor.my,14*cursor.s,14*cursor.s);
-            return foreground;
+            return display;
         }
     }
     root.GpuActors = GpuActors;

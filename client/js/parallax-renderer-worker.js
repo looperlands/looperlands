@@ -450,6 +450,14 @@
         return group;
     }
 
+    function drawForegroundGroup(ctx, image) {
+        const {width, height} = ctx.canvas;
+        // WebGL shades only the bottom-left native viewport of its display canvas.
+        if (image.width > width || image.height > height) {
+            ctx.drawImage(image, 0, image.height - height, width, height, 0, 0, width, height);
+        } else ctx.drawImage(image, 0, 0);
+    }
+
     function compositeForegroundGroup(ctx, layers, view) {
         const quads = [];
         if (view.shadeForegroundSprites) {
@@ -461,7 +469,7 @@
             if (quads.every(quad => quad.image.width && quad.image.height)) {
                 const shaded = view.shadeForegroundSprites(quads);
                 if (shaded) {
-                    ctx.drawImage(shaded, 0, 0);
+                    drawForegroundGroup(ctx, shaded);
                     return;
                 }
             }
@@ -474,7 +482,7 @@
                 drawQuad(target, quad?.image.width ? quad : spriteQuad(sprite, view.scale, layer));
             }
         }
-        if (view.shadePlacedForeground) ctx.drawImage(view.shadePlacedForeground(target) ?? foregroundGroup, 0, 0);
+        if (view.shadePlacedForeground) drawForegroundGroup(ctx, view.shadePlacedForeground(target) ?? foregroundGroup);
     }
 
     // Emission is a second sampling of the SAME moving background; the worker
@@ -538,7 +546,7 @@
                 const sprites = layer.placed && placedSprites(layer, scene, view, clip, time);
                 if (sprites && !sprites.length) continue;
                 // Only combine adjacent placed art. A passing mist or bird keeps its position
-                // in the layer order. Display resolution preserves fractional crown sway.
+                // in the layer order.
                 if (group && !sprites) {
                     compositeForegroundGroup(ctx, group, view);
                     group = null;

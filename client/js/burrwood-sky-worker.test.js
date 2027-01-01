@@ -64,6 +64,13 @@ test.each(Sky.scenes)('the suggested $id position frames a pending subject at re
             if (px >= x && px < x + w && py >= y && py < y + h) inside++;
         }
         expect(inside).toBeGreaterThanOrEqual(subject.points.length / 2 * (subject.whole ? 1 : .25));
+        view.displayScale = scale;
+        view.displayWidth = ctx.canvas.width;
+        view.displayHeight = ctx.canvas.height;
+        view.scale = 1;
+        ctx.canvas = {width: 480, height: 224};
+        render();
+        expect(view.photoSubjects[0]).toEqual(subject);
         sky.done = [id];
         render();
         expect(view.photoSubjects.some(s => s.id === subject.id)).toBe(false);

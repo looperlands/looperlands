@@ -1880,7 +1880,9 @@ test('combat labels render above foreground overlays every frame without clearin
         expect(ctx.drawImage.mock.calls.at(-1)[0]).toBe(label.canvas);
         expect(ctx.clearRect).toHaveBeenCalledTimes(1);
         expect(ctx.translate).toHaveBeenCalledWith(6,-3);
-        expect(ctx.drawImage.mock.invocationCallOrder.at(-1)).toBeGreaterThan(ctx.fillRect.mock.invocationCallOrder.at(-1));
+        const [foreground] = ctx.drawImage.mock.calls.at(-2);
+        expect(foreground.ctx.fillRect).toHaveBeenCalledWith(1,2,3,4);
+        expect(ctx.drawImage.mock.invocationCallOrder.at(-1)).toBeGreaterThan(foreground.ctx.fillRect.mock.invocationCallOrder.at(-1));
     }
     expect(message.renderData.find(data=>data.type==='entities').cameraX).toBe(0);
 });
@@ -2436,7 +2438,6 @@ test('emission follows multiply, precedes foreground, and leaves legacy name lab
     const worker = setup(), packet = frame(0, 0, 1, [{text: 'Lamp', x: 120, y: 120}]), events = [];
     const ctx = worker.canvases.combined.ctx;
     ctx.drawImage.mockImplementation(image => events.push({image, operation: ctx.globalCompositeOperation}));
-    ctx.fillRect.mockImplementation(() => events.push({foreground: true}));
     vm.runInContext("rendererExtensions = {draw(layer,ctx){if(layer==='foreground')ctx.fillRect(1,2,3,4);}}", worker.sandbox);
     worker.send({type: 'setLights', lights: [{x: 40, y: 40, intensity: 0, shadow: 0,
         glowIntensity: .3, glowRadius: 18, animation: 'fire'}]});
@@ -2447,7 +2448,7 @@ test('emission follows multiply, precedes foreground, and leaves legacy name lab
     expect(events[3]).toEqual({image: worker.canvases.lighting, operation: 'multiply'});
     const glow = events[4], scratch = glow.image;
     expect(glow.operation).toBe('screen');
-    expect(events[5]).toEqual({foreground: true});
+    expect(events[5].image.ctx.fillRect).toHaveBeenCalledWith(1,2,3,4);
     expect(vm.runInContext('worldUiScratch.canvas', worker.sandbox)).toBeUndefined();
     const exclusions = scratch.ctx.drawImage.mock.calls.map(([image]) => image);
     expect(exclusions).toContain(worker.canvases.highEntities);
@@ -2688,7 +2689,9 @@ test('a nearby prepared scene sets the shutter focus and appears in the clean ca
     const [{bitmap, focus, subjects}] = port.postMessage.mock.lastCall;
     expect(focus).toEqual({x: (240 + 8) * 3, y: (112 + 32 + 8 - 11) * 3});
     expect(subjects).toEqual([expect.objectContaining({id: 'sky:dive', focus, whole: true})]);
-    expect(bitmap.photo.ctx.drawImage.mock.calls.map(([image]) => image)).toContain(worker.sandbox.self.BurrwoodSkyArt.kingfisher);
+    const [foreground, ...bounds] = bitmap.photo.ctx.drawImage.mock.lastCall;
+    expect(bounds).toEqual([0,0,1440,672]);
+    expect(foreground.ctx.drawImage.mock.calls.map(([image]) => image)).toContain(worker.sandbox.self.BurrwoodSkyArt.kingfisher);
     expect(worker.canvases.combined.ctx.drawImage).not.toHaveBeenCalled();
 });
 

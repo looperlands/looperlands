@@ -42,17 +42,17 @@ function frame(layer, overrides, translation = {e: 0, f: 0}) {
 }
 
 test('zooming in draws only the original sunlight strips crossing the rounded viewport', () => {
-    const wide = frame('foreground').strips;
-    const crop = frame('foreground', {scale: 6, cameraX: 232.51, cameraY: 164.49});
+    const wide = frame('overlay').strips;
+    const crop = frame('overlay', {scale: 6, cameraX: 232.51, cameraY: 164.49});
     const visible = wide.filter(s => s.right > 233 && s.left < 393 && s.bottom > 164 && s.top < 276);
     expect(visible.some(s => s.top < 164)).toBe(true);
     expect(visible.some(s => s.left < 233)).toBe(true);
     expect(crop.strips).toEqual(visible);
-    const shake = frame('foreground', {scale: 6, cameraX: 235, cameraY: 163}, {e: 12, f: -6});
+    const shake = frame('overlay', {scale: 6, cameraX: 235, cameraY: 163}, {e: 12, f: -6});
     expect(shake.strips).toEqual(visible);
 });
 
-test.each(['ground', 'foreground'])('%s follows outdoor sunlight at native and display resolution', layer => {
+test.each(['ground', 'overlay'])('%s follows outdoor sunlight at native and display resolution', layer => {
     const ctx = frame(layer, {scene: {x: 8, y: 5, width: 20, height: 14}});
     expect(ctx.rect).toHaveBeenCalledWith(8, 8, 320, 224);
     expect(ctx.translate).toHaveBeenCalledWith(-120, -72);
@@ -69,8 +69,8 @@ test('the canopy is reused and reduced motion freezes both sunlight and pollen',
     const ground = frame('ground', still(0)).drawImage.mock.calls[0];
     expect(ground[0]).toBe(frame('ground', still(2200)).drawImage.mock.calls[0][0]);
     expect(frame('ground', still(2200)).drawImage.mock.calls[0]).toEqual(ground);
-    const rays = frame('foreground', still(0)).fillRect.mock.calls;
+    const rays = frame('overlay', still(0)).fillRect.mock.calls;
     expect(rays.length).toBeGreaterThan(0);
-    expect(frame('foreground', still(2200)).fillRect.mock.calls).toEqual(rays);
-    expect(frame('foreground', {parallaxTime: 2200}).fillRect.mock.calls).not.toEqual(rays);
+    expect(frame('overlay', still(2200)).fillRect.mock.calls).toEqual(rays);
+    expect(frame('overlay', {parallaxTime: 2200}).fillRect.mock.calls).not.toEqual(rays);
 });

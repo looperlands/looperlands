@@ -5,7 +5,7 @@
         if (!root.AttackWarning) importScripts('attackwarning-worker.js');
         const renderer = factory(root.MobHealthBars, root.AttackWarning);
         root.RendererExtensions.register('combat-prototype-ground', {layer:'ground', draw:renderer.ground});
-        root.RendererExtensions.register('combat-prototype', {layer:'foreground', draw:renderer.draw});
+        root.RendererExtensions.register('combat-prototype', {layer:'overlay', draw:renderer.draw});
     }
 })(typeof self !== 'undefined' ? self : null, function(HealthBars, Warning) {
     const healthBars = new HealthBars.Bars();

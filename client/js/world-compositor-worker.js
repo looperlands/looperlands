@@ -82,7 +82,6 @@
         // A one-texel rim follows the same east/west direction as the cast
         // shadows. Sample each plane independently to keep roofs over labels.
         ivec2 facing = ivec2(round(clamp(skyX, -1.0, 1.0)), -1);
-        if (placed) facing *= max(ivec2(1), outputSize / textureSize(lighting, 0));
         vec3 adjacent = texelFetch(layer, clamp(p + facing, ivec2(0), textureSize(layer, 0) - 1), 0).rgb;
         float edge = smoothstep(.14, .43, dot(art.rgb - adjacent, luma));
         vec3 rim = edge * (gold * sun * .28 + sky * moon * .17);
@@ -154,8 +153,8 @@
         vec2 uv = (vec2(p) + .5) / vec2(size);
         vec2 cell = (vec2(p + (offset & 3)) + .5) / 4.0;
         float opening = texture(openings, cell / vec2(textureSize(openings, 0))).r - .5;
-        // Placed parallax has its own night brightness and smooth motion at
-        // display resolution. Only sky light reaches it from this field.
+        // Placed parallax has its own night brightness. Only sky light reaches
+        // it from this field.
         if (placed) {
             pixel = shade(world, screen, vec3(1), opening, vec4(0), uv);
             return;
@@ -245,14 +244,16 @@
             program.draw();
         }
 
-        // Adjacent placed sprites share one group. Reuse this frame's lighting
-        // and material program, preserving the world texture for the next draw.
+        // Reuse the display framebuffer, rendering into its bottom-left corner
+        // at the same resolution as the world and its light field.
         function drawForeground(canvas, sprites) {
             foreground ??= new Texture(gl, 0);
+            const {width, height} = world;
             gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-            if (sprites) paintSprites(foreground, sprites, canvas.width, canvas.height);
+            if (sprites) paintSprites(foreground, sprites, width, height);
             else foreground.upload(canvas);
-            const u = program.begin(canvas.width, canvas.height);
+            const u = program.begin(width, height);
+            gl.uniform2i(u.outputSize, width, height);
             gl.uniform1i(u.placed, true);
             program.draw();
         }

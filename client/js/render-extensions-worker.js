@@ -162,7 +162,7 @@
                 else extensions.delete(id);
                 return;
             }
-            if (!['background', 'ground', 'entities', 'lighting', 'foreground'].includes(layer) ||
+            if (!['background', 'ground', 'entities', 'lighting', 'foreground', 'overlay'].includes(layer) ||
                 typeof (layer === 'entities' ? extension.entries : extension.draw) !== 'function') throw new Error('Invalid render extension');
             const api = extension.webgpu;
             if (api && (!hooks.some(name => typeof api[name] === 'function') ||
@@ -196,6 +196,12 @@
         readsTerrain(data = {}) {
             for (const [id, extension] of extensions) {
                 if (data[id] != null && extension.terrainVariant) return true;
+            }
+            return false;
+        },
+        hasForeground(data = {}) {
+            for (const [id, extension] of extensions) {
+                if (extension.layer === 'foreground' && data[id] != null && !instances.has(id)) return true;
             }
             return false;
         },

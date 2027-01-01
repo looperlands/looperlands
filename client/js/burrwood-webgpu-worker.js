@@ -498,7 +498,7 @@
     }
 
     self.RendererExtensions.register('burrwood-webgpu', {
-        layer: 'foreground',
+        layer: 'overlay',
         terrainLayers(data, view) {
             try {return engine?.landscape(data, view);} catch (error) {stop(error);}
         },
