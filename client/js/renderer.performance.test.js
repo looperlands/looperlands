@@ -3109,7 +3109,7 @@ test('graphics policy follows the active renderer, water budget and player prefe
         activeCompositor = backend && {backend};
         nativeWorld = {terrain:{water:{data:waterData,painter:{quality:{low:true}}}},
             gpu:{device:{features:new Set(['timestamp-query'])}}};
-        return graphicsForFrame({view, clock: 50*60000, mapId:'main'}, packet, native);
+        return graphicsForFrame({view, scene:{gpuEffects:{fireflies:true}}, clock:50*60000, mapId:'main'}, packet, native);
     }`, sandbox);
     expect(policy(true, {}, {})).toMatchObject({backend:'webgpu', compute:true, shader:true,
         timestamps:true, quality:'low', ambience:true, daylight:0});
