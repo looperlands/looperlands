@@ -1,0 +1,359 @@
+PXA 2
+SIZE 48 32
+NAME "Potion shop • The moon kettle"
+PAL #120f20 #291726 #391d23 #52202a #602925 #813725 #9b4529 #b1512d #c26033 #d2713b #df874c #f6a551 #613931 #825248 #c68460 #f6c989 #f6db9d #fff1cf #fffdfa #161a2e #282240 #221e3c #454268 #776684 #b4b0ba #008c99 #327466 #26be8b #275034 #437226 #68a639 #b2dd49 #8a710f #e19619 #ffc537 #ffdc62 #6c1733 #a4103e #df1047 #ff4170 #ff989d #432731 #225370 #3c6454 #605640 #9d8077 #5e4169 #b27669
+LAYER vessel "Kettle and backdrop" 1 0
+LAYER waves "Potion surface" 1 0
+LAYER fizz "Bubbles" 1 0
+LAYER magic "Starlight" 1 0
+
+PART kettle 48 32
+SPAN 0 0 cc000XXGYXXXX92001jORVjVjDj0JJ0ibecbcbccaN0JJ06Z
+SPAN 0 1 cc02198BXXXXX62111QjQUXPNgg0111iaccacbbcaN01106Z
+SPAN 0 2 cc041W8XXXXX7814417iNUDhii70443fj5ffbCfCkN04316Z
+SPAN 0 3 b13551255554401552JhhhhhhS045641iNNiikNNi024316Z
+SPAN 0 4 99999999999999999999999999999999999999999888826Z
+SPAN 0 5 55555555655555555555555555555555555555545545416Z
+SPAN 0 6 22222222222222222222222222211111111001111110006Z
+SPAN 0 7 44444444442434444444344443333333310555045444455B
+SPAN 0 8 12211111111111111111111111111111107FBBEABBBBB9B9
+SPAN 0 9 4CCCfffff33333333333333333333fff07GB996799998798
+SPAN 0 10 676103C55555555555556655C55C7CC408Z765424444433B
+SPAN 0 11 072U13C65555655556655666CC55555407B610000000006B
+SPAN 0 12 U0UU03C55565555555665666C555555408B712f34333f06B
+SPAN 0 13 U2UU11111366555555556555C555543C168512f33333f06B
+SPAN 0 14 TVTU0TUUU055555555555555C25554CC17B61233f3fff132
+SPAN 0 15 SVT1TUTU2055555558554332221CCC5C07B6123433fff01B
+SPAN 0 16 0TSJTTUS1C55556536100000110111fa07B61244330001BC
+SPAN 0 17 T0SSUU001C5554001Dkk1kNjjNkMkKC10C961f3421881A41
+SPAN 0 18 UTTTTUTTT0330KfkkEkf1fkkKKKLKkEDkf021fff08FB2B2A
+SPAN 0 19 USJUVUUTTT00kkkfLf1L1L11111L1LCfKDkf01ff0AB71831
+SPAN 0 20 JSS0TUU0S0JkkLJ11000100000011211J1KkM01f0A950282
+SPAN 0 21 0TTT0JS000kkJJ001bbbbbbbbbbbbbb111JJMM0108950029
+SPAN 0 22 1UUU0SJ00Dk1J13bbccccccccccbcccbb20J1kK00A950101
+SPAN 0 23 0VUU0TUS0lk10bccccbbcccccccccbcccbb11kM009950146
+SPAN 0 24 0UUU0SST0lk1bccccccccccccccccccccbcb1kM009950149
+SPAN 0 25 S0UT0STT0flk1bccccccccccccccccccccb1kk1058950148
+SPAN 0 26 T100001000ilif1bccccccccccccccccc1KkkK0007850002
+SPAN 0 27 ST0S220MM01KljNk1aabccccccccc211kNNkKJ0LK05502US
+SPAN 0 28 0T1S00MK120JKiEljjNCfffKKKKLiDjjDDKJ0000L10a01UU
+SPAN 0 29 0T100LK0AB500JKKlEjEBBBBBBBBljDL1L100LDf0L02000T
+SPAN 0 30 A9772K1987C00000111ffKKKKKKKKKLJ000012fC2J021UT1
+SPAN 0 31 988741C51198JLJ00001111L11110000JJJJ8C10CK0fSUUT
+ENDPART
+PART fleck 1 1
+SPAN 0 0 H
+ENDPART
+PART shine 1 1
+SPAN 0 0 I
+ENDPART
+PART twinkle 3 3
+SPAN 1 0 e
+SPAN 0 1 dHd
+SPAN 1 2 d
+ENDPART
+PART star 5 5
+SPAN 2 0 d
+SPAN 2 1 e
+SPAN 0 2 eHHHd
+SPAN 2 3 e
+SPAN 2 4 d
+ENDPART
+PART flare 5 5
+SPAN 2 0 d
+SPAN 1 1 dHd
+SPAN 0 2 eHIHe
+SPAN 1 3 dHd
+SPAN 2 4 d
+ENDPART
+PART dot 1 1
+SPAN 0 0 e
+ENDPART
+PART ether 3 3
+SPAN 1 0 e
+SPAN 0 1 Hcd
+SPAN 1 2 b
+ENDPART
+PART bead 4 4
+SPAN 1 0 de
+SPAN 0 1 Hedc
+SPAN 0 2 dccb
+SPAN 1 3 bd
+ENDPART
+PART drop 5 5
+SPAN 1 0 edd
+SPAN 0 1 Heccd
+SPAN 0 2 dcccb
+SPAN 0 3 bccdb
+SPAN 1 4 bbb
+ENDPART
+PART pearl 7 6
+SPAN 2 0 eddc
+SPAN 1 1 eHdddc
+SPAN 0 2 eedcccd
+SPAN 0 3 ddcccdb
+SPAN 1 4 bccddb
+SPAN 2 5 bbba
+ENDPART
+PART pearlBig 8 8
+SPAN 2 0 eedd
+SPAN 1 1 eHddddc
+SPAN 0 2 deddcccd
+SPAN 0 3 ddcbbcdc
+SPAN 0 4 dccbcddb
+SPAN 0 5 bccddedb
+SPAN 1 6 bcdddb
+SPAN 2 7 bbba
+ENDPART
+PART puff 8 7
+SPAN 2 0 eddd
+SPAN 1 1 eHddccc
+SPAN 0 2 deeccccd
+SPAN 0 3 dccbbccd
+SPAN 0 4 bccbccdb
+SPAN 1 5 bccddb
+SPAN 2 6 bbbb
+ENDPART
+PART burst 9 8
+SPAN 2 0 d...e
+SPAN 2 1 e
+SPAN 8 2 H
+SPAN 0 3 d
+SPAN 7 5 ed
+SPAN 2 6 e
+SPAN 5 7 d
+ENDPART
+PART embers 10 8
+SPAN 3 0 e
+SPAN 9 1 d
+SPAN 0 3 d
+SPAN 7 6 e
+SPAN 3 7 d
+ENDPART
+PART bud 4 2
+SPAN 1 0 ed
+SPAN 0 1 dccd
+ENDPART
+PART bulge 7 4
+SPAN 2 0 edd
+SPAN 1 1 eHdcd
+SPAN 0 2 deccccd
+SPAN 0 3 ccccccb
+ENDPART
+PART crest 4 3
+SPAN 1 0 ed
+SPAN 0 1 eHdd
+SPAN 0 2 dccd
+ENDPART
+PART wake 8 3
+SPAN 2 0 edde
+SPAN 0 1 db....cd
+SPAN 2 2 dddd
+ENDPART
+PART ripple 11 3
+SPAN 2 0 ddd..dd
+SPAN 0 1 ed........d
+SPAN 1 2 dd....dd
+ENDPART
+PART eddy 10 3
+SPAN 1 0 d...dcd
+SPAN 0 1 d........d
+SPAN 2 2 dd..d
+ENDPART
+PART shoal 5 3
+SPAN 1 0 ddc
+SPAN 0 1 d...d
+SPAN 1 2 ded
+ENDPART
+PART crescent 4 3
+SPAN 1 0 de
+SPAN 0 1 e
+SPAN 0 2 d
+ENDPART
+PART half 3 1
+SPAN 0 0 ded
+ENDPART
+PART curl 4 3
+SPAN 1 0 d
+SPAN 0 1 d..d
+SPAN 1 2 dd
+ENDPART
+
+ANIM brew "Simmer" 8
+FRAME brew1 120 CLEAR
+CEL vessel
+USE pot kettle 0 0
+CEL waves
+USE swell ripple 19 23
+USE edge dot 16 25
+USE edgeR half 30 24
+USE flicker half 17 26
+USE current dot 31 22
+USE foam dot 28 26
+CEL fizz
+USE ruby pearl 20 14
+USE rubyLight shine 22 15
+USE small ether 13 11
+USE smallR crest 29 21
+CEL magic
+USE north star 16 7
+USE west dot 13 15
+USE east twinkle 28 9
+FRAME brew2 120 CLEAR
+CEL vessel
+USE pot kettle 0 0
+CEL waves
+USE swell eddy 19 23
+USE edge half 15 25
+USE edgeR shoal 29 23
+USE flicker half 18 26
+USE foam half 27 26
+CEL fizz
+USE ruby pearlBig 19 11
+USE rubyLight shine 21 12
+USE small twinkle 13 10
+USE smallR bead 29 18
+CEL magic
+USE north twinkle 17 8
+USE west twinkle 12 14
+USE east fleck 29 10
+FRAME brew3 120 CLEAR
+CEL vessel
+USE pot kettle 0 0
+CEL waves
+USE swell half 23 24
+USE edge curl 15 23
+USE edgeR curl 29 23
+USE flicker dot 19 26
+USE current half 29 22
+USE foam half 28 26
+CEL fizz
+USE ruby pearlBig 20 9
+USE rubyLight shine 22 10
+USE small dot 14 10
+USE smallR drop 29 17
+CEL magic
+USE north dot 18 9
+USE west star 11 13
+USE east dot 29 10
+FRAME brew4 120 CLEAR
+CEL vessel
+USE pot kettle 0 0
+CEL waves
+USE swell dot 24 24
+USE edge crescent 15 23
+USE edgeR half 30 25
+USE current dot 30 22
+USE foam dot 29 26
+CEL fizz
+USE ruby puff 21 9
+USE rubyLight shine 23 10
+USE small bud 15 22
+USE smallR drop 28 15
+CEL magic
+USE west flare 11 13
+FRAME brew5 120 CLEAR
+CEL vessel
+USE pot kettle 0 0
+CEL waves
+USE swell fleck 24 24
+USE edge half 16 24
+USE edgeR dot 31 25
+USE flicker dot 20 26
+USE current dot 30 22
+USE foam dot 29 26
+CEL fizz
+USE ruby burst 21 7
+USE small crest 15 21
+USE smallR bead 27 13
+CEL magic
+USE west star 11 13
+FRAME brew6 120 CLEAR
+CEL vessel
+USE pot kettle 0 0
+CEL waves
+USE swell half 23 24
+USE edge shoal 15 23
+USE flicker half 20 26
+USE current half 29 22
+USE foam half 28 26
+CEL fizz
+USE ruby embers 20 6
+USE small bead 15 19
+USE smallR ether 28 12
+CEL magic
+USE west twinkle 12 14
+USE east dot 29 10
+FRAME brew7 120 CLEAR
+CEL vessel
+USE pot kettle 0 0
+CEL waves
+USE swell shoal 22 23
+USE edge curl 15 23
+USE edgeR dot 31 25
+USE flicker half 20 26
+USE current half 30 22
+USE foam half 28 26
+CEL fizz
+USE ruby bud 22 22
+USE small bead 15 17
+USE smallR twinkle 27 11
+CEL magic
+USE north dot 18 9
+USE west dot 13 15
+USE east twinkle 28 9
+FRAME brew8 120 CLEAR
+CEL vessel
+USE pot kettle 0 0
+CEL waves
+USE swell half 23 24
+USE edge half 16 25
+USE edgeR half 30 25
+USE flicker dot 20 26
+USE current dot 31 22
+USE foam dot 28 26
+CEL fizz
+USE ruby bulge 21 20
+USE rubyLight shine 23 21
+USE small drop 14 15
+USE smallR dot 28 11
+CEL magic
+USE north fleck 18 9
+USE east star 27 8
+FRAME brew9 120 CLEAR
+CEL vessel
+USE pot kettle 0 0
+CEL waves
+USE swell wake 20 23
+USE edge dot 17 25
+USE edgeR curl 29 23
+USE flicker dot 19 26
+USE current dot 31 22
+CEL fizz
+USE ruby puff 20 18
+USE rubyLight shine 23 19
+USE small drop 13 14
+CEL magic
+USE north twinkle 17 8
+USE east flare 27 8
+FRAME brew10 120 CLEAR
+CEL vessel
+USE pot kettle 0 0
+CEL waves
+USE swell wake 20 23
+USE edgeR crescent 29 23
+USE flicker half 17 26
+USE current dot 31 22
+USE foam dot 28 26
+CEL fizz
+USE ruby pearl 21 16
+USE rubyLight shine 23 17
+USE small bead 13 12
+USE smallR bud 29 22
+CEL magic
+USE north flare 16 7
+USE west dot 13 15
+USE east star 27 8
+BONE ruby fizz ruby PARENT -
+BONE rubyLight fizz rubyLight PARENT ruby
+END
