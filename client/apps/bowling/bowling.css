@@ -19,7 +19,7 @@ button{cursor:pointer;background:var(--brass);color:#28192a;border:2px solid #ff
 button:hover:not(:disabled){background:#ffe5a7}
 button:active:not(:disabled){border-bottom-width:2px;border-top-width:4px}
 button:disabled{opacity:.52;cursor:default}
-button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+button:focus-visible,input:focus-visible,#modes button:focus{outline:2px solid var(--cyan);outline-offset:2px}
 #versus,#leave{color:#ffead0;background:#49334f;border-color:#956884;border-bottom-color:#251a35}
 #versus:hover,#leave:hover{background:#5b3e60}
 #modes{display:flex;flex-wrap:wrap;gap:6px}

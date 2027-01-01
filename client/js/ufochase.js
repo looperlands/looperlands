@@ -87,6 +87,14 @@ define(['ufochase-engine'], function (createArena) {
             this.updateView(game.currentTime);
         }
 
+        handleGamepad(button, down) {
+            if (!down) return;
+            if (button === 'b') return this.leave();
+            if (button === 'a' && this.run.phase !== 'playing') return this.start();
+            if (button === 'x' && !this.card.hidden) return this.openLeaderboard();
+            if (['up','down','left','right'].includes(button)) this.steer(button);
+        }
+
         beginTransition(entering) {
             this.transition = {entering, startedAt:this.game.currentTime,
                 duration:this.game.app.settings.getReducedMotion() ? 120 : 180};
@@ -340,7 +348,10 @@ define(['ufochase-engine'], function (createArena) {
             }
             if (!this.transition && this.introAt != null && time >= this.introAt) {
                 this.introAt = null;
-                this.showCard('Collect the gold','Steer with arrows, WASD or swipes. Blue potions let you catch UFOs for 10 seconds.','Start chase');
+                const controls = this.game.gamepadListener?.isActive()
+                    ? 'A start · Stick or D-pad to steer · X scores · B exit.'
+                    : 'Steer with arrows, WASD or swipes.';
+                this.showCard('Collect the gold',controls + ' Blue potions let you catch UFOs for 10 seconds.','Start chase');
             }
             if (!this.scene) {
                 this.scene = this.arenaScene;

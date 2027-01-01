@@ -128,7 +128,7 @@
             sign('YOU  ' + score[0], 38, top, 80, teams[0]);
             sign('ROUND ' + game.round + '/' + game.rounds, width / 2, top, 90, cream);
             sign('TUMBLE  ' + score[1], width - 42, top, 88, teams[1]);
-            sign('X', width + 19, bottom, 24, cream);
+            sign(game.gamepad ? 'B' : 'X', width + 19, bottom, 24, cream);
             const label = (team ? 'Tumble’s roll ' : 'Your roll ') + (Math.floor(turn / 2) + 1) + '/' + throws;
             if (phase === 'aim') {
                 // The rail is part of the map. Its painted controls and input
@@ -137,7 +137,7 @@
                 const track = powerRight - powerLeft, filled = Math.round(track * game.power / 100);
                 plank(-6, bottom - 14, 104, 29);
                 text(label, 46, bottom - 6, teams[0]);
-                text('Tap to aim ↑↓', 46, bottom + 6, cream);
+                text(game.gamepad ? '↑↓ Aim' : 'Tap to aim ↑↓', 46, bottom + 6, cream);
                 plank(99, bottom - 14, rollLeft - 101, 29);
                 text('← Power ' + game.power + '% →', powerLeft + track / 2, bottom - 6, cream);
                 box(powerLeft - 3, bottom + 1, track + 6, 10, ink);
@@ -150,7 +150,7 @@
                 box(rollLeft + 2, bottom - 12, buttonWidth - 4, 24, game.power ? '#176653' : '#504452');
                 box(rollLeft + 2, bottom - 12, buttonWidth - 4, 2, game.power ? teams[0] : '#94878c');
                 text('ROLL', rollLeft + buttonWidth / 2, bottom - 5, game.power ? gold : cream);
-                text('Space', rollLeft + buttonWidth / 2, bottom + 6, cream);
+                text(game.gamepad ? 'A' : 'Space', rollLeft + buttonWidth / 2, bottom + 6, cream);
                 ctx.restore();
                 return;
             }
@@ -164,9 +164,9 @@
             }
             if (phase === 'complete') {
                 const result = score[0] === score[1] ? 'Tie' : score[0] > score[1] ? 'You win!' : 'Tumble wins!';
-                sign(result + ' · Rematch?', width / 2, bottom, 174, gold);
+                sign(result + (game.gamepad ? ' · A Rematch' : ' · Rematch?'), width / 2, bottom, 174, gold);
             } else if (phase === 'round') {
-                sign('Tap for next round', width / 2, bottom, 152, gold);
+                sign(game.gamepad ? 'A for next round' : 'Tap for next round', width / 2, bottom, 152, gold);
             } else sign(label, width / 2, bottom, 138, teams[team]);
             ctx.restore();
         }

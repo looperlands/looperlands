@@ -121,6 +121,13 @@ define(['../../shared/js/burrwood-brewing', 'burrwood-brew-sounds', 'burrwood-bo
         const watch = setInterval(tick, 250);
         find('.exit').onclick = close;
         dialog.oncancel = e => {e.preventDefault(); close();};
+        dialog.gamepadSession = {
+            handleGamepad(button, down) {
+                if (!down) return;
+                if (button === 'b') close();
+                else game.app.menuNavigation.navigateDialog(dialog, button);
+            }
+        };
         for (const event of ['click', 'mousemove', 'touchstart', 'touchmove', 'keydown', 'keyup']) {
             dialog.addEventListener(event, e => e.stopPropagation());
         }

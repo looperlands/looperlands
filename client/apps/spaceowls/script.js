@@ -131,11 +131,12 @@ function randBonusDelay() {
 
   const held = new Set();
   const playKeys = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight", "Space"]);
-  const firing = () => held.has("Space") || held.has("TouchFire");
+  const fireKeys = ["Space", "TouchFire", "PadFire"];
+  const firing = () => fireKeys.some(key => held.has(key));
 
   function pressPlayControl(key) {
     if (running && !held.has(key)) {
-      const fire = key === "Space" || key === "TouchFire";
+      const fire = fireKeys.includes(key);
       window.LooperArcadeGuest.send('cabinet-cue', {cue:'button', level:fire ? 3 : 1});
     }
     held.add(key);
@@ -630,6 +631,21 @@ function hideLeaderboard() {
   }
 
   // ---------- Input ----------
+  const padKeys = {left: "PadLeft", right: "PadRight", up: "PadUp", down: "PadDown", a: "PadFire"};
+  function resetGamepad() {
+    for (const key of Object.values(padKeys)) held.delete(key);
+  }
+  window.LooperArcadeGuest.onGamepad((button, down) => {
+    if (!down) return held.delete(padKeys[button]);
+    if (gameOver || !cabinetScreen.classList.contains("gameplay-active")) {
+      if (button === "a") {
+        if (gameOver) restartGameAfterGameOver();
+        else startGame();
+      } else if (button === "x" && looper.globalScores) leaderboardBtn.click();
+      return;
+    }
+    if (Object.hasOwn(padKeys, button)) pressPlayControl(padKeys[button]);
+  }, resetGamepad);
   window.addEventListener("keydown", e=>{
     const typingField = e.target && (
       e.target.tagName === "INPUT" ||
@@ -705,6 +721,7 @@ function buildBunkers(force = false) {
 
   function returnToGameHome() {
     cancelAllLoops();
+    resetGamepad();
 
     running = false;
     gameOver = false;
@@ -978,10 +995,10 @@ function buildBunkers(force = false) {
   }
 
   function movePlayer(dt) {
-    const left = held.has("KeyA") || held.has("ArrowLeft") || held.has("TouchLeft");
-    const right = held.has("KeyD") || held.has("ArrowRight") || held.has("TouchRight");
-    const up = held.has("KeyW") || held.has("ArrowUp");
-    const down = held.has("KeyS") || held.has("ArrowDown");
+    const left = held.has("KeyA") || held.has("ArrowLeft") || held.has("TouchLeft") || held.has("PadLeft");
+    const right = held.has("KeyD") || held.has("ArrowRight") || held.has("TouchRight") || held.has("PadRight");
+    const up = held.has("KeyW") || held.has("ArrowUp") || held.has("PadUp");
+    const down = held.has("KeyS") || held.has("ArrowDown") || held.has("PadDown");
     const dx = Number(right) - Number(left), dy = Number(down) - Number(up);
     if (!dx && !dy) return false;
     const distance = player.speed * dt / Math.hypot(dx, dy);
@@ -1210,6 +1227,7 @@ function loseLife() {
 // ---------- Game Over Screen ----------
 function showGameOver() {
   if (gameOver) return;
+  resetGamepad();
   window.LooperArcadeGuest.send("result", {play, score, level});
   if (looper.globalScores) {
     globalScoresButton.hidden = false;

@@ -184,13 +184,39 @@
         event.target.tabIndex = 0;
         focusIndex = index;
     });
-    board.addEventListener('keydown', event => {
+    function moveFocus(direction) {
         const row = Math.floor(focusIndex / 8), column = focusIndex % 8;
-        const offset = {ArrowLeft: column > 0 ? -1 : 0, ArrowRight: column < 7 ? 1 : 0,
-            ArrowUp: row > 0 ? -8 : 0, ArrowDown: row < 7 ? 8 : 0}[event.key];
-        if (offset === undefined) return;
-        event.preventDefault();
+        const offset = {left: column > 0 ? -1 : 0, right: column < 7 ? 1 : 0,
+            up: row > 0 ? -8 : 0, down: row < 7 ? 8 : 0}[direction];
         squares[focusIndex + offset].focus();
+    }
+    board.addEventListener('keydown', event => {
+        if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+        event.preventDefault();
+        moveFocus(event.key.slice(5).toLowerCase());
+    });
+    guest.onGamepad((button, down) => {
+        if (!down) return;
+        const direction = ['left', 'right', 'up', 'down'].includes(button);
+        const panel = !modePicker.hidden ? modePicker : !promotion.hidden ? promotion : null;
+        if (panel) {
+            const choices = [...panel.querySelectorAll('button:enabled, select')];
+            const current = choices.indexOf(document.activeElement);
+            if (direction) {
+                const step = button === 'left' || button === 'up' ? -1 : 1;
+                const first = step < 0 ? choices.length - 1 : 0;
+                choices[current < 0 ? first : (current + step + choices.length) % choices.length].focus();
+            } else if (button === 'a') {
+                const target = choices[current] || (panel === modePicker ? cpuSettings.querySelector('button') : choices[0]);
+                if (target.tagName === 'SELECT') target.selectedIndex = (target.selectedIndex + 1) % target.options.length;
+                else target.click();
+            }
+        } else if (direction) moveFocus(button);
+        else if (button === 'a') {
+            if (state?.result && mode === 'cpu') returnToModes();
+            else squares[focusIndex].click();
+        } else if (button === 'y' && !modesBack.hidden) modesBack.click();
+        else if (button === 'x' && !claim.hidden) claim.click();
     });
     guest.onChessPortrait(({side, entityId, portrait}) => {
         if (state?.seats?.[side]?.entityId !== entityId || !sides[side]) return;

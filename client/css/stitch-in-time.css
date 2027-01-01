@@ -106,7 +106,8 @@ dialog.stitch-game {
 .stitch-game .pegs .linked i::after { left: 8em; bottom: 8em; background-position-x: calc(200% / 7); }
 .stitch-game .pegs .tip i::after { left: 15em; bottom: 13em; background-position-x: calc(100% / 7); }
 .stitch-game .pegs button:focus-visible { outline: none; }
-.stitch-game .pegs :is(.chosen, button:focus-visible, button:hover) i {
+.stitch-game .pegs :is(.chosen, button:focus-visible, button:hover) i,
+body[data-menu-input=gamepad] .stitch-game .pegs button:focus i {
     outline: 1em dashed #fff6cf; outline-offset: 1em; border-radius: 50%;
 }
 .stitch-game .pegs button::before, .stitch-game .pegs button::after {

@@ -178,6 +178,36 @@ test('up/down adjust aim, left/right adjust power, blur and Escape release the k
     expect(key('ArrowLeft').defaultPrevented).toBe(false);
 });
 
+test('controller adjusts aim and power, releases independently from keys, rolls and exits', () => {
+    const {game, open, key, data} = fixture();
+    open();
+    const session = game.arcadeSession;
+    const {angle, power} = session.match;
+    session.handleGamepad('up', true);
+    session.handleGamepad('right', true);
+    session.updateView(100);
+    expect(session.match.angle).toBeLessThan(angle);
+    expect(session.match.power).toBeGreaterThan(power);
+    session.handleGamepad('up', false);
+    key('ArrowRight');
+    const steered = session.match.angle, raised = session.match.power;
+    session.resetGamepad();
+    session.updateView(200);
+    expect(session.match.angle).toBe(steered);
+    expect(session.match.power).toBeGreaterThan(raised);
+    key('ArrowRight', 'keyup');
+    session.handleGamepad('left', true);
+    session.resetGamepad();
+    const stopped = session.match.power;
+    session.updateView(300);
+    expect(session.match.power).toBe(stopped);
+    session.handleGamepad('a', true);
+    expect(data[extension].phase).toBe('rolling');
+    session.handleGamepad('b', true);
+    expect(game.arcadeSession).toBeNull();
+    expect(data[extension]).toBeNull();
+});
+
 test('a small viewport keeps the entire pitch centered, including bank gestures and the X sign', () => {
     const {open, game, camera, pointer, data} = fixture();
     open();

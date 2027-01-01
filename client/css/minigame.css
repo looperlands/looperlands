@@ -1,6 +1,19 @@
 /* Default landscape style for desktop */
 #minigame {display:block; position:absolute;top:0%;left:0%;width:100%;height:100%;cursor:url("../img/3/hand.png"), auto;z-index:101;pointer-events:none;}
 #minigame.active {pointer-events:auto;}
+body[data-menu-input=gamepad] #minigame [data-control]:focus {outline:3px solid #fff3a4;outline-offset:2px;}
+body[data-menu-input=gamepad] #minigameMenu::before {
+  content: "D-pad choose · A select · X scores · B leave";
+  position: absolute;
+  right: 0;
+  top: 0;
+  transform: translateX(calc(-1 * max(4vh, 3vw) - 12px));
+  background: #221a32;
+  color: #fff3a4;
+  padding: 4px;
+  white-space: nowrap;
+  font: 14px GraphicPixel, monospace;
+}
 
 #menubtn {
   width: max(4vh, 3vw);

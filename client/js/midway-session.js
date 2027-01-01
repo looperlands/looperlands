@@ -1,6 +1,8 @@
 define(['midway-games', 'midway-display', 'midway-audio'],
     function ({games, version, ticksPerSecond, maxPerTick}, {views, draw, project}, play) {
         const tickMs = 1000 / ticksPerSecond;
+        const padCodes = {left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown', a: 'Space'};
+        const aliases = {KeyW: 'ArrowUp', KeyA: 'ArrowLeft', KeyS: 'ArrowDown', KeyD: 'ArrowRight'};
         const template = `
             <header><h2></h2><span data-field="status"></span><strong data-field="score"></strong>
                 <button type="button" data-action="exit" aria-label="Leave game" title="Leave game (Esc)">×</button>
@@ -29,6 +31,7 @@ define(['midway-games', 'midway-display', 'midway-audio'],
                 this.reduced = game.app.settings.getReducedMotion();
                 this.state = this.rules.create(1);
                 this.held = new Set();
+                this.padHeld = new Set();
                 this.abort = new AbortController();
             }
 
@@ -46,13 +49,14 @@ define(['midway-games', 'midway-display', 'midway-audio'],
                 this.fields = Object.fromEntries([...dialog.querySelectorAll('[data-field]')].map(el => [el.dataset.field, el]));
                 this.fields.heading.textContent = name;
                 this.fields.objective.textContent = view.objective;
-                this.fields.description.textContent = view.controls;
+                const controls = game.gamepadListener?.isActive() ? view.gamepadControls + ' · A play · X scores · B leave' : view.controls;
+                this.fields.description.textContent = controls;
                 this.startButton = dialog.querySelector('[data-action="play"]');
                 this.scoresButton = dialog.querySelector('[data-action="scores"]');
                 this.canvas = dialog.querySelector('canvas');
                 this.canvas.width = view.width;
                 this.canvas.height = view.height;
-                this.canvas.setAttribute('aria-label', name + '. ' + view.controls);
+                this.canvas.setAttribute('aria-label', name + '. ' + controls);
                 this.bind();
                 document.body.append(dialog);
                 try {
@@ -95,9 +99,7 @@ define(['midway-games', 'midway-display', 'midway-audio'],
                         !/^(Arrow(Left|Right|Up|Down)|Key[WASD]|Space)$/.test(event.code)) return;
                     event.preventDefault();
                     if (event.repeat) return;
-                    if (type === 'keydown') this.held.add(event.code);
-                    else this.held.delete(event.code);
-                    this.input({type, code: event.code});
+                    this.control(this.held, event.code, type === 'keydown');
                 });
                 for (const type of ['pointerdown', 'pointerup', 'pointermove', 'pointercancel']) on(canvas, type, event => {
                     if (!this.playing || !event.isPrimary || (type === 'pointerdown' && event.button !== 0)) return;
@@ -113,9 +115,33 @@ define(['midway-games', 'midway-display', 'midway-audio'],
                         x: Math.max(0, Math.min(canvas.width - 1, x)), y: Math.max(0, Math.min(canvas.height - 1, y))});
                 });
                 on(window, 'blur', () => {
-                    if (this.playing) for (const code of this.held) this.input({type: 'keyup', code});
-                    this.held.clear();
+                    for (const code of this.held) this.control(this.held, code, false);
+                    this.resetGamepad();
                 });
+            }
+
+            handleGamepad(button, down) {
+                if (button === 'b' && down) return this.close();
+                if (!this.playing) {
+                    if (button === 'a' && down) return this.start();
+                    if (button === 'x' && down && !this.scoresButton.disabled) window.LooperHighscores?.open(this.board);
+                    return;
+                }
+                const code = padCodes[button];
+                if (code) this.control(this.padHeld, code, down);
+            }
+
+            resetGamepad() {
+                for (const code of this.padHeld) this.control(this.padHeld, code, false);
+            }
+
+            control(source, key, down) {
+                if (down === source.has(key)) return;
+                const code = aliases[key] || key;
+                if (!down) source.delete(key);
+                const held = this.padHeld.has(code) || [...this.held].some(other => (aliases[other] || other) === code);
+                if (down) source.add(key);
+                if (this.playing && !held) this.input({type: down ? 'keydown' : 'keyup', code});
             }
 
             async start() {
@@ -137,6 +163,7 @@ define(['midway-games', 'midway-display', 'midway-audio'],
                 this.history = [];
                 this.sent = 0;
                 this.held.clear();
+                this.padHeld.clear();
                 this.last = performance.now();
                 this.elapsed = 0;
                 this.playing = true;
@@ -151,8 +178,7 @@ define(['midway-games', 'midway-display', 'midway-audio'],
 
             input(event) {
                 const action = this.view.input(this.state, event);
-                if (action && this.pending.length < maxPerTick &&
-                    this.history.length + this.pending.length < this.rules.maxInputs) this.pending.push(action);
+                if (action && this.history.length + this.pending.length < this.rules.maxInputs) this.pending.push(action);
             }
 
             send(tick) {
@@ -214,7 +240,9 @@ define(['midway-games', 'midway-display', 'midway-audio'],
                 const {state} = this;
                 while (this.elapsed >= tickMs && !state.over) {
                     this.elapsed -= tickMs;
-                    const actions = this.pending.splice(0);
+                    // A diagonal reversal and a shutter press can span two replay ticks.
+                    // Keep the remaining edges queued so a release cannot be lost.
+                    const actions = this.pending.splice(0, maxPerTick);
                     for (const action of actions) this.history.push([state.tick, action]);
                     const cues = this.rules.step(state, actions);
                     if (cues.length) play(this.game, this.board, cues);

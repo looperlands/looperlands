@@ -52,7 +52,7 @@ button {
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
 }
-button:focus-visible { outline: 3px solid #fff4ad; outline-offset: 4px; }
+button:focus-visible, :is(.modes, #choices, #finish) button:focus, #draw:focus { outline: 3px solid #fff4ad; outline-offset: 4px; }
 button:disabled { cursor: default; }
 header {
     display: grid;

@@ -106,6 +106,7 @@ define(['../../shared/js/rye-pie', 'rye-pie-art'], function ({levels, divide, pa
                 <p>Make one piece per guest using the fewest cuts. Aim for two cuts for three or four pieces and three cuts for five or six. For four or more guests, you get one spare cut. Using it costs your efficiency bonus.</p>
                 <p>Each pie earns up to 1,000 points for even slices, 300 for wishes and 100 for using the fewest cuts. Rye matches slices to the guests. Open Scores to compare your best full game with other Loopers.</p>
                 <p>Press Space to preview a line. Left and right rotate it, up and down move it. Hold Shift for bigger steps. Enter cuts. Escape cancels a preview.</p>
+                <p>Controller · A previews, cuts or serves. Steer with the stick or D-pad. Hold for larger steps. B cancels or leaves. Y resets, X opens scores and LB / RB switch pies.</p>
                 <h4></h4><p class="story"></p>
                 <button>Back to the pie</button>
             </aside>
@@ -126,6 +127,7 @@ define(['../../shared/js/rye-pie', 'rye-pie-art'], function ({levels, divide, pa
             this.best = bestScores();
             this.gameBest = validScore(readScores(gameBestKey), maxGameScore);
             this.dialog = layout();
+            this.dialog.gamepadSession = this;
             const find = selector => this.dialog.querySelector(selector);
             this.canvas = find('main > canvas');
             this.art = board(this.canvas);
@@ -147,13 +149,7 @@ define(['../../shared/js/rye-pie', 'rye-pie-art'], function ({levels, divide, pa
             for (const type of ['click', 'mousemove', 'touchstart', 'touchmove', 'keyup', 'keydown']) {
                 this.dialog.addEventListener(type, event => event.stopPropagation());
             }
-            this.dialog.oncancel = event => {
-                event.preventDefault();
-                if (!this.leaveWarning.hidden) this.showExitWarning(false);
-                else if (!this.help.hidden) this.instructions(false);
-                else if (this.preview || this.origin) this.cancelPreview();
-                else this.requestClose();
-            };
+            this.dialog.oncancel = event => {event.preventDefault(); this.back();};
             find('.exit').onclick = () => this.requestClose();
             this.keepPlaying.onclick = () => this.showExitWarning(false);
             find('.leave-game').onclick = () => this.close();
@@ -173,6 +169,7 @@ define(['../../shared/js/rye-pie', 'rye-pie-art'], function ({levels, divide, pa
                 if (!event.isPrimary || event.button !== 0 || !this.canCut()) return;
                 const origin = this.position(event);
                 if (Math.hypot(origin.x, origin.y) > radius + 12) return;
+                this.resetGamepad();
                 this.canvas.setPointerCapture(event.pointerId);
                 this.origin = origin;
                 this.preview = null;
@@ -218,6 +215,13 @@ define(['../../shared/js/rye-pie', 'rye-pie-art'], function ({levels, divide, pa
             }, 200);
         }
 
+        back() {
+            if (!this.leaveWarning.hidden) this.showExitWarning(false);
+            else if (!this.help.hidden) this.instructions(false);
+            else if (this.preview || this.origin) this.cancelPreview();
+            else this.requestClose();
+        }
+
         requestClose() {
             if (!this.dialog.open || !this.leaveWarning.hidden) return;
             const count = this.pieScores.filter(score => score !== null).length;
@@ -232,6 +236,7 @@ define(['../../shared/js/rye-pie', 'rye-pie-art'], function ({levels, divide, pa
         }
 
         showExitWarning(open, focus = true) {
+            this.resetGamepad();
             this.leaveWarning.hidden = !open;
             this.dialog.querySelector('header').inert = open;
             this.dialog.querySelector('main').inert = open || !this.help.hidden;
@@ -243,6 +248,7 @@ define(['../../shared/js/rye-pie', 'rye-pie-art'], function ({levels, divide, pa
 
         close(rearm = true) {
             if (!this.dialog.open) return;
+            this.resetGamepad();
             if (!this.leaveWarning.hidden) this.showExitWarning(false, false);
             window.LooperHighscores?.close(scoreBoard);
             clearInterval(this.watch);
@@ -255,6 +261,7 @@ define(['../../shared/js/rye-pie', 'rye-pie-art'], function ({levels, divide, pa
         }
 
         instructions(open) {
+            this.resetGamepad();
             this.help.hidden = !open;
             this.dialog.querySelector('main').inert = open;
             this.dialog.querySelector('nav').inert = open;
@@ -322,6 +329,7 @@ define(['../../shared/js/rye-pie', 'rye-pie-art'], function ({levels, divide, pa
         }
 
         cancelPreview() {
+            this.resetGamepad();
             this.origin = this.preview = null;
             this.update();
         }
@@ -335,24 +343,65 @@ define(['../../shared/js/rye-pie', 'rye-pie-art'], function ({levels, divide, pa
             this.cancelPreview();
         }
 
+        resetGamepad() {
+            clearInterval(this.repeat);
+            this.steering = null;
+        }
+
+        handleGamepad(button, down) {
+            if (!down) {
+                if (button === this.steering) this.resetGamepad();
+                return;
+            }
+            if (button === 'b') return this.back();
+            if (!this.leaveWarning.hidden) return this.game.app.menuNavigation.navigateDialog(this.leaveWarning, button);
+            if (!this.help.hidden) {
+                if (button === 'a' || button === 'start') this.instructions(false);
+                else if (button === 'up' || button === 'down') this.help.scrollTop += button === 'up' ? -80 : 80;
+                return;
+            }
+            if (this.origin) return;
+            if (button === 'start') this.instructions(true);
+            else if (button === 'x' && !this.scores.hidden) this.scores.click();
+            else if (button === 'y' && !this.reset.hidden) this.reset.click();
+            else if (button === 'lb') this.prev.click();
+            else if (button === 'rb') this.next.click();
+            else if (button === 'a') {
+                if (this.preview) this.commit();
+                else if (this.result) this.serve.click();
+                else if (this.canCut()) this.previewCut();
+            } else if (this.preview && ['up', 'down', 'left', 'right'].includes(button)) {
+                this.resetGamepad();
+                this.steering = button;
+                this.adjust(button, 1);
+                this.repeat = setInterval(() => this.adjust(button, 5), 120);
+            }
+        }
+
+        previewCut() {
+            this.preview ||= [90, 270];
+            this.update();
+        }
+
+        adjust(direction, step) {
+            const [a, b] = this.preview;
+            const delta = direction === 'up' || direction === 'left' ? -step : step;
+            const rotate = direction === 'left' || direction === 'right';
+            const next = [wrap(a + delta), wrap(b + (rotate ? delta : -delta))];
+            if (partition(this.level, [next])) this.preview = next;
+            this.update();
+        }
+
         keyboard(event) {
             if (!this.canCut() || this.origin) return;
-            const step = event.shiftKey ? 5 : 1;
             if (event.key === ' ') {
-                this.preview ||= [90, 270];
+                this.previewCut();
             } else if (this.preview && event.key === 'Enter') {
                 this.commit();
-                event.preventDefault();
-                return;
             } else if (this.preview && event.key.startsWith('Arrow')) {
-                const [a, b] = this.preview;
-                const delta = ['ArrowUp','ArrowLeft'].includes(event.key) ? -step : step;
-                const rotate = ['ArrowLeft','ArrowRight'].includes(event.key);
-                const next = [wrap(a + delta), wrap(b + (rotate ? delta : -delta))];
-                if (partition(this.level, [next])) this.preview = next;
+                this.adjust(event.key.slice(5).toLowerCase(), event.shiftKey ? 5 : 1);
             } else return;
             event.preventDefault();
-            this.update();
         }
 
         update() {
@@ -365,13 +414,14 @@ define(['../../shared/js/rye-pie', 'rye-pie-art'], function ({levels, divide, pa
             this.art.draw(level, cuts, result, {preview, warning: warning || !trial});
             this.reset.disabled = !cuts.length && !preview;
             this.serve.disabled = !result;
-            let hint = 'Drag across the pie. Release to cut.';
+            const gamepad = this.game.gamepadListener?.isActive();
+            let hint = gamepad ? 'A Preview · Start Help · B Leave' : 'Drag across the pie. Release to cut.';
             const previous = this.pieScores[this.index];
             if (previous !== null) hint = 'Serving replaces this pie’s ' + previous + ' points.';
             if (preview && !trial) hint = 'Choose a different line.';
-            else if (warning) hint = remaining || trial ? 'Aim for ' + target + ' pieces.' : 'Try again with a new pie.';
-            else if (result && previous === null) hint = 'Rye matched each piece to a guest.';
-            else if (trial) hint = this.origin ? 'Release to make this cut.' : 'Press Enter to make this cut.';
+            else if (warning) hint = remaining || trial ? 'Aim for ' + target + ' pieces.' : gamepad ? 'Press Y for a new pie.' : 'Try again with a new pie.';
+            else if (result && previous === null) hint = gamepad ? 'A Serve · Y New pie' : 'Rye matched each piece to a guest.';
+            else if (trial) hint = this.origin ? 'Release to make this cut.' : gamepad ? '← → Rotate · ↑ ↓ Move · A Cut' : 'Press Enter to make this cut.';
             const summary = '<b>' + count + ' / ' + target + ' pieces</b> <small>' + cuts.length + ' / ' + limit + ' cuts</small><p>' + hint + '</p>';
             if (summary !== this.summary) {
                 this.summary = summary;
@@ -391,6 +441,7 @@ define(['../../shared/js/rye-pie', 'rye-pie-art'], function ({levels, divide, pa
         finish() {
             const {result} = this;
             if (!result || this.served) return;
+            this.resetGamepad();
             this.served = true;
             this.prev.disabled = this.next.disabled = this.scores.disabled = this.reset.disabled = this.serve.disabled = true;
             this.best[this.index] = Math.max(this.best[this.index], result.score);

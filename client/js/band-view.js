@@ -1,6 +1,7 @@
 define(['../../shared/js/taiko-stage', '../../shared/js/band-songs', 'band-art', 'band-performance', 'music-feedback'],
 function ({instruments}, songs, art, BandPerformance, effects) {
     const jamKeys = 'ASDFGHJK', lanes = 'DFJK';
+    const gamepadLanes = ['lb', 'x', 'a', 'rb'];
     const ahead = 1900;
     const drums = ['Kick','Snare','Hat','Crash','Low','High','Clap','Open'];
     const markup = `
@@ -140,6 +141,22 @@ function ({instruments}, songs, art, BandPerformance, effects) {
             this.slots.find(b => !b.disabled)?.focus({preventScroll: true});
         }
 
+        handleGamepad(button, down) {
+            if (!down) return;
+            const {own, leader} = this.band.state;
+            if (button === 'b') {
+                if (this.track && own >= 0 && own === leader) return this.band.command('stop');
+                return this.close();
+            }
+            if (this.track && own >= 0) {
+                if (button === 'y') return this.find('[data-action="auto"]').click();
+                const lane = gamepadLanes.indexOf(button);
+                if (lane >= 0) this.press(lane);
+                return;
+            }
+            this.band.game.app.menuNavigation.navigateDialog(this.dialog, button);
+        }
+
         select(index) {
             this.selection = index;
             const {category} = songs[index];
@@ -234,10 +251,16 @@ function ({instruments}, songs, art, BandPerformance, effects) {
                 this.updateRequests(members);
                 if (roleChanged) this.revealSelection();
             }
-            if (!joined) this.status(members.every(Boolean) ? 'All four spots are taken. Stay and listen!' : 'Pick an instrument to join the band.');
+            const gamepad = this.band.game.gamepadListener?.isActive();
+            this.find('header kbd').textContent = gamepad && !(leads && track) ? 'B' : 'Esc';
+            if (!joined) this.status(members.every(Boolean) ? 'All four spots are taken. Stay and listen!' :
+                gamepad ? 'D-pad to choose · A to join · B to leave' : 'Pick an instrument to join the band.');
+            else if (track && gamepad) this.status((this.auto ? 'Auto-play on' : 'LB X A RB at the targets') +
+                ' · Y auto-play · B ' + (leads ? 'stop' : 'leave'));
             else if (track) this.status(this.auto ? 'Your part is playing automatically.' : 'Tap when the notes reach the targets.');
             else if (leads && this.requests.length) this.status('♥ Song requests from your band');
             else if (this.requested != null) this.status('Requested · ' + songs[this.requested].title);
+            else if (gamepad) this.status(this.recap || 'D-pad to choose a pad or song · A to play or select');
             else this.status(this.recap || (leads ? 'Jam on the pads or start a song.' : 'Jam or request a song from ' + members[leader].name + '.'));
             if (track) {
                 this.find('.tb-title strong').textContent = track.title;
@@ -271,7 +294,8 @@ function ({instruments}, songs, art, BandPerformance, effects) {
             const container = this.find(this.track ? '.tb-lanes' : '.tb-pads');
             container.replaceChildren();
             if (this.slot < 0) return;
-            const keys = this.track ? lanes : jamKeys;
+            const keys = this.track && this.band.game.gamepadListener?.isActive()
+                ? gamepadLanes.map(key => key.toUpperCase()) : this.track ? lanes : jamKeys;
             this.pads = [...keys].map((key, i) => {
                 const b = button(container, key, 'pad', i);
                 b.style.setProperty('--tone', art.colors[i % 4]);

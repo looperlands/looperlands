@@ -519,6 +519,22 @@ function visibleControls() {
     return [...document.querySelectorAll('main button:enabled')].filter(button => button.getClientRects().length);
 }
 
+function gamepad(button) {
+    const rules = el('rules');
+    if (rules.open) {
+        if (button === 'a' || button === 'y') rules.close();
+        return;
+    }
+    if (button === 'y') return el('help').click();
+    if (button === 'x' && !el('rankings').hidden) return el('rankings').click();
+    const actions = visibleControls().filter(control => control.closest('.modes, #choices, #draw, #finish'));
+    if (!actions.length) return;
+    const index = Math.max(0, actions.indexOf(document.activeElement));
+    if (button === 'a') actions[index].click();
+    else if (button === 'left' || button === 'up') actions[Math.max(0, index - 1)].focus();
+    else if (button === 'right' || button === 'down') actions[Math.min(actions.length - 1, index + 1)].focus();
+}
+
 window.addEventListener('message', event => {
     if (event.source !== window.parent || event.origin !== window.location.origin ||
         event.data?.channel !== 'looper-arcade-v1') return;
@@ -528,6 +544,8 @@ window.addEventListener('message', event => {
         sounds.init(context);
         post('loaded');
         send('open');
+    } else if (event.data.type === 'gamepad' && event.data.down === true) {
+        gamepad(event.data.button);
     } else if (event.data.type === 'highpost') {
         receive(event.data.state);
     } else if (event.data.type === 'focus-entry') {

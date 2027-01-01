@@ -176,6 +176,7 @@
                 if (panel.contains(chatbox) && chatbox.classList.contains('active')) {
                     game.app.hideChat();
                 } else {
+                    active.resetGamepad();
                     panel.append(chatbox);
                     game.app.showChat();
                 }
@@ -398,6 +399,21 @@
         const whileOpen = receive => state => { if (!closed) receive(state); };
         active = game.arcadeSession = chess ? {close, blocksWorldGamepad: true, receiveChess: whileOpen(receiveChess)}
             : darts ? {close, blocksWorldGamepad: true, receiveDarts: whileOpen(receiveDarts)} : {close};
+        active.resetGamepad = () => {
+            if (!closed) frame.contentWindow.postMessage({channel: 'looper-arcade-v1', type: 'gamepad-reset'}, window.location.origin);
+        };
+        active.handleGamepad = (button, down) => {
+            if (closed) return;
+            if (chatbox && panel.contains(chatbox) && chatbox.classList.contains('active')) {
+                if (button === 'b' && down) game.app.hideChat();
+                return;
+            }
+            if (button === 'b') {
+                if (down) close();
+                return;
+            }
+            frame.contentWindow.postMessage({channel: 'looper-arcade-v1', type: 'gamepad', button, down}, window.location.origin);
+        };
         if (highPost) {
             active.blocksWorldGamepad = true;
             active.receiveHighPost = whileOpen(state => frame.contentWindow.postMessage({

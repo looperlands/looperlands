@@ -77,6 +77,19 @@ test('before the quest a crystal points to Thistle without presenting a puzzle o
     expect(board.visit).toBeNull();
 });
 
+test('controller replays the echo once per press and B ends the listening session', async () => {
+    const {board, audio} = openGame();
+    await board.open(stone);
+    audio.playCrystalChord.mockClear();
+    board.dialog.gamepadSession.handleGamepad('x', true);
+    board.dialog.gamepadSession.handleGamepad('x', false);
+    expect(audio.playCrystalChord).toHaveBeenCalledTimes(1);
+    board.dialog.gamepadSession.handleGamepad('b', true);
+    expect(board.dialog.open).toBe(false);
+    expect(audio.setCrystalPuzzleOpen).toHaveBeenLastCalledWith(false);
+    expect(jest.getTimerCount()).toBe(0);
+});
+
 test('practice and a response arriving after a player leaves never advance progress or play stale audio', async () => {
     const {board, game, axios, audio} = openGame(false);
     await board.open(stone);

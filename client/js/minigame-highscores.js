@@ -59,6 +59,14 @@
     async function open(boardId) {
         currentDialog?.close();
         const dialog = node('dialog', undefined, 'game-panel ll-highscores');
+        dialog.gamepadSession = {
+            handleGamepad(button, down) {
+                if (!down) return;
+                if (button === 'b') dialog.close();
+                if (button === 'a') (body.querySelector('button') || close).click();
+                if (button === 'up' || button === 'down') dialog.scrollTop += button === 'up' ? -96 : 96;
+            }
+        };
         currentDialog = dialog;
         dialog.dataset.board = boardId;
         dialog.setAttribute('aria-label', 'Global highscores');

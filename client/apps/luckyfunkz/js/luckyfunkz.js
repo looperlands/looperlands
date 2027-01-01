@@ -132,7 +132,7 @@ A̶r̶t̶ ̶b̶y̶ ̶C̶l̶i̶n̶t̶ ̶B̶e̶l̶l̶a̶n̶g̶e̶r̶ ̶(̶C̶C̶-�
         console.log("Running setupLuckyFUNKZmenu");
         if ($('#minigameMenu-content').find('#mgPayouts.luckyfunkz').length === 0) {
             $('#minigameMenu-content').prepend('<a href="#" id="mgPayouts" class="luckyfunkz">🎰 Payouts</a>');
-            $('#minigameMenu-content').prepend('<a href="#" id="luckyfunkzHighscores" class="luckyfunkz">Highscores</a>');
+            $('#minigameMenu-content').prepend('<a href="#" id="luckyfunkzHighscores" class="luckyfunkz" data-scores>Highscores</a>');
             console.log("Added #mgPayouts to #minigameMenu-content");
         } else {
             $('#minigameMenu-content').find('.luckyfunkz').show();

@@ -52,6 +52,7 @@ define(['burrwood-brewing'], function (Brewing) {
             this.game = game;
             this.mix = new Set();
             this.dialog = layout();
+            this.dialog.gamepadSession = this;
             this.find = selector => this.dialog.querySelector(selector);
             this.action = this.find('.action');
             this.recipe = this.find('.recipe');
@@ -73,6 +74,12 @@ define(['burrwood-brewing'], function (Brewing) {
             for (const type of ['click', 'mousemove', 'touchstart', 'touchmove', 'keydown', 'keyup']) {
                 this.dialog.addEventListener(type, event => event.stopPropagation());
             }
+        }
+
+        handleGamepad(button, down) {
+            if (!down) return;
+            if (button === 'b') this.close();
+            else if (!this.pending) this.game.app.menuNavigation.navigateDialog(this.dialog, button);
         }
 
         nearby() {
@@ -146,6 +153,9 @@ define(['burrwood-brewing'], function (Brewing) {
                 if (token === this.pending) {
                     this.pending = null;
                     this.find('.open-kettle').disabled = !!this.heat;
+                    if (!this.heat && this.game.gamepadListener?.isActive()) {
+                        (this.find('.ingredients button:enabled') || this.action).focus();
+                    }
                 }
             }
         }
@@ -334,7 +344,9 @@ define(['burrwood-brewing'], function (Brewing) {
                 return;
             }
             this.action.hidden = true;
-            this.feedback.textContent = 'Tap on “Now” or press the row number. A miss restarts the recipe.';
+            this.feedback.textContent = this.game.gamepadListener?.isActive() ?
+                'Press A on “Now!” A miss restarts the recipe.' :
+                'Tap on “Now” or press the row number. A miss restarts the recipe.';
             for (const {row} of this.rows) row.disabled = false;
             this.rows[0].row.focus({preventScroll: true});
             // Estimate the server start at the midpoint of the cook round trip.

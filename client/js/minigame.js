@@ -178,9 +178,33 @@ async function loadSpecificMinigame(minigame) {
         $(document).trigger(`fadeIn_${minigame}`);
     }
 
+    $('#minigame')[0].gamepadSession = cabinetControls(minigame);
     $('#minigame').off('click', '#mgClose').on('click', '#mgClose', function () {
         closeSpecificMinigame(minigame);
     });
+}
+
+// These cabinets use sprite divs. Require an explicit selection before A
+// can place a wager, and respect the same overlays and locks as a click.
+function cabinetControls(minigame) {
+    const cabinet = $('#' + minigame)[0];
+    return {
+        handleGamepad(button, down) {
+            if (!down) return;
+            if (button === 'b') return $('#mgClose')[0].click();
+            if (button === 'x') return $('#minigameMenu')[0].querySelector('.' + minigame + '[data-scores]')?.click();
+            const choices = [...cabinet.querySelectorAll('[data-control]')].filter(control => {
+                if (control.closest('.processing, .inactive, .hidden')) return false;
+                const {left, top, width, height} = control.getBoundingClientRect();
+                return width && height && control.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+            });
+            if (!choices.length) return;
+            const current = choices.indexOf(document.activeElement);
+            if (button === 'a') choices[current]?.click();
+            if (button === 'right' || button === 'down') choices[(current + 1) % choices.length].focus();
+            if (button === 'left' || button === 'up') choices[current <= 0 ? choices.length - 1 : current - 1].focus();
+        }
+    };
 }
 
 
@@ -222,6 +246,7 @@ function closeSpecificMinigame(minigame) {
     var minigameElement = $('#minigame');
     var specificMinigameElement = $(`#${minigame}`);
     if (minigameElement.length && !minigameElement.hasClass('pauseClose')) {
+        minigameElement[0].gamepadSession = null;
         minigameElement.removeClass("clickable active");
 
         // Create a GSAP timeline for simultaneous animations

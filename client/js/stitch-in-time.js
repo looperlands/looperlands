@@ -41,6 +41,7 @@ define(['../../shared/js/stitch-board'], function ({patterns, StitchBoard}) {
         constructor(game) {
             this.game = game;
             this.dialog = layout();
+            this.dialog.gamepadSession = this;
             const find = selector => this.dialog.querySelector(selector);
             this.pegs = find('.pegs');
             this.output = find('output');
@@ -99,6 +100,17 @@ define(['../../shared/js/stitch-board'], function ({patterns, StitchBoard}) {
             this.pegs.onpointermove = event => {
                 if (this.pegs.hasPointerCapture(event.pointerId)) this.stitch(event, true);
             };
+        }
+
+        handleGamepad(button, down) {
+            if (!down) return;
+            if (button === 'b') return this.close();
+            if (button === 'x' && this.story) return this.undo.click();
+            if (button === 'y' && this.story) return this.hint.click();
+            this.game.app.menuNavigation.navigateDialog(this.dialog, button);
+            // Keep the keyboard's single tab stop on the last peg reached by controller.
+            const peg = this.cells?.indexOf(document.activeElement);
+            if (peg >= 0 && peg !== this.cursor) this.focus(peg);
         }
 
         open(tile) {

@@ -181,6 +181,7 @@ define(['../../shared/js/midway-skeeball', 'midway-pixels'], function (
     return {
         width, height, input, draw, status, accent: mint,
         objective: 'Nine balls. Hit the center of the sparkling cup for 100 extra points.',
+        gamepadControls: 'Hold A to lock aim. Release at cup height. Red means too strong!',
         controls: 'Hold Space or press the lane to lock aim. Release at cup height. Power rises once. Red means too strong!'
     };
 });

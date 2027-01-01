@@ -17,7 +17,7 @@
     const canPosition = () => mine() && phase === 'aim';
     let drag, gamepadSide = 0, repeatAt = 0;
     const pinCue = id('pin-cue'), scoreCue = id('score-cue');
-    let room, phase = 'menu', shot, cycle, latest = '', hideScoreAt = 0, gamepadPressed = false;
+    let room, phase = 'menu', shot, cycle, latest = '', hideScoreAt = 0;
     const table = () => room?.game;
     const mine = () => table() && !table().done && room.seat === table().turn;
     const send = (action, values) => guest.send('bowling-command', {action, revision:room?.revision || 0, ...values});
@@ -74,7 +74,7 @@
         id('hint').textContent = phase === 'charge' ? 'Position and aim locked. Release in the gold zone.' :
             phase === 'setting' ? 'The pinsetter is clearing the lane.' :
             ['roll','pending'].includes(phase) ? 'Aim locked. Watch the pins.' :
-            active ? 'Use ←/→, A/D or the slider. Press Space or tap the lane to lock aim.' : 'Watch the lane until your turn.';
+            active ? 'Move with ←/→, A/D, the stick or slider. Lock aim with Space, gamepad A or a tap.' : 'Watch the lane until your turn.';
         id('frame').textContent = game ? 'Frame ' + game.frame + ' / 10' : 'Lane one';
         id('status').textContent = message;
         scorecards(game);
@@ -224,20 +224,28 @@
             if (!e.repeat) deliver();
         }
     });
-    function gamepad(now) {
-        const pad = navigator.getGamepads?.()[0];
-        const pressed = !!pad?.buttons[0]?.pressed;
-        const focused = document.hasFocus() && !chat.node.contains(document.activeElement) && !editing(document.activeElement);
-        const direction = pad?.buttons[14]?.pressed || pad?.axes[0] < -.45 ? -1 :
-            pad?.buttons[15]?.pressed || pad?.axes[0] > .45 ? 1 : 0;
-        if (focused && canPosition() && direction && (direction !== gamepadSide || now >= repeatAt)) {
-            setPosition(attempt.position + direction * 10);
-            repeatAt = now + (direction !== gamepadSide ? 260 : 88);
+    guest.onGamepad((button, down) => {
+        const side = button === 'left' ? -1 : button === 'right' ? 1 : 0;
+        if (!down) {
+            if (side === gamepadSide) gamepadSide = 0;
+            return;
         }
-        if (pressed && !gamepadPressed && focused) deliver();
-        gamepadPressed = pressed;
-        gamepadSide = direction;
-    }
+        if (button === 'x' && !id('scores').hidden) return id('scores').click();
+        if (phase === 'menu') {
+            if (side || button === 'up' || button === 'down') {
+                id(button === 'right' || button === 'down' ? 'versus' : 'solo').focus();
+            } else if (button === 'a') {
+                (document.activeElement === id('versus') ? id('versus') : id('solo')).click();
+            }
+        } else if (button === 'a') {
+            if (table()?.done) send('leave');
+            else deliver();
+        } else if (side && canPosition()) {
+            gamepadSide = side;
+            repeatAt = performance.now() + 260;
+            setPosition(attempt.position + side * 10);
+        }
+    }, () => { gamepadSide = 0; });
     function sprite(row, pose, x, y, mirror = false) {
         ctx.save(); ctx.translate(x,y); if (mirror) ctx.scale(-1,1);
         ctx.drawImage(pieces,pose*24,row*24,24,24,-9,-9,18,18); ctx.restore();
@@ -334,7 +342,10 @@
             cursor.style.left = power + '%';
             strengthTrack.classList.toggle('clean', timing.goodPower(power));
         }
-        gamepad(now);
+        if (gamepadSide && canPosition() && now >= repeatAt && document.hasFocus()) {
+            setPosition(attempt.position + gamepadSide * 10);
+            repeatAt = now + 88;
+        }
         requestAnimationFrame(draw);
     }
     try {

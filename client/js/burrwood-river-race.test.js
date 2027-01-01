@@ -103,14 +103,14 @@ function setup() {
         methods.showChoicesPopup.call(game.app, npc.id, {...purl.nodes[replyGroup], replyGroup});
         return game.app.popup;
     }
-    function open() {
+    function open(start = true) {
         const menu = greet();
         menu.onChoice(menu.dialogue.options.at(-1));
         const session = game.arcadeSession;
         session.canvas.height = 176;
         session.canvas.width = 320;
         session.view.art.onload();
-        nodes['.action'].emit('click');
+        if (start) nodes['.action'].emit('click');
         return session;
     }
     function advance(ms) {
@@ -166,6 +166,41 @@ test('the race pauses on blur, releases steering and tears down through the arca
     expect(session.dialog.removed).toBe(true);
     session.close();
     expect(game.touchListener.reset).toHaveBeenCalledTimes(2);
+});
+
+test('controller starts, steers, boosts, pauses, retries and leaves the race', () => {
+    const {open, advance, game} = setup();
+    const session = open(false);
+    const tap = button => {
+        session.handleGamepad(button, true);
+        session.handleGamepad(button, false);
+    };
+    tap('a');
+    session.handleGamepad('up', true);
+    advance(3600);
+    expect(session.race.lane).toBe(-1);
+    session.handleGamepad('up', false);
+    tap('a');
+    expect(session.race.boost).toBeGreaterThan(0);
+    tap('start');
+    const before = {...session.race};
+    advance(600);
+    expect(session.race).toEqual(before);
+    tap('start');
+    session.handleGamepad('down', true);
+    advance(200);
+    const lane = session.race.lane;
+    expect(lane).toBeGreaterThan(-1);
+    session.resetGamepad();
+    advance(400);
+    expect(session.race.lane).toBe(lane);
+    advance(35000);
+    expect(session.stage).toBe('finished');
+    tap('a');
+    expect(session.stage).toBe('launch');
+    tap('b');
+    expect(game.arcadeSession).toBeNull();
+    expect(game.minigameLoaded).toBe(false);
 });
 
 test('an Alder duck crossing splashes once and the paddling cycle respects reduced motion', () => {

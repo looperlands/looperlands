@@ -7454,7 +7454,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     if (this.gamepadListener) {
                         this.gamepadListener.update();
                     } else {
-                        this.gamepadListener = new GamepadListener(this);
+                        this.gamepadListener = new GamePadListener(this);
                     }
                 }
             },

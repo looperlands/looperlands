@@ -24,7 +24,7 @@ async function boot(globalScores = false) {
     const send = jest.fn();
     const storage = new Map();
     const window = {
-        LooperArcadeGuest: {onScoreStatus: jest.fn(), connect: async () => ({globalScores, name: 'Test Knight', avatar: {src: '/img/1/goldenarmor.png', config: {...config, scale:1.75}}}), send},
+        LooperArcadeGuest: {onGamepad: jest.fn(), onScoreStatus: jest.fn(), connect: async () => ({globalScores, name: 'Test Knight', avatar: {src: '/img/1/goldenarmor.png', config: {...config, scale:1.75}}}), send},
         addEventListener(type, cb) { if (!events.has(type)) events.set(type, new Set()); events.get(type).add(cb); },
         removeEventListener(type, cb) { events.get(type)?.delete(cb); },
         setTimeout: (cb, delay) => { const id = ++sequence; timers.set(id,{cb,at:now + delay}); return id; },
@@ -142,4 +142,37 @@ test('only fresh gameplay presses emit spectator clacks, not menu keys or holds'
         ['cabinet-cue',{cue:'button',level:3}],
         ['cabinet-cue',{cue:'button',level:1}]
     ]);
+});
+
+test('controller starts, flies and fires, and release or disconnect leaves keyboard movement intact', async () => {
+    const f = await boot(true);
+    const [pad, reset] = f.window.LooperArcadeGuest.onGamepad.mock.calls[0];
+    pad('x', true);
+    expect(f.send).toHaveBeenCalledWith('open-highscores');
+    pad('a', true); pad('a', false); f.tick(1);
+    const [x, y] = f.position();
+    pad('left', true); pad('up', true); f.tick(2);
+    expect(f.position()[0]).toBeLessThan(x);
+    expect(f.position()[1]).toBeLessThan(y);
+    pad('left', false);
+    const [stopped] = f.position();
+    f.tick(1);
+    expect(f.position()[0]).toBe(stopped);
+    f.key('KeyD');
+    reset();
+    const [, height] = f.position();
+    f.tick(1);
+    expect(f.position()[0]).toBeGreaterThan(stopped);
+    expect(f.position()[1]).toBe(height);
+    f.key('KeyD', 'keyup');
+    pad('a', true); f.tick(600);
+    expect(Number(f.node('score').textContent.replace('SCORE: ', ''))).toBeGreaterThan(0);
+});
+
+test('A starts a fresh Space Owls run after game over', async () => {
+    const f = await boot();
+    const [pad] = f.window.LooperArcadeGuest.onGamepad.mock.calls[0];
+    pad('a', true); pad('a', false); f.tick(18000);
+    pad('a', true);
+    expect(f.send).toHaveBeenCalledWith('start-run', {play: 2});
 });

@@ -47,6 +47,7 @@ define(['../../shared/js/mill-gears', 'mill-plate'], function ({levels, mesh, is
         constructor(game) {
             this.game = game;
             this.dialog = layout();
+            this.dialog.gamepadSession = this;
             const find = selector => this.dialog.querySelector(selector);
             this.plate = find('.plate');
             this.status = find('output');
@@ -99,6 +100,14 @@ define(['../../shared/js/mill-gears', 'mill-plate'], function ({levels, mesh, is
                 this.draw();
             };
             this.test.onclick = () => this.advance();
+        }
+
+        handleGamepad(button, down) {
+            if (!down) return;
+            if (button === 'b') this.close();
+            else if (button === 'x') this.undo.click();
+            else if (button === 'y') this.hint.click();
+            else this.game.app.menuNavigation.navigateDialog(this.dialog, button);
         }
 
         open(tile) {

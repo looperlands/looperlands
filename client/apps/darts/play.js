@@ -426,18 +426,39 @@
         if (!event.repeat) lock();
     });
 
-    let gamepadPressed = false;
-    function gamepad() {
-        const pressed = !!navigator.getGamepads?.()[0]?.buttons[0]?.pressed;
-        if (pressed && !gamepadPressed && !chat.node.contains(document.activeElement) && !(help.open || picker.open)) {
+    function gamepad(button, down) {
+        if (!down || (standalone && document.activeElement?.closest('.ll-table-chat section'))) return;
+        if (help.open) {
+            if (button === 'a') help.close();
+            return;
+        }
+        if (picker.open) {
+            const choices = [...picker.querySelectorAll('button:enabled')];
+            const index = choices.indexOf(document.activeElement);
+            if (button === 'a') choices[index]?.click();
+            if (button === 'y') picker.close();
+            if (['up', 'down', 'left', 'right'].includes(button)) {
+                const delta = button === 'up' || button === 'left' ? -1 : 1;
+                choices[(index + delta + choices.length) % choices.length].focus();
+            }
+            return;
+        }
+        if (button === 'x' && !byId('scores').hidden) byId('scores').click();
+        if (button === 'y') pickGame();
+        if (button === 'a') {
             if (!primary.hidden) primary.click();
             else lock();
         }
-        gamepadPressed = pressed;
     }
+    guest.onGamepad(gamepad);
 
+    let gamepadPressed = false;
     function frame(now) {
-        gamepad();
+        if (standalone) {
+            const pressed = !!navigator.getGamepads?.().find(Boolean)?.buttons[0]?.pressed;
+            if (pressed && !gamepadPressed) gamepad('a', true);
+            gamepadPressed = pressed;
+        }
         if (!game.result && game.scores.length > 1) {
             const left = seconds();
             if (byId('score').textContent !== left + 's') byId('score').textContent = left + 's';
