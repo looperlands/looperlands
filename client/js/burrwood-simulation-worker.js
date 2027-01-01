@@ -71,14 +71,14 @@
             if (!outside) return;
             // Stump Square reflects the live trees. Request the mirror before
             // the landscape culls crowns that have scrolled above the camera.
-            if (landscape && scene.id===4 && (simulation.focus==='all' || simulation.focus==='waves') &&
+            if (simulation.effects?.waves !== false && landscape && scene.id===4 && (simulation.focus==='all' || simulation.focus==='waves') &&
                 view.ambienceEnabled!==false && frame.lightOptions?.ambience!==false) {
                 frame.surfaceMirror = this.gpu.texture('surfaceMirror');
             }
-            frame.sunlit = simulation.focus === 'all' || simulation.focus === 'light';
+            frame.sunlit = simulation.effects?.light !== false && (simulation.focus === 'all' || simulation.focus === 'light');
             if (frame.sunlit && inputs?.landscape) inputs.landscape.directSun = frame.sunlight || 0;
             frame.breeze = inputs?.landscape?.breeze ?? new root.BurrwoodWind(view,frame.weather);
-            if (simulation.focus === 'all' || simulation.focus === 'birds') {
+            if (simulation.effects?.flock !== false && (simulation.focus === 'all' || simulation.focus === 'birds')) {
                 this.flight ??= new root.BurrwoodFlight(this.gpu);
                 this.flight.update(frame,landscape);
                 if (landscape) landscape.shelter = 1-frame.wildlifeActivity;
@@ -86,16 +86,18 @@
             if (simulation.focus === 'light') return {profiles};
             if (simulation.focus === 'lanterns') return {profiles:lanterns};
             if (simulation.focus !== 'all' && simulation.focus !== 'foliage') return;
-            frame.wind = frame.breeze;
-            this.leaves = this.canopy ??= new root.BurrwoodCanopy(this.gpu);
-            this.leaves.update(frame,inputs);
+            if (simulation.effects?.wind !== false) frame.wind = frame.breeze;
+            if (simulation.effects?.leaves !== false) {
+                this.leaves = this.canopy ??= new root.BurrwoodCanopy(this.gpu);
+                this.leaves.update(frame,inputs);
+            }
             this.shrubs ??= new root.BurrwoodShrubs(this.gpu);
             const stamps = this.shrubs.update(view, definitions.get('background')?.tiles);
             return {stamps, profiles, heights:this.shrubs.sheet?.heights};
         }
 
         prepare(frame, packet, inputs) {
-            const {focus} = packet.simulation;
+            const {focus, effects} = packet.simulation;
             const outside = frame.scene?.weatherExposure === 'outdoor';
             const all = focus === 'all';
             if (frame.view?.momentsActive) {
@@ -104,9 +106,9 @@
                     frame.view.ambienceEnabled!==false && frame.lightOptions?.ambience!==false;
             }
             this.fauna = outside && (all || focus === 'fauna') ? this.animals ??= new root.BurrwoodFauna(this.gpu) : undefined;
-            this.flocking = outside && (all || focus === 'birds');
+            this.flocking = outside && effects?.flock !== false && (all || focus === 'birds');
             if (this.flocking) this.flock ??= new root.BurrwoodFlock(this.gpu);
-            if (outside && (all || focus === 'weather')) {
+            if (outside && effects?.weather !== false && (all || focus === 'weather')) {
                 this.weather ??= new root.BurrwoodWeather(this.gpu);
                 frame.localWeather = this.weather.update(frame,packet);
             }
@@ -121,11 +123,11 @@
             }
             if (this.flocking) this.flight?.draw(frame);
             this.effect = undefined;
-            if (outside && (all || focus === 'waves')) {
+            if (outside && effects?.waves !== false && (all || focus === 'waves')) {
                 this.waterside ??= new root.BurrwoodWaterside(this.gpu);
                 this.waterside.draw(frame);
                 this.effect = this.waves ??= new root.BurrwoodWaves(this.gpu);
-            } else if (frame.scene?.id === 599 && (all || focus === 'light')) {
+            } else if (effects?.light !== false && frame.scene?.id === 599 && (all || focus === 'light')) {
                 this.effect = this.windows ??= new root.BurrwoodWindowLight(this.gpu);
             }
         }

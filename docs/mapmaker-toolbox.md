@@ -25,7 +25,7 @@ Expand a group to find its tools. **Map & world** starts open; opening a tool fr
 - **Doors & portals:** find entrances and edit access rules, opening hours and player messages. See [Doors & portals](mapmaker-doors.md).
 - **World connections:** explore map links and find broken destinations or missing return routes. See [World connections](mapmaker-connections.md).
 - **Water & swimming** lets you draw ponds, streams, dry decks and reflections. Use existing artwork or paint a new water surface on a walkable route. [Author a crossing](#author-a-water-crossing)
-- **Scene manager:** create, duplicate and place scene regions, then edit lighting, music and particles with a game-time preview. See [Scene manager](mapmaker-atmosphere.md).
+- **Scene manager** lets you place scene regions, preview lighting, music and particles, and [reuse Burrwood GPU effects](mapmaker-atmosphere.md#reuse-burrwood-gpu-effects) on any map.
 - **Temporary content:** create seasonal events on any map; edit their schedules, actors, decorations, tile appearance, parallax and positional sounds, even outside the active dates. Link custom quests to an event's dates in Quest builder. See [Temporary content](mapmaker-temporary-content.md).
 - **Lights & shadows:** place torches, lamps, area lights and shadow blockers, with a live lighting preview. See [Lights & shadows](mapmaker-lighting.md).
 - **Scenery shadows** lets you draw or edit a height profile on the tilesheet, preview its cast and save it for every placement of that artwork. See [Editing height profiles](mapmaker-lighting.md#add-height-aware-scenery-to-another-tileset).

@@ -13,7 +13,7 @@
     function renderText(parent,text) {window.ToolboxDialogueEditor.appendPreview(parent,text||'');}
     function make(tool) {
         const pane=document.getElementById(tool+'-pane');if(!pane)return;
-        const intro=tool==='events'?'Connect game events, conditions and actions. Link a trigger to an entrance to control its gate.':tool==='dialogues'?'Build branching NPC conversations with choices, conditions and quest actions.':'Create map regions and shape their ambience with lighting, weather, parallax and music.';
+        const intro=tool==='events'?'Connect game events, conditions and actions. Link a trigger to an entrance to control its gate.':tool==='dialogues'?'Build branching NPC conversations with choices, conditions and quest actions.':'Create map regions and shape their ambience with lighting, weather, GPU effects, parallax and music.';
         pane.innerHTML=`<header class="pane-heading"><h2>${labels[tool]}</h2><p>${intro} <a href="#documentation/mapmaker-${tool==='scenes'?'atmosphere':tool}">Read the guide</a>${tool==='scenes'?' · <a href="#documentation/mapmaker-visuals">Visual recipes</a>':''}</p></header><div class="world-toolbar"><div class="field"><label for="${tool}-map">Map</label><select id="${tool}-map"></select></div><button type="button" class="world-reload">Reload</button><button type="button" class="world-save primary" disabled>Save ${tool==='events'?'rules':tool==='dialogues'?'conversations':'scenes'}</button><a class="world-build" href="#build">Build this map</a></div><p class="world-status" role="status" aria-live="polite">Choose a map.</p><div class="asset-discard world-discard" hidden><p>Discard the unsaved changes to continue?</p><button type="button" class="world-discard-yes">Discard changes</button><button type="button" class="world-discard-no">Keep editing</button></div><div class="world-workspace" hidden><aside class="world-list-sidebar"><label for="${tool}-search">Search ${tool==='events'?'rules':tool==='dialogues'?'conversations':'scenes'}</label><input id="${tool}-search" type="search" class="world-search"><div class="world-new"></div><div class="world-list" aria-label="${labels[tool]} entries"></div></aside><div class="world-content"></div></div>`;
         const $=selector=>pane.querySelector(selector), state={data:null,selected:-1,node:null,original:'',busy:false,boot:null,loaded:false,sequence:0,simulation:null,setup:{level:1,items:{},kills:{},openQuests:[],readyQuests:[],completedQuests:[],choices:[],triggers:[]}};
         let pending, atmosphereDraw, sceneCanvas, atmosphereRecenter;
@@ -157,9 +157,17 @@
                 field(exposure,'Weather exposure',choice,'value',{choices:[{id:'auto',name:'Automatic from Tiled'},{id:'outdoor',name:'Outdoor · use map weather'},{id:'indoor',name:'Indoor · sheltered'}],change:()=>{scene.weatherExposure=choice.value;touch();}});
                 button(exposure,'Edit map weather',()=>{state.selected=0;renderEditor();renderList();});
             }
+            const defaults = state.data.entries.find(entry => entry.sceneId === '*');
+            window.ToolboxEnvironment.renderGpuEffects(form, scene, defaults, environmentUi);
             const settings=section(form,'Atmosphere',whole?'The whole map default is optional.':'Give this scene its own lighting, music and particles, or inherit the whole map default and original Tiled settings.');
-            const enabled={value:!!scene.atmosphere};check(settings,'Customize atmosphere',enabled,'value',()=>{scene.atmosphere=enabled.value?sceneAtmosphere(scene.sceneId):null;renderEditor();});
-            if(scene.atmosphere)renderAtmosphere(form,scene.atmosphere);
+            const enabled = {value: scene.atmosphere?.cycle !== undefined};
+            check(settings, 'Customize atmosphere', enabled, 'value', () => {
+                const gpuEffects = scene.atmosphere?.gpuEffects;
+                scene.atmosphere = enabled.value ? sceneAtmosphere(scene.sceneId) : null;
+                if (gpuEffects) scene.atmosphere = {...(scene.atmosphere || {sceneId: scene.sceneId}), gpuEffects};
+                renderEditor();
+            });
+            if(enabled.value)renderAtmosphere(form,scene.atmosphere);
             else settings.append(el('p','Using inherited atmosphere.',{className:'field-hint'}));
         }
         function renderAtmosphere(form,config){const scene=sceneFor(config);

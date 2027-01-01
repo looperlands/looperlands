@@ -200,3 +200,26 @@ test('native composition swaps completed targets in order and isolates failed ho
     expect(gpu.releaseLayer).toHaveBeenCalledWith('extensionScratch');
     expect(() => registry.register('bad',{layer:'ground',draw(){},webgpu:{prepare:42}})).toThrow();
 });
+
+test('stacked materials compose in registration order and keep independent uniform values', () => {
+    const registry = createRegistry();
+    const sample = jest.fn(values => values);
+    const shader = 'float glow() {return effectData.x;} vec3 worldEffect(inout ivec2 pixel) {return vec3(glow());}';
+    const effect = {layer: 'material', sample, shader};
+    registry.register('seal', effect);
+    registry.register('rim', effect);
+    const data = {rim: new Float32Array([5,6,7,8]), seal: [1,2,3,4]};
+    expect(registry.materialById('rim', data, {})).toEqual({shader, values: data.rim});
+    expect(sample).toHaveBeenCalledTimes(1);
+    expect(registry.materialById('missing', data, {})).toBeUndefined();
+    const stack = registry.material(data, {});
+    expect(stack.values).toEqual([1,2,3,4,5,6,7,8]);
+    expect(stack.shader).toContain('#define glow material0_glow');
+    expect(stack.shader).toContain('#define glow material1_glow');
+    expect(stack.shader).toContain('effectData[1]');
+    expect(stack.shader).toMatch(/material0_worldEffect\(pixel\)[\s\S]*material1_worldEffect\(pixel\)/);
+    data.rim[0] = 9;
+    expect(registry.material(data, {})).toEqual({shader: stack.shader, values: [1,2,3,4,9,6,7,8]});
+    expect(registry.material({seal: data.seal}, {})).toEqual({shader, values: data.seal});
+    expect(() => registry.register('bad', {...effect, wgsl: 1})).toThrow();
+});

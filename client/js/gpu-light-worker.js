@@ -865,7 +865,7 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
         }
         const fields = frame.groundMask && frame.lightIntensity < 1 &&
             extensions?.terrainIllumination?.(frame.extensions, projection);
-        const magma = frame.extensions?.['living-magma'] && extensions?.material?.(frame.extensions, frame.view, frame.mapId);
+        const magma = extensions?.materialById?.('living-magma', frame.extensions, frame.view, frame.mapId);
         return {background, ground, fields, magma};
     }
 
