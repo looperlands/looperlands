@@ -210,6 +210,10 @@ define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation', 'object
             }).catch((error) => {
                 console.error(error);
                 if (app.clientUpdates.recovering) {app.clientUpdates.failRecovery(); return;}
+                if (compareRenderers && !preview.has('spot')) {
+                    $('#welcomeMessage').text('Start a fresh local session to compare renderers.');
+                    return;
+                }
                 if (compareRenderers || gpuPreview) {
                     // Local sessions are single-use. A reload needs a fresh character at the same stop.
                     const spot = preview.get('spot') || '';
