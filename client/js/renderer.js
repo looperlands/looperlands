@@ -1,6 +1,6 @@
 
-define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorcontroller', 'fishingcast'],
-    function(Camera, Item, Character, Player, Timer, Mob, Npc, CursorController, FishingCast) {
+define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorcontroller', 'fishingcast', 'gpueffects'],
+    function(Camera, Item, Character, Player, Timer, Mob, Npc, CursorController, FishingCast, GpuEffects) {
 
         // Map art uses 16px tiles; fade idle enemy labels between four and eight tiles.
         const MOB_NAME_FADE_START = 64;
@@ -1406,7 +1406,11 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
             },
 
             queueSurfaceClick: function() {
-                if (!this.webgpu?.ready || !this.webgpu.enabled || this.game.map.mapId !== 'burrwood') return;
+                if (!this.webgpu?.ready || !this.webgpu.enabled) return;
+                const scene = this.game.getViewScene();
+                if (this.game.map.mapId !== 'burrwood' && scene?.gpuEffects?.waves !== true) return;
+                this.clickMap = this.game.map;
+                this.clickScene = scene?.id;
                 // Use the camera at the instant of the click or tap, before follow can move it.
                 const {mouse} = this.game;
                 this.surfaceClickId = (this.surfaceClickId ?? 0) + 1;
@@ -1487,6 +1491,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                     "cameraY": this.camera.y,
                     "scale": this.scale
                 }
+                if (scene.gpuEffects || this.activeGpuEffects) GpuEffects.sync(this, scene, drawEntitiesData);
                 renderData.push(drawEntitiesData);
     
                 this.updateFishingCasts();
@@ -1527,7 +1532,8 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 const burrwood = this.game.map.mapId === 'burrwood';
                 const compareSurfaces = this.game.compareRenderers && burrwood;
                 const surfaceMode = webgpu && (compareSurfaces ? this.surfaceMode ?? 1 : 1);
-                const simulation = burrwood && surfaceMode === 1 && (compareSurfaces ? this.simulation : BURRWOOD_EFFECTS);
+                const burrwoodEffects = scene.gpuEffects ? {...BURRWOOD_EFFECTS, effects:scene.gpuEffects} : BURRWOOD_EFFECTS;
+                const simulation = burrwood && surfaceMode === 1 && (compareSurfaces ? this.simulation : burrwoodEffects);
                 if (surfaceMode === 1) {
                     // Match FootstepFeedback's setting for the short-lived prints.
                     drawEntitiesData.footstepsEnabled = !drawEntitiesData.reducedMotion && this.game.app.settings.getCombatEffectsEnabled();
@@ -1536,8 +1542,11 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                     drawEntitiesData.ambienceEnabled && !drawEntitiesData.reducedMotion;
                 const surfacePointer = surfaceInput && worldCursor
                     ? [this.game.mouse.x / this.scale, this.game.mouse.y / this.scale] : null;
-                const surfaceClick = surfaceInput && (simulation?.focus === 'all' || simulation?.focus === 'waves') && this.surfaceClick;
-                this.surfaceClick = null;
+                const waves = burrwood ? (simulation?.focus === 'all' || simulation?.focus === 'waves') &&
+                    simulation.effects?.waves !== false : this.extensionData?.['world-waves'];
+                const surfaceClick = surfaceInput && waves && this.clickMap === this.game.map &&
+                    this.clickScene === scene.id && this.surfaceClick;
+                this.surfaceClick = this.clickMap = null;
                 this.worker.postMessage({
                     type: "render", renderData, combatFeedback, captureOnly,
                     ...(webgpu ? {backend: 'webgpu', gpuOverlay: this.gpuOverlay} : {}),

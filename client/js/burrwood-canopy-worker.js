@@ -22,7 +22,7 @@ struct Leaf {
 @group(0) @binding(3) var canopy: texture_2d<f32>;
 @group(0) @binding(4) var<storage,read> visible: array<Leaf>;
 fn surface(w:vec2f) -> vec4f {
-    return textureLoad(ground,clamp(vec2i(w-scene.viewport.zw),vec2i(0),vec2i(scene.viewport.xy)-1),0);
+    return textureLoad(ground,clamp(vec2i(w-scene.viewport.zw),vec2i(0),vec2i(textureDimensions(ground))-1),0);
 }
 @compute @workgroup_size(32) fn fall(@builtin(global_invocation_id) id:vec3u) {
     let i=id.x;
@@ -133,7 +133,8 @@ struct Layers {
             this.cursor=0;
         }
 
-        trees({landscape,bodyMap}) {
+        trees({landscape,bodyMap,treeSites}) {
+            if (treeSites) return treeSites;
             if (landscape?.treeSites) return landscape.treeSites;
             if (!bodyMap?.data) return;
             if (this.map!==bodyMap) {
@@ -144,7 +145,7 @@ struct Layers {
         }
 
         update(frame,inputs) {
-            const {view,wind}=frame, now=wind.time;
+            const {view,wind=frame.breeze}=frame, now=wind.time;
             const disabled=!wind.strength || view.ambienceEnabled===false || frame.lightOptions?.ambience===false;
             const dt=now-this.time;
             const reset=disabled || this.scene!==view.sceneId || !(dt>=0 && dt<.35);
@@ -216,7 +217,7 @@ struct Layers {
             this.pool=device.createBuffer({size:slots*48,usage:GPUBufferUsage.STORAGE});
         }
 
-        draw({view,surfaceGround,wind}) {
+        draw({view,surfaceGround,breeze,wind=breeze}) {
             if (this.time>=this.until || !surfaceGround) return;
             const {gpu,values}=this, {device,encoder}=gpu;
             if (!this.pool) this.init(device);

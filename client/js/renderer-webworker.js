@@ -1166,6 +1166,8 @@ function graphicsForFrame(frame, packet, native) {
     const adaptive = !view?.waterEffects && !view?.reducedMotion && painter?.quality?.low === true;
     return Object.freeze({
         backend, lowGraphics, compute: native, shader: native || backend === 'webgl2',
+        // Scene effects can follow the world clock without turning on sky lighting.
+        daylight: view?.daylight ?? (frame.scene?.gpuEffects ? sceneDaylight(frame.scene, frame.clock, frame.mapId) : undefined),
         timestamps: native && !!nativeWorld?.gpu.device.features?.has('timestamp-query'),
         ambience: view?.ambienceEnabled !== false && lightOptions?.ambience !== false,
         reducedMotion: !!view?.reducedMotion,

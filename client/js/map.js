@@ -282,6 +282,7 @@ define(['jquery', 'area', 'mapassets', 'watersurfaces', 'waterreflections'], fun
                 area.darkness = scene.darkness;
                 area.ambience = scene.ambience;
                 area.authoringAtmosphere = scene.authoringAtmosphere;
+                area.gpuEffects = scene.gpuEffects;
                 area.authoringMusic = scene.authoringMusic;
                 area.weather = scene.weather;
                 area.weatherExposure = scene.weatherExposure;

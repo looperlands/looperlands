@@ -1404,7 +1404,9 @@ test('image caches are bounded by bytes and replacing a key does not duplicate e
 function mainRenderer(globals = {}) {
     const sandbox = {...globals, console, _: {forEach: (values,fn) => values.forEach(fn)},
         $: () => ({hasClass: () => false}),
-        define: (dependencies,factory) => {sandbox.Renderer = factory();}};
+        define: (dependencies,factory) => {
+            sandbox.Renderer = factory(...dependencies.map(name => name === 'gpueffects' ? require('./gpueffects') : undefined));
+        }};
     vm.createContext(sandbox);
     vm.runInContext(fs.readFileSync(path.join(__dirname,'lib/class.js'),'utf8'),sandbox);
     vm.runInContext(fs.readFileSync(path.join(__dirname,'renderer.js'),'utf8'),sandbox);
@@ -3107,13 +3109,54 @@ test('graphics policy follows the active renderer, water budget and player prefe
         activeCompositor = backend && {backend};
         nativeWorld = {terrain:{water:{data:waterData,painter:{quality:{low:true}}}},
             gpu:{device:{features:new Set(['timestamp-query'])}}};
-        return graphicsForFrame({view}, packet, native);
+        return graphicsForFrame({view, scene:{gpuEffects:{fireflies:true}}, clock:50*60000, mapId:'main'}, packet, native);
     }`, sandbox);
     expect(policy(true, {}, {})).toMatchObject({backend:'webgpu', compute:true, shader:true,
-        timestamps:true, quality:'low', ambience:true});
+        timestamps:true, quality:'low', ambience:true, daylight:0});
     expect(policy(true, {}, {waterEffects:{}}).quality).toBe('high');
     expect(policy(false, {}, {ambienceEnabled:false}, 'webgl2')).toMatchObject({backend:'webgl2',
         compute:false, shader:true, timestamps:false, quality:'high', ambience:false});
     expect(policy(false, {lowGraphics:true}, {reducedMotion:true})).toMatchObject({backend:'canvas',
         compute:false, shader:false, quality:'low', reducedMotion:true});
+});
+
+test('authored effects use the viewed scene on any map and clear on travel without replacing Burrwood', () => {
+    const {renderer} = frameRenderer();
+    const {game} = renderer;
+    const scene = {id:4,x:2,y:3,width:16,height:14,gpuEffects:{waves:true,wind:true,leaves:false,flock:true}};
+    game.getViewScene = () => scene;
+    game.map.mapId = 'm88n2';
+    game.app.settings.getCursor = () => false;
+    Object.assign(game, {started:true, mouse:{x:306,y:183}, cursors:{}, getMouseGridPosition:()=>({x:6,y:3})});
+    renderer.webgpu = {ready:true, enabled:true};
+    const draw = () => {
+        renderer.drawWorldFrame();
+        return structuredClone(renderer.worker.postMessage.mock.lastCall[0]);
+    };
+    renderer.queueSurfaceClick();
+    const frame = draw();
+    expect(frame.surfaceClick).toEqual([102,61,1]);
+    expect(frame.extensions['world-waves'].regions).toEqual([{x:32,y:48,width:256,height:224,intensity:1}]);
+    expect(Object.keys(frame.extensions).sort()).toEqual(['world-flock','world-waves','world-wind']);
+    expect(frame).not.toHaveProperty('simulation');
+    draw();
+    expect(renderer.worker.postMessage.mock.calls.map(([m])=>m.module).filter(Boolean).sort())
+        .toEqual(['world-atmosphere-worker.js','world-simulations-worker.js']);
+    renderer.queueSurfaceClick();
+    scene.id = 9;
+    scene.weatherExposure = 'indoor';
+    const indoor = draw();
+    expect(indoor).not.toHaveProperty('surfaceClick');
+    expect(indoor.extensions).not.toHaveProperty('world-flock');
+    renderer.lowGraphics = true;
+    expect(draw().extensions).toEqual({});
+    renderer.lowGraphics = false;
+    game.map.mapId = 'burrwood';
+    const original = draw();
+    expect(original.extensions).toEqual({});
+    expect(original.simulation).toEqual({focus:'all', effects:scene.gpuEffects});
+    game.map.mapId = 'main';
+    expect(draw().extensions).toHaveProperty('world-wind');
+    delete scene.gpuEffects;
+    expect(draw().extensions).toEqual({});
 });
