@@ -332,3 +332,61 @@ test('Duckville authoring loads chess chair coordinates without dropping cabinet
     write('tools/worlds/duckville.json', {version: 1, chessChairs: chessChairs.slice(1)});
     expect(() => W.readDocument(root, 'duckville')).toThrow('exactly two chairs');
 });
+
+test('GPU overrides stay sparse on disk and merge by switch in local playtests', async () => {
+    const {entries, revision} = await W.readTool(root, 'one', 'scenes');
+    entries[0].atmosphere = {sceneId: '*', gpuEffects: {leaves: true, waves: true}};
+    entries[1].atmosphere = {sceneId: '1', gpuEffects: {waves: false, flock: true}};
+    const input = {mapId: 'one', tool: 'scenes', revision, entries, weather: null};
+    await W.saveTool(root, input);
+    const reloaded = await W.readTool(root, 'one', 'scenes');
+    expect(reloaded.entries).toEqual(entries);
+    const app = require('express')();
+    W.installRuntime(app, root);
+    const server = app.listen(0, '127.0.0.1');
+    await new Promise(resolve => server.once('listening', resolve));
+    try {
+        const url = 'http://127.0.0.1:' + server.address().port + '/maps/world_client_one';
+        const json = await (await fetch(url + '.json')).json();
+        const script = {};
+        require('vm').runInNewContext(await (await fetch(url + '.js')).text(), script);
+        expect(script.mapData.scenes).toEqual(json.scenes);
+        expect(json.scenes[0]).not.toHaveProperty('weather');
+        expect(json.scenes[0]).not.toHaveProperty('authoringAtmosphere');
+        expect(json.scenes[0].gpuEffects).toEqual({leaves: true, waves: false, flock: true});
+        expect(json.scenes[1].gpuEffects).toEqual({leaves: true, waves: true});
+    } finally {
+        await new Promise(resolve => server.close(resolve));
+    }
+    const before = W.readDocument(root, 'one');
+    reloaded.entries[1].atmosphere.gpuEffects = {waves: 'false'};
+    await expect(W.saveTool(root, {...input, revision: reloaded.revision, entries: reloaded.entries}))
+        .rejects.toMatchObject({status: 400});
+    expect(W.readDocument(root, 'one')).toEqual(before);
+}, 30000);
+
+test.each([null, true, [], {leaves: 1}, {flock: {}}, {shader: 'program'}, {constructor: true}])(
+    'invalid GPU settings are rejected before export: %j', gpuEffects => {
+        expect(() => W.validateAtmosphere([{...atmosphere(), gpuEffects}])).toThrow('GPU effects');
+    }
+);
+
+test('switches alone preserve Tiled properties and inherit the original atmosphere', () => {
+    const scene = {id: 1, dn_cycle: 'true', darkness: .5, bg: 'fog', authoringMusic: 'forest',
+        weather: {type: 'rain'}, ambience: [{type: 'leaves', count: 6}], parallax: {layers: []}};
+    const map = {width: 20, height: 20, scenes: [scene]};
+    const defaults = {sceneId: '*', gpuEffects: {leaves: true}};
+    const override = {sceneId: '1', gpuEffects: {waves: false}};
+    const empty = W.applyAtmosphere({width: 20, height: 20}, [defaults]).scenes[0];
+    expect(empty).toMatchObject({x: 0, y: 0, w: 20, h: 20, gpuEffects: defaults.gpuEffects});
+    expect(empty).not.toHaveProperty('name');
+    expect(empty).not.toHaveProperty('weatherExposure');
+    expect(W.applyAtmosphere(map, [defaults, override]).scenes[0]).toEqual({
+        ...scene, gpuEffects: {leaves: true, waves: false}
+    });
+    const litMap = W.applyAtmosphere(map, [atmosphere()]).scenes[0];
+    expect(W.applyAtmosphere(map, [atmosphere(), override]).scenes[0]).toEqual({
+        ...litMap, gpuEffects: override.gpuEffects
+    });
+    expect(() => W.validateAtmosphere([{...override, music: 'forest'}])).toThrow('cycle');
+});
