@@ -124,7 +124,8 @@ define(['jquery', 'sprites', 'fieldguidereveals', 'sky-notebook', 'courier-journ
             for (const {spot, card, label, schedule} of watches) {
                 const open = spot.windows && Moments.ready(spot.id, now);
                 label.dataset.open = String(!!open);
-                label.textContent = open ? 'Watch now' : schedule;
+                const requirement = spot.watchRequirement ? ' · ' + spot.watchRequirement : '';
+                label.textContent = (open ? 'Watch now' : schedule) + requirement;
                 card.setAttribute('aria-label', spot.photoName + ' · To find · ' + label.textContent);
             }
         }

@@ -384,11 +384,13 @@ test('A Quiet Second keeps its chosen directions as watch windows change and cre
     const watch = id => cards[objectives.findIndex(o => o.id === id)].children.at(-1).textContent;
     expect(watch('stag')).toBe('Watch now');
     expect(watch('deep')).toBe('Any time');
-    expect(watch('hollow')).toBe('19:00–05:00');
+    expect(watch('hollow')).toBe('19:00–05:00 · Snow-free only');
+    expect(cards.at(-1)['aria-label']).toContain('Snow-free only');
     journal.app.game.getWorldTime = () => clock(1);
     journal.notebook.update();
     expect(watch('stag')).toBe('06:20–06:40 / 17:20–17:40');
-    expect(watch('hollow')).toBe('Watch now');
+    expect(watch('hollow')).toBe('Watch now · Snow-free only');
+    expect(cards.at(-1)['aria-label']).toContain('Watch now · Snow-free only');
     expect(cards.at(-1)['aria-pressed']).toBe('true');
     expect(hint.textContent).toBe(objectives.at(-1).label);
     const ready = renderQuest({...quest, readyToReport: true, desc: book.returnHint,
