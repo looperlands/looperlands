@@ -20,6 +20,26 @@ Scene IDs remain stable when you change a name. Quest area objectives and event 
 
 **Remove scene** asks for confirmation and changes your draft. Save to apply it. **Reload** can discard unsaved edits. Under **Whole map default**, **Restore original Tiled scenes** replaces the local layout with the last built Tiled scenes and keeps atmosphere overrides for matching IDs; save to apply the restored layout.
 
+## Reuse Burrwood GPU effects
+
+1. In **Scene manager**, select any map. Choose **Whole map default** to set a baseline, or pick an existing scene. For a new area, draw a scene and check its overlap priority. The effects follow the active scene.
+2. Under **GPU effects**, set each effect to **On** or **Off**. **Inherit** follows the whole-map setting for that effect, even when the scene has its own lighting or music. **Game default** on the whole map restores the game's original behavior for that switch. Leave **Customize atmosphere** as it is to preserve lighting, music and particles.
+3. Click **Save scenes**. Start a fresh session in **Playtest** and enter the scene. The editor's game-time preview does not run the GPU passes. Check ambience, reduced motion and graphics settings if an effect is missing.
+
+For example, set **Water ripples** and **Wind** to **On** for the map. In a sheltered pond scene set **Wind** to **Off** and leave **Water ripples** on **Inherit**. Setting one switch leaves the others alone.
+
+| Effect | Where to test |
+| --- | --- |
+| Water ripples | Move through visible water with wakes enabled. Author water in **Water & swimming**. |
+| Wet ground | Set a rainy phase in **Map weather** and visit an outdoor scene during or after rain. |
+| Falling leaves | Walk under overhead tiles to disturb the leaves. |
+| Bird flocks | Choose a dry outdoor area in daylight with three clear landing sites, each at least three walkable tiles wide. Avoid storms and snow. |
+| Fireflies | Look for moving lights at dusk and at night. |
+| Wind | Use foliage or materials that respond to wind. |
+| Sunlight | Test an outdoor canopy with shadow data in daylight. |
+
+These settings are separate from the particle list and PixelFX hazards. They do not place water, trees, collision tiles or creatures with gameplay behavior. Save and commit `tools/worlds/<map>.json` to ship your changes. The editor stores only explicit switches in the atmosphere's `gpuEffects` object. The local playtest and the production build resolve those switches using the same map defaults.
+
 ## Lighting, music and particles
 
 Enable **Customize atmosphere** to give a scene its own settings. Disable it to inherit the whole map default or the underlying Tiled settings. The optional **Whole map default** also covers tiles outside every scene.

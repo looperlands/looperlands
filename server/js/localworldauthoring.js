@@ -3,6 +3,7 @@ const path = require('path');
 const crypto = require('crypto');
 const Contract = require('../../shared/js/mapmakerauthoring');
 const PlacedFx = require('../../shared/js/placedfxconfig');
+const GpuEffects = require('../../client/js/gpueffects');
 const {validateScenes, applyScenes} = require('./localworldscenes');
 const {validateDialogue} = require('./localquestdialogue');
 const DialogueFormat = require('../../shared/js/dialogueformat');
@@ -133,9 +134,12 @@ function validateDialogues(trees, catalog) {
 function validateAtmosphere(entries, catalog) {
     list(entries, 100, 'Atmosphere overrides');const ids = new Set();
     for (const row of entries) {
-        fields(row, ['sceneId','cycle','dayDarkness','nightDarkness','color','music','particles','dayNight','weather','parallax','bioluminescentFish'], 'Atmosphere override');
+        fields(row, ['sceneId','cycle','dayDarkness','nightDarkness','color','music','particles','dayNight','weather','parallax','bioluminescentFish','gpuEffects'], 'Atmosphere override');
+        if (row.gpuEffects !== undefined) GpuEffects.validate(row.gpuEffects);
         if (typeof row.sceneId !== 'string' || !/^(?:\*|[A-Za-z0-9_-]{1,100})$/.test(row.sceneId) || ids.has(row.sceneId)) fail('Choose a unique scene for each atmosphere override.');ids.add(row.sceneId);
         if (catalog && row.sceneId !== '*' && !catalog.scenes.some(s => String(s.id) === row.sceneId)) fail('This scene no longer exists. Reload or remove its override.');
+        // A switch-only override inherits all lighting, sound and weather settings.
+        if (row.gpuEffects && Object.keys(row).every(key => key === 'sceneId' || key === 'gpuEffects')) continue;
         if (typeof row.cycle !== 'boolean') fail('Day/night cycle must be enabled or disabled.');
         if (row.bioluminescentFish !== undefined && typeof row.bioluminescentFish !== 'boolean') fail('Bioluminescent fish must be enabled or disabled.');
         number(row.dayDarkness, 0, 1, 'Day darkness');number(row.nightDarkness, 0, 1, 'Night darkness');
@@ -218,7 +222,8 @@ async function saveTool(root, input, beforeWrite = () => {}) {
         validateAtmosphere(atmosphere,{...options,scenes});require('./localparallaxassets').validateLayers(root,atmosphere);changes={scenes,atmosphere,sceneBaseline:require('./localworldscenes').sceneBaseline(options.builtScenes)};
         if (Object.hasOwn(input,'weather')) {
             if (input.weather !== null) require('../../client/js/sceneenvironment').weather(input.weather, input.mapId);
-            changes.weather=input.weather;
+            // Null explicitly clears an authored forecast. Keep an absent forecast absent.
+            if (input.weather !== null || doc.weather !== undefined) changes.weather=input.weather;
         }
     } else {validate[input.tool](input.entries,options);if(input.tool==='atmosphere')require('./localparallaxassets').validateLayers(root,input.entries);if(input.tool==='fx')require('./localfxassets').validateSprites(root,input.entries);changes={[section]:input.entries};}
     // Recheck after asynchronous catalog reads so concurrent saves cannot overwrite each other.
@@ -259,14 +264,27 @@ function applyAtmosphere(map,entries,weather) {
     const environment=require('../../client/js/sceneenvironment');
     if(weather)environment.weather(weather);
     const scenes=(map.scenes||[]).map(s=>({...s}));
-    if(weather||entries.some(row=>row.sceneId==='*')) {
+    const defaults = entries.find(row => row.sceneId === '*');
+    if(weather||defaults) {
         let id='mapmaker-default';while(scenes.some(s=>String(s.id)===id))id+='-fallback';
-        scenes.push({id,name:'Map atmosphere default',x:0,y:0,w:map.width,h:map.height,weatherExposure:'outdoor',darkness:0});
+        const fallback = {id, x: 0, y: 0, w: map.width, h: map.height, darkness: 0};
+        // A GPU-only fallback must not announce a new place or force outdoor weather.
+        if (weather || defaults?.cycle !== undefined) {
+            fallback.name = 'Map atmosphere default';
+            fallback.weatherExposure = 'outdoor';
+        } else fallback.dn_cycle = false;
+        scenes.push(fallback);
     }
     for(const scene of scenes){
         // Resolve exposure before a lighting override changes the original day/night flag.
         if(weather!==undefined)scene.weather=weather&&environment.outdoors(scene)?JSON.parse(JSON.stringify(weather)):null;
-        const row=entries.find(r=>r.sceneId===String(scene.id))||entries.find(r=>r.sceneId==='*');if(!row)continue;
+        const override = entries.find(r => r.sceneId === String(scene.id));
+        // Resolve switches individually. An explicit false turns off an inherited effect.
+        if (defaults?.gpuEffects || override?.gpuEffects) {
+            scene.gpuEffects = {...defaults?.gpuEffects, ...override?.gpuEffects};
+        }
+        const row = override?.cycle !== undefined ? override : defaults;
+        if (row?.cycle === undefined) continue;
         scene.authoringAtmosphere={cycle:row.cycle,dayDarkness:row.dayDarkness,nightDarkness:row.nightDarkness,color:row.color};scene.dn_cycle=row.cycle;scene.darkness=row.dayDarkness;scene.ambience=row.particles;scene.authoringMusic=row.music;
         for (const key of ['dayNight', 'weather', 'bioluminescentFish']) if (row[key] !== undefined) scene.authoringAtmosphere[key]=JSON.parse(JSON.stringify(row[key]));
         scene.parallax=row.parallax ? JSON.parse(JSON.stringify(row.parallax)) : null;
