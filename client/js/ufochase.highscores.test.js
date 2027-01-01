@@ -16,6 +16,31 @@ function cabinet(scores) {
     return panel;
 }
 
+test('gamepad directions only steer on press and replay and scores respect the chase phase', async () => {
+    const scores = {startUfoRun: jest.fn().mockResolvedValue({runId:'ranked',seed:42,ufoReplay:1}), open: jest.fn()};
+    const panel = cabinet(scores);
+    await panel.handleGamepad('x', true);
+    expect(scores.open).toHaveBeenCalledWith('ufochase.classic');
+    panel.handleGamepad('a', true);
+    await panel.ticket;
+    panel.run.ticks = 10;
+    panel.handleGamepad('down', true);
+    panel.handleGamepad('down', false);
+    panel.handleGamepad('a', true);
+    await panel.handleGamepad('x', true);
+    expect(scores.open).toHaveBeenCalledTimes(1);
+    expect(panel.replay.inputs).toEqual([[0, 'left'], [10, 'down']]);
+    panel.run.phase = 'lost';
+    panel.card.hidden = false;
+    panel.handleGamepad('a', true);
+    await panel.ticket;
+    expect(scores.startUfoRun).toHaveBeenCalledTimes(2);
+    expect(panel.replay.inputs).toEqual([[0, 'left']]);
+    panel.transition = {entering: true};
+    panel.handleGamepad('b', true);
+    expect(panel.exitOnArrival).toBe(true);
+});
+
 test('all lives share one server-selected seed and the replay keeps the prior run after restart', async () => {
     let finish;
     const scores = {startUfoRun:jest.fn().mockResolvedValue({runId:'first',seed:9,ufoReplay:1}),

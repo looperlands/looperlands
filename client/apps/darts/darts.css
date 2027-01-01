@@ -41,7 +41,7 @@ button {
     min-height: 40px;
     -webkit-tap-highlight-color: transparent;
 }
-button:focus-visible { outline: 3px solid var(--mint); outline-offset: 3px; }
+button:focus-visible, #picker button:focus { outline: 3px solid var(--mint); outline-offset: 3px; }
 button:disabled { opacity: .66; cursor: default; }
 button:hover:enabled { filter: brightness(1.22); }
 button:active:enabled { transform: translateY(2px); }

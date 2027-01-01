@@ -79,7 +79,7 @@ function fixture() {
         fetch: () => Promise.resolve({text: async () => ''}),
         gsap: {timeline: () => timeline, to: () => Promise.resolve()}};
     vm.runInNewContext(fs.readFileSync(require.resolve('./minigame'), 'utf8'), context);
-    return {context, $: select, window, event: () => lastEvent};
+    return {context, $: select, document, window, event: () => lastEvent};
 }
 
 test.each(['pinball.dragonforge', 'pinball.lunaria-orbit', 'pinball.nexus-undertow'])('%s opens its own arcade overlay', async boardId => {
@@ -144,4 +144,36 @@ test('Escape during a spin respects pauseClose and still prevents navigation', a
     expect(queueClose).toHaveBeenCalledTimes(1);
     expect(f.$('#minigame').hasClass('active')).toBe(true);
     expect(f.window.location.href).toBe('https://game.example/?sessionId=playing');
+});
+
+test.each(['luckyfunkz', 'JackAce'])('%s requires a visible, explicitly chosen control to spend gold', async name => {
+    const f = fixture();
+    await f.context.setupMinigamePlatform();
+    f.$('#minigame').append(`<div id="${name}"></div>`);
+    await f.context.loadSpecificMinigame(name);
+    const button = {
+        closest: jest.fn(), click: jest.fn(), focus() {f.document.activeElement = this;},
+        getBoundingClientRect: () => ({left: 100, top: 200, width: 40, height: 20}),
+        contains: el => el === button
+    };
+    f.document.elementFromPoint = () => button;
+    f.$('#' + name)[0].querySelectorAll = () => [button];
+    const platform = f.$('#minigame')[0];
+    const press = key => platform.gamepadSession.handleGamepad(key, true);
+    press('a');
+    expect(button.click).not.toHaveBeenCalled();
+    press('right');
+    press('a');
+    platform.gamepadSession.handleGamepad('a', false);
+    button.closest.mockReturnValueOnce({}); // Processing
+    press('a');
+    f.document.elementFromPoint = () => ({}); // Covered by help
+    press('a');
+    expect(button.click).toHaveBeenCalledTimes(1);
+    f.$('#minigame').addClass('pauseClose');
+    press('b');
+    expect(platform.gamepadSession).toBeTruthy();
+    f.$('#minigame').removeClass('pauseClose');
+    press('b');
+    expect(platform.gamepadSession).toBeNull();
 });

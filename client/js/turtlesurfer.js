@@ -118,6 +118,29 @@ define(['../../shared/js/turtlesurf'], function (Course) {
             this.dockResult = null;
         }
 
+        // The most recent direction wins until its source is released.
+        lean(source, side) {
+            if (side) this.directions.set(source, side);
+            else this.directions.delete(source);
+            const value = [...this.directions.values()].at(-1) || 0;
+            if (value === this.balance) return;
+            this.balance = value;
+            this.send(value < 0 ? 'left' : value > 0 ? 'right' : 'steady');
+        }
+
+        handleGamepad(button, down) {
+            if (button === 'b' && down) this.send('leave');
+            if (button === 'left' || button === 'right') {
+                this.lean(button, down ? (button === 'left' ? -1 : 1) : 0);
+            }
+        }
+
+        resetGamepad() {
+            if (this.game.arcadeSession !== this) return;
+            this.directions.delete('left');
+            this.lean('right', 0);
+        }
+
         open() {
             window.LooperRecords?.dismiss(document.body);
             const game = this.game;
@@ -135,35 +158,35 @@ define(['../../shared/js/turtlesurf'], function (Course) {
             this.dockResult = null;
             this.section = dialog.querySelector('header span');
             this.callout = dialog.querySelector('output');
-            this.callout.textContent = 'Lean ← or → to line up the gold marker with the centre of the green part of the bow.';
+            this.callout.textContent = game.gamepadListener?.isActive()
+                ? 'Lean with the left stick or D-pad. Centre the gold marker in the green zone. B to dismount.'
+                : 'Lean ← or → to line up the gold marker with the centre of the green part of the bow.';
             this.controls = new AbortController();
             const listen = (target, type, fn) => target.addEventListener(type, fn, {signal:this.controls.signal});
-            const lean = value => {
-                if (value === this.lean) return;
-                this.lean = value;
-                this.send(value < 0 ? 'left' : value > 0 ? 'right' : 'steady');
-            };
+            this.directions = new Map();
+            this.balance = 0;
             for (const type of ['keydown','keyup']) listen(dialog,type,event => {
                 event.stopPropagation();
                 const side = direction(event.key);
                 if (side === undefined) return;
                 event.preventDefault();
-                if (type === 'keydown') lean(side);
-                else if (this.lean === side) lean(0);
+                if (!event.repeat) this.lean(event.key.toLowerCase(), type === 'keydown' ? side : 0);
             });
             for (const button of dialog.querySelectorAll('[data-lean]')) {
                 listen(button,'pointerdown',event => {
                     event.preventDefault();
                     button.setPointerCapture(event.pointerId);
-                    lean(Number(button.dataset.lean));
+                    this.lean(event.pointerId, Number(button.dataset.lean));
                 });
-                listen(button,'lostpointercapture',() => lean(0));
+                listen(button,'lostpointercapture',event => this.lean(event.pointerId, 0));
             }
-            listen(window,'blur',() => lean(0));
+            listen(window,'blur',() => {
+                this.directions.clear();
+                this.resetGamepad();
+            });
             listen(dialog,'cancel',event => {event.preventDefault(); this.send('leave');});
             listen(dialog.querySelector('[data-leave]'),'click',() => this.send('leave'));
             this.gateLap = 0;
-            this.lean = 0;
             dialog.showModal();
             dialog.focus();
         }

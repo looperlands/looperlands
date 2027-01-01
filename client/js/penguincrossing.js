@@ -2,6 +2,7 @@
 define(['penguinice', 'winter-penguin-board-worker'], function (ice, board) {
     const keys = {ArrowUp: 'up', ArrowRight: 'right', ArrowDown: 'down', ArrowLeft: 'left',
         w: 'up', d: 'right', s: 'down', a: 'left'};
+    const gamepadActions = {b: 'close', x: 'leaderboard', y: 'undo', lb: 'restart'};
 
     const boardId = 'penguinglide.fewest-moves';
     const dissolveTime = 180;
@@ -133,6 +134,16 @@ define(['penguinice', 'winter-penguin-board-worker'], function (ice, board) {
             this.surface.focus();
             this.updateView();
             this.update();
+        }
+
+        handleGamepad(button, down) {
+            if (!down) return;
+            if (['up', 'right', 'down', 'left'].includes(button)) return this.slide(button);
+            if (button === 'a') {
+                if (this.puzzle.status === 'fallen') return this.act('undo');
+                if (this.puzzle.status === 'solved') return this.act(this.puzzle.level === ice.levels ? 'replay' : 'next');
+            }
+            if (gamepadActions[button]) return this.act(gamepadActions[button]);
         }
 
         leave() {
@@ -378,13 +389,15 @@ define(['penguinice', 'winter-penguin-board-worker'], function (ice, board) {
             find('[data-ice="par"]').textContent = '★ in ' + par + ' moves';
             const square = tile => (tile % width + 1) + ', ' + (Math.floor(tile / width) + 1);
             this.surface.setAttribute('aria-label', 'Ice maze. Player at ' + square(position) + '. Flag at ' + square(flag) + '.');
-            let message = 'Use arrow keys or swipe.';
+            const gamepad = this.game.gamepadListener?.isActive();
+            let message = gamepad ? 'Stick or D-pad to slide. Y undo · LB restart · X scores · B exit' : 'Use arrow keys or swipe.';
             if (this.transition) message = this.transition.entering ? 'Entering the rink…' : 'Leaving the rink…';
             else if (this.animating) message = 'Sliding…';
-            else if (status === 'fallen') message = 'Splash! Undo your slide or restart the maze.';
+            else if (status === 'fallen') message = gamepad ? 'Splash! A to undo · LB to restart' : 'Splash! Undo your slide or restart the maze.';
             else if (solved) {
                 const finished = level === ice.levels ? 'All ' + ice.levels + ' mazes cleared.' : 'Flag reached.';
                 message = finished + (moves === par ? ' Gold star!' : ' Silver star!');
+                if (gamepad) message += complete ? ' A to replay.' : ' A for next maze.';
             }
             else if (level === 1 && lastMove?.path.includes(flag)) {
                 message = 'You passed the flag. Look for a block that stops you on it.';
@@ -394,6 +407,7 @@ define(['penguinice', 'winter-penguin-board-worker'], function (ice, board) {
             for (const button of this.dialog.querySelectorAll('[data-slide]')) button.disabled = busy || status !== 'playing';
             find('[data-action="undo"]').disabled = busy || !canUndo;
             find('[data-action="restart"]').disabled = busy;
+            find('[data-action="next"] kbd').textContent = gamepad ? 'A' : 'Space';
             find('[data-action="next"]').disabled = busy;
             find('[data-action="replay"]').disabled = busy;
             find('[data-action="next"]').hidden = !solved || complete;

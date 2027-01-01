@@ -262,6 +262,45 @@
         cancelAnimationFrame(chargeFrame);
         updatePower(); paint();
     }
+    function adjust(direction, fine) {
+        const turn = fine ? Math.PI/360 : Math.PI/90;
+        switch (direction) {
+        case 'left': angle -= turn; break;
+        case 'right': angle += turn; break;
+        case 'up': power.stepUp(5); break;
+        case 'down': power.stepDown(5); break;
+        }
+        updatePower(); paint();
+    }
+    let heldButton, repeatTimer;
+    function stopAdjusting() {
+        clearTimeout(repeatTimer);
+        heldButton = null;
+    }
+    function adjustWithPad(button) {
+        if (!canShoot() || chargeStart !== null || document.hidden) {
+            return stopAdjusting();
+        }
+        adjust(button === 'lb' ? 'left' : button === 'rb' ? 'right' : button, button === 'lb' || button === 'rb');
+        repeatTimer = setTimeout(() => adjustWithPad(button), heldButton ? 55 : 250);
+        heldButton = button;
+    }
+    guest.onGamepad((button, down) => {
+        if (!down) {
+            if (heldButton === button) stopAdjusting();
+            return;
+        }
+        stopAdjusting();
+        if (chargeStart !== null) return;
+        if (button === 'a') {
+            if (!result.hidden) restart.click();
+            else takeShot();
+        } else if (button === 'x' && !highscores.hidden) highscores.click();
+        else if (button === 'y' && !cpu.hidden) cpu.click();
+        else if (button === 'start') mode.click();
+        else if (['left', 'right', 'up', 'down', 'lb', 'rb'].includes(button)) adjustWithPad(button);
+    }, stopAdjusting);
+    window.addEventListener('blur', stopAdjusting);
     window.addEventListener('blur', () => stopCharging(true));
     document.addEventListener('visibilitychange', () => {if (document.hidden) stopCharging(true);});
     document.addEventListener('pointerdown', () => stopCharging(true));
@@ -286,16 +325,11 @@
         }
         const key = event.key.toLowerCase();
         if (event.target === power && key.startsWith('arrow')) return;
-        const turn = event.shiftKey ? Math.PI/360 : Math.PI/90;
-        switch (key) {
-        case 'arrowleft': case 'a': angle -= turn; break;
-        case 'arrowright': case 'd': angle += turn; break;
-        case 'arrowup': case 'w': power.stepUp(5); break;
-        case 'arrowdown': case 's': power.stepDown(5); break;
-        default: return;
-        }
+        const direction = {arrowleft:'left', a:'left', arrowright:'right', d:'right',
+            arrowup:'up', w:'up', arrowdown:'down', s:'down'}[key];
+        if (!direction) return;
         event.preventDefault();
-        updatePower(); paint();
+        adjust(direction, event.shiftKey);
     });
     document.addEventListener('keyup', event => {
         if (event.code !== 'Space' || chargeStart === null) return;

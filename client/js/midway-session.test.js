@@ -14,7 +14,7 @@ function load(name, deps, globals = {}) {
 function cabinet(board = 'duckshot.nexus') {
     const scores = {
         startMidwayRun: jest.fn().mockResolvedValue({runId: 'ranked', seed: 0}),
-        finishMidwayRun: jest.fn().mockResolvedValue({recorded: true}), close: jest.fn()
+        finishMidwayRun: jest.fn().mockResolvedValue({recorded: true}), close: jest.fn(), open: jest.fn()
     };
     const window = Object.assign(new EventTarget(), {LooperHighscores: scores, LooperRecords: {show: jest.fn(), dismiss: jest.fn()}});
     const canvas = Object.assign(new EventTarget(), {
@@ -81,6 +81,67 @@ test('a ticket outage permits a full practice run without submission', async () 
     expect(scores.finishMidwayRun).not.toHaveBeenCalled();
 });
 
+test('Duck Snap preserves diagonal aim, shutter and releases across a full replay tick', async () => {
+    const {session, scores, advance, complete, onClose} = cabinet();
+    session.handleGamepad('x', true);
+    expect(scores.open).toHaveBeenCalledWith('duckshot.nexus');
+    await session.handleGamepad('a', true);
+    session.handleGamepad('a', false);
+    session.handleGamepad('right', true);
+    session.handleGamepad('down', true);
+    advance(34);
+    expect(session.state.aim).toEqual({x: 165, y: 85});
+    session.handleGamepad('right', false);
+    session.handleGamepad('down', false);
+    session.handleGamepad('left', true);
+    session.handleGamepad('up', true);
+    session.handleGamepad('a', true);
+    session.resetGamepad();
+    advance(68);
+    expect(session.state.photo).toMatchObject({x: 160, y: 80});
+    expect(session.state.held).toEqual([0, 0, 0, 0]);
+    complete();
+    const proof = scores.finishMidwayRun.mock.calls[0][2];
+    expect(validMidwayProof(session.rules, proof, 45000)).toBe(true);
+    expect(await replayMidwayScore(session.rules, 0, proof)).toBe(session.state.score);
+    await session.handleGamepad('a', true);
+    expect(scores.startMidwayRun).toHaveBeenCalledTimes(2);
+    session.handleGamepad('b', true);
+    expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+test('Skee-Ball ignores the start release and releases power only after both input sources let go', async () => {
+    const {session, dialog, advance} = cabinet('skeeball.nexus');
+    await session.handleGamepad('a', true);
+    session.handleGamepad('a', false);
+    advance(34);
+    expect(session.history).toEqual([]);
+    session.handleGamepad('a', true);
+    advance(34);
+    expect(session.state.phase).toBe('power');
+    dialog.dispatchEvent(Object.assign(new Event('keydown'), {code: 'Space'}));
+    session.handleGamepad('a', false);
+    advance(34);
+    expect(session.state.phase).toBe('power');
+    dialog.dispatchEvent(Object.assign(new Event('keyup'), {code: 'Space'}));
+    advance(34);
+    expect(session.history).toEqual([[1, [1]], [3, [0]]]);
+});
+
+test('Duck Snap keeps aiming when the matching WASD key is still held after disconnect', async () => {
+    const {session, dialog, advance} = cabinet();
+    await session.start();
+    session.handleGamepad('right', true);
+    dialog.dispatchEvent(Object.assign(new Event('keydown'), {code: 'KeyD'}));
+    session.resetGamepad();
+    advance(34);
+    expect(session.state.aim.x).toBe(165);
+    dialog.dispatchEvent(Object.assign(new Event('keyup'), {code: 'KeyD'}));
+    advance(34);
+    expect(session.state.aim.x).toBe(165);
+    expect(session.history).toEqual([[0, [1, 1, 1]], [1, [1, 1, 0]]]);
+});
+
 test('a late ticket cannot restart a closed game', async () => {
     const {scores, session, dialog, game, onClose} = cabinet();
     const ticket = Promise.withResolvers();
@@ -97,10 +158,14 @@ test('a late ticket cannot restart a closed game', async () => {
 });
 
 test('leaving a crossing removes the floor and restores the original camera once', async () => {
-    const {session, game, scores, project, onClose} = cabinet('crossing.nexus');
-    await session.start();
+    const {session, game, scores, project, onClose, advance} = cabinet('crossing.nexus');
+    await session.handleGamepad('a', true);
     expect(game.renderer.wideView).toBe(true);
-    session.close();
+    session.handleGamepad('up', true);
+    session.handleGamepad('up', false);
+    advance(34);
+    expect(session.history).toEqual([[0, [0]]]);
+    session.handleGamepad('b', true);
     session.close();
     expect(game.renderer.camera).toMatchObject({x: 41, y: 80});
     expect(game.renderer.wideView).toBe(false);

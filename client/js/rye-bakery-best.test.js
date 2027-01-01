@@ -10,7 +10,8 @@ const legacy = 'burrwood.rye.whole-cuts.best';
 function openBakery(data, api = {post: jest.fn()}) {
     const nodes = {};
     const element = {open: true, dataset: {}, classList: {remove() {}, toggle() {}},
-        querySelector: key => nodes[key] ||= {focus() {}, querySelector: element.querySelector}, querySelectorAll: () => [],
+        querySelector: key => nodes[key] ||= {focus() {}, click() {if (!this.disabled) this.onclick();},
+            querySelector: element.querySelector}, querySelectorAll: () => [],
         setAttribute: () => {}, addEventListener: () => {},
         close() { this.open = false; }, remove() {}};
     const localStorage = {getItem: key => data[key] ?? null,
@@ -18,13 +19,51 @@ function openBakery(data, api = {post: jest.fn()}) {
     let Bakery;
     vm.runInNewContext(source, {
         define: (_, factory) => { Bakery = factory(pie, {board: () => ({draw() {}}), trim: []}); },
-        document: {createElement: () => element}, window: {}, cancelAnimationFrame() {}, clearInterval() {},
+        document: {createElement: () => element}, window: {}, cancelAnimationFrame() {}, setInterval, clearInterval,
         localStorage, axios: api, performance: {now: () => 0}, requestAnimationFrame: () => 0
     });
     const bakery = new Bakery({mapId: 'burrwood', sessionId: 'test', isNearTileAction: () => false, app: {settings: {getReducedMotion: () => true}}});
     bakery.newGame();
     return bakery;
 }
+
+test('controller aims a cut, stops on disconnect, serves once and keeps the exit warning', () => {
+    jest.useFakeTimers();
+    try {
+        const api = {post: jest.fn().mockResolvedValue({status: 204})};
+        const bakery = openBakery({}, api);
+        const tap = button => {
+            bakery.dialog.gamepadSession.handleGamepad(button, true);
+            bakery.dialog.gamepadSession.handleGamepad(button, false);
+        };
+        tap('a');
+        bakery.handleGamepad('right', true);
+        jest.advanceTimersByTime(250);
+        expect(bakery.preview).toEqual([101, 281]);
+        bakery.resetGamepad();
+        jest.advanceTimersByTime(250);
+        expect(bakery.preview).toEqual([101, 281]);
+        tap('b');
+        expect(bakery.preview).toBeNull();
+        expect(bakery.dialog.open).toBe(true);
+        tap('a');
+        tap('a');
+        tap('a');
+        bakery.handleGamepad('up', true);
+        jest.advanceTimersByTime(480);
+        tap('a');
+        expect(jest.getTimerCount()).toBe(0);
+        expect(bakery.cuts).toEqual([[90, 270], [69, 291]]);
+        tap('a');
+        tap('a');
+        expect(api.post).toHaveBeenCalledTimes(1);
+        tap('b');
+        expect(bakery.leaveWarning.hidden).toBe(false);
+        tap('b');
+        expect(bakery.leaveWarning.hidden).toBe(true);
+        expect(bakery.dialog.open).toBe(true);
+    } finally { jest.useRealTimers(); }
+});
 
 test('loads legacy records on the ranked scale without writing either key', () => {
     const data = {[legacy]: '{"0-3":1104,"1-3":1300,"2-3":0,"3-3":1301,"4-3":"900","5-3":-1}'};

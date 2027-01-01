@@ -5,6 +5,7 @@ define(['tumble-acorns'], function ({Match, court}) {
     const rail = {y: court.height + 17, powerLeft: 110, powerRight: 236, rollLeft: 251};
     const parallaxPlanes = ['parallax-background', 'parallax-ground', 'parallax-entities', 'parallax-foreground'];
     const directions = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]};
+    const padDirections = {left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown'};
 
     class TumblePitch {
         static playReply(game, npc, reply) {
@@ -19,6 +20,7 @@ define(['tumble-acorns'], function ({Match, court}) {
             this.renderer = game.renderer;
             this.match = new Match();
             this.keys = new Set();
+            this.padKeys = new Set();
             this.parallax = new Map();
         }
 
@@ -66,6 +68,7 @@ define(['tumble-acorns'], function ({Match, court}) {
             if (this.pointer != null && surface.hasPointerCapture(this.pointer)) surface.releasePointerCapture(this.pointer);
             this.pointer = null;
             this.keys.clear();
+            this.resetGamepad();
         }
 
         point(event) {
@@ -98,6 +101,27 @@ define(['tumble-acorns'], function ({Match, court}) {
             else if (!this.match.play()) return;
             this.sound('chess-tap');
             this.publish();
+        }
+
+        steer(key, source) {
+            if (this.match.phase !== 'aim') return;
+            const held = this.keys.has(key) || this.padKeys.has(key);
+            source.add(key);
+            if (held) return;
+            this.match.nudge(...directions[key], 0.025);
+            this.publish();
+        }
+
+        handleGamepad(button, down) {
+            const key = padDirections[button];
+            if (!down) this.padKeys.delete(key);
+            else if (key) this.steer(key, this.padKeys);
+            else if (button === 'a') this.act();
+            else if (button === 'b') this.close();
+        }
+
+        resetGamepad() {
+            this.padKeys.clear();
         }
 
         listen() {
@@ -145,11 +169,7 @@ define(['tumble-acorns'], function ({Match, court}) {
                 else if (e.key === ' ' || e.key === 'Enter') {stop(e); if (!e.repeat) this.act();}
                 else if (directions[e.key]) {
                     stop(e);
-                    if (!e.repeat && this.match.phase === 'aim') {
-                        this.keys.add(e.key);
-                        this.match.nudge(...directions[e.key], 0.025);
-                        this.publish();
-                    }
+                    if (!e.repeat) this.steer(e.key, this.keys);
                 }
                 else if (e.key.length === 1) e.stopImmediatePropagation();
             });
@@ -161,7 +181,8 @@ define(['tumble-acorns'], function ({Match, court}) {
         sound(name) {this.game.audioManager?.playSound(name);}
 
         publish() {
-            this.renderer.setExtensionData(extension, {...this.pitch, rail, ...this.match.snapshot()});
+            const gamepad = this.game.gamepadListener?.isActive();
+            this.renderer.setExtensionData(extension, {...this.pitch, rail, gamepad, ...this.match.snapshot()});
         }
 
         // The large oak over the throwing line is a separate placed sprite,
@@ -196,8 +217,10 @@ define(['tumble-acorns'], function ({Match, court}) {
             const dt = this.lastTime == null ? 0 : Math.max(0, Math.min(.1, (time - this.lastTime) / 1000));
             this.lastTime = time;
             const phase = this.match.phase;
-            if (phase === 'aim' && this.keys.size) {
-                for (const key of this.keys) this.match.nudge(...directions[key], dt);
+            if (phase === 'aim' && (this.keys.size || this.padKeys.size)) {
+                for (const key in directions) {
+                    if (this.keys.has(key) || this.padKeys.has(key)) this.match.nudge(...directions[key], dt);
+                }
             } else if (!resized && phase !== 'rolling' && phase !== 'reply') return;
             this.match.advance(dt, () => this.sound('chess-tap'));
             if (phase !== this.match.phase && ['round', 'complete'].includes(this.match.phase)) this.sound('toast-clink');

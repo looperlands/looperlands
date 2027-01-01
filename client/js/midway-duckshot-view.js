@@ -179,6 +179,7 @@ define(['../../shared/js/midway-duckshot', 'midway-pixels'], function (
     return {
         width, height, input, draw, status, accent: '#ffcb72',
         objective: 'Center each duck for extra points. Chain photos up to ×5. Golden ducks count double!',
+        gamepadControls: 'Aim with the left stick or D-pad. Press A to snap',
         controls: 'Tap or click a duck, or aim with arrows / WASD and snap with Space.'
     };
 });

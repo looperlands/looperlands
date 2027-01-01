@@ -144,7 +144,8 @@ dialog.mill-bench {
 .mill-bench .plate .wrong .turn, .mill-bench .plate.jammed .turn { background-color: #b1293f; }
 .mill-bench .plate .ghost { display: none; opacity: .53; }
 .mill-bench .plate .clash { filter: saturate(0) sepia(1) hue-rotate(308deg) saturate(6); }
-.mill-bench .plate button:focus-visible .ghost { display: block; }
+.mill-bench .plate button:focus-visible .ghost,
+body[data-menu-input=gamepad] .mill-bench .plate button:focus .ghost { display: block; }
 @keyframes mill-turn { to { transform: rotate(1turn); } }
 @keyframes mill-belt { to { stroke-dashoffset: -.5; } }
 .mill-bench.still .plate * { animation: none !important; }

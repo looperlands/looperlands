@@ -29,6 +29,7 @@ define(['../../shared/js/burrwood-crystals'], function ({voices}) {
         constructor(game) {
             this.game = game;
             this.dialog = layout();
+            this.dialog.gamepadSession = this;
             const find = selector => this.dialog.querySelector(selector);
             this.heading = find('strong');
             this.output = find('output');
@@ -60,6 +61,13 @@ define(['../../shared/js/burrwood-crystals'], function ({voices}) {
                 if (event.repeat || event.altKey || event.metaKey || event.ctrlKey) return;
                 if (/^[1-5]$/.test(event.key)) this.keys[Number(event.key) - 1].click();
             };
+        }
+
+        handleGamepad(button, down) {
+            if (!down) return;
+            if (button === 'b') this.close();
+            else if (button === 'x') this.echo.click();
+            else this.game.app.menuNavigation.navigateDialog(this.dialog, button);
         }
 
         open(tile) {
@@ -188,6 +196,7 @@ define(['../../shared/js/burrwood-crystals'], function ({voices}) {
                 this.busy = false;
                 this.solved = save;
                 this.draw();
+                if (this.game.gamepadListener?.isActive()) (this.cavern.hidden ? this.check : this.keys[0]).focus();
                 if (!save && this.state.notes.length) this.replay();
             } catch {
                 if (this.visit !== visit) return;

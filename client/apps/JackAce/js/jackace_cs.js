@@ -310,7 +310,7 @@ async function setUpButtonEvents() {
     $('#bet_amount').css('background-position', await getButtonBackgroundPosition(`bet1`));
 
     for (const { id, hoverState, defaultState, clickFunction } of buttons) {
-        $(id).on('click', () => {
+        $(id).attr({'data-control': '', tabindex: -1}).on('click', () => {
             playSound('click');
             Promise.resolve().then(clickFunction).catch(error => {
                 $("#uiWindow").removeClass("processing");
@@ -352,7 +352,7 @@ async function setUpButtonEvents() {
 function setupJackAceMenu() {
     if ($('#minigameMenu-content').find('#mgJackAceHelp.JackAce').length === 0) {
         $('#minigameMenu-content').prepend('<a href="#" id="mgJackAceHelp" class="JackAce">🃏 How To Play</a>');
-        $('#minigameMenu-content').prepend('<a href="#" id="mgJackAceHighscores" class="JackAce">🏆 Win streaks</a>');
+        $('#minigameMenu-content').prepend('<a href="#" id="mgJackAceHighscores" class="JackAce" data-scores>🏆 Win streaks</a>');
     } else {
         $('#minigameMenu-content').find('.JackAce').show();
     }

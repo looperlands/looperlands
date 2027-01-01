@@ -1,15 +1,28 @@
+// Standard mapping. Directional buttons and the left stick represent the
+// same controls inside a minigame, even when both are held.
+const minigameButtons = ['a', 'b', 'x', 'y', 'lb', 'rb', 'lt', 'rt', null, 'start', null, null,
+    'up', 'down', 'left', 'right'];
+
 class GamePadListener {
     constructor(game) {
         this.game = game;
         this.buttonStates = [];
         this.heldKeys = new Set();
-        window.addEventListener('gamepadconnected', event => {this.gamepad = event.gamepad;});
+        this.heldButtons = new Set();
+        this.sessionButtons = new Set();
+        window.addEventListener('blur', () => this.resetSession());
+        window.addEventListener('gamepadconnected', event => {
+            if (this.gamepad && this.gamepad.index !== event.gamepad.index) this.disconnect();
+            this.gamepad = event.gamepad;
+        });
         window.addEventListener('gamepaddisconnected', event => {
             if (this.gamepad?.index === event.gamepad.index) this.disconnect();
         });
     }
 
     disconnect() {
+        this.resetSession();
+        this.heldButtons.clear();
         this.releaseStick();
         this.gamepad = null;
         this.buttonStates = [];
@@ -18,13 +31,56 @@ class GamePadListener {
         this.game.app.menuNavigation?.setInput('keyboard');
     }
 
+    resetSession() {
+        if (this.sessionButtons.size) this.session?.resetGamepad?.();
+        this.sessionButtons.clear();
+        this.session = null;
+    }
+
+    activeSession() {
+        const dialog = globalThis.document?.activeElement?.closest?.('dialog[open]');
+        // A modal can temporarily lose focus when a game disables or rebuilds
+        // its controls. Keep routing to it until close or a new dialog opens.
+        if (dialog) this.modal = dialog;
+        if (!this.modal?.open) this.modal = null;
+        if (this.modal?.gamepadSession) return this.modal.gamepadSession;
+        if (this.game.arcadeSession) return this.game.arcadeSession;
+        if (this.game.penguinCrossing?.active) return this.game.penguinCrossing;
+        return globalThis.document?.getElementById?.('minigame')?.gamepadSession || null;
+    }
+
+    // Only send releases to the session that received the corresponding
+    // press. Returning from a scoreboard must never fire a held action.
+    routeSession(session, buttons) {
+        const previous = this.heldButtons;
+        this.heldButtons = buttons;
+        if (this.session !== session) this.resetSession();
+        this.session = session;
+        if (!session) return;
+        const send = (button, down) => {
+            if (down) this.sessionButtons.add(button);
+            else this.sessionButtons.delete(button);
+            session.handleGamepad(button, down);
+        };
+        for (const button of this.sessionButtons) {
+            if (!buttons.has(button)) send(button, false);
+        }
+        if (buttons.has('b') && !previous.has('b')) return send('b', true);
+        for (const button of buttons) {
+            if (!previous.has(button) && this.activeSession() === session) send(button, true);
+        }
+    }
+
     update() {
-        // Arcade sessions poll the controller in their own render loop.
-        if (this.game.arcadeSession || this.game.minigameLoaded || this.game.penguinCrossing?.active) {
+        const session = this.activeSession();
+        if (session || this.game.minigameLoaded) {
             this.releaseStick();
             this.direction = null;
-            this.resuming = true;
-            return;
+            if (!session?.handleGamepad) {
+                this.resetSession();
+                this.resuming = true;
+                return;
+            }
         }
         const pads = navigator.getGamepads?.();
         if (!this.gamepad) {
@@ -45,14 +101,28 @@ class GamePadListener {
         }
         const app = this.game.app, nav = app.menuNavigation;
         const [x, y] = pad.axes, moving = Math.abs(x) > 0.5 || Math.abs(y) > 0.5;
-        if (this.resuming) {
-            // The first sample after the arcade establishes the held buttons.
+        const buttons = new Set();
+        if (x < -0.5) buttons.add('left');
+        if (x > 0.5) buttons.add('right');
+        if (y < -0.5) buttons.add('up');
+        if (y > 0.5) buttons.add('down');
+        minigameButtons.forEach((name, index) => {
+            if (name && this.buttonStates[index]) buttons.add(name);
+        });
+        if (this.resuming || (session && (document.hidden || document.hasFocus?.() === false))) {
+            this.resetSession();
+            this.heldButtons = buttons;
             this.resuming = false;
             this.waitForNeutral = this.ignoreMenuStick = moving;
             return;
         }
         if (!moving) this.waitForNeutral = this.ignoreMenuStick = false;
         if (pressed.length || (moving && !this.waitForNeutral)) nav?.setInput('gamepad');
+        this.routeSession(session, buttons);
+        if (session) {
+            this.waitForNeutral = this.ignoreMenuStick = moving;
+            return;
+        }
         if (this.game.player?.isDead && !app.christmasPostcards?.isOpen()) {
             if (!document.hidden && pressed.includes(0)) document.getElementById('respawn')?.click();
             this.waitForNeutral = moving;

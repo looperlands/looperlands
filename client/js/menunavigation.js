@@ -2,6 +2,7 @@ define(function () {
     const byId = id => document.getElementById(id);
     const editable = 'textarea, select, [contenteditable="true"], input:not([type=checkbox],[type=radio],[type=range],[type=button],[type=submit])';
     const controls = 'button, a[href], input, select, textarea, summary, [role=button], [tabindex="0"]:not([role=tabpanel])';
+    const directions = {up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight'};
     const displayPanels = ['miniMap', 'playerClassSelection', 'announcement'];
     const walkAwayPanels = new Set(['field-menu', 'inventory', 'settings', 'miniMap', 'instructions', 'population', 'emoteMenu']);
     const shortcuts = {z: 'inventory', c: 'settings', m: 'miniMap', b: 'avatar', v: 'weapon'};
@@ -9,7 +10,7 @@ define(function () {
 
     function available(panel) {
         return Array.from(panel.querySelectorAll(controls)).filter(el =>
-            !el.disabled && el.getAttribute('aria-disabled') !== 'true' && el.getClientRects().length);
+            !el.disabled && el.getAttribute('aria-disabled') !== 'true' && !el.closest('[inert]') && el.getClientRects().length);
     }
 
     function focus(control) {
@@ -229,10 +230,16 @@ define(function () {
             }
         }
 
+        navigateDialog(panel, button) {
+            if (directions[button]) this.move(panel, directions[button]);
+            else if (button === 'a') this.select(panel);
+            else if (button === 'lb' || button === 'rb') this.tab(panel, button === 'rb');
+        }
+
         select(panel) {
             const items = available(panel), current = document.activeElement;
             if (!items.includes(current)) focus(items[0]);
-            else if ((panel.id === 'christmas-postcard' || panel.id === 'settings') && current.tagName === 'SELECT') {
+            else if ((panel.tagName === 'DIALOG' || panel.id === 'settings') && current.tagName === 'SELECT') {
                 // A cycles the options without opening a native picker that
                 // would require a keyboard or mouse to dismiss.
                 current.selectedIndex = (current.selectedIndex + 1) % current.options.length;

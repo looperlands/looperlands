@@ -129,7 +129,9 @@
 .pinball-route b { margin-top: 2px; color: #ffe6aa; }
 .pinball-card [data-hud="skill"] { color: #ffdda6; }
 .pinball-keys kbd { color: #ffefd7; font: bold 11px/1 monospace; padding: 1px 3px; background: #392b45; border: 1px solid #6c5371; }
-.pinball-touch-guide { display: none; }
+.pinball-touch-guide, .pinball-gamepad-guide { display: none; }
+body[data-menu-input=gamepad] :is(.pinball-keyboard-guide, .pinball-touch-guide) { display: none; }
+body[data-menu-input=gamepad] :is(.pinball-keys, .pinball-gamepad-guide) { display: block; }
 .pinball-actions { display: flex; flex-wrap: wrap; gap: 5px; }
 .pinball-actions :is([data-action="start"], [data-action="restart"]) { flex: 1; border-color: var(--pinball-accent); }
 .pinball-result { text-align: center; }

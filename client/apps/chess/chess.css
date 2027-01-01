@@ -109,7 +109,8 @@ body {
     background: none;
     box-shadow: 0 0 0 1px #315950;
 }
-.square:focus-visible { z-index: 1; outline: 2px dashed #132626; outline-offset: -5px; }
+.square:focus { z-index: 1; outline: 2px dashed #132626; outline-offset: -5px; }
+.ledger :is(button, select):focus { outline: 2px solid #fff0c8; outline-offset: 2px; }
 .piece {
     display: block;
     width: 98%;

@@ -18,8 +18,19 @@ window.LooperArcadeGuest = (() => {
     let bowlingHandler, bowlingAvatarHandler;
     let dartsHandler;
     let chessHandler, chessPortraitHandler;
+    let gamepadHandler, resetGamepad;
+    window.addEventListener('focusin', event => {
+        if (event.target.closest('.ll-table-chat section')) resetGamepad?.();
+    });
     window.addEventListener('message', event => {
         if (!embedded || event.origin !== window.location.origin || event.source !== window.parent || event.data?.channel !== channel) return;
+        if (event.data.type === 'gamepad-reset') resetGamepad?.();
+        if (event.data.type === 'gamepad') {
+            const {button, down} = event.data;
+            if (typeof button !== 'string' || typeof down !== 'boolean') return;
+            if (document.activeElement?.closest('.ll-table-chat section')) return resetGamepad?.();
+            gamepadHandler?.(button, down);
+        }
         if (event.data.type === 'score-status') scoreStatusHandler?.(event.data);
         if (event.data.type === 'chess') chessHandler?.(event.data.state);
         if (event.data.type === 'chess-portrait') chessPortraitHandler?.(event.data);
@@ -58,6 +69,7 @@ window.LooperArcadeGuest = (() => {
         });
     }
     return {connect, send, close, onScoreStatus(handler) { scoreStatusHandler = handler; },
+        onGamepad(handler, reset) { gamepadHandler = handler; resetGamepad = reset; },
         onBowling(handler) { bowlingHandler = handler; }, onBowlingAvatar(handler) { bowlingAvatarHandler = handler; },
         onDarts(handler) { dartsHandler = handler; }, onChess(handler) { chessHandler = handler; },
         onChessPortrait(handler) { chessPortraitHandler = handler; }};

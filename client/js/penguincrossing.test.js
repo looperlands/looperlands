@@ -52,6 +52,41 @@ function openMaze(reducedMotion = false, viewport, highscores) {
     return {panel, frames, renderer, sound, player, hud, view};
 }
 
+test('the gamepad slides once per press, undoes, restarts, advances and exits the island rink', async () => {
+    const highscores = {startRun: jest.fn().mockResolvedValue('run'), open: jest.fn(), close: jest.fn()};
+    const {panel} = openMaze(true, undefined, highscores);
+    panel.handleGamepad('right', false);
+    expect(panel.puzzle.moves).toBe(0);
+    panel.handleGamepad('right', true);
+    panel.handleGamepad('up', true);
+    panel.handleGamepad('y', true);
+    expect(panel.puzzle).toMatchObject({moves: 1, position: 49});
+    panel.handleGamepad('lb', true);
+    expect(panel.puzzle.moves).toBe(0);
+    for (const button of ['up', 'right', 'down', 'a']) panel.handleGamepad(button, true);
+    expect(panel.puzzle).toMatchObject({level: 2, moves: 0});
+    expect(panel.goldStars).toBe(1);
+    await panel.handleGamepad('x', true);
+    expect(highscores.open).toHaveBeenCalledWith('penguinglide.fewest-moves');
+    panel.handleGamepad('b', true);
+    expect(panel.active).toBe(false);
+});
+
+test('the primary gamepad button rescues a fallen player and replays after the final maze', () => {
+    const {panel} = openMaze(true);
+    panel.setState(ice.create(7));
+    panel.handleGamepad('right', true);
+    expect(panel.puzzle.status).toBe('fallen');
+    panel.handleGamepad('a', true);
+    expect(panel.puzzle).toMatchObject({level: 7, moves: 0, status: 'playing'});
+    panel.setState(ice.create(ice.levels));
+    const directions = {R: 'right', L: 'left', U: 'up', D: 'down'};
+    for (const step of 'RDLDLULUULDRURDRRDR') panel.handleGamepad(directions[step], true);
+    expect(panel.puzzle.status).toBe('solved');
+    panel.handleGamepad('a', true);
+    expect(panel.puzzle).toMatchObject({level: 1, moves: 0});
+});
+
 test('a phone at the game’s half scale keeps full-size controls when rotated', () => {
     const viewport = {width: 1280, height: 720, scale: .5, addEventListener: jest.fn()};
     const {panel, hud} = openMaze(true, viewport);

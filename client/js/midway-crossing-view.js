@@ -159,6 +159,7 @@ define(['../../shared/js/midway-crossing', 'midway-pixels'], function (
     return {
         width, height, input, status, draw, accent: colours.mint,
         objective: 'Dodge traffic and ride the rafts to the finish. Three crossings, three lives. Gold tickets earn 50 points.',
+        gamepadControls: 'Hop with the left stick or D-pad',
         controls: 'Arrows / WASD · Swipe or tap beside your Looper'
     };
 });

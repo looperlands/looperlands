@@ -18,7 +18,10 @@ define(['burrwood-river-course', 'burrwood-river-view'], function (course, River
         <div class="helm">
             <div>
                 <output aria-live="polite"></output>
-                <p id="fleet-keys">Steer with ↑ ↓, W / S or drag on the river. Press Space for wind.</p>
+                <p id="fleet-keys">
+                    <span>Steer with ↑ ↓, W / S or drag on the river. Press Space for wind.</span>
+                    <span>↑ ↓ Steer · A Start / wind · Start Pause · B Leave</span>
+                </p>
             </div>
             <button type="button" class="action" disabled>Loading…</button>
         </div>
@@ -160,6 +163,19 @@ define(['burrwood-river-course', 'burrwood-river-view'], function (course, River
             on(document, 'visibilitychange', () => {if (document.hidden) away();});
         }
 
+        handleGamepad(button, down) {
+            if (!down) this.held.delete(button);
+            else if (button === 'up' || button === 'down') this.held.add(button);
+            else if (button === 'a') this.press();
+            else if (button === 'start') this.togglePause();
+            else if (button === 'b') this.close();
+        }
+
+        resetGamepad() {
+            this.held.delete('up');
+            this.held.delete('down');
+        }
+
         running() {
             return this.stage === 'launch' || this.stage === 'sailing';
         }
@@ -201,8 +217,8 @@ define(['burrwood-river-course', 'burrwood-river-view'], function (course, River
 
         aim() {
             if (this.pointer != null) return this.view.pointerLane(this.race, this.clientY);
-            const up = this.held.has('ArrowUp') || this.held.has('KeyW');
-            const down = this.held.has('ArrowDown') || this.held.has('KeyS');
+            const up = this.held.has('ArrowUp') || this.held.has('KeyW') || this.held.has('up');
+            const down = this.held.has('ArrowDown') || this.held.has('KeyS') || this.held.has('down');
             return up === down ? this.race.lane : up ? -1 : 1;
         }
 

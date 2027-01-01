@@ -39,7 +39,7 @@ function connectStandardGamepad() {
     new KeyBoardHandler(game, app);
     const listener = new GamePadListener(game);
     listener.update();
-    return { pad, game, app, listener };
+    return { pad, game, app, listener, document, window };
 }
 
 test.each([[12, 0], [13, 1], [14, 2], [15, 3]])(
@@ -179,4 +179,112 @@ test('Start exits the HUD directly and the next fresh stick movement walks', () 
     pad.axes = [-1, 0];
     listener.update();
     expect(press).toHaveBeenCalledWith('a', 'KeyA');
+});
+
+test('a session takes over fresh controls, merges stick and D-pad and hands back a neutral world', () => {
+    const {game, pad, button, listener, app, menu} = connectMenus();
+    const world = jest.spyOn(listener, 'simulateKeyPress').mockImplementation(() => {});
+    pad.axes = [-1, 0];
+    button(0);
+    const session = game.arcadeSession = {handleGamepad: jest.fn(), resetGamepad: jest.fn()};
+    listener.update();
+    pad.axes = [0, 0];
+    button(0, false);
+    expect(session.handleGamepad).not.toHaveBeenCalled();
+    expect(listener.heldKeys.size).toBe(0);
+    world.mockClear();
+    pad.axes = [0.8, 0];
+    listener.update();
+    button(15);
+    pad.axes = [0, 0];
+    listener.update();
+    button(15, false);
+    button(9);
+    expect(session.handleGamepad.mock.calls).toEqual([['right', true], ['right', false], ['start', true]]);
+    pad.axes = [1, 0];
+    button(13);
+    game.arcadeSession = null;
+    listener.update();
+    expect(session.resetGamepad).toHaveBeenCalledTimes(1);
+    expect(world).not.toHaveBeenCalled();
+    expect(menu.open).not.toHaveBeenCalled();
+    expect(app.consumeSlot).not.toHaveBeenCalled();
+    pad.axes = [0, 0];
+    button(13, false);
+    button(13);
+    expect(world).toHaveBeenCalledWith('2', 'Digit2');
+});
+
+test('the top dialog owns input through a focus change and B does not close the game underneath', () => {
+    const {game, document, button, listener} = connectMenus();
+    const session = game.arcadeSession = {handleGamepad: jest.fn(), resetGamepad: jest.fn()};
+    button(4);
+    const modal = {open: true, gamepadSession: {handleGamepad: jest.fn(() => { modal.open = false; })}};
+    document.activeElement = {closest: () => modal};
+    listener.update();
+    document.activeElement = null;
+    button(1);
+    listener.update();
+    button(1, false);
+    button(4, false);
+    expect(modal.gamepadSession.handleGamepad.mock.calls).toEqual([['b', true]]);
+    expect(session.handleGamepad.mock.calls).toEqual([['lb', true]]);
+    expect(session.resetGamepad).toHaveBeenCalledTimes(1);
+    button(0);
+    expect(session.handleGamepad).toHaveBeenLastCalledWith('a', true);
+});
+
+test('blur and disconnect cancel held actions without replaying them on focus', () => {
+    const {game, window, document, button, listener} = connectMenus();
+    const session = game.penguinCrossing = {active: true, handleGamepad: jest.fn(), resetGamepad: jest.fn()};
+    button(0);
+    window.dispatchEvent(new Event('blur'));
+    document.hidden = true;
+    button(14);
+    document.hidden = false;
+    listener.update();
+    button(0, false);
+    button(14, false);
+    expect(session.handleGamepad.mock.calls).toEqual([['a', true]]);
+    button(0);
+    window.dispatchEvent(Object.assign(new Event('gamepaddisconnected'), {gamepad: {index: 0}}));
+    expect(session.resetGamepad).toHaveBeenCalledTimes(2);
+});
+
+test('Turtle Surfer sends lean changes and waits for the server to return the rider after B', () => {
+    const {game, window, document, pad, button, listener} = connectMenus();
+    const dialog = Object.assign(new EventTarget(), {
+        querySelector: () => dialog, querySelectorAll: () => [],
+        showModal() {this.open = true;}, focus() {}, close() {this.open = false;}
+    });
+    document.getElementById = id => id === 'turtle-surf' ? dialog : null;
+    const TurtleSurfer = vm.runInNewContext(fs.readFileSync(require.resolve('./turtlesurfer'), 'utf8'), {
+        window, document, AbortController, Types: {Messages: {TURTLE_SURF: 55}},
+        define: (_, build) => build(require('../../shared/js/turtlesurf'))
+    });
+    game.client = {sendMessage: jest.fn()};
+    game.renderer = {registerExtension() {}};
+    const ride = new TurtleSurfer(game, {x: 37, y: 274, w: 3, contains: () => true});
+    const rearm = jest.fn();
+    ride.mount(rearm);
+    ride.open();
+    pad.axes = [-0.8, 0];
+    listener.update();
+    button(14);
+    pad.axes = [0, 0];
+    listener.update();
+    button(14, false);
+    button(15);
+    listener.disconnect();
+    listener.update();
+    button(15, false);
+    button(1);
+    listener.update();
+    expect(game.client.sendMessage.mock.calls.map(([packet]) => packet)).toEqual(
+        ['mount', 'left', 'steady', 'right', 'steady', 'leave'].map(action => [55, action]));
+    expect(game.arcadeSession).toBe(ride);
+    expect(rearm).not.toHaveBeenCalled();
+    ride.close();
+    expect(rearm).toHaveBeenCalledTimes(1);
+    expect(game.minigameLoaded).toBe(false);
 });

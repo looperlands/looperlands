@@ -1,6 +1,7 @@
 define(['../../shared/js/piano', '../../shared/js/piano-performance', '../../shared/js/piano-difficulty', 'infomanager', 'piano-chord', 'music-feedback'],
 function ({songs, pitchName, scoreBoard}, Performance, Difficulty, InfoManager, chordName, effects) {
     const freeCodes = ['KeyA','KeyW','KeyS','KeyE','KeyD','KeyF','KeyT','KeyG','KeyY','KeyH','KeyU','KeyJ','KeyK'];
+    const gamepadLanes = {2: ['x','a'], 4: ['lb','x','a','rb'], 6: ['lt','lb','x','a','rb','rt']};
     const natural = [0,2,4,5,7,9,11];
     const colors = ['#b2dcbe','#edc47f','#aacae9','#d9afcd','#bfdae3','#e5b7a2'];
     const levels = ['Easy', 'Intermediate', 'Advanced'];
@@ -140,6 +141,27 @@ function ({songs, pitchName, scoreBoard}, Performance, Difficulty, InfoManager, 
         }
         listen(node, type, fn) { node.addEventListener(type, fn, {signal: this.controls.signal}); }
         status(message) { this.find('.ng-status').textContent = message; }
+        laneLabels(bindings) {
+            return this.game.gamepadListener?.isActive()
+                ? gamepadLanes[bindings.length].map(key => key.toUpperCase())
+                : bindings.map(code => code.slice(3));
+        }
+        handleGamepad(button, down) {
+            if (!down) return this.lift(button);
+            if (button === 'b') return this.mode === 'song' || this.mode === 'free' ? this.pause() : this.close();
+            if (this.mode === 'song') {
+                const lane = gamepadLanes[this.songBindings.length].indexOf(button);
+                if (lane >= 0) this.press(button, this.find('[data-lane="'+lane+'"]'));
+                return;
+            }
+            if (this.mode === 'free' && button === 'a' && document.activeElement?.dataset.pitch !== undefined) {
+                return this.press(button, document.activeElement);
+            }
+            this.game.app.menuNavigation.navigateDialog(this.dialog, button);
+        }
+        resetGamepad() {
+            for (const button of gamepadLanes[6]) this.lift(button);
+        }
         showCollection(index) {
             this.collection = index;
             const {tracks} = collections[index];
@@ -189,10 +211,10 @@ function ({songs, pitchName, scoreBoard}, Performance, Difficulty, InfoManager, 
             const keys = this.find('.ng-fingering');
             keys.replaceChildren();
             const lanes = new Set(chart.notes.map(n => n.lane));
-            Difficulty.bindingsFor(this.bindings, this.difficulty).forEach((code, i) => {
+            this.laneLabels(Difficulty.bindingsFor(this.bindings, this.difficulty)).forEach((label, i) => {
                 if (!lanes.has(i)) return;
                 const key = document.createElement('kbd');
-                key.textContent = code.slice(3);
+                key.textContent = label;
                 key.style.setProperty('--lane', colors[i]);
                 keys.append(key);
             });
@@ -236,6 +258,7 @@ function ({songs, pitchName, scoreBoard}, Performance, Difficulty, InfoManager, 
         }
         show(which) {
             if (which !== 'recap') window.LooperRecords?.dismiss(this.dialog);
+            this.find('.ng-exit kbd').textContent = which !== 'playing' && this.game.gamepadListener?.isActive() ? 'B' : 'Esc';
             for (const name of ['menu','playing','recap']) this.find('.ng-'+name).hidden = name !== which;
             if (which === 'menu') this.find('[data-song="' + this.selection + '"]').focus({preventScroll: true});
         }
@@ -287,6 +310,7 @@ function ({songs, pitchName, scoreBoard}, Performance, Difficulty, InfoManager, 
                 this.enableMenu(true); return;
             }
             this.show('playing');
+            this.find('[data-act="stop"]').textContent = this.game.gamepadListener?.isActive() ? 'Set list · B' : 'Set list';
             this.resultId = null;
             this.practice = practice;
             this.find('.ng-chart').hidden = mode !== 'song';
@@ -308,7 +332,7 @@ function ({songs, pitchName, scoreBoard}, Performance, Difficulty, InfoManager, 
                     this.columns[lane].classList.toggle('ng-active', !key.disabled);
                 }
                 this.roll.style.setProperty('--beat', song.beat / horizon * 89 + '%');
-                const letters = this.songBindings.filter((_,lane) => lanes.has(lane)).map(code => code.slice(3));
+                const letters = this.laneLabels(this.songBindings).filter((_,lane) => lanes.has(lane));
                 this.status(letters.length === 2 ? 'Use '+letters.join(' and ')+' or tap the two lit keys at the brass line.' : 'Play '+letters.join(' ')+' at the brass line. Hold notes with tails.');
                 if (practice) this.status('Unranked · Play ' + letters.join(' ') + ' at the line. Hold notes with tails.');
                 this.stats();
@@ -316,9 +340,13 @@ function ({songs, pitchName, scoreBoard}, Performance, Difficulty, InfoManager, 
                 this.base = 60; this.buildKeys(); this.find('.ng-name').textContent = 'Free play';
                 this.harmony();
                 this.find('.ng-eyebrow').textContent = 'Open keyboard';
-                this.status('Play A through K. W E T Y U are the black keys. Hold Space to sustain.');
+                this.status(this.game.gamepadListener?.isActive()
+                    ? 'D-pad or LB / RB to choose a key or pedal. Hold A to play. B for set list.'
+                    : 'Play A through K. W E T Y U are the black keys. Hold Space to sustain.');
             }
-            this.find('.ng-playing').tabIndex = -1; this.find('.ng-playing').focus({preventScroll: true});
+            this.find('.ng-playing').tabIndex = -1;
+            const focus = mode === 'free' && this.game.gamepadListener?.isActive() ? '[data-pitch]' : '.ng-playing';
+            this.find(focus).focus({preventScroll: true});
             this.frame();
         }
         pause() {
@@ -335,8 +363,8 @@ function ({songs, pitchName, scoreBoard}, Performance, Difficulty, InfoManager, 
             this.dialog.style.setProperty('--ng-lanes', this.songBindings.length);
             const columns = this.find('.ng-columns'), keys = this.find('.ng-lanekeys');
             columns.replaceChildren(); keys.replaceChildren();
-            this.songBindings.forEach((code, i) => {
-                const col = document.createElement('div'), key = button(code.slice(3), 'Play lane ' + (i+1));
+            this.laneLabels(this.songBindings).forEach((label, i) => {
+                const col = document.createElement('div'), key = button(label, 'Play lane ' + (i+1));
                 col.append(document.createElement('i'));
                 col.style.setProperty('--lane', colors[i]); key.style.setProperty('--lane', colors[i]); key.dataset.lane = i;
                 columns.append(col); keys.append(key);

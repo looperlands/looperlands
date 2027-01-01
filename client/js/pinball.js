@@ -4,7 +4,8 @@ define(['pinball-engine', 'pinball-tables', 'pinball-view', 'pinball-audio', '..
             ArrowLeft: 'left', KeyA: 'left', ShiftLeft: 'left',
             ArrowRight: 'right', KeyD: 'right', ShiftRight: 'right', Space: 'launch'
         };
-        const nudges = {KeyZ: -1, ArrowUp: 0, KeyX: 1};
+        const heldButtons = {lb: 'left', rb: 'right', a: 'launch'};
+        const nudges = {KeyZ: 'N-', ArrowUp: 'N0', KeyX: 'N+', left: 'N-', up: 'N0', right: 'N+'};
         const count = new Intl.NumberFormat();
         const markup = `
             <section class="pinball-cabinet">
@@ -26,7 +27,10 @@ define(['pinball-engine', 'pinball-tables', 'pinball-view', 'pinball-audio', '..
                         <p data-hud="objective"></p>
                         <div class="pinball-routes" data-hud="routes"></div>
                         <p data-hud="skill"></p>
-                        <p class="pinball-keys" id="pinball-keys"><kbd>←</kbd> <kbd>→</kbd> Flip · <kbd>Space</kbd> Hold to launch · <kbd>Z</kbd> <kbd>X</kbd> Slap</p>
+                        <p class="pinball-keys" id="pinball-keys">
+                            <span class="pinball-keyboard-guide"><kbd>←</kbd> <kbd>→</kbd> Flip · <kbd>Space</kbd> Hold to launch · <kbd>Z</kbd> <kbd>X</kbd> Slap</span>
+                            <span class="pinball-gamepad-guide"><kbd>LB</kbd> <kbd>RB</kbd> Flip · Hold <kbd>A</kbd> and release to launch · D-pad Slap · <kbd>X</kbd> Scores · <kbd>B</kbd> Exit</span>
+                        </p>
                         <p class="pinball-touch-guide">Hold Launch, then release. Tap Flip or Slap as the ball moves.</p>
                         <div class="pinball-actions">
                             <button type="button" data-action="start">Play</button>
@@ -173,7 +177,27 @@ define(['pinball-engine', 'pinball-tables', 'pinball-view', 'pinball-audio', '..
                 if (event.repeat) return;
                 this.audio.unlock();
                 if (action) this.press(event.code, action);
-                else this.recordInput(nudge === 0 ? 'N0' : nudge < 0 ? 'N-' : 'N+');
+                else this.recordInput(nudge);
+            }
+
+            handleGamepad(button, down) {
+                if (!down) return this.release(button);
+                if (button === 'b') return this.close();
+                if (button === 'x' && (!this.hud.welcome.hidden || !this.hud.result.hidden)) return this.openLeaderboard();
+                if (this.engine.phase === 'over') {
+                    if (button === 'a') this.restart();
+                    return;
+                }
+                if (heldButtons[button]) {
+                    this.audio.unlock();
+                    this.press(button, heldButtons[button]);
+                } else if (nudges[button] && this.engine.phase === 'playing') {
+                    this.recordInput(nudges[button]);
+                }
+            }
+
+            resetGamepad() {
+                for (const button of Object.keys(heldButtons)) this.release(button, true);
             }
 
             onPointerDown(event, button) {
@@ -184,7 +208,7 @@ define(['pinball-engine', 'pinball-tables', 'pinball-view', 'pinball-audio', '..
                 this.press(event.pointerId, button.dataset.hold);
             }
 
-            async onClick(event) {
+            onClick(event) {
                 event.stopPropagation();
                 const button = event.target.closest('button');
                 if (!button) return;
@@ -202,19 +226,22 @@ define(['pinball-engine', 'pinball-tables', 'pinball-view', 'pinball-audio', '..
                     this.recordInput('N0');
                     this.canvas.focus({preventScroll: true});
                 }
-                if (action === 'scores') {
-                    this.audio.unlock();
-                    this.audio.play({type: 'button'});
-                    this.releaseAll();
-                    await this.receipt;
-                    if (this.game.arcadeSession === this && this.engine.phase !== 'playing') {
-                        window.LooperHighscores?.open(this.table.id);
-                    }
-                }
+                if (action === 'scores') return this.openLeaderboard();
                 if (hold && event.detail === 0) {
                     this.audio.unlock();
                     this.press(button, hold);
                     this.release(button);
+                }
+            }
+
+            async openLeaderboard() {
+                this.audio.unlock();
+                this.audio.play({type: 'button'});
+                this.releaseAll();
+                const receipt = this.receipt;
+                await receipt;
+                if (this.game.arcadeSession === this && this.receipt === receipt && this.engine.phase !== 'playing') {
+                    window.LooperHighscores?.open(this.table.id);
                 }
             }
 

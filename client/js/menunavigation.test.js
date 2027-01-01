@@ -194,6 +194,7 @@ test('level-up reveals, modal experiences, and controller source changes respect
 test.each([1, 9])('camera retains native keyboard handling and controller button %i returns to the menu', back => {
     const {app, game, byId, element, document, window, nav, root, press} = setup();
     const camera = byId('christmas-postcard'), close = element('close'), zoom = element('zoom', 0, 60);
+    camera.tagName = 'DIALOG';
     root.hidden = false;
     camera.open = true;
     camera.children = [close, zoom];
@@ -238,6 +239,26 @@ test('other native dialogs always retain controller ownership', () => {
     expect(nav.isSuspended('gamepad')).toBe(true);
     app.christmasPostcards = {isOpen: () => true};
     expect(nav.isSuspended('gamepad')).toBe(true);
+});
+
+test('a minigame can navigate its own dialog without activating hidden, disabled or inert buttons', () => {
+    const {nav, document, element} = setup();
+    const dialog = element('puzzle'), first = element('pin'), second = element('hint', 80);
+    const inert = element('locked', 40);
+    inert.closest = selector => selector === '[inert]' ? dialog : null;
+    dialog.children = [first, inert, Object.assign(element('reset', 50), {disabled: true}),
+        Object.assign(element('next', 60), {hidden: true}), second];
+    first.focus();
+    nav.navigateDialog(dialog, 'right');
+    expect(document.activeElement).toBe(second);
+    nav.navigateDialog(dialog, 'a');
+    expect(second.click).toHaveBeenCalledTimes(1);
+    nav.navigateDialog(dialog, 'rb');
+    expect(document.activeElement).toBe(first);
+    nav.navigateDialog(dialog, 'lb');
+    expect(document.activeElement).toBe(second);
+    nav.navigateDialog(dialog, 'b');
+    expect(second.click).toHaveBeenCalledTimes(1);
 });
 
 test('a fresh movement key after Back leaves the menu and starts walking on that same keydown', () => {

@@ -60,6 +60,8 @@ dialog.river-race {
 .river-race .channel i { display: block; height: 100%; background: #75e9a2; }
 .river-race .channel b { position: absolute; top: -.2em; width: .3em; height: 1em; background: #ff8667; box-shadow: 0 0 0 .07em var(--ink); }
 .river-race output { display: block; color: var(--gold); margin-bottom: .3em; }
+body[data-menu-input=gamepad] #fleet-keys span:first-child,
+body:not([data-menu-input=gamepad]) #fleet-keys span:last-child { display: none; }
 .river-race .tally { margin-top: .5em; justify-content: space-between; }
 @media (max-width: 640px) {
     dialog.river-race { padding: .85em; }

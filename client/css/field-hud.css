@@ -518,6 +518,7 @@ body:is(.settings, .field-guide-open) #consumable-hud,
     background: currentColor;
     clip-path: polygon(0 0,33% 0,33% 20%,66% 20%,66% 40%,100% 40%,100% 60%,66% 60%,66% 80%,33% 80%,33% 100%,0 100%);
 }
+body[data-menu-input=gamepad] dialog[open] :is(button, input, select, summary):focus,
 body:is([data-menu-input=keyboard],[data-menu-input=gamepad])
 :is(#canvasborder, .field-guide, .progression-cards, .points-exchange, .event-board)
 :is(button, [role=button], a, input, select, textarea, [tabindex="0"]):focus:not(#field-menu button, #inventory .item) {
