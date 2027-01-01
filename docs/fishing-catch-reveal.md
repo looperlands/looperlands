@@ -31,8 +31,8 @@ and the water colour. There is no full-screen flash or camera shake.
 Uncommon and rarer tiers have a background glow; common catches have none.
 A bounded dark falloff behind the colour keeps
 it visible on bright map terrain; higher rarities increase its size and intensity.
-The catch sound is normalized to approximately -1 dB peak before the game's sound
-mix and saved volume controls are applied.
+Both catch sounds peak at approximately -1 dB before the game's sound mix and
+saved volume controls are applied.
 
 `FISHING_CATCH` is a server-to-client receipt emitted after the inventory award
 and XP handling. It contains the fish ID, display name, rarity in the caught
@@ -46,8 +46,9 @@ Website-wide recorded-catch counts and first-recorded dates are not supplied by
 the game reward contract and are not invented for this card.
 
 Reduced motion, the combat-effects setting and the system reduced-motion preference
-remove movement, flashes and sparks while preserving every reward detail. Sound
-uses the existing `fishingsuccess` effect and game sound controls. You can reel in a
+remove movement, flashes and sparks while preserving every reward detail. Perfect
+catches play a short rising chime (`fishingperfect`). Other catches keep the
+`fishingsuccess` effect. Both use the Sound Effects volume. You can reel in a
 bite by clicking the bobber or fishing bar. Casting again lets the confirmed
 card and sound finish. A new receipt replaces the card. Changing maps, dying
 or disconnecting clears the reveal, and leaving the page destroys it.

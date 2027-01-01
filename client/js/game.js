@@ -8551,7 +8551,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
                     self.client.onFishingCatch(function (receipt) {
                         self.renderStatistics();
-                        self.app.showFishingCatch(receipt, () => self.audioManager.playSound("fishingsuccess"));
+                        self.app.showFishingCatch(receipt, sound => self.audioManager.playSound(sound));
                     });
 
                     self.client.onPlayerKillMob(function (kind, xp) {

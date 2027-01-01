@@ -80,6 +80,7 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
                 "burrwoodvelvet", "burrwoodprism", "burrwoodkiln", "burrwoodunsent",
             ];
 
+            // Append new effects so existing numeric sound IDs stay stable.
             this.soundNames = [
                 // DEFAULT SOUNDS
                 "achievement", "chat", "chest", "death", "firefox", "heal", "hit1", "hit2", "hurt", "kill1", "kill2", "loot", "noloot", "npc", "npc-end", "revive", "teleport",
@@ -88,7 +89,8 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
                 // BITCORN SOUNDS
                 "honk", "toast-clink",
                 "ufo-coin", "ufo-capture", "ufo-countdown", "postcard-shutter",
-                "chess-tap", "chess-capture", "chess-check", "chess-mate", "burrwood-splash"
+                "chess-tap", "chess-capture", "chess-check", "chess-mate", "burrwood-splash",
+                "fishingperfect"
             ];
 
 

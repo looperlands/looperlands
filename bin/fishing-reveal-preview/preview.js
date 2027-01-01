@@ -44,8 +44,8 @@ require(['fishingcatch', 'sprites', 'audio', '../../shared/js/altnames'], functi
         const id = previewFish[rarity];
         reveal.show({fish:id, name:AltNames.getName(id), rarity, quantity, perfect,
             experience:Math.round(xp[rarity] * (perfect ? 1.5 : 1)) * quantity,
-            mapId:rarity === 'common' ? 'cobsfarm' : 'm88n2', requiredLevel:rarity === 'common' ? 1 : 10}, () => {
-            if (element('sound').checked) audio.playSound('fishingsuccess');
+            mapId:rarity === 'common' ? 'cobsfarm' : 'm88n2', requiredLevel:rarity === 'common' ? 1 : 10}, sound => {
+            if (element('sound').checked) audio.playSound(sound);
         });
     }
     element('controls').addEventListener('submit', event => {event.preventDefault(); show();});
