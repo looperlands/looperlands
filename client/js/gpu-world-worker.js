@@ -45,6 +45,8 @@
             const gpu = this.gpu;
             gpu.begin(inputs.width, inputs.height, frame.scale);
             const resolve = request ? undefined : this.profiler?.begin(gpu, frame.profile = {});
+            const {extensions} = inputs;
+            extensions?.beginGpu?.(gpu, frame);
             if (this.surfaces && this.surfaces.mapId !== frame.mapId) {
                 this.simulation?.destroy();
                 this.simulation = null;
@@ -75,6 +77,7 @@
             frame.persistentTracks = !!surfaces && packet.surfaceMode === 1;
             if (!frame.persistentTracks) simulation = undefined;
             simulation?.prepare(frame, packet, inputs);
+            extensions?.runGpu?.('prepare', frame, packet, inputs);
             const foreground = this.actors.draw(frame, packet, inputs,
                 request && new self.GpuActorBatch(gpu, 'uiForeground'));
             if (frame.persistentTracks) this.surfaces.wildlife?.draw(frame, inputs.landscape, simulation?.flocking, !!simulation?.fauna);
@@ -82,9 +85,12 @@
             gpu.flush('above');
             if (simulation?.flocking) simulation.flock.draw(frame);
             simulation?.leaves?.draw(frame);
+            extensions?.runGpu?.('beforeLight', frame, packet, inputs);
             this.light.draw(frame, packet, inputs, surfaces ? 'surfaceSource' : 'lit');
+            extensions?.runGpu?.('afterLight', frame, packet, inputs);
             if (surfaces) this.surfaces.draw(frame, packet, inputs);
             simulation?.composite(frame, packet, inputs);
+            extensions?.runGpu?.('composite', frame, packet, inputs);
             if (inputs.landscape) {
                 gpu.draw('halo', inputs.landscape.halo, 0, 0, gpu.width, gpu.height, 0, 0, gpu.width, gpu.height);
                 gpu.flush('halo', gpu.texture('lit'), true, gpu.screenPipeline);

@@ -305,7 +305,6 @@ define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation', 'object
                 });
                 const backend = document.getElementById('renderer-preview');
                 const moonwave = document.getElementById('moonwave-preview');
-                // A cast temporarily takes priority over continuous materials such as lava.
                 game.renderer.registerExtension('moonwave-worker.js');
                 let playtest;
                 if (preview.get('previewClock') === '1') {
@@ -328,7 +327,7 @@ define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation', 'object
                 game.renderer.worker.addEventListener('message', ({data}) => {
                     if (data.type !== 'renderBackend') return;
                     backend.hidden = false;
-                    moonwave.hidden = data.backend !== 'webgl2';
+                    moonwave.hidden = data.backend !== 'webgl2' && data.backend !== 'webgpu';
                     backend.disabled = data.unavailable;
                     backend.title = data.unavailable ? 'WebGL2 unavailable' : 'Switch between GPU rendering and Canvas';
                     backend.textContent = data.backend === 'webgpu' ? 'WebGPU' : data.backend === 'webgl2' ? 'WebGL2' : 'Canvas';
