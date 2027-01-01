@@ -32,14 +32,16 @@ function setup({safari = true, webAudio = true, howler = true, local = true, mp3
         this.duration = jest.fn(() => 3);
         effects.push(this);
     }
+    const origin = local ? 'http://127.0.0.1:8013' : 'https://game.looperlands.io';
     const sandbox = {
+        URL,
         window: {
-            location: {href: local ? 'http://127.0.0.1:8013/' : 'https://game.looperlands.io/'},
+            location: {origin, href: origin + '/'},
             ...(howler ? {Howl, Howler: {usingWebAudio: webAudio}} : {}),
         },
         Detect: {canPlayMP3: () => mp3, isSafari: () => safari, isWindows: () => false},
         document: {
-            createElement: jest.fn(element), hidden: false,
+            createElement: jest.fn(element), hidden: false, baseURI: origin + '/',
             addEventListener: (event, callback, capture = false) => {
                 if (!documentListeners.has(event)) documentListeners.set(event, new Map());
                 documentListeners.get(event).set(callback, capture);
@@ -253,10 +255,11 @@ test('desktop Safari keeps its existing audio session', () => {
     expect(audioSession.type).toBe('auto');
 });
 
-function setupFixedMediaVolume() {
-    const audio = setup();
+function setupFixedMediaVolume({audioSession = {type: 'auto'}, hidden = false, howler = true} = {}) {
+    const audio = setup({howler});
     const {manager, sandbox} = audio;
-    sandbox.window.navigator = {audioSession: {type: 'auto'}, maxTouchPoints: 5};
+    sandbox.window.navigator = {audioSession, maxTouchPoints: 5};
+    sandbox.document.hidden = hidden;
     const context = installWebAudio(sandbox);
     const source = {connect: jest.fn(), disconnect: jest.fn()};
     context.createMediaElementSource = jest.fn(() => source);
@@ -289,12 +292,108 @@ test('fixed-volume iPhone music follows the game mix and fades across local trac
     expect(output.disconnect).toHaveBeenCalled();
 });
 
+test.each([null, {type: 'playback'}])('music gain works without owning the audio session (%j)', audioSession => {
+    const {manager, context, source, dispatch} = setupFixedMediaVolume({audioSession});
+    manager.setVolumes({music: 0});
+    manager.playMusicByName('village');
+    const [output] = source.connect.mock.calls[0];
+    expect(output.gain.value).toBe(0);
+    dispatch('touchend');
+    manager.setVolumes({music: .25});
+    expect(output.gain.value).toBeCloseTo(.035 * .25, 6);
+    expect(context.createMediaElementSource).toHaveBeenCalledTimes(1);
+    manager.destroy();
+    if (audioSession) expect(audioSession.type).toBe('playback');
+});
+
+test('a late unlock applies the saved gain to an already requested track without restarting it', () => {
+    const {manager, sandbox, dispatch, context, source, media} = setupFixedMediaVolume({hidden: true});
+    manager.setVolumes({music: 0});
+    manager.playMusicByName('forest');
+    expect(media[0].muted).toBe(true);
+    expect(context.createMediaElementSource).not.toHaveBeenCalled();
+    sandbox.document.hidden = false;
+    dispatch('touchend');
+    const [output] = source.connect.mock.calls[0];
+    expect(output.gain.value).toBe(0);
+    manager.setVolumes({music: .5});
+    expect(output.gain.value).toBeCloseTo(.035 * .5, 6);
+    expect(media[0].muted).toBe(false);
+    expect(media[0].play).toHaveBeenCalledTimes(1);
+    manager.destroy();
+});
+
+test('same-origin streams use music gain and switching to a remote stream restores native playback and mute', () => {
+    const {manager, context, source, media} = setupFixedMediaVolume();
+    manager.playStreamMusic('http://127.0.0.1:8013/audio/live.mp3');
+    const [output] = source.connect.mock.calls[0];
+    manager.setVolumes({music: .5});
+    expect(output.gain.value).toBeCloseTo(.035 * .5, 6);
+    manager.playStreamMusic('https://example.com/radio.mp3');
+    expect(source.disconnect).toHaveBeenCalled();
+    expect(media[0].paused).toBe(true);
+    expect(media[1].play).toHaveBeenCalled();
+    manager.setVolumes({music: 0});
+    expect(media[1].muted).toBe(true);
+    manager.setVolumes({music: 1});
+    expect(media[1].muted).toBe(false);
+    expect(context.createMediaElementSource).toHaveBeenCalledTimes(1);
+    manager.playStreamMusic('audio/live.mp3');
+    expect(context.createMediaElementSource).toHaveBeenLastCalledWith(media[1]);
+    manager.destroy();
+});
+
+test('a local stream unlocks and recovers independently while Game audio stays off', () => {
+    const {manager, sandbox, context, source, dispatch} = setupFixedMediaVolume({hidden: true});
+    manager.disable();
+    const session = sandbox.window.navigator.audioSession;
+    expect(session.type).toBe('auto');
+    const effects = sandbox.window.Howler.ctx = {state: 'suspended', resume: jest.fn()};
+    sandbox.document.hidden = false;
+    manager.setVolumes({music: .25});
+    manager.playStreamMusic('audio/live.mp3');
+    manager.disable();
+    expect(session.type).toBe('playback');
+    const [output] = source.connect.mock.calls[0];
+    expect(output.gain.value).toBeCloseTo(.035 * .25, 6);
+    context.state = 'interrupted';
+    dispatch('visibilitychange');
+    expect(context.state).toBe('running');
+    expect(effects.resume).not.toHaveBeenCalled();
+    manager.playStreamMusic(null);
+    expect(session.type).toBe('auto');
+    context.state = 'suspended';
+    dispatch('touchend');
+    expect(context.state).toBe('suspended');
+    manager.playStreamMusic('audio/live.mp3');
+    manager.destroy();
+    expect(session.type).toBe('auto');
+});
+
+test('HTML effects on touch Safari follow the live effects bus when Howler is unavailable', () => {
+    const {manager, context, source} = setupFixedMediaVolume({howler: false});
+    manager.playSound('hit1');
+    const sound = manager.sounds.hit1[0];
+    expect(context.createMediaElementSource).toHaveBeenCalledWith(sound);
+    expect(source.connect).toHaveBeenCalledWith(manager.soundscape.effectsBus);
+    manager.setVolumes({sound: 0});
+    expect(manager.soundscape.effectsBus.gain.value).toBe(0);
+    manager.setVolumes({sound: .25});
+    expect(manager.soundscape.effectsBus.gain.value).toBeCloseTo(.09 * .25, 6);
+    expect(sound.volume).toBe(1);
+    manager.destroy();
+});
+
 test('a browser refusing a media source can still play the area track directly', () => {
     const {manager, media, context} = setupFixedMediaVolume();
     context.createMediaElementSource.mockImplementation(() => {throw new Error('Unsupported');});
     manager.playMusicByName('village');
     expect(media[0].play).toHaveBeenCalled();
     expect(media[0].paused).toBe(false);
+    manager.setVolumes({music: 0});
+    expect(media[0].muted).toBe(true);
+    manager.setVolumes({music: .25});
+    expect(media[0].muted).toBe(false);
     manager.destroy();
 });
 

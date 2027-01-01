@@ -21,8 +21,12 @@ Automated tests cover blocked playback, pending and stale attempts, element reus
 
 ## iPhone effects and ambience
 
-On touch devices running Safari, enabling game audio requests the playback audio session when the browser exposes a default session. This lets Web Audio effects and ambience use the same playback category as music in [Silent Mode](https://bugs.webkit.org/show_bug.cgi?id=251532#c6). Disabling game audio returns a session the game selected to its default. Taps reach the audio handlers before game controls can consume them. On return to Safari, the game retries suspended or interrupted audio, with another attempt on the next tap.
+On touch devices running Safari, enabling game audio or starting a music stream requests the playback audio session when the browser exposes a default session. This lets Web Audio effects and ambience use the same playback category as music in [Silent Mode](https://bugs.webkit.org/show_bug.cgi?id=251532#c6). Once game audio is disabled and no stream is active, the game releases a session it selected. Taps reach the audio handlers before game controls can consume them. On return to Safari, the game retries suspended or interrupted audio, with another attempt on the next tap.
 
-When the game acquires the playback session, local music keeps its streaming element and uses a separate gain node for the music slider and fades. This keeps the intended mix when iOS resets the element volume to full during playback. Remote streams stay on their own element because [Web Audio can silence cross-origin sources](https://www.w3.org/TR/webaudio-1.0/#MediaElementAudioSourceNode-security).
+On touch Safari, local tracks and same-origin streams use Web Audio gain for the Music slider and fades, even when the playback session already exists or the Audio Session API is unavailable. The player can connect a track requested before the first unlock without restarting it. HTML fallback effects use the effects bus when available.
+
+External streams keep native playback because [Web Audio can silence cross-origin sources](https://www.w3.org/TR/webaudio-1.0/#MediaElementAudioSourceNode-security). The slider explicitly mutes native playback at zero. Intermediate levels depend on browser support for media element volume.
 
 On an iPhone, enable **Game audio** and set **Music**, **Sound effects** and **Ambience** above zero. Tap an on-screen control, hit a mob, pick up loot and walk close to an ambient source. Repeat in Silent Mode and after leaving and returning to Safari. Check that lowering Music leaves hits and ambience audible and that muting each channel affects only that channel.
+
+Repeat with **Stream Music** enabled and **Game audio** off. Check that a same-origin stream responds to the Music slider and resumes after switching apps. On older iOS versions without Audio Session support, also check playback with the ringer on.

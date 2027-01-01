@@ -7,6 +7,10 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
     // the Web Audio master and distance attenuation before reaching the listener.
     const BASE_MIX = Object.freeze({music: .035, sound: .09, ambient: 1});
 
+    function isTouchSafari() {
+        return Detect.isSafari() && window.navigator?.maxTouchPoints > 0;
+    }
+
     function playerJoinChime(context) {
         const rate = 22050, duration = .38;
         const buffer = context.createBuffer(1, Math.ceil(rate * duration), rate);
@@ -48,11 +52,19 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
             this.footsteps = new FootstepSounds(this.soundscape);
             this.extension = Detect.canPlayMP3() ? "mp3" : "ogg";
             this.sounds = {};
+            this.routedEffects = new WeakSet();
             this.soundEffects = {};
             this.game = game;
             this.currentMusic = null;
-            this.musicPlayer = new MusicPlayer();
-            this.streamMusic = new MusicPlayer();
+            // iOS can reset media volume to full regardless of who owns the audio session.
+            const musicContext = () => {
+                if (!isTouchSafari()) return;
+                // Stream Music can be the only enabled user of the shared context.
+                if (!this.enabled || !this.soundscape.context) this.soundscape.unlockContext();
+                return this.soundscape.context;
+            };
+            this.musicPlayer = new MusicPlayer(musicContext);
+            this.streamMusic = new MusicPlayer(musicContext);
             this.areas = [];
             this.volumes = {music: 1, sound: 1, ambient: 1, piano: 1};
             this.outputVolumes = {};
@@ -117,7 +129,9 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
             if (Number.isFinite(values.piano)) this.volumes.piano = Math.max(0, Math.min(1, values.piano));
             this.setMusicDucking(this.musicDucking ?? 1);
             this.soundscape.setVolumes(this.outputVolumes.sound, this.outputVolumes.ambient);
-            for (const channels of Object.values(this.sounds)) for (const sound of channels || []) sound.volume = this.outputVolumes.sound;
+            for (const channels of Object.values(this.sounds)) {
+                for (const sound of channels || []) this.applyEffectVolume(sound);
+            }
             for (const sound of Object.values(this.soundEffects)) sound.volume?.(this.outputVolumes.sound);
             if (this.impactGain) this.impactGain.gain.value = this.enabled ? this.outputVolumes.sound : 0;
         },
@@ -131,7 +145,7 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
 
         // On iOS the default session can silence Web Audio while HTML music keeps playing.
         setPlaybackSession: function (enabled) {
-            if (!Detect.isSafari() || !window.navigator?.maxTouchPoints) return;
+            if (!isTouchSafari()) return;
             try {
                 const session = window.navigator.audioSession;
                 if (enabled && session?.type === 'auto') {
@@ -146,7 +160,7 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
 
         disable: function () {
             this.enabled = false;
-            this.setPlaybackSession(false);
+            if (!this.streamMusic.active) this.setPlaybackSession(false);
             this.soundscape.setEnabled(false);
             if (this.impactGain) this.impactGain.gain.value = 0;
             _.each(this.sounds, function (channels) {
@@ -163,13 +177,13 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
         },
 
         destroy: function () {
+            this.streamMusic.destroy();
             this.disable();
             this.soundscape.destroy();
             this.impactContext?.close()?.catch?.(() => {});
             this.impactContext = null;
             this.impactGain?.disconnect(); this.impactGain = null;
             this.musicPlayer.destroy();
-            this.streamMusic.destroy();
             _.each(this.soundEffects, function (sound) {
                 sound.unload();
             });
@@ -371,7 +385,7 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
             }, false);
 
             sound.preload = "auto";
-            sound.volume = this.outputVolumes.sound;
+            this.applyEffectVolume(sound);
             sound.autobuffer = true;
             sound.src = path;
             sound.load();
@@ -415,10 +429,12 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
             if (!url) {
                 var wasActive = this.streamMusic.active;
                 this.streamMusic.stop();
+                if (!this.enabled) this.setPlaybackSession(false);
                 if (wasActive) this.updateMusic();
                 return;
             }
             if (this.streamMusic.active && this.streamMusic.source === url) return;
+            if (!this.enabled) this.setPlaybackSession(true);
             this.resetMusic({sound: this.musicPlayer.sound});
             this.setCurrentMusic(null);
             this.streamMusic.play(url);
@@ -465,6 +481,28 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
             bass.start(now); bass.stop(now + .13);
         },
 
+        applyEffectVolume: function (sound) {
+            if (this.routedEffects.has(sound)) return;
+            sound.muted = this.outputVolumes.sound === 0;
+            sound.volume = this.outputVolumes.sound;
+        },
+
+        prepareEffect: function (sound) {
+            if (this.routedEffects.has(sound)) return;
+            const {context, effectsBus} = this.soundscape;
+            // Only allocate nodes for HTML fallback channels that actually play.
+            if (isTouchSafari() && context?.createMediaElementSource && effectsBus) {
+                try {
+                    context.createMediaElementSource(sound).connect(effectsBus);
+                    this.routedEffects.add(sound);
+                    sound.volume = 1;
+                    sound.muted = false;
+                    return;
+                } catch (_) { /* Keep native playback if Web Audio rejects the element. */ }
+            }
+            this.applyEffectVolume(sound);
+        },
+
         playSound: function (name, lowerMusicVolume, presentation = {}) {
             if (lowerMusicVolume === undefined) {
                 lowerMusicVolume = false;
@@ -502,7 +540,7 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
                     const id = effect.play();
                     if (varied) effect.rate?.(rate, id);
                 } else {
-                    sound.volume = this.outputVolumes.sound;
+                    this.prepareEffect(sound);
                     sound.playbackRate = rate;
                     if (varied) {
                         sound.preservesPitch = false;
@@ -589,8 +627,7 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
 
         playMusic: function (music) {
             if (this.enabled && !this.streamMusic.active && music) {
-                // Only local tracks can safely use Web Audio. Cross-origin streams can be silenced by CORS.
-                music.sound = this.musicPlayer.getSound(this.ownsPlaybackSession ? this.soundscape.context : null);
+                music.sound = this.musicPlayer.getSound();
                 var fadeIn = music.sound.fadingOut && this.musicPlayer.source === music.src;
                 this.clearFadeIn(music);
                 this.clearFadeOut(music);

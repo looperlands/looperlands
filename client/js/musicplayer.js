@@ -1,9 +1,18 @@
 define(function () {
+    function isLocalTrack(source) {
+        try {
+            return new URL(source, document.baseURI).origin === window.location.origin;
+        } catch (_) {
+            return false;
+        }
+    }
+
     // Reuse the media element across tracks: Safari grants autoplay per element.
     // Long music files can stream without downloading and decoding the whole song.
     var MusicPlayer = Class.extend({
-        init: function () {
+        init: function (getVolumeContext) {
             var self = this;
+            this.getVolumeContext = getVolumeContext;
             this.sound = null;
             this.source = null;
             this.volume = 1;
@@ -21,20 +30,20 @@ define(function () {
             document.addEventListener('visibilitychange', this.retryPlayback);
         },
 
-        getSound: function (volumeContext) {
+        getSound: function () {
             if (!this.sound) {
                 this.sound = document.createElement('audio');
                 this.sound.preload = 'auto';
                 this.sound.loop = true;
-                // iOS can accept element volume at first, then reset it to 1 when playback starts.
-                if (volumeContext?.createMediaElementSource) this.connectVolumeControl(volumeContext);
                 this.applyVolume();
                 this.sound.addEventListener('canplay', this.retryPlayback);
             }
             return this.sound;
         },
 
-        connectVolumeControl: function (context) {
+        connectVolumeControl: function () {
+            const context = this.getVolumeContext();
+            if (!context?.createMediaElementSource || this.outputGain) return;
             let gain;
             try {
                 gain = context.createGain();
@@ -42,16 +51,23 @@ define(function () {
                 this.mediaSource = context.createMediaElementSource(this.sound);
             } catch (_) {
                 gain?.disconnect();
+                this.useVolumeControl = false;
                 return; // Keep ordinary playback when media sources are unavailable.
             }
             this.mediaSource.connect(gain);
             this.outputGain = gain;
+            this.applyVolume();
+            this.sound.volume = 1;
+            this.sound.muted = false;
         },
 
         applyVolume: function () {
             const level = this.volume * this.level;
             if (this.outputGain) this.outputGain.gain.value = level;
-            else if (this.sound) this.sound.volume = level;
+            else if (this.sound) {
+                this.sound.muted = level === 0;
+                this.sound.volume = level;
+            }
         },
 
         setVolume: function (volume) {
@@ -65,9 +81,12 @@ define(function () {
         },
 
         play: function (source) {
-            var sound = this.getSound();
             if (source !== this.source) {
                 this.stop();
+                // Web Audio silences cross-origin streams. A routed element cannot go back to native output.
+                this.useVolumeControl = this.getVolumeContext && isLocalTrack(source);
+                if (this.outputGain && !this.useVolumeControl) this.releaseSound();
+                const sound = this.getSound();
                 this.source = source;
                 sound.src = source;
                 sound.load();
@@ -79,7 +98,10 @@ define(function () {
         resume: function () {
             var self = this;
             var sound = this.sound;
-            if (!this.active || !sound || this.pending !== null || (!sound.paused && !sound.ended)) return;
+            if (!this.active || !sound) return;
+            // The context may become available or need resuming while the element is already playing.
+            if (this.useVolumeControl) this.connectVolumeControl();
+            if (this.pending !== null || (!sound.paused && !sound.ended)) return;
 
             // A network/media error may be recoverable on the next interaction.
             if (sound.error) sound.load();
@@ -118,12 +140,18 @@ define(function () {
                 document.removeEventListener(event, self.retryPlayback, true);
             });
             document.removeEventListener('visibilitychange', this.retryPlayback);
+            this.releaseSound();
+        },
+
+        releaseSound: function () {
             this.mediaSource?.disconnect();
             this.outputGain?.disconnect();
+            this.mediaSource = this.outputGain = null;
             if (this.sound) {
                 this.sound.removeEventListener('canplay', this.retryPlayback);
                 this.sound.removeAttribute('src');
                 this.sound.load();
+                this.sound = null;
             }
         }
     });
