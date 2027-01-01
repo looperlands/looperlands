@@ -63,6 +63,10 @@
             this.unlock = () => {
                 if (!this.enabled || this.doc.hidden || this.destroyed) return;
                 this.onUnlock?.();
+                this.unlockContext();
+            };
+            this.unlockContext = () => {
+                if (this.doc.hidden || this.destroyed) return;
                 try {
                     if (!this.context) {
                         const Context = this.host.AudioContext || this.host.webkitAudioContext;
