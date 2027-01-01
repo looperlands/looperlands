@@ -48,7 +48,7 @@ async function scene({garden = true} = {}) {
     const input = {tileset:{width:64,height:64},sprites:{},lightEmittingTiles:{8:{radius:2}},
         terrainDefinitions:new Map([['background',base],['high',{tiles:[],revision:2}]]),lights:[]};
     const packet = {renderData:[{id:'high',clear:true,revision:2},{id:'background',clear:true,revision:1}]};
-    return {sandbox,gpu,view,frame,bank,base,input,packet,pass,writes,draw:() => terrain.draw(frame,packet,input)};
+    return {terrain,sandbox,gpu,view,frame,bank,base,input,packet,pass,writes,draw:() => terrain.draw(frame,packet,input)};
 }
 
 test('the material pass retains unmodified stamp IDs and reprojects facade rows with camera movement', async () => {
@@ -554,4 +554,23 @@ test('landscape water keeps the interaction mask and rings without layering on a
     view.waterEffects = {refraction:false};
     draw();
     expect(writes['Water surface'][3]).toBe(0);
+});
+
+test('native water measures its own work, scales detail and retains splash rings', async () => {
+    const {sandbox,draw,frame,terrain,view,input,writes} = await scene({garden:false});
+    let now = 0;
+    sandbox.self.performance = {now:() => now += 2};
+    const area = {id:'pond',kind:'ocean',x:0,y:0,width:8,height:6,rows:Array.from({length:6},() => [1,6])};
+    input.water = {wet:[area],dry:[],sources:[],columns:4};
+    for (let i=0; i<=60; i++) {
+        view.parallaxTime = i*35;
+        draw();
+    }
+    expect(terrain.water.painter.quality.low).toBe(true);
+    frame.graphics = {quality:'low'};
+    draw();
+    expect(writes['Water surface'][3]).toBe(1);
+    view.reducedMotion = true;
+    draw();
+    expect(terrain.water.painter.quality).toBeNull();
 });

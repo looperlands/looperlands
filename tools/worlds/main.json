@@ -314,6 +314,11 @@
         "nightColor": "#111b38",
         "dawnColor": "#ae7966",
         "duskColor": "#9c5e4c"
+      },
+      "gpuEffects": {
+        "weather": true,
+        "wind": true,
+        "light": true
       }
     },
     {
@@ -412,6 +417,12 @@
         "nightColor": "#111b38",
         "dawnColor": "#ae7966",
         "duskColor": "#9c5e4c"
+      },
+      "gpuEffects": {
+        "waves": true,
+        "leaves": true,
+        "flock": true,
+        "wind": true
       }
     },
     {
@@ -835,6 +846,12 @@
         "nightColor": "#111b38",
         "dawnColor": "#ae7966",
         "duskColor": "#9c5e4c"
+      },
+      "gpuEffects": {
+        "weather": true,
+        "flock": true,
+        "wind": true,
+        "light": true
       }
     },
     {
@@ -935,6 +952,10 @@
         "nightColor": "#111b38",
         "dawnColor": "#ae7966",
         "duskColor": "#9c5e4c"
+      },
+      "gpuEffects": {
+        "weather": true,
+        "fireflies": true
       }
     },
     {
@@ -1270,6 +1291,9 @@
         "nightColor": "#111b38",
         "dawnColor": "#ae7966",
         "duskColor": "#9c5e4c"
+      },
+      "gpuEffects": {
+        "waves": true
       }
     },
     {

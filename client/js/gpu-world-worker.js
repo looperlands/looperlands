@@ -2,19 +2,32 @@
 // renderer owns a different surface and is never scheduled for a WebGPU frame.
 (function (root) {
     class GpuWorld {
-        static async open(canvas, fail) {
+        static async open(canvas, fail, compare = false) {
             if (!self.navigator?.gpu) throw new Error('WebGPU is unavailable in this browser');
             const adapter = await navigator.gpu.requestAdapter();
             if (!adapter || adapter.info?.isFallbackAdapter || adapter.isFallbackAdapter) {
                 throw new Error('WebGPU hardware acceleration unavailable');
             }
-            const device = await adapter.requestDevice();
+            let device;
+            if (compare && adapter.features.has('timestamp-query')) {
+                try {
+                    device = await adapter.requestDevice({requiredFeatures: ['timestamp-query']});
+                } catch {
+                    // A request can consume its adapter. Retry without the optional feature.
+                    return GpuWorld.open(canvas, fail);
+                }
+            } else device = await adapter.requestDevice();
             device.lost.then(info => fail(new Error(info.message || 'WebGPU device lost')));
             device.addEventListener('uncapturederror', event => fail(event.error));
             try {
                 importScripts('gpu-batch-worker.js', 'gpu-actors-worker.js', 'gpu-terrain-worker.js',
                     'burrwood-wind-worker.js', 'gpu-light-worker.js');
-                return new GpuWorld(new self.GpuBatch(device, canvas));
+                const world = new GpuWorld(new self.GpuBatch(device, canvas));
+                if (compare && device.features.has('timestamp-query')) {
+                    importScripts('gpu-profiler-worker.js');
+                    world.profiler = new self.GpuProfiler(device);
+                }
+                return world;
             } catch (error) {
                 device.destroy();
                 throw error;
@@ -31,6 +44,9 @@
         draw(frame, packet, inputs, request) {
             const gpu = this.gpu;
             gpu.begin(inputs.width, inputs.height, frame.scale);
+            const resolve = request ? undefined : this.profiler?.begin(gpu, frame.profile = {});
+            const {extensions} = inputs;
+            extensions?.beginGpu?.(gpu, frame);
             if (this.surfaces && this.surfaces.mapId !== frame.mapId) {
                 this.simulation?.destroy();
                 this.simulation = null;
@@ -61,6 +77,7 @@
             frame.persistentTracks = !!surfaces && packet.surfaceMode === 1;
             if (!frame.persistentTracks) simulation = undefined;
             simulation?.prepare(frame, packet, inputs);
+            extensions?.runGpu?.('prepare', frame, packet, inputs);
             const foreground = this.actors.draw(frame, packet, inputs,
                 request && new self.GpuActorBatch(gpu, 'uiForeground'));
             if (frame.persistentTracks) this.surfaces.wildlife?.draw(frame, inputs.landscape, simulation?.flocking, !!simulation?.fauna);
@@ -68,9 +85,12 @@
             gpu.flush('above');
             if (simulation?.flocking) simulation.flock.draw(frame);
             simulation?.leaves?.draw(frame);
+            extensions?.runGpu?.('beforeLight', frame, packet, inputs);
             this.light.draw(frame, packet, inputs, surfaces ? 'surfaceSource' : 'lit');
+            extensions?.runGpu?.('afterLight', frame, packet, inputs);
             if (surfaces) this.surfaces.draw(frame, packet, inputs);
             simulation?.composite(frame, packet, inputs);
+            extensions?.runGpu?.('composite', frame, packet, inputs);
             if (inputs.landscape) {
                 gpu.draw('halo', inputs.landscape.halo, 0, 0, gpu.width, gpu.height, 0, 0, gpu.width, gpu.height);
                 gpu.flush('halo', gpu.texture('lit'), true, gpu.screenPipeline);
@@ -93,7 +113,9 @@
                 gpu.present(frame, shake);
             }
             const finishPhoto = request && this.photo(request, frame);
+            const read = resolve?.();
             gpu.device.queue.submit([gpu.encoder.finish()]);
+            read?.();
             finishPhoto?.();
             return !!request && !finishPhoto;
         }

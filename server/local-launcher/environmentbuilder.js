@@ -9,6 +9,45 @@
         images=(await response.json()).images;
     }
     const choices = values => values.map(id => ({id, name: id.replaceAll('-', ' ')}));
+    const gpuControls = {
+        waves: ['Water ripples', 'Needs visible water and wakes. Add a surface in Water & swimming.'],
+        weather: ['Wet ground', 'Shows outdoors during and after rain. Set a rainy phase in Map weather.'],
+        leaves: ['Falling leaves', 'Move under overhead tiles to shake leaves loose.'],
+        flock: ['Bird flocks', 'Needs daylight, calm weather and three dry landing areas at least three walkable tiles wide.'],
+        fireflies: ['Fireflies', 'Look for a glow at dusk and at night.'],
+        wind: ['Wind', 'Needs wind-responsive foliage or surfaces.'],
+        light: ['Sunlight', 'Requires outdoor lighting and canopy shadow data.']
+    };
+    function renderGpuEffects(form, scene, defaults, {section, grid, field, touch}) {
+        const whole = scene.sceneId === '*';
+        const panel = section(form, 'GPU effects',
+            'Combine Burrwood effects independently of lighting and music. Save scenes and use Playtest to see them. The editor preview omits GPU effects. Graphics and reduced motion settings can limit the result.');
+        const row = grid(panel);
+        for (const key of window.GpuEffects.keys) {
+            const [label, hint] = gpuControls[key];
+            const inherited = defaults.atmosphere?.gpuEffects?.[key];
+            const fallback = whole ? 'Game default' : inherited === undefined ? 'Inherit from map' : 'Inherit · ' + (inherited ? 'On' : 'Off');
+            const enabled = scene.atmosphere?.gpuEffects?.[key];
+            const selection = {value: enabled === undefined ? 'inherit' : enabled ? 'on' : 'off'};
+            field(row, label, selection, 'value', {
+                hint, choices: [{id: 'inherit', name: fallback}, {id: 'on', name: 'On'}, {id: 'off', name: 'Off'}],
+                change() {
+                    if (selection.value === 'inherit') {
+                        delete scene.atmosphere?.gpuEffects?.[key];
+                        if (!Object.keys(scene.atmosphere?.gpuEffects || {}).length) {
+                            if (scene.atmosphere?.cycle === undefined) scene.atmosphere = null;
+                            else delete scene.atmosphere.gpuEffects;
+                        }
+                    } else {
+                        scene.atmosphere ??= {sceneId: scene.sceneId};
+                        scene.atmosphere.gpuEffects ??= {};
+                        scene.atmosphere.gpuEffects[key] = selection.value === 'on';
+                    }
+                    touch();
+                }
+            });
+        }
+    }
     function render(form, config, ui) {
         const {section, grid, field, check, button, touch, refresh} = ui;
         const cycle = section(form, 'Dawn & dusk', 'Use the shared game clock with a custom daylight window and smoothly blended tints. Other scenes and timed quests keep the same clock.');
@@ -169,5 +208,5 @@
             }
         }
     }
-    window.ToolboxEnvironment = {render, renderParallax, renderWeather, loadImages};
+    window.ToolboxEnvironment = {render, renderGpuEffects, renderParallax, renderWeather, loadImages};
 })();

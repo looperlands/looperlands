@@ -471,3 +471,18 @@ test('shimmer displaces pixel bands below combat and cursor, leaving only tint f
     expect(gpu.rect.mock.calls.at(-1)[5][3]).toBe(.13);
     expect(gpu.flush).toHaveBeenCalledWith('uiShimmer',display,true);
 });
+
+test('native hooks run around actors and lighting before overlay and presentation', async () => {
+    const {gpu,world,extensions,frame,packet} = await photoScene();
+    const order = [];
+    const webgpu = {create:device => expect(device).toBe(gpu)};
+    for (const phase of ['prepare','beforeLight','afterLight','composite']) {
+        webgpu[phase] = () => {order.push(phase);};
+    }
+    extensions.register('breeze',{layer:'ground',draw:jest.fn(),webgpu});
+    frame.extensions.breeze = {};
+    world.actors.draw = () => order.push('actors');
+    world.light.draw = () => order.push('light');
+    world.draw(frame,packet,{extensions,helpers:{drawWorldAmbience:()=>order.push('ambience')}});
+    expect(order).toEqual(['prepare','actors','beforeLight','light','afterLight','composite','ambience']);
+});

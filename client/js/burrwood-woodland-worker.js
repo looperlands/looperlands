@@ -377,7 +377,6 @@
         static art = art;
         constructor(gpu) {
             this.gpu = gpu;
-            this.sites = plan();
         }
 
         stamp(sprite, x, y, side = 1, alpha = 1, layer = 'actors') {
@@ -403,6 +402,7 @@
                 (view.rain || 0) * 1.6, simulation?.clearing ? 1 : 0));
             const time = view.reducedMotion ? 0 : view.parallaxTime / 1000;
             const dark = clamp((.42 - (view.daylight ?? 1)) * 4);
+            this.sites ??= plan();
             for (const {sprite, x, y, side} of this.sites.scenery) {
                 this.stamp(sprite, x, y, side, sprite === leaves ? .63 : 1);
             }
@@ -414,7 +414,7 @@
             for (const [x, y, rx, ry] of rings) {
                 this.ring(x * tile + 8, y * tile + 8, rx, ry, time, wet * dark);
             }
-            if (dark && snow < .05) {
+            if (dark && snow < .05 && simulation?.effects?.fireflies !== false) {
                 for (const site of hollows) {
                     const [x,y] = site;
                     if (site===fireflyHollow) this.hollowScene(view,dark);

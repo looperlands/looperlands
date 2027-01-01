@@ -47,6 +47,11 @@ test('ordinary Burrwood visits send one landscape, keep live weather, and releas
     render();
     expect(renderer.worker.postMessage).not.toHaveBeenCalled();
     game.map.isLoaded = true;
+    renderer.lowGraphics = true;
+    render();
+    expect(renderer.registerExtension).not.toHaveBeenCalledWith('burrwood-webgpu-worker.js');
+    expect(renderer.worker.postMessage).not.toHaveBeenCalled();
+    renderer.lowGraphics = false;
     render();
     render();
     expect(renderer.registerExtension).toHaveBeenCalledWith('burrwood-webgpu-worker.js');
@@ -78,6 +83,11 @@ test('ordinary Burrwood visits send one landscape, keep live weather, and releas
     expect(renderer.worker.postMessage.mock.calls.map(([message]) => message.type)).toEqual([
         'burrwoodGPULandscape', 'burrwoodGPURelease', 'burrwoodGPULandscape'
     ]);
+    renderer.lowGraphics = true;
+    render();
+    render();
+    expect(renderer.worker.postMessage).toHaveBeenCalledTimes(4);
+    expect(renderer.worker.postMessage).toHaveBeenLastCalledWith({type: 'burrwoodGPURelease'});
 });
 
 test('the preview selects the new scene on the first world draw even with the clock paused', () => {
