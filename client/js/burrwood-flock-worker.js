@@ -20,11 +20,11 @@
         [104,117, 105,118, 106,117, 96,117, 97,116, 98,117, 111,117, 112,116, 113,117] // East road
     ];
     // Include the entire flight arc even when both perches are offscreen.
-    const bounds = sites.map(row => {
+    function flightBounds(row) {
         const x = row.filter((_,i)=>!(i%2)), y = row.filter((_,i)=>i%2);
         return {left:16*Math.min(...x)-8, right:16*Math.max(...x)+24,
             top:16*Math.min(...y)-60, bottom:16*Math.max(...y)+24};
-    });
+    }
 
     // One immutable native-pixel strip. The resting pose and the peck
     // share the same toes, and all three flight poses pivot at the chest.
@@ -247,8 +247,10 @@ struct Plumage {
 }
 `;
 
-    class BurrwoodFlock {
-        constructor(gpu) {
+    class SiteFlock {
+        // The shader keeps one feeding patch and two escape sites for each family.
+        // A map supplies three landing tiles per site, in world tile coordinates.
+        constructor(gpu, sites) {
             this.gpu = gpu;
             const {device} = gpu;
             const module = device.createShaderModule({label:'Burrwood flocks', code:shader});
@@ -260,9 +262,9 @@ struct Plumage {
             this.paint = device.createRenderPipeline({layout:'auto',
                 primitive:{topology:'triangle-strip'},vertex:{module,entryPoint:'vertex'},
                 fragment:{module,entryPoint:'fragment',targets:[layer,layer]}});
-            const data = new Float32Array(sites.flatMap(row=>[...row.map((v,i)=>v*16+(i%2?11:8)),0,0,0,0]));
-            this.groups = device.createBuffer({size:data.byteLength,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST});
-            device.queue.writeBuffer(this.groups,0,data);
+            this.familyCount = sites.length;
+            this.groups = device.createBuffer({size:this.familyCount*22*4,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST});
+            this.place(sites);
             this.values = new Float32Array(8+contacts*4);
             this.scene = device.createBuffer({size:this.values.byteLength,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
             this.sheet = atlas(device);
@@ -272,13 +274,34 @@ struct Plumage {
             this.render = bind(this.paint,2,[{binding:3,resource:this.sheet.createView()}]);
         }
 
-        draw({mapId,scene,view,lightOptions,weather,flyover,wildlifeActivity}) {
-            if (mapId !== 'burrwood' || scene?.weatherExposure !== 'outdoor' || view.ambienceEnabled === false ||
+        place(sites) {
+            if (sites.length !== this.familyCount || sites.some(row => row.length !== 18)) throw new Error('Invalid flock sites');
+            const data = new Float32Array(sites.flatMap(row=>[...row.map((v,i)=>v*16+(i%2?11:8)),0,0,0,0]));
+            this.gpu.device.queue.writeBuffer(this.groups,0,data);
+            this.bounds = sites.map(flightBounds);
+            this.time = undefined;
+        }
+
+        // Reuse the same artwork on Canvas when flight simulation is unavailable.
+        static resting(ctx,x,y,bird,peck) {
+            const rows = poses[peck ? 1 : 0], colors = plumage[bird].split(' ');
+            for (let j=0;j<rows.length;j++) {
+                for (let i=0;i<rows[j].length;i++) {
+                    const color = colors['kdbhac'.indexOf(rows[j][i])];
+                    if (!color) continue;
+                    ctx.fillStyle = '#' + color;
+                    ctx.fillRect(x+i,y+12-rows.length+j,1,1);
+                }
+            }
+        }
+
+        draw({view,lightOptions,weather,flyover,wildlifeActivity}) {
+            if (view.ambienceEnabled === false ||
                 lightOptions?.ambience === false || view.daylight < .5 ||
                 (wildlifeActivity == null ? view.rain > .5 || view.storm > .05 || weather?.snow > .3 : wildlifeActivity < .42)) return;
             const {gpu,values} = this;
             const x0 = -Math.round(-view.cameraX), y0 = -Math.round(-view.cameraY);
-            if (!bounds.some(b => x0 < b.right && y0 < b.bottom &&
+            if (!this.bounds.some(b => x0 < b.right && y0 < b.bottom &&
                 x0+gpu.width > b.left && y0+gpu.height > b.top)) return;
             const time = view.reducedMotion ? 0 : view.parallaxTime / 1000;
             const delta = time-this.time;
@@ -286,7 +309,7 @@ struct Plumage {
             this.time = time;
             this.sceneId = view.sceneId;
             values.fill(0);
-            values.set([gpu.width,gpu.height,x0,y0,time,reset?0:delta,+reset,view.daylight]);
+            values.set([gpu.width,gpu.height,x0,y0,time,reset?0:delta,+reset,view.daylight ?? 1]);
             let i = 8;
             if (view.player) {
                 values.set([view.player.x+8,view.player.y+15,39],i);
@@ -310,7 +333,7 @@ struct Plumage {
             const step = gpu.encoder.beginComputePass({label:'Burrwood flock alarm and perch selection'});
             step.setPipeline(this.move);
             step.setBindGroup(0,this.compute);
-            step.dispatchWorkgroups(Math.ceil(sites.length/32));
+            step.dispatchWorkgroups(Math.ceil(this.familyCount/32));
             step.end();
             const pass = gpu.encoder.beginRenderPass({label:'Burrwood flock',colorAttachments:[
                 {view:gpu.texture('actors').createView(),loadOp:'load',storeOp:'store'},
@@ -318,10 +341,10 @@ struct Plumage {
             ]});
             pass.setPipeline(this.paint);
             pass.setBindGroup(0,this.render);
-            pass.draw(4,sites.length*3);
+            pass.draw(4,this.familyCount*3);
             pass.end();
             gpu.draws++;
-            gpu.quads += sites.length*3;
+            gpu.quads += this.familyCount*3;
         }
 
         destroy() {
@@ -330,5 +353,13 @@ struct Plumage {
             this.groups.destroy();
         }
     }
-    root.BurrwoodFlock = BurrwoodFlock;
+    root.SiteFlock = SiteFlock;
+    root.BurrwoodFlock = class BurrwoodFlock extends SiteFlock {
+        constructor(gpu) {
+            super(gpu, sites);
+        }
+        draw(frame) {
+            if (frame.mapId === 'burrwood' && frame.scene?.weatherExposure === 'outdoor') super.draw(frame);
+        }
+    };
 })(self);

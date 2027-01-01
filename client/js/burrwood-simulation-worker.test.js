@@ -124,3 +124,23 @@ test('a scene change frees the outdoor wildlife, riverside and woodland sheets',
         expect(effect.destroy).toHaveBeenCalledTimes(1);
     }
 });
+
+test('Burrwood applies per-effect opt-outs while retaining scenery and unrelated simulations', () => {
+    const {simulation} = setup();
+    const effects = {waves:false, light:false, weather:false, leaves:false, flock:false, wind:false};
+    const packet = {simulation:{focus:'all', effects}};
+    const frame = {view:{parallaxTime:0},scene:{id:4, weatherExposure:'outdoor'}};
+    const inputs = {landscape:{}};
+    expect(simulation.terrain(frame, packet, new Map(), inputs).profiles).toBeDefined();
+    simulation.prepare(frame, packet, inputs);
+    expect(frame.surfaceMirror).toBeUndefined();
+    expect(frame.sunlit).toBe(false);
+    expect(frame.wind).toBeUndefined();
+    expect(simulation.flocking).toBe(false);
+    expect(simulation.flight).toBeUndefined();
+    expect(simulation.leaves).toBeUndefined();
+    expect(simulation.waves).toBeUndefined();
+    expect(simulation.weather).toBeUndefined();
+    expect(simulation.woodland.draw).toHaveBeenCalled();
+    expect(simulation.fauna.draw).toHaveBeenCalled();
+});

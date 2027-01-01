@@ -386,7 +386,8 @@
             self.BurrwoodLandscape.packSteps(mask, view.footsteps, this.footprints, this.layers.handledSteps);
             const suspended = view.simulation?.focus === 'all' || view.simulation?.focus === 'lanterns';
             const outside = view.simulation && view.scene.weatherExposure === 'outdoor';
-            const breeze = this.layers.breeze = outside ? new self.BurrwoodWind(view,view.weather) : undefined;
+            this.motes = view.scene.gpuEffects?.fireflies !== false;
+            const breeze = this.layers.breeze = outside && view.scene.gpuEffects?.wind !== false ? new self.BurrwoodWind(view,view.weather) : undefined;
             this.layers.branches.fill(0);
             this.layers.directSun = 0;
             const scene = view.scene;
@@ -421,11 +422,13 @@
             pass.setPipeline(p.waves);
             pass.setBindGroup(0, groups[phase].waves);
             pass.dispatchWorkgroups(Math.ceil(width / 8), Math.ceil(height / 8));
-            pass.setPipeline(p.swarm);
-            pass.setBindGroup(0, this.swarm);
-            // Only the local Starfall demo uses particles beyond the 48 ambient motes.
-            this.sparks.instances = this.age > 7 ? 48 : count;
-            pass.dispatchWorkgroups(Math.ceil(this.sparks.instances / 128));
+            // The local Starfall demo uses particles beyond the 48 ambient motes.
+            this.sparks.instances = this.age <= 7 ? count : this.motes ? 48 : 0;
+            if (this.sparks.instances) {
+                pass.setPipeline(p.swarm);
+                pass.setBindGroup(0, this.swarm);
+                pass.dispatchWorkgroups(Math.ceil(this.sparks.instances / 128));
+            }
             pass.setPipeline(p.forage);
             pass.setBindGroup(0, this.forage);
             pass.dispatchWorkgroups(Math.ceil(this.birds.instances / 32));
