@@ -1587,6 +1587,7 @@ function renderCursor(renderData, clear = true) {
 
 const labelCache = new Map();
 const MAX_LABEL_BYTES = 2 * 1024 * 1024;
+let labelMetrics;
 let labelBytes = 0, textFrameKey, labelSprites, hasLabels = false;
 function clearTextCache() {
     for (const label of labelCache.values()) label.canvas.width = label.canvas.height = 0;
@@ -1598,7 +1599,8 @@ function cachedLabel(text, fontSize, strokeSize, color, strokeColor, fontWeight 
     const key = JSON.stringify([text, fontSize, strokeSize, color, strokeColor, fontWeight, hasLoadedFont]);
     let label = labelCache.get(key);
     if (label) return label;
-    const metricsCtx = contexes.text;
+    // WebGPU can start before the original renderer creates its text layer.
+    const metricsCtx = contexes.text || (labelMetrics ??= new OffscreenCanvas(1, 1).getContext('2d'));
     metricsCtx.font = `${fontWeight} ${fontSize}px GraphicPixel`;
     const metrics = metricsCtx.measureText(text);
     const left = Math.max(0, metrics.actualBoundingBoxLeft || 0);
@@ -1628,6 +1630,15 @@ function cachedLabel(text, fontSize, strokeSize, color, strokeColor, fontWeight 
     return label;
 }
 
+function labelFontSize(entry, scale) {
+    return entry.title ? [0, 5, 10, 15][scale] : entry.fontSize || [0, 10, 13, 20][scale];
+}
+
+function labelBitmap(entry, scale) {
+    return cachedLabel(entry.text, labelFontSize(entry, scale), scale === 3 ? 5 : 3,
+        entry.color || 'white', entry.strokeColor || '#373737', entry.fontWeight);
+}
+
 function drawText(renderData, clear = true) {
     const ctx = contexes[renderData.id], canvas = canvases[renderData.id];
     const {cameraX, cameraY, scale} = renderData;
@@ -1647,9 +1658,7 @@ function drawText(renderData, clear = true) {
         const grid = entry.pixelAligned ? scale : 1;
         const screenX = Math.round((x - cameraX * scale) / grid) * grid;
         const screenY = Math.round((y - cameraY * scale) / grid) * grid;
-        const fontSize = entry.title ? [0, 5, 10, 15][scale]
-            : entry.fontSize || [0, 10, 13, 20][scale];
-        const label = cachedLabel(text, fontSize, scale === 3 ? 5 : 3, entry.color || 'white', entry.strokeColor || '#373737', entry.fontWeight || 'normal');
+        const label = labelBitmap(entry, scale);
         ctx.globalAlpha = entry.globalAlpha ?? 1;
         if (entry.textScale !== undefined || entry.rotation) {
             if (clear) labelSprites = undefined;

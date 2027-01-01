@@ -116,6 +116,38 @@ test('GraphicPixel uploads once and the shake leaves the cursor fixed over bars,
     expect(gpu.rect).not.toHaveBeenCalled();
 });
 
+test('floating emotes keep each complete emoji in one cached, untinted sprite as it fades', async () => {
+    const {gpu, draw, packet, sandbox} = await scene();
+    const fillText = jest.fn();
+    sandbox.OffscreenCanvas = class {
+        constructor(width, height) {this.width = width; this.height = height;}
+        getContext() {return {measureText: () => ({width:20}), strokeText() {}, fillText};}
+    };
+    global.Types = {};
+    const icons = Object.values(require('../../shared/js/gametypes').emotions);
+    const textData = icons.map(text => ({text, centered:true, x:80, y:60, fontSize:20}));
+    packet.renderData = [{type:'combatText', cameraX:10, cameraY:0, scale:2, textData}];
+    draw();
+    expect(fillText.mock.calls.map(([text]) => text)).toEqual(icons);
+    expect(gpu.draw.mock.calls).toHaveLength(icons.length);
+    const first = gpu.draw.mock.calls[0];
+    expect(first[6] + first[1].width / 2).toBe(60);
+
+    gpu.draw.mockClear();
+    textData[0].globalAlpha = .4;
+    textData[0].y -= 2;
+    textData.push({text:'4/8 HP', x:80, y:60});
+    draw();
+    expect(fillText).toHaveBeenCalledTimes(icons.length);
+    const faded = gpu.draw.mock.calls[0];
+    expect(faded[0]).toBe('uiHud');
+    expect(faded[1]).toBe(first[1]);
+    expect(faded[7]).toBe(first[7] - 2);
+    expect(faded[10].alpha).toBe(.4);
+    expect(faded[10].tint).toBeUndefined();
+    expect(gpu.draw.mock.calls.at(-1)[1].label).toBe('GraphicPixel');
+});
+
 test('hit flashes use sprite alpha and wading shows a waterline instead of a contact shadow', async () => {
     const {gpu,draw,sprites,view} = await scene();
     sprites.body = {image:image()}; sprites.shadow16 = {image:image()};

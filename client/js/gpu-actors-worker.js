@@ -89,13 +89,19 @@
             const grid = entry.pixelAligned ? scale : 1;
             const x = Math.round((entry.x-cameraX*scale)/grid)*grid;
             const y = Math.round((entry.y-cameraY*scale)/grid)*grid;
-            const size = entry.title ? [0,5,10,15][scale] : entry.fontSize || [0,10,13,20][scale];
             ctx.save();
             ctx.globalAlpha = entry.globalAlpha ?? 1;
             ctx.translate(x,y);
             if (entry.rotation) ctx.rotate(entry.rotation);
             if (entry.textScale !== undefined) ctx.scale(entry.textScale, entry.textScale);
-            Font.draw(ctx,entry.text,0,0,size,entry.centered,entry.color || 'white',entry.strokeColor || '#373737',entry.fontWeight);
+            if (/\p{Extended_Pictographic}/u.test(entry.text)) {
+                // Let the browser shape the whole emoji, including variation selectors and skin tones.
+                const label = labelBitmap(entry, scale);
+                ctx.drawImage(label.canvas, -label.x - (entry.centered ? label.advance / 2 : 0), -label.y);
+            } else {
+                Font.draw(ctx,entry.text,0,0,labelFontSize(entry, scale),entry.centered,
+                    entry.color || 'white',entry.strokeColor || '#373737',entry.fontWeight);
+            }
             ctx.restore();
         }
     }
