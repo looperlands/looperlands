@@ -1167,7 +1167,7 @@ function graphicsForFrame(frame, packet, native) {
     return Object.freeze({
         backend, lowGraphics, compute: native, shader: native || backend === 'webgl2',
         // Scene effects can follow the world clock without turning on sky lighting.
-        daylight: view?.daylight ?? sceneDaylight(frame.scene, frame.clock, frame.mapId),
+        daylight: view?.daylight ?? (frame.scene?.gpuEffects ? sceneDaylight(frame.scene, frame.clock, frame.mapId) : undefined),
         timestamps: native && !!nativeWorld?.gpu.device.features?.has('timestamp-query'),
         ambience: view?.ambienceEnabled !== false && lightOptions?.ambience !== false,
         reducedMotion: !!view?.reducedMotion,
