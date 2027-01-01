@@ -8,7 +8,7 @@
         root.BurrwoodMoments = factory(root.WorldTime);
     }
 })(typeof self !== 'undefined' ? self : null, function (clock) {
-    const site = (id,scene,x,y,photoName,label,windows) => ({id,scene,x,y,photoName,label,windows});
+    const site = (id,scene,x,y,photoName,label,windows,watchRequirement) => ({id,scene,x,y,photoName,label,windows,watchRequirement});
     const day = ['06:00-18:00'];
     const scenes = [
         site('stag',4,87,99,'A white stag','Stand back from the clearing north of Stump Square. Look for antlers at 06:20–06:40 or 17:20–17:40.',
@@ -24,7 +24,7 @@
             ['08:15-08:45']),
         site('ducks',206,118,552,'Last in line','Wait west of the lower pool at Seven Falls by day. Frame the mother duck and all three ducklings together.',day),
         site('hollow',1,42,17,'Firefly hollow','Visit the hollow log in northern Briarberry Covert on a snow-free night, 19:00–05:00. Catch the fireflies above it.',
-            ['19:00-05:00'])
+            ['19:00-05:00'], 'Snow-free only')
     ];
     function ready(id,time) {
         const spot = scenes.find(row => row.id===id);
