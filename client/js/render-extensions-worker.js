@@ -77,6 +77,51 @@
         }
     }
 
+    function materialById(id, data, view, mapId) {
+        const extension = materials.get(id);
+        if (!extension || !view || data?.[id] == null) return;
+        try {
+            const values = extension.sample(data[id], view, mapId);
+            if (values?.length === 4 && values.every(Number.isFinite)) return {shader: extension.shader, values};
+        } catch (error) {
+            materials.delete(id);
+            extensions.delete(id);
+            console.error('Disabled render extension ' + id + ': ' + error.message);
+        }
+    }
+
+    // One world pass, one vec4 per active material. Scope GLSL helpers so
+    // plugins may use the same function names. Only worker code supplies GLSL.
+    let previous = [], combined;
+    function compose(shaders) {
+        if (previous.length === shaders.length && previous.every((source, i) => source === shaders[i])) return combined;
+        previous = shaders;
+        const bodies = shaders.map((source, i) => {
+            const names = new Set(['worldEffect']);
+            for (const match of source.matchAll(/\b(?:void|float|int|uint|bool|[biu]?vec[234]|mat[234])\s+(\w+)\s*\(/g)) names.add(match[1]);
+            return ['#define effectData effectData[' + i + ']',
+                ...Array.from(names, name => '#define ' + name + ' material' + i + '_' + name),
+                source, '#undef effectData', ...Array.from(names, name => '#undef ' + name)].join('\n');
+        });
+        const calls = shaders.map((_, i) => 'light += material' + i + '_worldEffect(pixel);');
+        combined = [...bodies, 'vec3 worldEffect(inout ivec2 pixel) {', 'vec3 light = vec3(0);', ...calls, 'return light; }'].join('\n');
+        return combined;
+    }
+
+    function gpuMaterial(id, wgsl) {
+        return {
+            create(gpu) {
+                if (!self.GpuMaterial) importScripts('gpu-material-worker.js');
+                return new self.GpuMaterial(gpu, id, wgsl);
+            },
+            composite(state, frame, packet, inputs, data, source, target) {
+                const sample = materialById(id, frame.extensions, frame.view, frame.mapId);
+                return sample && state.draw(sample.values, source, target);
+            },
+            destroy(state) {state.destroy();}
+        };
+    }
+
     // Delay allocating a native emission surface until a visible extension
     // actually requests one. Faulty effects cannot take down the renderer.
     const emission = method => (data = {}, view) => {
@@ -109,8 +154,12 @@
             const layer = extension?.layer;
             if (!/^[a-z][a-z0-9-]*$/.test(id)) throw new Error('Invalid render extension');
             if (layer === 'material') {
-                if (typeof extension.sample !== 'function' || typeof extension.shader !== 'string') throw new Error('Invalid render extension');
+                const {sample, shader, wgsl} = extension;
+                if (typeof sample !== 'function' || typeof shader !== 'string' ||
+                    (wgsl != null && typeof wgsl !== 'string')) throw new Error('Invalid render extension');
                 materials.set(id, extension);
+                if (wgsl) extensions.set(id, {layer, webgpu: gpuMaterial(id, wgsl)});
+                else extensions.delete(id);
                 return;
             }
             if (!['background', 'ground', 'entities', 'lighting', 'foreground'].includes(layer) ||
@@ -123,20 +172,17 @@
             extensions.set(id, extension);
             if (extension.clipGroundLight) groundLightClips.set(extension.mapId, extension.clipGroundLight);
         },
-        // One material may alter world sampling before labels and overhead art.
-        // Shader code comes from a worker module. Packets supply only its data.
+        materialById,
         material(data = {}, view, mapId) {
             if (!view || !materials.size) return;
-            for (const [id, extension] of materials) {
-                if (data[id] == null) continue;
-                try {
-                    const values = extension.sample(data[id], view, mapId);
-                    if (values?.length === 4 && values.every(Number.isFinite)) return {shader: extension.shader, values};
-                } catch (error) {
-                    materials.delete(id);
-                    console.error('Disabled render extension ' + id + ': ' + error.message);
-                }
+            const active = [];
+            for (const id of materials.keys()) {
+                const sample = materialById(id, data, view, mapId);
+                if (sample) active.push(sample);
             }
+            if (active.length < 2) return active[0];
+            return {shader: compose(active.map(effect => effect.shader)),
+                values: active.flatMap(effect => Array.from(effect.values))};
         },
         ready(data = {}, view) {
             let ready = true;
