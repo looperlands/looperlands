@@ -61,3 +61,33 @@ test('both sides of the Main potion flask animate above the glass in sync', () =
     }
     expect(strips.size).toBe(8);
 });
+
+test.each([
+    ['cauldron', 158, 412, 3, 10, 120, 'pulse'],
+    ['hearth', 149, 435, 3, 8, 120, 'fire'],
+    ['left torch', 147, 434, 1, 6, 110, 'fire'],
+    ['right torch', 152, 434, 1, 6, 110, 'fire']
+])('Main %s keeps its animated tiles in sync with a light on the base layer',
+    (name, left, top, columns, length, delay, effect) => {
+        for (const map of [client, worker]) {
+            const strips = new Set();
+            for (let y = 0; y < 2; y++) {
+                for (let x = 0; x < columns; x++) {
+                    // The upper right tile of the cauldron is untouched shelving.
+                    if (name === 'cauldron' && y === 0 && x === 2) continue;
+                    const stack = map.data[cell(left + x, top + y)];
+                    expect(stack).toHaveLength(2);
+                    const [base, overlay] = stack;
+                    expect(map.animated[overlay]).toMatchObject({l: length, d: delay});
+                    if (map.animated[overlay].direction !== 'd') {
+                        expect((overlay - 1) % map.tilesetColumns + length).toBeLessThanOrEqual(map.tilesetColumns);
+                    }
+                    expect(strips.has(overlay)).toBe(false);
+                    strips.add(overlay);
+                    if (y === 1 && x === Math.floor(columns / 2)) {
+                        expect(map.lightTiles[base].animation).toBe(effect);
+                    }
+                }
+            }
+        }
+    });
