@@ -4,7 +4,7 @@ define(function () {
     const supported = Boolean(globalThis.navigator?.gpu);
     return class BurrwoodWebGPU {
         sync(renderer, map) {
-            const active = (supported || this.preview) && !renderer.webgpu?.error && map?.mapId === 'burrwood' && map.isLoaded &&
+            const active = !renderer.lowGraphics && (supported || this.preview) && !renderer.webgpu?.error && map?.mapId === 'burrwood' && map.isLoaded &&
                 map.renderedWater?.wet && map.scenes?.[4] && map.scenes[405];
             if (this.map && (this.map !== map || this.renderer !== renderer || !active)) {
                 this.renderer.setExtensionData('burrwood-webgpu', null);
