@@ -53,13 +53,14 @@ define(['cardartwork'], function (CardArtwork) {
                 !Number.isSafeInteger(receipt.quantity) || receipt.quantity < 1 ||
                 !Number.isFinite(receipt.experience) || receipt.experience < 0) return false;
             this.clear();
+            const sound = receipt.perfect ? 'fishingperfect' : 'fishingsuccess';
             const {release} = receipt;
             const kept = receipt.quantity - (release?.quantity || 0);
             const caption = release ? release.quantity + ' released' + (kept ? ' · ' + kept + ' kept' : '') +
                 ' · ' + release.count + '/' + release.amount : oddities.get(receipt.fish);
             if (!this.app.settings.getFishCatchCardsEnabled()) {
                 this.app.game.showNotification('Caught ' + receipt.name + (caption ? ' — ' + caption : '') + (receipt.quantity > 1 ? ' \u00d7' + receipt.quantity : '') + ' \u00b7 +' + receipt.experience.toLocaleString('en-US') + ' XP');
-                if (typeof onReveal === 'function') onReveal();
+                if (typeof onReveal === 'function') onReveal(sound);
                 return false;
             }
             const quiet = this.app.settings.getReducedMotion() || !this.app.settings.getCombatEffectsEnabled() ||
@@ -130,7 +131,7 @@ define(['cardartwork'], function (CardArtwork) {
             this.root.hidden = false;
             this.position();
             // The sound lands with the flip, and is cancelled with a stale reveal.
-            if (typeof onReveal === 'function') this.soundTimer = setTimeout(onReveal, quiet ? 0 : profile.impact);
+            if (typeof onReveal === 'function') this.soundTimer = setTimeout(onReveal, quiet ? 0 : profile.impact, sound);
             this.timer = setTimeout(() => this.close(), profile.duration + (caption ? 1200 : 0));
             this.quiet = quiet;
             return true;

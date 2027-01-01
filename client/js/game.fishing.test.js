@@ -142,7 +142,7 @@ test('a successful catch clears its escape timer and allows another cast immedia
     expect(game.app.showFishing).toHaveBeenCalledTimes(2);
     expect(game.client.sendFishingResult).toHaveBeenCalledTimes(1);
     expect(game.showNotification).not.toHaveBeenCalled();
-    expect(game.audioManager.playSound).not.toHaveBeenCalledWith('fishingsuccess');
+    expect(game.audioManager.playSound).not.toHaveBeenCalled();
 });
 
 async function reelAtShore(offset = 0, response = catchResponse) {
@@ -229,7 +229,7 @@ test('a successful local result waits for the server award and cannot submit twi
     expect(game.floats[1]).toBeUndefined();
     expect(game.client.sendFishingResult).toHaveBeenCalledTimes(1);
     expect(game.showNotification).not.toHaveBeenCalled();
-    expect(game.audioManager.playSound).not.toHaveBeenCalledWith('fishingsuccess');
+    expect(game.audioManager.playSound).not.toHaveBeenCalled();
 });
 
 test('an old held bar cannot hide a new cast', async () => {

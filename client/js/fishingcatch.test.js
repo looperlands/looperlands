@@ -55,7 +55,10 @@ test('another catch replaces the reveal and cancels stale artwork and dismissal'
 });
 
 test.each([{reduced:true},{effects:false},{systemReduced:true}])('motion preferences preserve every reward without moving effects (%j)', preferences => {
-    const {ui} = setup(preferences); ui.show(receipt);
+    const {ui} = setup(preferences), sound = jest.fn();
+    ui.show(receipt, sound);
+    jest.advanceTimersByTime(0);
+    expect(sound.mock.calls).toEqual([['fishingperfect']]);
     expect(ui.root.className).toContain('fc-quiet');
     expect(ui.root.children[0].children).toHaveLength(0);
     expect(text(ui.root)).toContain('+150 XP');
@@ -105,20 +108,25 @@ test('the app suppresses stale-map, death and disconnect receipts before constru
     expect(show).toHaveBeenCalledWith(receipt, sound);
 });
 
-test('the game refreshes statistics and plays the existing sound only for a displayed confirmed catch', () => {
+test.each([['fishingperfect', true], ['fishingsuccess', false]])('the game plays %s once at the confirmed reveal', (sound, perfect) => {
     const source = fs.readFileSync(require.resolve('./game'), 'utf8');
     const start = source.indexOf('                    self.client.onFishingCatch(function');
     const end = source.indexOf('                    self.client.onPlayerKillMob', start);
     let handler;
+    const {ui} = setup();
     const game = {client:{onFishingCatch:fn => {handler = fn;}},renderStatistics:jest.fn(),
-        app:{showFishingCatch:jest.fn((_receipt, onReveal) => {onReveal(); return true;})},audioManager:{playSound:jest.fn()}};
+        app:{showFishingCatch:jest.fn(ui.show.bind(ui))},audioManager:{playSound:jest.fn()}};
     vm.runInNewContext(source.slice(start, end), {self:game});
-    handler(receipt);
+    const caught = {...receipt, perfect};
+    handler(caught);
     expect(game.renderStatistics).toHaveBeenCalledTimes(1);
-    expect(game.app.showFishingCatch).toHaveBeenCalledWith(receipt, expect.any(Function));
-    expect(game.audioManager.playSound).toHaveBeenCalledWith('fishingsuccess');
+    expect(game.app.showFishingCatch).toHaveBeenCalledWith(caught, expect.any(Function));
+    expect(game.audioManager.playSound).not.toHaveBeenCalled();
+    jest.runAllTimers();
+    expect(game.audioManager.playSound.mock.calls).toEqual([[sound]]);
     game.app.showFishingCatch.mockReturnValue(false); game.audioManager.playSound.mockClear();
-    handler(receipt); expect(game.audioManager.playSound).not.toHaveBeenCalled();
+    handler(caught); jest.runAllTimers();
+    expect(game.audioManager.playSound).not.toHaveBeenCalled();
 });
 
 test('rarity adds anticipation, impact and colour hooks, and sound lands on the reveal beat', () => {
@@ -127,7 +135,7 @@ test('rarity adds anticipation, impact and colour hooks, and sound lands on the 
     const commonSparks = ui.root.children[0].children.find(el => el.className === 'fc-sparks').children.length;
     jest.advanceTimersByTime(369); expect(sound).not.toHaveBeenCalled();
     jest.advanceTimersByTime(1); expect(sound).toHaveBeenCalledTimes(1);
-    ui.show({...receipt, rarity:'legendary', perfect:false}, sound);
+    ui.show({...receipt, rarity:'legendary'}, sound);
     const effects = ui.root.children[0].children;
     expect(effects.map(el => el.className)).toEqual(['fc-wash','fc-ring','fc-rays','fc-sparks']);
     expect(effects[3].children.length).toBeGreaterThan(commonSparks * 5);
@@ -142,7 +150,7 @@ test('turning cards off keeps confirmed catch text and sound without a card or e
     expect(ui.root.hidden).toBe(true);
     expect(artwork.render).not.toHaveBeenCalled();
     expect(app.game.showNotification).toHaveBeenCalledWith('Caught A jellyfish \u00d72 \u00b7 +150 XP');
-    expect(sound).toHaveBeenCalledTimes(1);
+    expect(sound.mock.calls).toEqual([['fishingperfect']]);
     expect(jest.getTimerCount()).toBe(0);
 });
 
