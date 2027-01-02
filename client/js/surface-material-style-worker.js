@@ -9,16 +9,15 @@
         return id === path || id === wood;
     };
     function sweepDistances(data, width, height) {
-        const max = 24, distance = new Uint8Array(data.length).fill(max);
-        // Two chamfer passes: orthogonal costs 2, diagonal costs 3.
-        // Seed both sides of the physical edge; a crop boundary is not an edge.
+        const max = 24, distance = new Int8Array(data.length).fill(max);
+        // Decode the route bit once; the two chamfer passes run when the crop
+        // scrolls. A crop boundary itself is not a physical snowbank edge.
+        const routes = new Uint8Array(data.length);
+        for (let i=0; i<routes.length; i++) routes[i]=route(data[i]) ? 1 : 0;
         for (let y=0; y<height; y++) for (let x=0; x<width; x++) {
-            const i=y*width+x, a=route(data[i]);
-            if ((x>0 && a!==route(data[i-1])) || (x+1<width && a!==route(data[i+1])) ||
-                (y>0 && a!==route(data[i-width])) || (y+1<height && a!==route(data[i+width]))) distance[i]=1;
-        }
-        for (let y=0; y<height; y++) for (let x=0; x<width; x++) {
-            const i=y*width+x;
+            const i=y*width+x, a=routes[i];
+            if ((x>0 && a!==routes[i-1]) || (x+1<width && a!==routes[i+1]) ||
+                (y>0 && a!==routes[i-width]) || (y+1<height && a!==routes[i+width])) distance[i]=1;
             let v=distance[i];
             if (x>0) v=Math.min(v,distance[i-1]+2);
             if (y>0) {
@@ -39,7 +38,8 @@
             }
             distance[i]=v;
         }
-        return Int8Array.from(distance, (d,i) => route(data[i]) ? d : -d);
+        for (let i=0; i<distance.length; i++) if (!routes[i]) distance[i]=-distance[i];
+        return distance;
     }
     const clamp = v => Math.max(0,Math.min(1,v));
     const hash = (x,y) => ((Math.imul(x,73856093)^Math.imul(y,19349663))>>>0)%997/997;

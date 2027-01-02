@@ -66,3 +66,27 @@ test('wood berm leaves a clear center, variable widths and occasional wider snow
     expect(Math.max(...widths)).toBeGreaterThan(Math.min(...widths)+1);
     expect(style.sweptAlpha(212,24,12,40,1,4)).toBeLessThan(9);
 });
+
+
+test('the optimized two-pass distance matches the exact chamfer distance for irregular mixed-material paths', () => {
+    const width=29,height=27;
+    const pixels=new Uint8Array(width*height);
+    for(let y=0;y<height;y++)for(let x=0;x<width;x++) {
+        const path=(x>=4 && x<=11+Math.floor(y/5) && y>3 && y<23) || (x>15 && y>9 && y<15);
+        pixels[y*width+x]=style.pack(1,path?(x%2===0?2:4):0);
+    }
+    const seeds=[];
+    for(let y=0;y<height;y++)for(let x=0;x<width;x++) {
+        const at=(a,b)=>style.route(pixels[b*width+a]);
+        if([[x-1,y],[x+1,y],[x,y-1],[x,y+1]].some(([a,b])=>
+            a>=0 && a<width && b>=0 && b<height && at(a,b)!==at(x,y))) seeds.push([x,y]);
+    }
+    const actual=style.sweepDistances(pixels,width,height);
+    for(let y=0;y<height;y++)for(let x=0;x<width;x++) {
+        const minimum=Math.min(24,...seeds.map(([sx,sy])=>{
+            const dx=Math.abs(x-sx),dy=Math.abs(y-sy);
+            return 1+2*Math.max(dx,dy)+Math.min(dx,dy);
+        }));
+        expect(actual[y*width+x]).toBe(style.route(pixels[y*width+x])?minimum:-minimum);
+    }
+});
