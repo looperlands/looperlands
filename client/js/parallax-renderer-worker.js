@@ -217,6 +217,34 @@
         ctx.drawImage(wings, 0, 0, w, h, -width / 2, -height / 2, width, height);
     }
 
+    // Keep the baked artwork for Canvas, accessibility settings and devices
+    // without shader support. Weather also uses mist, on a different plane.
+    const caveTiles = [
+        {image:'/img/parallax/mist.png', width:512, height:384, mist:1},
+        {image:'/img/parallax/mist.png', width:548, height:345, mist:1},
+        {image:'/img/parallax/burrwood-spores.png', width:320, height:192, mist:0},
+        {image:'/img/parallax/burrwood-spores-wide.png', width:448, height:284, mist:0}
+    ];
+    let paintCave = options.paintCave;
+    function caveTile(ctx, layer, view, seconds, brightness) {
+        if (view.mapId !== 'burrwood' || view.reducedMotion || view.graphics?.lowGraphics) return;
+        const backend = view.graphics?.backend;
+        if (backend !== (ctx.gpu ? 'webgpu' : 'webgl2')) return;
+        const layout = caveTiles.find(tile => tile.image === layer.image && layer.width === tile.width &&
+            layer.height === tile.height && layer.plane === (tile.mist ? 'ground' : 'foreground'));
+        if (!layout) return;
+        try {
+            if (paintCave === undefined) {
+                if (!self.caveAtmosphere) importScripts('cave-atmosphere-worker.js');
+                paintCave = self.caveAtmosphere;
+            }
+            return paintCave?.(ctx.gpu, layout, seconds, brightness);
+        } catch (error) {
+            paintCave = null;
+            console.warn('Using static cave artwork', error);
+        }
+    }
+
     function drawLayer(ctx, layer, scene, view, clip, time, brightness) {
         const image = imageFor(layer.image);
         if (!image) return;
@@ -240,9 +268,10 @@
         const endX = layer.repeatX === false ? startX + width : clip.right + margin;
         const endY = layer.repeatY === false ? startY + height : clip.bottom + margin;
         ctx.globalAlpha *= finite(layer.opacity, 1, 0, 1) * loadOpacity(layer.image, view, layer.plane);
-        ctx.imageSmoothingEnabled = !layer.pixelSnap;
+        const tile = caveTile(ctx, layer, view, seconds, brightness);
+        ctx.imageSmoothingEnabled = !tile && !layer.pixelSnap;
         ctx.imageSmoothingQuality = 'low';
-        const raster = ctx.gpu ? image : rasterFor(image, width, height, scale, brightness);
+        const raster = tile || (ctx.gpu ? image : rasterFor(image, width, height, scale, brightness));
         if (ctx.gpu && brightness < 1) ctx.imageTint = [brightness, brightness, brightness];
         const edge = layer.rotateToPath && radius ? Math.hypot(width, height) * maxSize / 2 : 0;
         let count = 0;
@@ -256,7 +285,10 @@
                 const py = dy + flight.y + (height - spriteHeight) / 2;
                 if (px - edge >= clip.right || py - edge >= clip.bottom || px + spriteWidth + edge <= clip.left || py + spriteHeight + edge <= clip.top) continue;
                 // Cache one raster; gradual height changes scale it without allocating new buffers.
-                if (layer.rotateToPath && radius) {
+                if (tile) {
+                    ctx.drawImage(tile, 0, 0, width, height, Math.round(px) * scale, Math.round(py) * scale,
+                        width * scale, height * scale);
+                } else if (layer.rotateToPath && radius) {
                     ctx.save();
                     ctx.translate((px + spriteWidth / 2) * scale, (py + spriteHeight / 2) * scale);
                     ctx.rotate(flight.rotation);
