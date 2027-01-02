@@ -456,7 +456,7 @@ test('Burrwood keeps its snow mask when the night palette changes and the camera
     draw();
     expect(writes.casters).toHaveLength(1);
     expect(gpu.device.queue.writeTexture).toHaveBeenCalledTimes(1);
-    expect(writes.scene.at(-1).data.slice(-4)).toEqual([1,16,1,160]);
+    expect(writes.scene.at(-1).data.slice(-4)).toEqual([1,16,2,160]);
     // Night plants cover drifts according to their opacity, independent of depth.
     expect(writes.scene.at(-1).data.slice(20,26)).toEqual([.75,1,0,.5,33,32]);
     expect(overlay.createView).toHaveBeenCalledTimes(1);

@@ -148,11 +148,13 @@ test('production validates the native renderer worker chain and keeps the text a
     expect(missing.status).not.toBe(0);
     expect(missing.stderr).toContain('js/' + water);
     expect(missing.stderr).toContain(font);
+    expect(missing.stderr).toContain('js/surface-material-style-worker.js');
 
+    write('js/surface-material-style-worker.js', fs.readFileSync(path.join(scripts, 'surface-material-style-worker.js')));
     write('js/' + water, fs.readFileSync(path.join(scripts, water)));
     write(font);
     expect(check('--prune-js').status).toBe(0);
-    for (const helper of ['gpu-actors-batch.js', 'gpu-actors-font.js', 'burrwood-surface-map.js']) {
+    for (const helper of ['gpu-actors-batch.js', 'gpu-actors-font.js', 'burrwood-surface-map.js', 'surface-material-style-worker.js']) {
         expect(fs.existsSync(path.join(fixture, 'js', helper))).toBe(true);
     }
     expect(check().status).toBe(0);

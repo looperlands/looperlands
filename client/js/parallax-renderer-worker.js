@@ -63,8 +63,36 @@
 
     // The brightest greens mark the tops of leaf clusters in the Forest artwork.
     // Exposed edges catch snow first. Preserve the silhouette and the shaded gaps.
-    function snowOnCrown(ctx, width, height, level) {
+    function snowOnCrown(ctx, width, height, level, ridgeOnly = false) {
         const image = ctx.getImageData(0, 0, width, height), pixels = image.data;
+        if (ridgeOnly) {
+            const art = pixels.slice(), depth = level / 16;
+            const light = i => (54*art[i]+183*art[i+1]+19*art[i+2])/256;
+            for (let y=0, i=0; y<height; y++) for (let x=0; x<width; x++, i+=4) {
+                if (art[i+3]<96) continue;
+                // A short native band below the canopy silhouette, or a lit
+                // leaf cluster above a dark gap. Not every green pixel is snow.
+                const grain = ((Math.imul(x,73856093)^Math.imul(y,19349663))>>>0)%997/997;
+                const span = Math.min(7, Math.max(1, Math.round(1+5*depth+grain)));
+                let distance=0;
+                for(let d=1; d<=span; d++) {
+                    const above = i-d*width*4;
+                    if (y<d || art[above+3]<96 || (d<=3 && y<height*.62 && light(i)>125 && light(i)-light(above)>30)) {
+                        distance=d; break;
+                    }
+                }
+                if(!distance) continue;
+                const cover=depth+.18*grain-.20-.12*(distance-1);
+                if(cover<=0) continue;
+                const crest=distance===1, amount=Math.min(crest?.98:.89,.28+cover);
+                const r=crest?240:196, g=crest?250:225;
+                pixels[i]=art[i]+(r-art[i])*amount;
+                pixels[i+1]=art[i+1]+(g-art[i+1])*amount;
+                pixels[i+2]=art[i+2]+(255-art[i+2])*amount;
+            }
+            ctx.putImageData(image,0,0);
+            return;
+        }
         for (let y = 0, i = 0; y < height; y++) {
             const threshold = 211 - 8 * level + 41 * y / height;
             for (let x = 0; x < width; x++, i += 4) {
@@ -80,7 +108,7 @@
         ctx.putImageData(image, 0, 0);
     }
 
-    function rasterFor(image, width, height, scale, brightness = 1, snowLevel = 0) {
+    function rasterFor(image, width, height, scale, brightness = 1, snowLevel = 0, ridgeOnly = false) {
         let w = Math.max(1, Math.round(width)), h = Math.max(1, Math.round(height));
         let zoom = Math.max(1, Math.ceil(scale));
         if (w * h * zoom * zoom * 4 > maxRasterBytes / 2) {
@@ -92,7 +120,7 @@
         // Bound cache variants while keeping day/night changes visually gradual.
         brightness = Math.round(brightness * 128) / 128;
         if (!imageIds.has(image)) imageIds.set(image, ++nextImageId);
-        const key = imageIds.get(image) + ':' + w + 'x' + h + '@' + zoom + ':' + brightness + ':' + snowLevel;
+        const key = imageIds.get(image) + ':' + w + 'x' + h + '@' + zoom + ':' + brightness + ':' + snowLevel + ':' + ridgeOnly;
         let entry = rasters.get(key);
         if (entry) {
             rasters.delete(key); rasters.set(key, entry);
@@ -109,7 +137,7 @@
         const native = createCanvas(w, h), nativeCtx = native.getContext('2d', snowLevel ? {willReadFrequently: true} : undefined);
         nativeCtx.imageSmoothingEnabled = false;
         nativeCtx.drawImage(image, 0, 0, w, h);
-        if (snowLevel) snowOnCrown(nativeCtx, w, h, snowLevel);
+        if (snowLevel) snowOnCrown(nativeCtx, w, h, snowLevel, ridgeOnly);
         // Canvas filters are not implemented consistently in Safari. Composite onto
         // the artwork itself so transparent edges keep their alpha in every browser.
         if (brightness < 1) {
@@ -360,9 +388,9 @@
         }
     }
 
-    function spriteQuad(sprite, scale, {brightness, snowLevel, opacity = 1} = {}, rasterScale = scale) {
+    function spriteQuad(sprite, scale, {brightness, snowLevel, opacity = 1, ridgeOnly = false} = {}, rasterScale = scale) {
         return {
-            image: rasterFor(sprite.image, sprite.width, sprite.height, rasterScale, brightness, snowLevel),
+            image: rasterFor(sprite.image, sprite.width, sprite.height, rasterScale, brightness, snowLevel, ridgeOnly),
             x: sprite.x * scale, y: sprite.y * scale,
             width: Math.round(sprite.width) * scale, height: Math.round(sprite.height) * scale,
             opacity: sprite.opacity * opacity, flipX: sprite.flipX, smooth: !sprite.pixelSnap
@@ -603,7 +631,8 @@
                     // The enclosing scene clip is applied to the direct draw or the finished group.
                     const snowyCrown = plane === 'foreground' && (layer.shadowPart ?? defaultShadowParts.get(layer.image)) === 'crown';
                     const snowLevel = snowyCrown ? Math.round(finite(view.snowDepth, 0, 0, 1) * 16) : 0;
-                    const batch = {sprites, brightness: layerBrightness, opacity: layerOpacity, snowLevel};
+                    const batch = {sprites, brightness: layerBrightness, opacity: layerOpacity, snowLevel,
+                        ridgeOnly: snowyCrown && view.mapId === 'burrwood'};
                     if (shade) (group ??= []).push(batch);
                     else for (const sprite of sprites) drawQuad(ctx, spriteQuad(sprite, view.scale, batch));
                 } else {

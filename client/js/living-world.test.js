@@ -201,9 +201,9 @@ test('refraction retains lower pixels before immersion clips the visible body an
     expect(body).toMatchObject({dy: -2, dH: 17, sH: 34});
 });
 
-function weatherPasses(options = {}, globals) {
+function weatherPasses(options = {}, globals, SurfaceMaterialStyle) {
     const registry = createRegistry(), postMessage = jest.fn();
-    worker('living-world-worker', {RendererExtensions: registry, postMessage}, globals);
+    worker('living-world-worker', {RendererExtensions: registry, postMessage, SurfaceMaterialStyle}, globals);
     const state = {mapId: 'other', sceneId: 624, puddles: true, snowCover: true, lightning: true, ...options};
     const data = {'living-ground': state, 'living-air': state};
     const ctx = {canvas: {width: 512, height: 288}, beginPath() {}, rect: jest.fn(), clip: jest.fn(),
@@ -561,4 +561,66 @@ test('two simultaneous skipping stones emit both impacts once', () => {
         painter.stone(second, now, false, 44);
     }
     expect(painter.marks.map(mark => mark.y)).toEqual([63, 79]);
+});
+
+
+test.each(['Canvas', 'WebGPU'])('%s keeps snow depth and sliding identical with a material-aware visual preset', backend => {
+    const style = require('./surface-material-style-worker').SurfaceMaterialStyle.createProfile('material');
+    function sample(profile, mapId, depth) {
+        let rgba;
+        const ink = {createImageData: (w,h) => ({data: new Uint8ClampedArray(w*h*4)}), putImageData: frame => {rgba = frame.data;}};
+        class OffscreenCanvas {getContext() {return ink;}}
+        const {ctx, ground} = weatherPasses({mapId}, {OffscreenCanvas}, profile);
+        const sources = ground(0).sources;
+        sources.materialAt = x => x < 128 ? 4 : 1;
+        if (backend === 'WebGPU') {
+            sources.snow = ctx;
+            sources.uploadPixels = (width,height,data) => {rgba = data; return {width,height};};
+        }
+        const view = ground(0, {groundWeather:{snow:depth}, sources});
+        const depths = [], alpha = [];
+        for (let y=32;y<128;y++) for (let x=32;x<208;x++) {
+            depths.push(view.groundWeather.snowAt(x,y));
+            alpha.push(rgba[(y*528+x)*4+3]);
+        }
+        return {depths, alpha, covered:[...view.groundWeather.covered]};
+    }
+    for (const mapId of ['burrwood','other']) for (const depth of [.5,1]) {
+        const before = sample(undefined,mapId,depth), after = sample(style,mapId,depth);
+        expect(after.depths).toEqual(before.depths);
+        expect(after.covered).toEqual(before.covered);
+        if (mapId === 'burrwood') expect(after.alpha.some((a,i) => a < before.alpha[i])).toBe(true);
+        else expect(after.alpha).toEqual(before.alpha);
+        for (let i=0;i<after.alpha.length;i++) if (i%176>=96) expect(after.alpha[i]).toBe(before.alpha[i]);
+    }
+});
+
+test.each(['Canvas','WebGPU'])('%s swept routes alter only visual ground snow, with a bright edge and a bare middle', backend => {
+    const style=require('./surface-material-style-worker').SurfaceMaterialStyle;
+    function sample(profile, depth) {
+        let rgba;
+        const ink={createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData:frame=>{rgba=frame.data;}};
+        class OffscreenCanvas{getContext(){return ink;}}
+        const {ground,ctx}=weatherPasses({mapId:'burrwood'},{OffscreenCanvas},profile);
+        const sources=ground(0).sources;
+        sources.materialAt=x=>x>=96 && x<160?2:0;
+        sources.sweepAt=x=>x>=96 && x<160?Math.min(24,(Math.min(x-96,159-x)*2+1)):-Math.min(24,(Math.min(Math.abs(x-95),Math.abs(x-160))*2+1));
+        sources.groundAt=(x,y)=>!(x>=140 && x<148);
+        if(backend==='WebGPU'){
+            sources.snow=ctx;
+            sources.uploadPixels=(width,height,data)=>{rgba=data;return {width,height};};
+        }
+        const v=ground(0,{groundWeather:{snow:depth},sources});
+        return {depths:[100,125,144,160,185].map(x=>v.groundWeather.snowAt(x,64)),
+            alpha:[96,125,144,160,185].map(x=>rgba[(64*528+x)*4+3]),covered:[...v.groundWeather.covered]};
+    }
+    for(const depth of [.5,1]){
+        const original=sample(undefined,depth),swept=sample(style,depth);
+        expect(swept.depths).toEqual(original.depths);
+        expect(swept.covered).toEqual(original.covered);
+        expect(swept.alpha[1]).toBeLessThanOrEqual(8);
+        expect(swept.alpha[2]).toBe(0);
+        expect(swept.alpha[4]).toBe(original.alpha[4]);
+        if(depth===1) expect(swept.alpha[0]).toBeGreaterThan(220);
+    }
 });

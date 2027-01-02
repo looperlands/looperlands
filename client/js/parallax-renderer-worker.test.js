@@ -608,6 +608,30 @@ test.each(['upper', 'lower'])('snow accumulates on exposed %s foliage and moves 
     expect(night.getContext().fillRect.mock.invocationCallOrder[0]).toBeGreaterThan(write.mock.invocationCallOrder.at(-1));
 });
 
+test('Burrwood foliage uses a thin crown-edge snow cap instead of broad white coverage', async () => {
+    const width = 16, height = 16;
+    const leaves = new Uint8ClampedArray(width * height * 4);
+    for (let i = 0; i < width * height; i++) leaves.set([40, 160, 54, 255], i * 4);
+    const write = jest.fn();
+    const s = setup({createCanvas(w, h) {
+        const canvas = {width: w, height: h}, ctx = mockContext(canvas);
+        canvas.getContext = () => ctx;
+        ctx.getImageData = () => ({data: leaves.slice()});
+        ctx.putImageData = write;
+        return canvas;
+    }});
+    Object.assign(s.layer, {image: '/img/parallax/forest-canopy-upper.png', placed: true, width, height});
+    s.state.scenes[0].placements = [{x: 250, y: 350}];
+    await ready(s);
+    s.renderer.foreground(s.ctx, s.state, {...s.view, mapId: 'burrwood', snowDepth: 1});
+    const ridge = write.mock.calls.at(-1)[0].data;
+    expect(ridge[2]).toBeGreaterThan(leaves[2]);
+    expect(ridge.slice(7 * width * 4)).toEqual(leaves.slice(7 * width * 4));
+    expect(ridge.every((value, i) => i % 4 !== 3 || value === leaves[i])).toBe(true);
+    s.renderer.foreground(s.ctx, s.state, {...s.view, mapId: 'other', snowDepth: 1});
+    expect(write.mock.calls.length).toBe(2);
+});
+
 test.each(['forest-trunk', 'forest-roots', 'mist'])('snow does not alter placed %s artwork', async image => {
     const s = setup();
     Object.assign(s.layer, {image: '/img/parallax/' + image + '.png', placed: true});

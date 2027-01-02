@@ -178,6 +178,14 @@
     }
 
     root.BurrwoodSurfaceMap = class {
+        // Reuse the authored atlas classification without allocating another image.
+        static materialId(id, x, y, red, green, blue) {
+            const rule = rules[id - 1];
+            const sample = rule?.sample ?? neutral;
+            return typeof sample === 'number' ? sample : sample((red << 16) | (green << 8) | blue,
+                red, green, blue, rule.bottom - y);
+        }
+
         static plantStamp(data, index, bend) {
             encode(data, index, plant, bend);
         }

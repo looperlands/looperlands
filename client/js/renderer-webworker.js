@@ -1899,7 +1899,7 @@ function drawEntities(drawEntitiesData, skyOptions, shadowSurface, scene) {
         if (frameTerrainLayers?.plants) ctx.drawImage(frameTerrainLayers.plants, 0, 0);
         rendererExtensions?.draw('ground', ctx, frameExtensions, {...drawEntitiesData, scale: 1,
             sources: {background: canvases.background, tiles: terrain?.tiles, tileset, getSprite: loadedSprite,
-                walkable: terrain?.walkable, groundAt: snow?.groundAt, terrainLayers: frameTerrainLayers},
+                walkable: terrain?.walkable, groundAt: snow?.groundAt, materialAt: snow?.materialAt, sweepAt: snow?.sweepAt, terrainLayers: frameTerrainLayers},
             fireLights: lights.concat(tileLights)});
         // Flowers and grass belong at the roots, behind the trunks.
         if (frameTerrainLayers?.trunks) ctx.drawImage(frameTerrainLayers.trunks, 0, 0);

@@ -6,7 +6,7 @@ vm.runInNewContext(fs.readFileSync(require.resolve('./mapassets'), 'utf8'), {
     define: (_, factory) => {MapAssets = factory('{}');}
 });
 
-function landscape(mapId = 'main') {
+function landscape(mapId = 'main', profile = false) {
     // Use the native sheet layout with just the pixels used in the test.
     const columns = {burrwood:64, taikotown:294}[mapId] || 20;
     const tileset = {width: columns * 16, height: {burrwood:3312, taikotown:688}[mapId] || 2608};
@@ -30,6 +30,11 @@ function landscape(mapId = 'main') {
         }
     }
     const self = {};
+    if (profile) {
+        for (const script of ['surface-material-style-worker', 'burrwood-surface-map']) {
+            vm.runInNewContext(fs.readFileSync(require.resolve('./' + script), 'utf8'), {self, OffscreenCanvas});
+        }
+    }
     vm.runInNewContext(fs.readFileSync(require.resolve('./scenery-snow-worker'), 'utf8'), {self, OffscreenCanvas});
     const snow = self.createScenerySnow();
     const map = {mapId, width: 16, data: [], waterTrim: MapAssets.waterTrim(mapId)};
@@ -250,7 +255,7 @@ test('the fallen log, trail map and road lamp catch snow only on their exposed u
     }
 });
 
-test('Burrwood keeps snow on roof turf and the top of a wheel, off the door and spokes', () => {
+test('Burrwood keeps snow on top rims, off the roof interior, door and spokes', () => {
     const {draw, slope, stamp} = landscape('burrwood');
     stamp(0, 0, 1425); // top centre of the wheel
     stamp(1, 0, 971); // centre of the bakery, across the arch
@@ -260,7 +265,7 @@ test('Burrwood keeps snow on roof turf and the top of a wheel, off the door and 
     expect(alpha(8, 0)).toBeGreaterThan(0);
     expect(alpha(8, 7)).toBe(0);
     expect(alpha(24, 8)).toBe(0);
-    expect(alpha(33, 8)).toBeGreaterThan(0);
+    expect(alpha(33, 8)).toBe(0);
 });
 
 test('the workshop shingles cover ferns but leave the gable and exposed leaves bare', () => {
@@ -274,9 +279,9 @@ test('the workshop shingles cover ferns but leave the gable and exposed leaves b
     expect(material(0, 6)).toBe(3);
     expect(alpha(0, 6)).toBe(0);
     expect(material(3, 10)).toBe(0);
-    expect(alpha(3, 10)).toBeGreaterThan(0);
+    expect(alpha(3, 10)).toBe(0);
     expect(alpha(3, 12)).toBe(0);
-    expect(alpha(14, 12)).toBeGreaterThan(0);
+    expect(alpha(14, 12)).toBe(0);
 });
 
 test('snow stays on the upper edge of the Burrwood gate above the envelope', () => {
@@ -441,4 +446,86 @@ test('cliff rims stay anchored across camera cache boundaries and the wall stays
     expect(after.alpha(1, 54)).toBe(0);
     expect(after.groundAt(1, 54, true)).toBe(false);
     expect(after.groundAt(9, 54, false)).toBe(true);
+});
+
+
+test('wood appearance is packed into the existing crop without changing snow geometry', () => {
+    const {draw, materials, stamp, pixel} = landscape('burrwood', true);
+    stamp(0, 0, 24);
+    stamp(0, 0, 11822, 184, 124, () => false);
+    pixel(11822, 3, 5, 184, 124, 73); // existing bridge palette
+    pixel(11822, 4, 5, 75, 189, 170); // water
+    pixel(11822, 5, 5, 159, 189, 68); // grass
+    pixel(11822, 6, 5, 73, 35, 52, 184); // contact shadow
+    const crop = materials(0, 0);
+    expect([3,4,5,6].map(x => crop.materialAt(x, 5))).toEqual([4,0,0,2]);
+    expect([3,4,5,6].map(x => crop.groundAt(x, 5, true))).toEqual([true,false,true,true]);
+    expect(draw().groundAt(3,5,true)).toBe(true);
+    expect(crop.data[(5-crop.top)*crop.width+3] & 15).toBe(1);
+    expect(crop.data[(5-crop.top)*crop.width+3] >>> 4).toBe(4);
+});
+
+test('swept profile tags paths but never confuses bank grass or water with a cleared path', () => {
+    const {materials,stamp,pixel}=landscape('burrwood',true);
+    stamp(0,0,24);
+    stamp(1,0,7);
+    stamp(2,0,38);
+    stamp(0,0,11822,184,124,()=>false);
+    pixel(11822,3,5,184,124,73);
+    pixel(11822,4,5,75,189,170);
+    pixel(11822,5,5,159,189,68);
+    const crop=materials(0,0);
+    expect(crop.materialAt(1,1)).toBe(2);
+    expect(crop.materialAt(3,5)).toBe(4);
+    expect(crop.materialAt(4,5)).toBe(0);
+    expect(crop.materialAt(5,5)).toBe(0);
+    expect(crop.materialAt(20,1)).toBe(0);
+    expect(crop.groundAt(33,1,true)).toBe(false);
+    expect(crop.sweepAt(1,1)).toBeGreaterThan(0);
+    expect(crop.sweepAt(20,1)).toBeLessThan(0);
+});
+
+test('canopy decks have a visual-only route tag in the three canopy regions, not the high rail or blocked fascia', () => {
+    const current=landscape('burrwood',true), original=landscape('burrwood',false);
+    for(const l of [current, original]){
+        // Deck families are only enabled in canopy rows 160..259.
+        l.stamp(0,160,3046);
+        l.stamp(1,160,3110);
+        l.stamp(2,160,3174);
+        l.stamp(3,160,3238);
+        l.stamp(4,160,3302); // outer fascia, not deck
+        l.stamp(5,160,3062); // vertical family
+        l.stamp(6,160,3127);
+        l.stamp(7,160,9473); // high railing on its own
+        l.stamp(0,159,3110); // same art outside canopy: no visual tag
+        l.pixel(3062,5,5,120,75,55,0); // transparent pixel
+    }
+    const a=original.materials(0,160*16), b=current.materials(0,160*16);
+    const y=160*16+8;
+    expect([0,1,2,3,4,5,6,7].map(x=>b.materialAt(16*x+8,y))).toEqual([0,4,4,0,0,4,4,0]);
+    expect(b.materialAt(8,160*16+12)).toBe(4);
+    expect(b.materialAt(3*16+8,160*16+3)).toBe(4);
+    expect(b.materialAt(5*16+5,160*16+5)).toBe(0);
+    expect(b.materialAt(8,159*16+8)).toBe(0);
+    for(let i=0;i<b.data.length;i++) expect(b.data[i]&15).toBe(a.data[i]);
+    for(let x=0;x<128;x++) for(const walkable of [true,false]) {
+        expect(b.groundAt(x,y,walkable)).toBe(a.groundAt(x,y,walkable));
+    }
+});
+
+test('only the two light sand path families and matching shoreline pixels are cleared, not dark natural sand', () => {
+    const {materials,stamp,pixel}=landscape('burrwood',true);
+    stamp(0,0,15,199,143); stamp(1,0,21,199,143);
+    stamp(2,0,22,237,185); stamp(3,0,29,236,193);
+    stamp(4,0,24,237,185);
+    stamp(4,0,6671,0,0,()=>false);
+    pixel(6671,0,0,199,143,73); // dark sand
+    pixel(6671,1,0,237,185,116); // path sand
+    pixel(6671,2,0,236,193,117); // second path sand
+    pixel(6671,3,0,168,247,218); // shore foam
+    const crop=materials(0,0);
+    expect([8,24,40,56].map(x=>crop.materialAt(x,8))).toEqual([0,0,2,2]);
+    expect([64,65,66,67].map(x=>crop.materialAt(x,0))).toEqual([0,2,2,0]);
+    expect([8,24,40,56,64,65,66].every(x=>crop.groundAt(x,0,true))).toBe(true);
+    expect(crop.groundAt(67,0,true)).toBe(false);
 });
