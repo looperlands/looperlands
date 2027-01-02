@@ -888,3 +888,54 @@ test('lava light spill is opt-in, tied to the exposed shoreline and bounded by s
     s.state.scenes[0].cutoutColors = [];
     expect(s.renderer.terrainIllumination(s.state, view)).toEqual([]);
 });
+
+describe('Burrwood procedural atmosphere', () => {
+    function cave(backend) {
+        const tile = {width:512, height:384};
+        const paintCave = jest.fn(() => tile);
+        const s = setup({paintCave});
+        Object.assign(s.view, {mapId:'burrwood', graphics:{backend}, parallaxTime:7500});
+        if (backend === 'webgpu') s.ctx.gpu = {};
+        Object.assign(s.layer, {image:'/img/parallax/burrwood-spores.png', plane:'foreground',
+            width:320, height:192, pixelSnap:true, driftY:-4});
+        return {...s, paintCave, tile};
+    }
+
+    test.each(['webgl2', 'webgpu'])('%s keeps animated tiles in the authored planes at native size', async backend => {
+        const s = cave(backend);
+        await ready(s);
+        for (const scale of [1, 2, 3]) {
+            s.ctx.drawImage.mockClear();
+            const view = {...s.view, scale};
+            s.renderer.foreground(s.ctx, s.state, view);
+            expect(s.paintCave).toHaveBeenLastCalledWith(s.ctx.gpu, expect.objectContaining({width:320,height:192}), 7.5, 1);
+            expect(s.ctx.drawImage.mock.calls[0]).toEqual([s.tile,0,0,320,192,-50*scale,-138*scale,320*scale,192*scale]);
+        }
+        Object.assign(s.layer, {plane:'ground', image:'/img/parallax/mist.png', width:512, height:384});
+        s.renderer.ground(s.ctx, s.state, s.view);
+        await flush();
+        s.renderer.ground(s.ctx, s.state, s.view);
+        expect(s.paintCave).toHaveBeenLastCalledWith(s.ctx.gpu, expect.objectContaining({width:512,height:384}), 7.5, 1);
+    });
+
+    test.each([{mapId:'main'}, {reducedMotion:true}, {graphics:{backend:'canvas'}},
+        {graphics:{backend:'webgl2',lowGraphics:true}}])('keeps the baked fallback for %j', async override => {
+        const s = cave('webgl2');
+        Object.assign(s.view, override);
+        await ready(s);
+        s.renderer.foreground(s.ctx, s.state, s.view);
+        expect(s.paintCave).not.toHaveBeenCalled();
+        expect(s.ctx.drawImage).toHaveBeenCalled();
+    });
+
+    test('renders baked spores while the native pipeline starts, then uses its texture', async () => {
+        const s = cave('webgpu');
+        await ready(s);
+        s.paintCave.mockReturnValueOnce(null);
+        s.renderer.foreground(s.ctx, s.state, s.view);
+        expect(s.ctx.drawImage.mock.calls[0][0]).toBe(s.image);
+        s.ctx.drawImage.mockClear();
+        s.renderer.foreground(s.ctx, s.state, s.view);
+        expect(s.ctx.drawImage.mock.calls[0][0]).toBe(s.tile);
+    });
+});

@@ -5530,6 +5530,7 @@
           },
           {
             "image": "/img/parallax/burrwood-spores.png",
+            "pixelSnap": true,
             "plane": "foreground",
             "width": 320,
             "height": 192,
@@ -5611,6 +5612,7 @@
           },
           {
             "image": "/img/parallax/burrwood-spores.png",
+            "pixelSnap": true,
             "plane": "foreground",
             "width": 320,
             "height": 192,
@@ -5655,6 +5657,7 @@
           },
           {
             "image": "/img/parallax/burrwood-spores.png",
+            "pixelSnap": true,
             "plane": "foreground",
             "width": 320,
             "height": 192,
@@ -6485,7 +6488,8 @@
             "shadowPart": "crown"
           },
           {
-            "image": "/img/parallax/burrwood-spores.png",
+            "image": "/img/parallax/burrwood-spores-wide.png",
+            "pixelSnap": true,
             "plane": "foreground",
             "width": 448,
             "height": 284,
@@ -6608,6 +6612,7 @@
           },
           {
             "image": "/img/parallax/burrwood-spores.png",
+            "pixelSnap": true,
             "plane": "foreground",
             "width": 320,
             "height": 192,
@@ -6689,6 +6694,7 @@
           },
           {
             "image": "/img/parallax/burrwood-spores.png",
+            "pixelSnap": true,
             "plane": "foreground",
             "width": 320,
             "height": 192,
@@ -6770,6 +6776,7 @@
           },
           {
             "image": "/img/parallax/burrwood-spores.png",
+            "pixelSnap": true,
             "plane": "foreground",
             "width": 320,
             "height": 192,
@@ -6851,6 +6858,7 @@
           },
           {
             "image": "/img/parallax/burrwood-spores.png",
+            "pixelSnap": true,
             "plane": "foreground",
             "width": 320,
             "height": 192,
@@ -7253,6 +7261,7 @@
           },
           {
             "image": "/img/parallax/burrwood-spores.png",
+            "pixelSnap": true,
             "width": 320,
             "height": 192,
             "plane": "foreground",
@@ -7347,6 +7356,7 @@
           },
           {
             "image": "/img/parallax/burrwood-spores.png",
+            "pixelSnap": true,
             "width": 320,
             "height": 192,
             "plane": "foreground",
@@ -7441,6 +7451,7 @@
           },
           {
             "image": "/img/parallax/burrwood-spores.png",
+            "pixelSnap": true,
             "width": 320,
             "height": 192,
             "plane": "foreground",
@@ -7535,6 +7546,7 @@
           },
           {
             "image": "/img/parallax/burrwood-spores.png",
+            "pixelSnap": true,
             "width": 320,
             "height": 192,
             "plane": "foreground",
@@ -7629,6 +7641,7 @@
           },
           {
             "image": "/img/parallax/burrwood-spores.png",
+            "pixelSnap": true,
             "width": 320,
             "height": 192,
             "plane": "foreground",

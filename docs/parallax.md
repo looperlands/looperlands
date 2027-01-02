@@ -16,8 +16,28 @@ Parallax is a renderer extension shared by any map. Main has nine viewpoints:
 
 DreamLand on `m88n` (1943) also has two cloud depths beneath its sky islands.
 
-The PNGs were created using the built-in imagegen tool. Their original alpha is
-preserved; exact prompts are in `client/img/parallax/PROMPTS.md`.
+## Burrwood mist and spores
+
+On WebGPU and WebGL2, `cave-atmosphere-worker.js` generates animated tiles for
+Burrwood's ground mist and foreground spores. The parallax painter still controls
+projection, drift, clipping, lighting and layer order. The two shader kernels use
+the same time in seconds and native pixel coordinates. To compare them, hold
+`view.parallaxTime` fixed near Copperroot (39, 649) and check the same curls and
+one-pixel centers at 1×, 2× and 3×. The wide spore field also appears in The
+Upside Down. New sizes use the PNG until a matching native layout is registered.
+
+Canvas, low graphics, reduced motion and unavailable shaders use the PNGs.
+Weather and other maps keep their own presentation. The editable artwork
+lives in `art/parallax/`. From the repository
+root, run `node art/parallax/export.mjs ../pixelstudio` with Node 24 and the path
+to a Pixel Studio checkout to rebuild the PNGs. The exporter applies the alpha
+palette and spaces the same spore artwork over two different areas. Choose the
+texture matching the layer dimensions and set `pixelSnap: true` so each center
+stays one world pixel wide as the spores drift.
+The game uses the checked-in PNGs directly.
+
+Original generation prompts for the other textures are in
+`client/img/parallax/PROMPTS.md`.
 
 ## Local preview
 

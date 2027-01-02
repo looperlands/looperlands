@@ -60,6 +60,17 @@ test('forest replaces tiled trees with rooted, depth-sorted assemblies and three
     }
 });
 
+test('Burrwood spore layers keep the texture at native size so single-pixel centers stay intact', () => {
+    const {atmosphere} = require('../../tools/worlds/burrwood.json');
+    const layers = atmosphere.flatMap(scene => scene.parallax?.layers || [])
+        .filter(layer => layer.image.startsWith('/img/parallax/burrwood-spores'));
+    expect(layers.length).toBeGreaterThan(0);
+    for (const layer of layers) {
+        const png = require('fs').readFileSync(require('path').join(__dirname, '../../client', layer.image));
+        expect(layer).toMatchObject({width: png.readUInt32BE(16), height: png.readUInt32BE(20), pixelSnap: true});
+    }
+});
+
 test('clouds and mist have gentle, distinct autonomous drift even with a stationary camera', () => {
     const cloud = definitions.find(scene => scene.sceneId === 627).layers.filter(layer => layer.image.endsWith('clouds.png'));
     const mist = definitions.find(scene => scene.sceneId === 629).layers.filter(layer => layer.image.endsWith('mist.png'));
