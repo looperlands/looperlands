@@ -2081,9 +2081,11 @@ let Properties = {
     m88nturkey: {
         level: 8,
         drops: {
-            wood: 25,
+            m88nclover: 35,
+            m88ngoldclover: 8,
             m88nturkeyleg: 7,
             m88nturkeydinner: 4,
+            m88ndiamondclover: 2,
             m88nturkeyfeather: 1
         },
         respawnDelay: 60000,
