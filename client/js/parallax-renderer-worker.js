@@ -632,7 +632,7 @@
                     const snowyCrown = plane === 'foreground' && (layer.shadowPart ?? defaultShadowParts.get(layer.image)) === 'crown';
                     const snowLevel = snowyCrown ? Math.round(finite(view.snowDepth, 0, 0, 1) * 16) : 0;
                     const batch = {sprites, brightness: layerBrightness, opacity: layerOpacity, snowLevel,
-                        ridgeOnly: snowyCrown && view.mapId === 'burrwood'};
+                        ridgeOnly: snowyCrown && (view.mapId === 'burrwood' || view.mapId === 'main')};
                     if (shade) (group ??= []).push(batch);
                     else for (const sprite of sprites) drawQuad(ctx, spriteQuad(sprite, view.scale, batch));
                 } else {

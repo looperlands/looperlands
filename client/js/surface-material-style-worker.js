@@ -1,12 +1,12 @@
 // Material-aware snow appearance profile. No alternate artwork: the signed distance
 // field comes from the existing material crop, on the world pixel grid.
 (function (root) {
-    const wood = 4, path = 2;
+    const wood = 4, path = 2, trail = 3;
     const definitions = Object.freeze({wood: Object.freeze({id: wood, snowOpacityScale: .65}),
-        path: Object.freeze({id: path}), swept: Object.freeze({edgeWidth: 8, bankWidth: 7, residualOpacity: .035})});
+        path: Object.freeze({id: path}), trail: Object.freeze({id: trail}), swept: Object.freeze({edgeWidth: 8, bankWidth: 7, residualOpacity: .035})});
     const route = packed => {
         const id = packed >>> 4;
-        return id === path || id === wood;
+        return id === path || id === trail || id === wood;
     };
     function sweepDistances(data, width, height) {
         const max = 24, distance = new Int8Array(data.length).fill(max);
@@ -53,7 +53,9 @@
         const variation=(edgeNoise(x,y,13)-.5)*11 + (edgeNoise(x,y,4)-.5)*3;
         const inner=material===wood
             ? Math.min(7,Math.max(2.2,2.2+5.0*Math.pow(edgeNoise(x,y,22),2.2)+variation*.18))
-            : Math.min(10.5,Math.max(3,definitions.swept.edgeWidth+variation));
+            : material===trail
+                ? Math.min(5.5,Math.max(2.5,3.8+variation*.35))
+                : Math.min(10.5,Math.max(3,definitions.swept.edgeWidth+variation));
         const outer=Math.min(10.5,Math.max(2,definitions.swept.bankWidth+variation));
         return {inner,outer};
     }

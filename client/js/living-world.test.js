@@ -585,11 +585,11 @@ test.each(['Canvas', 'WebGPU'])('%s keeps snow depth and sliding identical with 
         }
         return {depths, alpha, covered:[...view.groundWeather.covered]};
     }
-    for (const mapId of ['burrwood','other']) for (const depth of [.5,1]) {
+    for (const mapId of ['burrwood','main','other']) for (const depth of [.5,1]) {
         const before = sample(undefined,mapId,depth), after = sample(style,mapId,depth);
         expect(after.depths).toEqual(before.depths);
         expect(after.covered).toEqual(before.covered);
-        if (mapId === 'burrwood') expect(after.alpha.some((a,i) => a < before.alpha[i])).toBe(true);
+        if (mapId === 'burrwood' || mapId === 'main') expect(after.alpha.some((a,i) => a < before.alpha[i])).toBe(true);
         else expect(after.alpha).toEqual(before.alpha);
         for (let i=0;i<after.alpha.length;i++) if (i%176>=96) expect(after.alpha[i]).toBe(before.alpha[i]);
     }
@@ -597,11 +597,11 @@ test.each(['Canvas', 'WebGPU'])('%s keeps snow depth and sliding identical with 
 
 test.each(['Canvas','WebGPU'])('%s swept routes alter only visual ground snow, with a bright edge and a bare middle', backend => {
     const style=require('./surface-material-style-worker').SurfaceMaterialStyle;
-    function sample(profile, depth) {
+    function sample(profile, depth, mapId) {
         let rgba;
         const ink={createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData:frame=>{rgba=frame.data;}};
         class OffscreenCanvas{getContext(){return ink;}}
-        const {ground,ctx}=weatherPasses({mapId:'burrwood'},{OffscreenCanvas},profile);
+        const {ground,ctx}=weatherPasses({mapId},{OffscreenCanvas},profile);
         const sources=ground(0).sources;
         sources.materialAt=x=>x>=96 && x<160?2:0;
         sources.sweepAt=x=>x>=96 && x<160?Math.min(24,(Math.min(x-96,159-x)*2+1)):-Math.min(24,(Math.min(Math.abs(x-95),Math.abs(x-160))*2+1));
@@ -614,8 +614,8 @@ test.each(['Canvas','WebGPU'])('%s swept routes alter only visual ground snow, w
         return {depths:[100,125,144,160,185].map(x=>v.groundWeather.snowAt(x,64)),
             alpha:[96,125,144,160,185].map(x=>rgba[(64*528+x)*4+3]),covered:[...v.groundWeather.covered]};
     }
-    for(const depth of [.5,1]){
-        const original=sample(undefined,depth),swept=sample(style,depth);
+    for(const mapId of ['burrwood','main']) for(const depth of [.5,1]){
+        const original=sample(undefined,depth,mapId),swept=sample(style,depth,mapId);
         expect(swept.depths).toEqual(original.depths);
         expect(swept.covered).toEqual(original.covered);
         expect(swept.alpha[1]).toBeLessThanOrEqual(8);

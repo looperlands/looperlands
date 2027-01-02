@@ -64,6 +64,51 @@
         return natural;
     }
 
+    // Main has a twenty-column native atlas. Its pale ground is a village
+    // route in Town but the same art is natural sand in the Desert/Graveyard.
+    // The brown Forest trail also shares art with ordinary soil elsewhere.
+    function mainRouteTile(id) {
+        const col=(id-1)%20, row=(id-1)/20|0;
+        if (row<2 && col>=10 && col<=15 || row>=2 && row<=3 && col>=12 && col<=15 ||
+            row>=24 && row<=29 && col>=14) return 'village';
+        if (row>=24 && row<=29 && col>=8 && col<=13 || [459,460,479,480].includes(id)) return 'trail';
+        if (row>=18 && row<=22 && col>=13 && col<=17 || [786,787,806,807].includes(id)) return 'pavers';
+        if (id===8 || id===9 || row>=166 && row<=170 && col>=10 && col<=12 ||
+            row>=171 && row<=173 && col>=8 && col<=14) return 'deck';
+    }
+
+    function mainDeckInterior(id,x,y) {
+        if (id===8 || id===9) return true;
+        const col=(id-1)%20, row=(id-1)/20|0;
+        if (row<=170) return (col!==10 || x>=5) && (col!==12 || x<11);
+        // The finger pier widens into a seven-tile landing. Sweep the
+        // visible sign, lifebuoy and posts too, leaving their outer rims
+        // snow-covered instead of burying the painted objects.
+        if (row<=172) return (col!==8 || x>=5) && (col!==14 || x<11);
+        return (col!==8 || x>=5) && (col!==14 || x<11) && y<12;
+    }
+
+    function mainRouteAllowed(kind,sceneId) {
+        // IDs come from Main's authored Tiled scene bounds, not its atlas
+        // filename; classic maps sharing the sheet keep their original snow.
+        if (kind==='village') return sceneId===624;
+        if (kind==='trail') return sceneId===624 || sceneId===628;
+        if (kind==='pavers') return sceneId===624 || sceneId===633;
+        return kind==='deck' && [624,627,628,631,633].includes(sceneId);
+    }
+
+    function mainGroundOverlay(id) {
+        const col=(id-1)%20, row=(id-1)/20|0;
+        // These are actual grass silhouettes over the pale Town background
+        // and over the brown Forest path: opaque grass must end the sweep,
+        // unlike a raised roof/tree/prop which can overlap a route below.
+        return row>=4 && row<=9 && col>=11 && col<=16 ||
+            row>=7 && row<=9 && col>=17 ||
+            row>=24 && row<=29 && col>=2 && col<=7 ||
+            row>=14 && row<=19 && col>=18 ||
+            id>=1781 && id<=1820 || id>=1921 && id<=1955;
+    }
+
     // Tideline crosses the boundary in both directions. Its grass and sand
     // extend over channel tiles, and its bank faces and foam cut into land.
     // Only the waterline uses these inks, even where trims share atlas rows.
@@ -289,7 +334,7 @@
         if (mapId === 'taikotown') return taikoMaterials(tileset);
         // The first 105 rows share Main's material layout, including the alternate Looporia arch.
         const classic = ['fhf', 'wk', 'crimsonspace', 'kbb'].includes(mapId);
-        const burrwood = mapId === 'burrwood';
+        const burrwood = mapId === 'burrwood', main = mapId === 'main';
         if (!classic && !burrwood && mapId !== 'main') return;
         const classify = burrwood ? burrwoodSurface : mainSurface;
         if (burrwood && style && !root.BurrwoodSurfaceMap && typeof importScripts === 'function') importScripts('burrwood-surface-map.js');
@@ -317,6 +362,7 @@
                 return bank;
             }
             const deck = burrwood && style?.swept && canopyDeck(id);
+            const mainRoute = main && style?.swept && mainRouteTile(id);
             const tile = deck ? new Int16Array(256) : new Int8Array(256);
             const rim = burrwood && burrwoodRims.some(([l, t, r, b]) => left >= l && left < r && top >= t && top < b);
             const timber = burrwood && trim?.overhangs?.some(([first, last]) => id >= first && id <= last);
@@ -328,6 +374,11 @@
                 if (deck && tile[i] === -1 && data[p+3] === 255 && canopyDeckInterior(id,i%16,i>>4)) {
                     tile[i] = deckOnly;
                     continue;
+                }
+                if (mainRoute && tile[i]>=0 && tile[i]!==water && data[p+3]===255 &&
+                    (mainRoute!=='deck' || mainDeckInterior(id,i%16,i>>4))) {
+                    tile[i]=style.pack(tile[i],mainRoute==='deck'?style.definitions.wood.id:
+                        mainRoute==='trail'?style.definitions.trail.id:style.definitions.path.id);
                 }
                 // The old geometry remains the authority for water, cutouts, and snow physics.
                 // Only classify opaque authored wood that already receives snow. Other profiles are future work.
@@ -354,13 +405,19 @@
             if (col < 0 || col >= map.width || row < 0) continue;
             const stack = map.data[row * map.width + col];
             if (!stack) continue;
+            const main = map.mapId==='main';
+            const sceneId = main ? Number(map.sceneBounds?.find(area=>col>=area.x && row>=area.y &&
+                col<area.x+area.width && row<area.y+area.height)?.id) : 0;
             for (const id of Array.isArray(stack) ? stack : [stack]) {
                 const tile = stamps(id, stack);
                 if (!tile) continue;
+                const routeAllowed = !main || mainRouteAllowed(mainRouteTile(id),sceneId);
+                const groundOverlay = main && mainGroundOverlay(id);
                 for (let dy = 0; dy < 16 && y + dy < height; dy++) {
                     const p = (y + dy) * width + x;
                     for (let dx = 0; dx < 16 && x + dx < width; dx++) {
-                        const pixel = tile[dy * 16 + dx];
+                        const stamped = tile[dy * 16 + dx];
+                        const pixel = stamped>=0 && !routeAllowed ? geometry(stamped) : stamped;
                         if (pixel === deckOnly) {
                             // Only authored canopy placements are enabled in
                             // the proof. Keep any existing underlying geometry.
@@ -374,7 +431,7 @@
                             // cleared route underneath. True soil/water overlays do.
                             const below=surface[p+dx];
                             const shape=geometry(pixel);
-                            surface[p+dx]=style?.swept && style.route(below) &&
+                            surface[p+dx]=style?.swept && style.route(below) && !groundOverlay &&
                                 shape!==soil && shape!==water && !style.route(pixel)
                                 ? style.pack(shape,materialId(below)) : pixel;
                         }
@@ -390,7 +447,7 @@
         return (hash >>> 0) % 997 / 997;
     }
 
-    function paint(image, field, left, top, depth, surface, topRidges = false) {
+    function paint(image, field, left, top, depth, surface, topRidges = false, mainRidge = false) {
         const {width, height, data} = image;
         const {face, width: stride} = field;
         data.fill(0);
@@ -401,23 +458,26 @@
                 const packed = surface?.[i], material = geometry(packed), z = face[at];
                 if (material === upright || (!z && material !== cliff)) continue;
                 if (material === rimOnly && face[at - 2 * stride]) continue;
-                // Burrwood's raised art catches snow on its exposed northern
+                // Styled raised art catches snow on its exposed northern
                 // ridge, not on the entire painted face. Material/ground data
                 // stays unchanged: bridges, water cutouts and steps keep their
                 // existing ground treatment, and explicit cliff/rim masks win.
                 if (topRidges && z && material !== cliff && material !== rimOnly &&
                     !(material === soil && materialId(packed) === 4)) {
                     const grain = noise(x, y), bank = noise(x >> 2, (y + (x >> 3)) >> 2);
-                    const span = Math.min(5, Math.max(1, Math.round(1 + 3 * depth + bank)));
+                    // Main's larger, flat painted crowns and roofs need a
+                    // slightly fuller cap than Burrwood's detailed sprites.
+                    const span = Math.min(mainRidge ? 7 : 5, Math.max(1,
+                        Math.round((mainRidge ? 2 : 1) + (mainRidge ? 4 : 3) * depth + bank)));
                     let distance = 0;
                     for (let d=1; d<=span; d++) {
                         const above = face[at - d * stride] || 0;
                         if (!above || z - above >= 7 + d) {distance = d; break;}
                     }
                     if (!distance) continue;
-                    const cover = depth + .4 * bank + .13 * grain - .42 - .17 * (distance-1);
+                    const cover = depth + .4 * bank + .13 * grain - (mainRidge ? .22 : .42) - (mainRidge ? .11 : .17) * (distance-1);
                     if (cover <= 0) continue;
-                    const p = i * 4, crest = distance === 1;
+                    const p = i * 4, crest = distance <= (mainRidge ? 2 : 1);
                     data[p] = crest ? 240 : 188 + 18 * bank;
                     data[p+1] = crest ? 250 : 219 + 12 * bank;
                     data[p+2] = 255;
@@ -474,7 +534,7 @@
         };
         const materialAt = (x, y) => materialId(data?.[(y - top) * width + x - left]);
         let sweepAt;
-        if (data && style?.swept && map?.mapId === 'burrwood') {
+        if (data && style?.swept && (map?.mapId === 'burrwood' || map?.mapId === 'main')) {
             // A 16px halo keeps the distance field stable when the crop
             // scrolls. It is generated from the same existing tile stamps.
             const halo=16, stride=width+2*halo, rows=height+2*halo;
@@ -515,7 +575,7 @@
             };
         }
         if (moved || layer.level !== level) {
-            paint(layer.image, field, left, top, level / 16, layer.surface, map?.mapId === 'burrwood');
+            paint(layer.image, field, left, top, level / 16, layer.surface, map?.mapId === 'burrwood' || map?.mapId === 'main', map?.mapId === 'main');
             layer.ctx.putImageData(layer.image, 0, 0);
             Object.assign(layer, {field, level, left, top});
         }

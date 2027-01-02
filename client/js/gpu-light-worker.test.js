@@ -214,6 +214,9 @@ test('Main snow reuses a padded material texture while the camera scrolls, then 
     draw();
     expect(gpu.device.queue.writeTexture).toHaveBeenCalledTimes(1);
     expect(gpu.device.queue.writeTexture.mock.calls[0].slice(1)).toEqual([data, {bytesPerRow:192}, [192,176]]);
+    expect(writes.scene.at(-1).data.slice(-4)).toEqual([4,16,3,160]);
+    frame.mapId = 'fhf';
+    draw();
     expect(writes.scene.at(-1).data.slice(-4)).toEqual([4,16,1,160]);
     frame.mapId = 'burrwood';
     frame.snowMaterials = undefined;
