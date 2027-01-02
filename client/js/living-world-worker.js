@@ -272,6 +272,9 @@
     let snowLayer, drifts;
     function settledSnow(ctx, view, depth) {
         const {walkable, background, groundAt, uploadPixels} = view.sources;
+        const {materialAt, sweepAt} = view.mapId === 'burrwood' ? view.sources : {};
+        if (!root.SurfaceMaterialStyle && typeof importScripts === 'function') importScripts('surface-material-style-worker.js');
+        const style = view.mapId === 'burrwood' ? root.SurfaceMaterialStyle : undefined;
         const level = Math.ceil(depth * 32);
         const left = floor(view.cameraX / 16), top = floor(view.cameraY / 16);
         const width = Math.ceil(background.width / 16) + 1, height = Math.ceil(background.height / 16) + 1;
@@ -287,13 +290,16 @@
             }
         }
         const {image, ink} = snowLayer;
-        if (snowLayer.walkable !== walkable || snowLayer.groundAt !== groundAt || snowLayer.level !== level || snowLayer.left !== left ||
+        // Logical depth stays independent from the display opacity in both renderers.
+        const logicalAlpha = snowLayer.logicalAlpha ??= new Uint8ClampedArray(image.data.length / 4);
+        if (snowLayer.walkable !== walkable || snowLayer.groundAt !== groundAt || snowLayer.materialAt !== materialAt || snowLayer.sweepAt !== sweepAt || snowLayer.level !== level || snowLayer.left !== left ||
             snowLayer.top !== top || !sameBounds(snowLayer.area, area)) {
             drifts ||= snowDrifts(textureSize);
             const open = groundField(view);
             const bank = groundAt && walkable.banks && groundField(view, walkable.banks);
             const covered = new Set();
             image.data.fill(0);
+            logicalAlpha.fill(0);
             for (let j = 0; j < height; j++) for (let i = 0; i < width; i++) {
                 const col = left + i, row = top + j;
                 const cell = row * walkable.columns + col, canWalk = open(col, row);
@@ -307,29 +313,43 @@
                     const u = worldX % textureSize, v = worldY % textureSize;
                     const grain = seed(u >> 1, v >> 1) % 101 / 100;
                     const cover = level / 32 + drifts[v * textureSize + u] + grain * .09;
-                    if (cover <= -.12) continue;
+                    if (cover <= -.12 && !sweepAt) continue;
                     // The faint outer dusting alone should never trigger a slide.
                     if (cover >= 0) coveredSamples++;
-                    const frost = Math.min(1, (cover + .12) / .24);
+                    const frost = Math.max(0, Math.min(1, (cover + .12) / .24));
                     const p = ((j * 16 + y) * width * 16 + i * 16 + x) * 4;
-                    image.data[p] = 160 + frost * (58 + grain * 35);
-                    image.data[p + 1] = 200 + frost * (35 + grain * 20);
+                    image.data[p] = 160 + frost * (58 + grain * 35 * (style?.grainScale ?? 1));
+                    image.data[p + 1] = 200 + frost * (35 + grain * 20 * (style?.grainScale ?? 1));
                     image.data[p + 2] = 224 + frost * 31;
-                    image.data[p + 3] = snowAlpha * frost;
+                    logicalAlpha[p / 4] = snowAlpha * frost;
+                    const alpha = logicalAlpha[p / 4] * (style?.opacity(materialAt?.(worldX, worldY)) ?? 1);
+                    const distance = sweepAt?.(worldX,worldY);
+                    const material = materialAt?.(worldX,worldY);
+                    const swept = style?.swept && sweepAt ? style.sweptAlpha(alpha,distance,worldX,worldY,level/32,material) : alpha;
+                    image.data[p+3]=swept;
+                    // Piled snow reads as grouped, bright snow rather than a
+                    // faded dirty border. Only pixels with extra coverage change.
+                    if (swept>alpha) {
+                        image.data[p]=216; image.data[p+1]=235; image.data[p+2]=255;
+                    }
+                    if (style?.berm && sweepAt) {
+                        const pile=style.bermColor(swept,distance,worldX,worldY,level/32,material,sweepAt,materialAt);
+                        if (pile) image.data.set(pile,p);
+                    }
                 }
                 // A dusting is still walkable. Glide only on mostly covered ground.
                 if (canWalk && coveredSamples >= 128) covered.add(cell);
             }
             if (uploadPixels) snowLayer.surface = uploadPixels(width*16, height*16, image.data, 'Snow cover');
             else ink.putImageData(image, 0, 0);
-            Object.assign(snowLayer, {walkable, groundAt, level, left, top, area, covered});
+            Object.assign(snowLayer, {walkable, groundAt, materialAt, sweepAt, level, left, top, area, covered});
         }
         view.groundWeather.covered = snowLayer.covered;
         // The footstep pass needs the exact drift edge, finer than the sliding grid.
         view.groundWeather.snowAt = (x, y) => {
             const u = x - left * 16, v = y - top * 16;
             if (u < 0 || v < 0 || u >= width * 16 || v >= height * 16) return 0;
-            return image.data[(v * width * 16 + u) * 4 + 3] / snowAlpha;
+            return logicalAlpha[v * width * 16 + u] / snowAlpha;
         };
         (view.sources.snow || ctx).drawImage(snowLayer.surface, left * 16, top * 16, width * 16, height * 16);
     }

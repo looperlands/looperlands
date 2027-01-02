@@ -4,6 +4,11 @@
     if (typeof module === 'object' && module.exports) module.exports = factory;
     else root.createScenerySnow = factory;
 })(typeof self !== 'undefined' ? self : null, function () {
+    const root = typeof self === 'undefined' ? {} : self;
+    if (!root.SurfaceMaterialStyle && typeof importScripts === 'function') importScripts('surface-material-style-worker.js');
+    const style = root.SurfaceMaterialStyle;
+    const geometry = value => value == null ? value : value & 15;
+    const materialId = value => value >>> 4;
     const natural = 0, soil = 1, cliff = 2, upright = 3, ledge = 4, steepRoof = 5, shingles = 6, rimOnly = 7, water = 8;
     let layer, atlas, model, stamps, patch;
 
@@ -64,6 +69,12 @@
     // Only the waterline uses these inks, even where trims share atlas rows.
     const waterline = new Set([
         0x432433, 0x73322a, 0x123948, 0x0b8d9f, 0x18adad, 0xa8f7da, 0x16747a, 0x4fcab0
+    ]);
+    // Burrwood's two intentional light-sand path families (22..28, 29..35).
+    // Ochre forest floor 15..21 is not a shoveled route even though it is sand.
+    const lightPathInk = new Set([
+        0xedb974, 0xf2bf79, 0xe1ae6d, 0xf8d18c, 0xd4a467,
+        0xecc175, 0xf7cc7c, 0xdab16b, 0xffdf9a, 0xcda461
     ]);
 
     function burrwoodBank(data, start, width) {
@@ -256,6 +267,22 @@
         };
     }
 
+    // The canopy crossings in Rookery, Kite Crossing and Crown Post use
+    // separate horizontal/vertical plank stamps below their high rail.
+    // These are visual route tags only: do not replace the geometry nibble.
+    const deckOnly = 256;
+    function canopyDeck(id) {
+        const col=(id-1)%64, row=(id-1)>>6;
+        return row>=47 && row<=50 && ((col>=37 && col<=40) || (col>=52 && col<=56));
+    }
+    function canopyDeckInterior(id,x,y) {
+        const col=(id-1)%64, row=(id-1)>>6;
+        // Put the sweep boundary slightly inward from the guardrail so a
+        // small rim and occasional pile sit on visible planks, not just rope.
+        if (col<=40) return (row!==47 || y>=10) && (row!==50 || y<6);
+        return col>52 && col<56 && (col!==53 || x>=3) && (col!==55 || x<13);
+    }
+
     // Decode the sheet once and cache only the stencils for tiles actually used.
     function tileMaterials(tileset, mapId, trim) {
         if (!tileset?.width || !tileset.height) return;
@@ -265,6 +292,7 @@
         const burrwood = mapId === 'burrwood';
         if (!classic && !burrwood && mapId !== 'main') return;
         const classify = burrwood ? burrwoodSurface : mainSurface;
+        if (burrwood && style && !root.BurrwoodSurfaceMap && typeof importScripts === 'function') importScripts('burrwood-surface-map.js');
         const width = tileset.width, height = classic ? 105 * 16 : tileset.height;
         const reader = new OffscreenCanvas(width, height).getContext('2d', {willReadFrequently: true});
         reader.drawImage(tileset, 0, 0);
@@ -277,10 +305,19 @@
             if (top >= height) return unprofiled;
             if (burrwood && trim && id >= trim.first && id <= trim.last) {
                 const bank = burrwoodBank(data, (top * width + left) * 4, width);
+                if (bank && style?.swept) for (let i=0; i<bank.length; i++) {
+                    if (bank[i] !== soil) continue;
+                    const p=((top+(i>>4))*width+left+i%16)*4;
+                    const r=data[p], g=data[p+1], b=data[p+2];
+                    if (data[p+3]===255 && lightPathInk.has(r<<16 | g<<8 | b)) {
+                        bank[i]=style.pack(soil,style.definitions.path.id);
+                    }
+                }
                 tiles.set(id, bank);
                 return bank;
             }
-            const tile = new Int8Array(256);
+            const deck = burrwood && style?.swept && canopyDeck(id);
+            const tile = deck ? new Int16Array(256) : new Int8Array(256);
             const rim = burrwood && burrwoodRims.some(([l, t, r, b]) => left >= l && left < r && top >= t && top < b);
             const timber = burrwood && trim?.overhangs?.some(([first, last]) => id >= first && id <= last);
             if (timber) posts ||= crossingPostFaces(data, width, height);
@@ -288,6 +325,21 @@
                 const x = left + i % 16, y = top + (i >> 4), p = (y * width + x) * 4;
                 if (timber) tile[i] = burrwoodTimber(data, p, posts);
                 else tile[i] = data[p + 3] < 176 ? -1 : rim ? rimOnly : classify(id, x, y, data[p], data[p + 1], data[p + 2]);
+                if (deck && tile[i] === -1 && data[p+3] === 255 && canopyDeckInterior(id,i%16,i>>4)) {
+                    tile[i] = deckOnly;
+                    continue;
+                }
+                // The old geometry remains the authority for water, cutouts, and snow physics.
+                // Only classify opaque authored wood that already receives snow. Other profiles are future work.
+                if (burrwood && style && tile[i] >= 0 && tile[i] !== water && tile[i] !== upright && data[p+3] === 255) {
+                    const surfaceId=root.BurrwoodSurfaceMap?.materialId(id,x,y,data[p],data[p+1],data[p+2]);
+                    if (surfaceId===style.definitions.wood.id && (!style.swept || tile[i]===soil)) {
+                        tile[i]=style.pack(tile[i],style.definitions.wood.id);
+                    } else if (style.swept && tile[i]===soil &&
+                        ((id>=22 && id<=35) || (timber && surfaceId===style.definitions.path.id))) {
+                        tile[i]=style.pack(tile[i],style.definitions.path.id);
+                    }
+                }
             }
             tiles.set(id, tile);
             return tile;
@@ -309,7 +361,23 @@
                     const p = (y + dy) * width + x;
                     for (let dx = 0; dx < 16 && x + dx < width; dx++) {
                         const pixel = tile[dy * 16 + dx];
-                        if (pixel >= 0) surface[p + dx] = pixel;
+                        if (pixel === deckOnly) {
+                            // Only authored canopy placements are enabled in
+                            // the proof. Keep any existing underlying geometry.
+                            if (row>=160 && row<260 && geometry(surface[p+dx])!==water) {
+                                surface[p+dx]=style.pack(geometry(surface[p+dx]),style.definitions.wood.id);
+                            }
+                            continue;
+                        }
+                        if (pixel >= 0) {
+                            // Props with vertical/rim geometry do not interrupt a
+                            // cleared route underneath. True soil/water overlays do.
+                            const below=surface[p+dx];
+                            const shape=geometry(pixel);
+                            surface[p+dx]=style?.swept && style.route(below) &&
+                                shape!==soil && shape!==water && !style.route(pixel)
+                                ? style.pack(shape,materialId(below)) : pixel;
+                        }
                     }
                 }
             }
@@ -322,7 +390,7 @@
         return (hash >>> 0) % 997 / 997;
     }
 
-    function paint(image, field, left, top, depth, surface) {
+    function paint(image, field, left, top, depth, surface, topRidges = false) {
         const {width, height, data} = image;
         const {face, width: stride} = field;
         data.fill(0);
@@ -330,16 +398,39 @@
             let at = (y - field.y) * stride + left - field.x;
             let i = (y - top) * width;
             for (let x = left; x < left + width; x++, at++, i++) {
-                const material = surface?.[i], z = face[at];
+                const packed = surface?.[i], material = geometry(packed), z = face[at];
                 if (material === upright || (!z && material !== cliff)) continue;
                 if (material === rimOnly && face[at - 2 * stride]) continue;
+                // Burrwood's raised art catches snow on its exposed northern
+                // ridge, not on the entire painted face. Material/ground data
+                // stays unchanged: bridges, water cutouts and steps keep their
+                // existing ground treatment, and explicit cliff/rim masks win.
+                if (topRidges && z && material !== cliff && material !== rimOnly &&
+                    !(material === soil && materialId(packed) === 4)) {
+                    const grain = noise(x, y), bank = noise(x >> 2, (y + (x >> 3)) >> 2);
+                    const span = Math.min(5, Math.max(1, Math.round(1 + 3 * depth + bank)));
+                    let distance = 0;
+                    for (let d=1; d<=span; d++) {
+                        const above = face[at - d * stride] || 0;
+                        if (!above || z - above >= 7 + d) {distance = d; break;}
+                    }
+                    if (!distance) continue;
+                    const cover = depth + .4 * bank + .13 * grain - .42 - .17 * (distance-1);
+                    if (cover <= 0) continue;
+                    const p = i * 4, crest = distance === 1;
+                    data[p] = crest ? 240 : 188 + 18 * bank;
+                    data[p+1] = crest ? 250 : 219 + 12 * bank;
+                    data[p+2] = 255;
+                    data[p+3] = Math.min(crest ? 230 : 190, 48 + cover * 228);
+                    continue;
+                }
                 // Vertical walls keep y + elevation constant. Broad slopes
                 // accumulate unevenly, with the brightest banks along the rim.
                 const above = face[at - 4 * stride];
                 const slope = 4 + z - above;
                 let rim = !above || slope > 4 || material === ledge;
                 if (material === cliff) {
-                    if (i < width * 2 || surface[i - width * 2] !== soil) continue;
+                    if (i < width * 2 || geometry(surface[i - width * 2]) !== soil) continue;
                     rim = true;
                 } else if (material !== shingles && material !== steepRoof && !rim && slope <= 0) continue;
                 const grain = noise(x, y);
@@ -352,10 +443,10 @@
                 const cover = drift + (rim ? .4 : catchment);
                 if (cover <= 0) continue;
                 const p = i * 4, edge = cover < .12;
-                data[p] = edge ? 154 : 209 + bank * 27 + grain * 15;
-                data[p + 1] = edge ? 192 : 230 + bank * 16 + grain * 9;
+                data[p] = edge ? 154 : 209 + bank * 27 + grain * 15 * (topRidges ? (style?.grainScale ?? 1) : 1);
+                data[p + 1] = edge ? 192 : 230 + bank * 16 + grain * 9 * (topRidges ? (style?.grainScale ?? 1) : 1);
                 data[p + 2] = edge ? 225 : 255;
-                data[p + 3] = Math.min(rim ? 220 : 160, 62 + cover * 223);
+                data[p + 3] = Math.min(rim ? 220 : 160, 62 + cover * 223) * (style?.opacity(materialId(packed)) ?? 1);
             }
         }
     }
@@ -378,10 +469,23 @@
         if (patch && patch.left === left && patch.top === top && patch.width === width && patch.height === height) return patch;
         const data = surfacePatch(map, left, top, width, height);
         const groundAt = (x, y, walkable) => {
-            const material = data?.[(y - top) * width + x - left] ?? natural;
+            const material = geometry(data?.[(y - top) * width + x - left] ?? natural);
             return material === soil || (material === natural && walkable);
         };
-        patch = {left, top, width, height, data, groundAt};
+        const materialAt = (x, y) => materialId(data?.[(y - top) * width + x - left]);
+        let sweepAt;
+        if (data && style?.swept && map?.mapId === 'burrwood') {
+            // A 16px halo keeps the distance field stable when the crop
+            // scrolls. It is generated from the same existing tile stamps.
+            const halo=16, stride=width+2*halo, rows=height+2*halo;
+            const expanded=surfacePatch(map,left-halo,top-halo,stride,rows);
+            const distances=style.sweepDistances(expanded,stride,rows);
+            sweepAt=(x,y) => {
+                const u=x-left+halo,v=y-top+halo;
+                return u>=0 && v>=0 && u<stride && v<rows ? distances[v*stride+u] : 0;
+            };
+        }
+        patch = {left, top, width, height, data, groundAt, materialAt, sweepAt};
         return patch;
     }
 
@@ -403,13 +507,15 @@
         const moved = layer.field !== field || layer.left !== left || layer.top !== top;
         if (moved) {
             layer.surface = crop.data;
+            layer.materialAt = crop.materialAt;
+            layer.sweepAt = crop.sweepAt;
             layer.groundAt = (x, y, walkable) => {
                 if (field.face[(y - field.y) * field.width + x - field.x]) return false;
                 return crop.groundAt(x, y, walkable);
             };
         }
         if (moved || layer.level !== level) {
-            paint(layer.image, field, left, top, level / 16, layer.surface);
+            paint(layer.image, field, left, top, level / 16, layer.surface, map?.mapId === 'burrwood');
             layer.ctx.putImageData(layer.image, 0, 0);
             Object.assign(layer, {field, level, left, top});
         }

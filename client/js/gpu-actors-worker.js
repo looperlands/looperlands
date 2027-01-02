@@ -160,7 +160,7 @@
             const ground = new Batch(gpu,'groundDetails');
             extensions?.draw('ground', ground, data, {...view, scale:1,
                 sources:{background:gpu.texture('ground'), uploadPixels:this.uploadPixels, snow,
-                    terrainLayers:landscape, groundAt:this.snowGround(frame,inputs),
+                    terrainLayers:landscape, groundAt:this.snowGround(frame,inputs), materialAt:frame.snowMaterials?.materialAt, sweepAt:frame.snowMaterials?.sweepAt,
                     tiles:terrain?.tiles, tileset:inputs.tileset, walkable:terrain?.walkable, getSprite:loadedSprite},
                 fireLights:inputs.lights?.concat(inputs.tileLights || [])});
             // The roots cover ground decorations while actors can still pass in front.
