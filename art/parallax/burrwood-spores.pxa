@@ -1,0 +1,63 @@
+PXA 2
+SIZE 320 192
+NAME "Burrwood / Luminous spores"
+PAL #53e4cd #5fead4 #62efcd #67f4ce #74f9d8 #85ffe1
+LAYER motes "Luminous spores" 1 0
+PART seed 9 9
+SPAN 0 0 ...000...
+SPAN 0 1 .0011100.
+SPAN 0 2 .0122210.
+SPAN 0 3 012343210
+SPAN 0 4 012454210
+SPAN 0 5 012343210
+SPAN 0 6 .0122210.
+SPAN 0 7 .0011100.
+SPAN 0 8 ...000...
+ENDPART
+ANIM float "Drift" 1
+FRAME still 100 CLEAR
+CEL motes
+USE mote1 seed 52 1
+USE mote2 seed 46 11
+USE mote3 seed 66 18
+USE mote4 seed 64 23
+USE mote5 seed 217 24
+USE mote6 seed 100 26
+USE mote7 seed 302 35
+USE mote8 seed 104 39
+USE mote9 seed 183 43
+USE mote10 seed 26 46
+USE mote11 seed 184 48
+USE mote12 seed 272 48
+USE mote13 seed 14 49
+USE mote14 seed 85 57
+USE mote15 seed 270 59
+USE mote16 seed 182 68
+USE mote17 seed 129 72
+USE mote18 seed 71 83
+USE mote19 seed 273 90
+USE mote20 seed 101 99
+USE mote21 seed 200 102
+USE mote22 seed 8 109
+USE mote23 seed 165 115
+USE mote24 seed 49 117
+USE mote25 seed 177 117
+USE mote26 seed 298 119
+USE mote27 seed 198 121
+USE mote28 seed 125 125
+USE mote29 seed 163 127
+USE mote30 seed 54 130
+USE mote31 seed 7 131
+USE mote32 seed 97 131
+USE mote33 seed 120 132
+USE mote34 seed 59 142
+USE mote35 seed 150 143
+USE mote36 seed 92 147
+USE mote37 seed 110 154
+USE mote38 seed 292 157
+USE mote39 seed 139 158
+USE mote40 seed 216 170
+USE mote41 seed 170 171
+USE mote42 seed 303 174
+USE mote43 seed 133 180
+END

@@ -16,8 +16,16 @@ Parallax is a renderer extension shared by any map. Main has nine viewpoints:
 
 DreamLand on `m88n` (1943) also has two cloud depths beneath its sky islands.
 
-The PNGs were created using the built-in imagegen tool. Their original alpha is
-preserved; exact prompts are in `client/img/parallax/PROMPTS.md`.
+The editable mist and Burrwood spores live in `art/parallax/`. From the repository
+root, run `node art/parallax/export.mjs ../pixelstudio` with Node 24 and the path
+to a Pixel Studio checkout to rebuild the PNGs. The exporter applies the alpha
+palette and spaces the same spore artwork over two different areas. Choose the
+texture matching the layer dimensions and set `pixelSnap: true` so each center
+stays one world pixel wide as the spores drift.
+The game uses the checked-in PNGs directly.
+
+Original generation prompts for the other textures are in
+`client/img/parallax/PROMPTS.md`.
 
 ## Local preview
 

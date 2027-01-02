@@ -85,7 +85,10 @@ Composition/framing: square image with three irregular leafy bough clusters sepa
 Constraints: actual transparent background, overhead orthographic view; foliage only, no trunks, ground, sky, horizon, characters, text, watermark or checkerboard. One reusable game overlay texture, not a scene screenshot.
 ```
 
-## mist.png
+## mist.png (original concept)
+
+The current in-game mist is drawn in `art/parallax/mist.pxa`. See
+`docs/parallax.md` for export instructions.
 
 ```text
 Use case: stylized-concept
