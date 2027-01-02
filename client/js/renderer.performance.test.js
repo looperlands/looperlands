@@ -2825,8 +2825,10 @@ test('settled snow paints exposed scenery on both terrain layers and reports wal
     expect(alpha(12, 16)).toBe(0);
     expect(alpha(12, 32)).toBe(0);
     expect(alpha(32, 16)).toBe(0);
-    expect(alpha(45, 15)).toBeGreaterThan(0);
-    expect(alpha(45, 16)).toBeGreaterThan(0);
+    expect(alpha(45, 8)).toBeGreaterThan(0);
+    expect(alpha(45, 12)).toBeGreaterThan(0);
+    expect(alpha(45, 15)).toBe(0);
+    expect(alpha(45, 16)).toBe(0);
     expect(worker.canvases.entities.ctx.drawImage).toHaveBeenCalledWith(mask, left, top);
     worker.send(packet);
     expect(mask.ctx.putImageData).toHaveBeenCalledTimes(1);

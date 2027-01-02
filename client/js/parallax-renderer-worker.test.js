@@ -608,7 +608,7 @@ test.each(['upper', 'lower'])('snow accumulates on exposed %s foliage and moves 
     expect(night.getContext().fillRect.mock.invocationCallOrder[0]).toBeGreaterThan(write.mock.invocationCallOrder.at(-1));
 });
 
-test('Burrwood foliage uses a thin crown-edge snow cap instead of broad white coverage', async () => {
+test.each(['burrwood','main'])('%s foliage uses a thin crown-edge snow cap instead of broad white coverage', async mapId => {
     const width = 16, height = 16;
     const leaves = new Uint8ClampedArray(width * height * 4);
     for (let i = 0; i < width * height; i++) leaves.set([40, 160, 54, 255], i * 4);
@@ -623,7 +623,7 @@ test('Burrwood foliage uses a thin crown-edge snow cap instead of broad white co
     Object.assign(s.layer, {image: '/img/parallax/forest-canopy-upper.png', placed: true, width, height});
     s.state.scenes[0].placements = [{x: 250, y: 350}];
     await ready(s);
-    s.renderer.foreground(s.ctx, s.state, {...s.view, mapId: 'burrwood', snowDepth: 1});
+    s.renderer.foreground(s.ctx, s.state, {...s.view, mapId, snowDepth: 1});
     const ridge = write.mock.calls.at(-1)[0].data;
     expect(ridge[2]).toBeGreaterThan(leaves[2]);
     expect(ridge.slice(7 * width * 4)).toEqual(leaves.slice(7 * width * 4));

@@ -90,3 +90,12 @@ test('the optimized two-pass distance matches the exact chamfer distance for irr
         expect(actual[y*width+x]).toBe(style.route(pixels[y*width+x])?minimum:-minimum);
     }
 });
+
+test('narrow Main woodland trails retain more clear center than wide village paths without adding a join between materials', () => {
+    const {trail,path}=style.definitions;
+    const w=24,h=12,data=new Uint8Array(w*h);
+    for(let y=2;y<10;y++)for(let x=0;x<w;x++)data[y*w+x]=style.pack(1,x<12?trail.id:path.id);
+    const distances=style.sweepDistances(data,w,h);
+    expect(distances[5*w+11]).toBe(distances[5*w+12]);
+    expect(style.sweptAlpha(212,9,13,64,1,trail.id)).toBeLessThan(style.sweptAlpha(212,9,13,64,1,path.id));
+});

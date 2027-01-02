@@ -272,9 +272,10 @@
     let snowLayer, drifts;
     function settledSnow(ctx, view, depth) {
         const {walkable, background, groundAt, uploadPixels} = view.sources;
-        const {materialAt, sweepAt} = view.mapId === 'burrwood' ? view.sources : {};
+        const sweptSnow = view.mapId === 'burrwood' || view.mapId === 'main';
+        const {materialAt, sweepAt} = sweptSnow ? view.sources : {};
         if (!root.SurfaceMaterialStyle && typeof importScripts === 'function') importScripts('surface-material-style-worker.js');
-        const style = view.mapId === 'burrwood' ? root.SurfaceMaterialStyle : undefined;
+        const style = sweptSnow ? root.SurfaceMaterialStyle : undefined;
         const level = Math.ceil(depth * 32);
         const left = floor(view.cameraX / 16), top = floor(view.cameraY / 16);
         const width = Math.ceil(background.width / 16) + 1, height = Math.ceil(background.height / 16) + 1;

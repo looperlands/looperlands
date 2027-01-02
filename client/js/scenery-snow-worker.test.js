@@ -9,7 +9,7 @@ vm.runInNewContext(fs.readFileSync(require.resolve('./mapassets'), 'utf8'), {
 function landscape(mapId = 'main', profile = false) {
     // Use the native sheet layout with just the pixels used in the test.
     const columns = {burrwood:64, taikotown:294}[mapId] || 20;
-    const tileset = {width: columns * 16, height: {burrwood:3312, taikotown:688}[mapId] || 2608};
+    const tileset = {width: columns * 16, height: {burrwood:3312, taikotown:688}[mapId] || 3000};
     const rgba = new Uint8ClampedArray(tileset.width * tileset.height * 4);
     let left = 0, top = 0;
     const read = jest.fn((x, y, width, height) => {
@@ -62,8 +62,8 @@ function landscape(mapId = 'main', profile = false) {
         const {left, top, image, groundAt} = layer;
         return {groundAt, alpha: (x, y) => image.data[4 * ((y - top) * image.width + x - left) + 3]};
     }
-    const materials = (x, y, world = map) => snow.materials(world, tileset, x, y, 128, 96);
-    return {read, paint, stamp, pixel, slope, draw, materials};
+    const materials = (x, y, world = map, width = 128) => snow.materials(world, tileset, x, y, width, 96);
+    return {read, paint, stamp, pixel, slope, draw, materials, map};
 }
 
 test.each(['main','fhf'])('%s shares its material crop with the GPU, without painting snow on a canvas', mapId => {
@@ -528,4 +528,77 @@ test('only the two light sand path families and matching shoreline pixels are cl
     expect([64,65,66,67].map(x=>crop.materialAt(x,0))).toEqual([0,2,2,0]);
     expect([8,24,40,56,64,65,66].every(x=>crop.groundAt(x,0,true))).toBe(true);
     expect(crop.groundAt(67,0,true)).toBe(false);
+});
+
+test('Main snow clears authored Town routes, not the same sand in natural Desert, Graveyard or beach placements', () => {
+    const current = landscape('main', true), original = landscape('main', false);
+    for (const sample of [current, original]) {
+        sample.map.sceneBounds = [
+            {id:624,x:0,y:0,width:4,height:3}, {id:628,x:4,y:0,width:4,height:3},
+            {id:630,x:8,y:0,width:2,height:3}, {id:627,x:10,y:0,width:2,height:3},
+            {id:629,x:12,y:0,width:2,height:3}
+        ];
+        for (let x=0;x<14;x++) sample.stamp(x,0,15,222,193);
+        sample.stamp(1,0,155,33,178,x=>x>=8); // opaque grass leaves exposed sand on one side
+        sample.stamp(2,0,415,150,151); // paved courtyard
+        sample.stamp(3,0,2135,130,130); // farm floor overrides natural pale sand
+        sample.stamp(5,0,552,157,126); // intentional Forest trail
+        sample.stamp(6,0,552,157,126);
+        sample.stamp(6,0,117,25,158,x=>x>=8); // grass trim over brown trail
+        sample.stamp(9,0,552,157,126); // same brown art in Desert
+        sample.stamp(11,0,359,215,203); // natural beach sand
+        sample.stamp(13,0,552,157,126); // same brown art in Graveyard
+    }
+    const before = original.materials(0,0,original.map,224), after = current.materials(0,0,current.map,224);
+    expect([8,17,28,40,56,72,88,97,108,136,152,168,184,200,216].map(x=>after.materialAt(x,8)))
+        .toEqual([2,2,0,2,0,0,3,3,0,0,0,0,0,0,0]);
+    expect(after.sweepAt(8,8)).toBeGreaterThan(0);
+    expect(after.sweepAt(136,8)).toBeLessThan(0);
+    for(let i=0;i<before.data.length;i++) expect(after.data[i]&15).toBe(before.data[i]&15);
+});
+
+test('Main bridge planks and Beach pier interiors keep route tags off guardrails and posts', () => {
+    const current = landscape('main',true), original = landscape('main',false);
+    for (const sample of [current,original]) {
+        sample.map.sceneBounds = [{id:627,x:0,y:0,width:16,height:4}];
+        sample.stamp(0,0,7); // rail
+        sample.stamp(1,0,8); sample.stamp(2,0,9); sample.stamp(3,0,10); // rail
+        sample.stamp(4,0,3331); sample.stamp(5,0,3332); sample.stamp(6,0,3333);
+        sample.stamp(7,0,3430); sample.stamp(8,0,3432); // sign vs deck
+        sample.stamp(9,0,3452); sample.stamp(10,0,3469); // lower post
+        sample.pixel(3332,6,6,160,91,61,0);
+    }
+    const before=original.materials(0,0),after=current.materials(0,0);
+    expect([8,24,40,56,68,76,88,100,108].map(x=>after.materialAt(x,8))).toEqual([0,4,4,0,0,4,4,4,0]);
+    expect(after.materialAt(7*16+8,4)).toBe(4); // the visible sign is not buried
+    expect(after.materialAt(8*16+8,8)).toBe(4);
+    expect(after.materialAt(9*16+8,8)).toBe(4);
+    expect(after.materialAt(10*16+3,8)).toBe(0); // outer post rim
+    expect(after.materialAt(10*16+8,14)).toBe(0);
+    expect(after.materialAt(5*16+6,6)).toBe(0);
+    for(let i=0;i<before.data.length;i++) expect(after.data[i]&15).toBe(before.data[i]&15);
+});
+
+test('Main snow classification is isolated from other worlds reusing its atlas', () => {
+    const sample=landscape('fhf',true);
+    sample.map.sceneBounds=[{id:624,x:0,y:0,width:16,height:16}];
+    sample.stamp(0,0,15);
+    sample.stamp(1,0,8);
+    const crop=sample.materials(0,0);
+    expect(crop.materialAt(8,8)).toBe(0);
+    expect(crop.materialAt(24,8)).toBe(0);
+    expect(crop.sweepAt).toBeUndefined();
+});
+
+test('Main raised roof and tree snow catches the upper ridge while classic shared-atlas maps retain the legacy profile', () => {
+    const main=landscape('main',true), classic=landscape('fhf',true);
+    for(const sample of [main,classic]){
+        sample.stamp(0,0,45);
+        sample.slope(0,0,16,16);
+    }
+    const a=main.draw(), b=classic.draw();
+    expect(a.alpha(8,0)).toBeGreaterThan(0);
+    expect(a.alpha(8,5)).toBeGreaterThan(0);
+    expect(a.alpha(8,10)).toBe(0);
+    expect(b.alpha(8,10)).toBeGreaterThan(0);
 });

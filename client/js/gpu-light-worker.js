@@ -443,23 +443,24 @@ fn frost(p: vec2i, z: i32, packed: i32) -> vec4f {
     // only a narrow rim where the exposed soil ends, even at zero elevation.
     if (surface == 3 || (surface == 7 && at(p - vec2i(0,2)).face > 0u)) { return vec4f(0.); }
     if (surface == 2 && (materialAt(p - vec2i(0,2)) & 15) != 1) { return vec4f(0.); }
-    // Burrwood uses a narrow ridge band on its raised art. This uses the
+    // Styled maps use a narrow ridge band on its raised art. This uses the
     // same native height field as the fallback, leaving ground/drifts intact.
     if (scene.snowPatch.z > 1.5 && z > 0 && surface != 2 && surface != 7 &&
         !(surface == 1 && (packed >> 4) == 4)) {
         let world = vec2u(vec2i(scene.camera) + p);
         let grain = grainAt(world);
         let bank = grainAt(vec2u(world.x >> 2u, (world.y + (world.x >> 3u)) >> 2u));
-        let span = i32(clamp(floor(1. + 3. * scene.snow.x + bank + .5), 1., 5.));
+        let mainRidge = scene.snowPatch.z > 2.5;
+        let span = i32(clamp(floor(select(1.,2.,mainRidge) + select(3.,4.,mainRidge) * scene.snow.x + bank + .5), 1., select(5.,7.,mainRidge)));
         var distance = 0;
         for (var d=1; d<=span; d++) {
             let above = i32(at(p-vec2i(0,d)).face);
             if (above==0 || z-above>=7+d) {distance=d; break;}
         }
         if (distance==0) {return vec4f(0.);}
-        let cover = scene.snow.x + .4*bank + .13*grain - .42 - .17*f32(distance-1);
+        let cover = scene.snow.x + .4*bank + .13*grain - select(.42,.22,mainRidge) - select(.17,.11,mainRidge)*f32(distance-1);
         if (cover<=0.) {return vec4f(0.);}
-        let crest = distance==1;
+        let crest = distance<=select(1,2,mainRidge);
         let rgb=select(vec3f(188.+18.*bank,219.+12.*bank,255.),vec3f(240.,250.,255.),crest)/255.;
         let amount=min(select(190.,230.,crest),48.+cover*228.)/255.;
         return vec4f(rgb*amount,amount);
@@ -1161,7 +1162,7 @@ fn shade(art: vec4f, adjacent: vec3f, illumination: vec3f, open: f32, light: vec
                 uniforms.set(actors.playerBody.crop, sceneFloats - 8);
             }
             const patch = frame.snowMaterials;
-            if (patch) uniforms.set([x - patch.left, y - patch.top, frame.mapId === 'burrwood' ? 2 : 1], sceneFloats - 4);
+            if (patch) uniforms.set([x - patch.left, y - patch.top, frame.mapId === 'main' ? 3 : frame.mapId === 'burrwood' ? 2 : 1], sceneFloats - 4);
             const {bodyMap, proxyAtlas, shadowScene} = input;
             const classify = target === 'surfaceSource' && frame.mapId !== 'burrwood';
             const map = bodyMap && bodyMap.mapId === frame.mapId && proxyAtlas && sourceBounds(shadowScene) &&

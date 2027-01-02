@@ -1431,7 +1431,8 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                     const map = this.game.map;
                     this.worker.postMessage({type: 'setObstacles', obstacles: map.shadows,
                         bodyMap: map.shadowProfile ? {mapId: map.mapId, width: map.width, data: map.data,
-                            profile: map.shadowProfile, waterTrim: map.waterTrim} : null});
+                            profile: map.shadowProfile, waterTrim: map.waterTrim,
+                            sceneBounds: map.mapId === 'main' ? map.sceneOrder?.map(({id,x,y,width,height})=>({id,x,y,width,height})) : undefined} : null});
                     this.worker.postMessage({"type": "setLightEmittingTiles", "lightEmittingTiles": this.game.map.lightTiles})
                     this.syncedLights = true;
                 }
