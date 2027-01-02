@@ -608,6 +608,8 @@ The [Pixel Studio source](../art/burrwood/stump-square.pxa) contains the twelve 
 
 The [millrace barrels](../art/burrwood/mill-barrels.pxa) are three original 32 × 32 stamps. Render the 96 × 32 Pixel Studio strip at 1× and place it at atlas pixel **576, 2400**. From left to right, the empty barrel, returned echo and gin start at GIDs **9637, 9639, 9641**.
 
+Use material-coloured edges for plants, bark and cave fungi, rather than a continuous dark ink outline. Keep the underside and contact edge darker so the props stay legible on a busy surface. For crafted items such as the gear crate, retain selective dark boundaries where they separate the rim, face and base. Do not add a second painted ground shadow when a height proxy already casts one.
+
 The [native atlas](../client/img/1/tilesheet_burrwood.png) is 64 tiles across. The table gives **one-based GIDs** for the top left of each stamp. Select a rectangle across rows in Tiled. Each vertical step adds 64. Use nearest-neighbour scaling for the 2× and 3× sheets.
 
 | Stamp | First GID | Size in tiles |
@@ -667,6 +669,8 @@ On the **Tideline** layer, fill grass and sand all the way to the clay edge when
 ### Pixel Studio exports
 
 The [River Road index](../art/burrwood/river-road/index.csv) lists the 48 prop projects and their atlas origins. Export four 32 × 32 poses horizontally at 1× with no padding. Stamp only the first 2 × 2 tiles on the **River Road** layer. The four cells advance by 32 pixels at the same interval. Keep the top row high and the base solid on land. The bottle and boat sit on existing water. The separate FallenOak and Kindling stamps replace GIDs 1985 and 4013. Keep Kindling in Furnishings in sync.
+
+The softened FallenOak, Fungi and GearCrate use their existing source projects and atlas rectangles. Fungi (GID 10889) keeps its 495 ms frames; GearCrate (GID 10401) keeps its 452 ms frames. Preserve every frame’s native alpha silhouette. For the potted fern (GID 2505), only replace the opaque body from the Stump Square `Fern` part at offset (1, 14) in its 32 × 48 stamp; retain its existing translucent contact pixels. Re-export the same rectangles at 2× and 3× with nearest-neighbour scaling. See the [native in-game comparison](../art/burrwood/previews/Tile-polish-before-after.png).
 
 Export both frames of [Trial runs](../art/burrwood/river-road/TrialRuns.pxa) and [Minnow’s drawings](../art/burrwood/river-road/MinnowsDrawings.pxa) separately at 1× to `client/img/parallax`. Their filenames are `burrwood-gust.png`, `burrwood-eddy.png`, `burrwood-swim.png` and `burrwood-sail.png`, respectively.
 
