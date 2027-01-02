@@ -3,6 +3,7 @@ define(function () {
     return Object.freeze({
         main: 'Looperlands',
         burrwood: 'Burrwood',
+        alpenglow: 'Alpenglow Pass',
         oa: 'Looporia',
         oaoverworld: 'Looporia (overworld)',
         duckville: 'The Nexus',

@@ -1,0 +1,825 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="84" height="48" tilewidth="16" tileheight="16" infinite="0" nextlayerid="20" nextobjectid="29">
+ <tileset firstgid="1" name="tilesheet" tilewidth="16" tileheight="16" tilecount="12900" columns="100">
+  <image source="../../../client/img/1/tilesheet_alpenglow.png" width="1600" height="2064"/>
+  <tile id="0"><properties><property name="c" value=""/></properties></tile>
+  <tile id="1"><properties><property name="length" value="16"/><property name="delay" value="100"/><property name="v" value=""/></properties></tile>
+  <tile id="17"><properties><property name="length" value="16"/><property name="delay" value="100"/><property name="v" value=""/></properties></tile>
+  <tile id="33"><properties><property name="length" value="16"/><property name="delay" value="100"/><property name="v" value=""/></properties></tile>
+  <tile id="49"><properties><property name="length" value="16"/><property name="delay" value="100"/><property name="v" value=""/></properties></tile>
+  <tile id="65"><properties><property name="length" value="16"/><property name="delay" value="100"/><property name="v" value=""/></properties></tile>
+  <tile id="81"><properties><property name="length" value="16"/><property name="delay" value="100"/><property name="v" value=""/></properties></tile>
+  <tile id="100"><properties><property name="length" value="16"/><property name="delay" value="100"/><property name="v" value=""/></properties></tile>
+  <tile id="116"><properties><property name="length" value="16"/><property name="delay" value="100"/><property name="v" value=""/></properties></tile>
+  <tile id="132"><properties><property name="length" value="16"/><property name="delay" value="100"/><property name="v" value=""/></properties></tile>
+  <tile id="148"><properties><property name="length" value="16"/><property name="delay" value="100"/><property name="v" value=""/></properties></tile>
+  <tile id="164"><properties><property name="length" value="16"/><property name="delay" value="100"/><property name="v" value=""/></properties></tile>
+  <tile id="180"><properties><property name="length" value="16"/><property name="delay" value="100"/><property name="v" value=""/></properties></tile>
+  <tile id="200"><properties><property name="length" value="16"/><property name="delay" value="100"/><property name="v" value=""/></properties></tile>
+  <tile id="216"><properties><property name="length" value="16"/><property name="delay" value="100"/><property name="v" value=""/></properties></tile>
+  <tile id="232"><properties><property name="length" value="16"/><property name="delay" value="100"/><property name="v" value=""/></properties></tile>
+  <tile id="248"><properties><property name="length" value="16"/><property name="delay" value="100"/><property name="v" value=""/></properties></tile>
+  <tile id="264"><properties><property name="length" value="16"/><property name="delay" value="100"/><property name="v" value=""/></properties></tile>
+  <tile id="280"><properties><property name="length" value="16"/><property name="delay" value="100"/><property name="v" value=""/></properties></tile>
+  <tile id="300"><properties><property name="length" value="16"/><property name="delay" value="100"/><property name="v" value=""/></properties></tile>
+  <tile id="316"><properties><property name="length" value="16"/><property name="delay" value="100"/><property name="v" value=""/></properties></tile>
+  <tile id="332"><properties><property name="length" value="16"/><property name="delay" value="100"/><property name="v" value=""/></properties></tile>
+  <tile id="348"><properties><property name="length" value="16"/><property name="delay" value="100"/><property name="v" value=""/></properties></tile>
+  <tile id="364"><properties><property name="length" value="16"/><property name="delay" value="100"/><property name="v" value=""/></properties></tile>
+  <tile id="380"><properties><property name="length" value="16"/><property name="delay" value="100"/><property name="v" value=""/></properties></tile>
+  <tile id="400"><properties><property name="length" value="16"/><property name="delay" value="100"/><property name="v" value=""/></properties></tile>
+  <tile id="416"><properties><property name="length" value="16"/><property name="delay" value="100"/><property name="v" value=""/></properties></tile>
+  <tile id="432"><properties><property name="length" value="16"/><property name="delay" value="100"/><property name="v" value=""/></properties></tile>
+  <tile id="448"><properties><property name="length" value="16"/><property name="delay" value="100"/><property name="v" value=""/></properties></tile>
+  <tile id="464"><properties><property name="length" value="16"/><property name="delay" value="100"/><property name="v" value=""/></properties></tile>
+  <tile id="480"><properties><property name="length" value="16"/><property name="delay" value="100"/><property name="v" value=""/></properties></tile>
+  <tile id="500"><properties><property name="length" value="16"/><property name="delay" value="100"/><property name="v" value=""/></properties></tile>
+  <tile id="516"><properties><property name="length" value="16"/><property name="delay" value="100"/><property name="v" value=""/></properties></tile>
+  <tile id="532"><properties><property name="length" value="16"/><property name="delay" value="100"/><property name="v" value=""/></properties></tile>
+  <tile id="548"><properties><property name="length" value="16"/><property name="delay" value="100"/><property name="v" value=""/></properties></tile>
+  <tile id="564"><properties><property name="length" value="16"/><property name="delay" value="100"/><property name="v" value=""/></properties></tile>
+  <tile id="580"><properties><property name="length" value="16"/><property name="delay" value="100"/><property name="v" value=""/></properties></tile>
+  <tile id="600"><properties><property name="length" value="16"/><property name="delay" value="100"/><property name="v" value=""/></properties></tile>
+  <tile id="616"><properties><property name="length" value="16"/><property name="delay" value="100"/><property name="v" value=""/></properties></tile>
+  <tile id="632"><properties><property name="length" value="16"/><property name="delay" value="100"/><property name="v" value=""/></properties></tile>
+  <tile id="648"><properties><property name="length" value="16"/><property name="delay" value="100"/><property name="v" value=""/></properties></tile>
+  <tile id="664"><properties><property name="length" value="16"/><property name="delay" value="100"/><property name="v" value=""/></properties></tile>
+  <tile id="680"><properties><property name="length" value="16"/><property name="delay" value="100"/><property name="v" value=""/></properties></tile>
+  <tile id="700"><properties><property name="length" value="16"/><property name="delay" value="100"/><property name="v" value=""/></properties></tile>
+  <tile id="716"><properties><property name="length" value="16"/><property name="delay" value="100"/><property name="v" value=""/></properties></tile>
+  <tile id="732"><properties><property name="length" value="16"/><property name="delay" value="100"/><property name="v" value=""/></properties></tile>
+  <tile id="748"><properties><property name="length" value="8"/><property name="delay" value="130"/></properties></tile>
+  <tile id="756"><properties><property name="length" value="8"/><property name="delay" value="158"/></properties></tile>
+  <tile id="764"><properties><property name="length" value="8"/><property name="delay" value="186"/></properties></tile>
+  <tile id="772"><properties><property name="length" value="8"/><property name="delay" value="214"/></properties></tile>
+  <tile id="780"><properties><property name="length" value="8"/><property name="delay" value="242"/></properties></tile>
+  <tile id="788"><properties><property name="length" value="6"/><property name="delay" value="106"/></properties></tile>
+  <tile id="794"><properties><property name="length" value="6"/><property name="delay" value="106"/></properties></tile>
+  <tile id="800"><properties><property name="length" value="6"/><property name="delay" value="106"/></properties></tile>
+  <tile id="806"><properties><property name="length" value="6"/><property name="delay" value="106"/></properties></tile>
+  <tile id="812"><properties><property name="length" value="6"/><property name="delay" value="106"/></properties></tile>
+  <tile id="818"><properties><property name="length" value="6"/><property name="delay" value="106"/></properties></tile>
+  <tile id="824"><properties><property name="length" value="6"/><property name="delay" value="106"/></properties></tile>
+  <tile id="830"><properties><property name="length" value="6"/><property name="delay" value="106"/></properties></tile>
+  <tile id="836"><properties><property name="length" value="6"/><property name="delay" value="106"/></properties></tile>
+  <tile id="842"><properties><property name="length" value="6"/><property name="delay" value="106"/></properties></tile>
+  <tile id="848"><properties><property name="length" value="6"/><property name="delay" value="106"/></properties></tile>
+  <tile id="854"><properties><property name="length" value="6"/><property name="delay" value="106"/></properties></tile>
+  <tile id="860"><properties><property name="length" value="6"/><property name="delay" value="106"/></properties></tile>
+  <tile id="866"><properties><property name="length" value="6"/><property name="delay" value="106"/></properties></tile>
+  <tile id="872"><properties><property name="length" value="6"/><property name="delay" value="106"/></properties></tile>
+  <tile id="878"><properties><property name="length" value="6"/><property name="delay" value="106"/></properties></tile>
+  <tile id="884"><properties><property name="length" value="6"/><property name="delay" value="106"/></properties></tile>
+  <tile id="890"><properties><property name="length" value="6"/><property name="delay" value="106"/></properties></tile>
+  <tile id="9654"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9655"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9656"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9660"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9746"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9747"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9748"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9754"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9755"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9756"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9759"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9760"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9761"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9811"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9844"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9846"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9847"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9854"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9855"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9856"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9857"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9858"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9859"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9860"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9897"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9898"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9902"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9908"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9909"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9911"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9912"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9915"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9917"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9943"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9944"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9955"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9956"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9957"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9958"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9959"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9960"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9991"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9992"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9993"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9994"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9995"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9997"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9998"><properties><property name="v" value=""/></properties></tile>
+  <tile id="9999"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10000"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10001"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10002"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10008"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10009"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10011"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10012"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10013"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10014"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10015"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10016"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10017"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10018"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10040"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10041"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10042"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10043"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10044"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10055"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10057"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10058"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10059"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10060"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10064"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10065"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10089"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10091"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10092"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10093"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10094"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10095"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10097"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10098"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10099"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10100"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10101"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10102"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10103"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10104"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10109"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10112"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10113"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10115"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10116"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10117"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10118"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10119"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10120"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10140"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10141"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10142"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10147"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10148"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10149"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10157"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10163"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10164"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10165"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10184"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10186"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10189"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10190"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10191"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10192"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10193"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10194"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10200"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10201"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10202"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10203"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10204"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10217"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10218"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10219"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10220"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10241"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10246"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10247"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10248"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10249"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10254"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10262"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10263"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10264"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10265"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10266"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10277"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10278"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10279"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10281"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10284"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10286"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10287"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10288"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10289"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10290"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10291"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10300"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10301"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10302"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10303"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10304"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10319"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10320"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10322"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10323"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10324"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10325"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10326"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10327"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10345"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10346"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10347"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10348"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10349"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10356"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10357"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10359"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10362"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10363"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10364"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10365"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10366"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10377"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10378"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10379"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10380"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10381"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10382"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10383"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10384"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10385"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10386"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10387"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10388"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10389"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10390"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10391"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10401"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10403"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10404"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10421"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10422"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10423"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10424"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10425"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10426"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10427"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10445"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10447"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10449"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10450"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10452"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10453"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10456"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10457"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10458"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10459"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10460"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10462"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10463"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10464"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10465"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10466"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10476"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10477"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10478"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10479"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10480"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10481"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10482"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10483"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10484"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10485"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10486"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10487"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10488"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10489"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10502"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10504"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10505"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10506"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10507"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10521"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10523"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10524"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10525"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10526"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10527"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10528"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10529"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10530"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10533"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10534"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10550"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10551"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10553"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10554"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10555"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10556"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10557"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10558"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10560"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10563"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10564"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10565"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10566"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10571"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10572"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10573"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10574"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10575"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10576"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10577"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10578"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10579"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10580"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10581"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10582"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10583"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10584"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10585"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10588"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10601"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10602"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10603"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10605"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10606"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10624"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10625"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10626"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10627"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10628"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10629"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10630"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10631"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10633"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10634"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10651"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10656"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10657"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10658"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10661"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10662"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10663"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10664"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10671"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10672"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10673"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10674"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10675"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10676"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10677"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10678"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10679"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10680"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10681"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10682"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10683"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10684"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10685"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10700"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10701"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10702"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10703"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10720"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10726"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10727"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10728"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10729"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10730"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10731"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10732"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10733"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10734"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10735"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10736"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10740"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10741"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10757"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10758"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10762"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10763"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10764"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10765"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10770"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10771"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10772"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10773"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10774"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10775"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10776"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10777"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10778"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10779"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10803"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10826"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10828"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10830"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10831"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10832"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10833"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10834"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10835"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10836"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10839"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10840"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10841"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10855"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10856"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10862"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10863"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10864"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10870"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10871"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10872"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10873"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10876"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10877"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10878"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10932"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10933"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10934"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10935"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10936"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10937"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10939"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10940"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10941"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10954"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10955"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10956"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10962"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10976"><properties><property name="v" value=""/></properties></tile>
+  <tile id="10977"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11003"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11004"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11037"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11039"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11040"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11041"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11045"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11046"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11053"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11054"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11055"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11056"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11057"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11059"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11060"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11061"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11062"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11065"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11066"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11067"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11068"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11101"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11102"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11103"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11104"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11139"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11140"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11141"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11142"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11143"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11144"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11145"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11146"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11148"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11149"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11150"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11151"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11154"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11155"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11156"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11158"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11159"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11160"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11161"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11162"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11164"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11165"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11166"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11167"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11168"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11200"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11201"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11202"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11203"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11204"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11239"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11240"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11241"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11242"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11243"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11244"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11245"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11246"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11247"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11248"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11249"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11250"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11251"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11254"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11255"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11256"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11257"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11267"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11268"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11269"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11300"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11305"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11339"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11340"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11341"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11342"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11343"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11347"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11348"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11354"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11355"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11356"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11357"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11363"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11405"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11438"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11454"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11458"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11463"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11553"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11560"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11571"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11592"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11595"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11596"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11610"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11611"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11612"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11634"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11635"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11636"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11637"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11659"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11660"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11671"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11672"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11692"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11693"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11694"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11695"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11710"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11711"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11712"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11731"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11732"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11734"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11735"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11736"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11737"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11758"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11759"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11761"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11762"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11764"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11765"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11767"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11770"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11771"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11772"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11773"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11775"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11776"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11777"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11792"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11793"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11794"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11795"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11810"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11811"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11812"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11830"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11831"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11832"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11833"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11834"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11835"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11836"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11837"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11858"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11859"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11860"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11861"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11869"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11870"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11871"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11872"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11873"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11874"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11875"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11876"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11877"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11878"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11892"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11893"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11894"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11910"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11911"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11912"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11930"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11931"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11935"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11959"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11960"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11969"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11970"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11971"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11972"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11973"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11974"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11975"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11976"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11977"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11992"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11993"><properties><property name="v" value=""/></properties></tile>
+  <tile id="11994"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12011"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12030"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12059"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12060"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12069"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12070"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12071"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12072"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12074"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12075"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12076"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12077"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12110"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12111"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12113"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12114"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12115"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12116"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12117"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12159"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12174"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12175"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12176"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12177"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12211"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12213"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12214"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12215"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12217"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12218"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12228"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12313"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12314"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12326"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12327"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12328"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12330"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12331"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12425"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12426"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12427"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12428"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12429"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12430"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12431"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12516"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12518"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12519"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12521"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12522"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12523"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12524"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12525"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12526"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12527"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12528"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12529"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12530"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12531"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12616"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12617"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12618"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12619"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12620"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12621"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12622"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12623"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12624"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12625"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12626"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12627"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12628"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12629"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12630"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12631"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12632"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12716"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12717"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12718"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12719"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12720"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12721"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12722"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12723"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12724"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12725"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12726"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12730"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12731"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12732"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12820"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12821"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12822"><properties><property name="v" value=""/></properties></tile>
+  <tile id="12823"><properties><property name="v" value=""/></properties></tile>
+ </tileset>
+ <tileset firstgid="12901" name="Mobs" tilewidth="16" tileheight="16" tilecount="240" columns="20"><image source="mobset_main.png" width="320" height="192"/></tileset>
+ <layer id="1" name="entities" width="84" height="48"><data encoding="base64" compression="zlib">
+eJztwTEBAAAAwqD1T20MH6AAAAAAAAAAAAAAAAAAAADgbz8AAAE=
+ </data></layer>
+ <layer id="2" name="Collision" width="84" height="48"><data encoding="base64" compression="zlib">
+eJztle0OwyAIAN37v/T+LkQUUKF2R3LJZv2Ak6af1toHAAAAAK5ERnU+t6P5xO2az954dW43YImeZ/z6HHqiup5qZN9prr3uq+uq8tirPdqTPe/VdWb1odenxZM2741eZ70VnWtde6vTaGj9FXFhOetpaLmNnMyeeWOlT2frq3ovOnfFX/R8a+7ZHq25j3o5EtZ3RD7TfkdqPdWXUQ+zMe9eJ+rI6M3dji01taSzemefdmrxKcej/uW5vTNW9pzNycRTS/S9691jtHY5dyXvCoeznDxrfsej9cr52j5ZLj13asnJW4vFe7Q3Klxa7nX0/4TPldo1n5kuR1535aL52u3zH/BGdb43MHKH0zNu8YrHp4HHs06rc3kD+MTnk8Hnfo98l/AJAAAAAAB38QXT0Q15
+ </data></layer>
+ <layer id="3" name="Skyline and sea" width="84" height="48"><data encoding="base64" compression="zlib">
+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
+ </data></layer>
+ <layer id="4" name="Headlands and tarn" width="84" height="48"><data encoding="base64" compression="zlib">
+eJzt0WWQJuXZhuEDhyg6Lc/T3e8sbou7BBLc3d2dCJYEd5fFXSO4u7uziyYBkuDOootLbuqrfL8CSVgCITXnr6maerv7vg4GGmiggQYaaKCBBvq2tWEfG/WxcR+b9LFpH5v1sXnfN/1l365u7+OOPu7s464+7u7jnj7u7eO+Pob2MayP+/t4oI8H+3hoYOP/b/KCKQqmLJiqYOqCaQqmLRhcMF3B9AUzFMxYMFPBzAWzFMxaMFvB7AVzFMxZMFfB3AXzFN/0ZV9v+xXsX3BAwYEFBxUcXHBIwaEFhxUMKTi84IiCIwuOKji64JiCYwuOKzi+4ISCEwtOKji54JSCUwtO+x/f9KWClwteKXi1YHjBawWvF7xR8GbBWwVvF4woeKfg3YL3Ct4v+KDgw4KPCj4u+KTg0882KxmlZNSS0UpGLxmjZMySscpv+uov14IlC5UsXLJIyaIli5UsXrJEyZIlS5UsXbJMybIly5UsX7JCyYolK5WsXLJKyaolq5WsXrJGyZola5WsXbJOybol65WsX7JByYYlG5VsXLJJyaYlm5VsXrJFyZbfgl1/W/K7kt+XnFlyVsnZJeeUnFtyXsn5JReUXFhyUcnFJZeUXFpyWcnlJVeUXFlyVcnVJdeUXFtyXcn1JTeU3FhyU8nNJbeU3Bp+t4Xf7eF3R/jdGX53hd/d4XdP+N0bfveF39DwGxZ+94ffA+H3YPg9FH4Ph98j/0Ubj1PxnYrvVnyv4vsVP6j4YcW4FeNVjF8xQcWEFRNV9FUUFWVFVVFXpIpc0VS0FV1Fr6K/YlDFxBWTVExaMVnF5BVTVExZMVXF1BXTVExbMbhiuorpK2aomLFipoqZK2apmLVitorZK+aomLNiroq5K+apmLf6ejfcrGLzii0qtqzYqmLrip9W/Kzi5xW/qNimYtuK7Sq2r9ih4pcVv6r4dcWOFTtV7FyxS9ywa8VuFbtX7FGxZ8VeFXtX7FOxb8V+4bd/+B0QfgeG30Hhd3D4HRJ+h4bfYeE3JPwOD78jwu/I8Dsq/I4Ov2PC79jwOy78jg+/E8LvxPA7KfxODr9Twu/U8Dst/E4PvzO+hl3vrbivYmjFsIr7Kx6oeLDioYqHKx6p+EPFHyv+VPFoxWMVj1f8ueIvFX+teKLiyYqnKp6ueKbi2YrnKp6veKHixYqXwu/l8Hsl/F4Nv+Hh91r4vR5+b4Tfm+H3Vvi9HX4jwu+d8Hs3/N4Lv/fD74Pw+zD8Pgq/j8Pvk/D79LOtakapGbVmtJrRa8aoGbNmrJqxa8apv/oNB9dMVzN9zQw1M9bMVDNzzSw1s9bMVjN7zRw1c9bMVTN3zTw189b8qGa+mvlrflzzk5oFahasWahm4ZpFahatWaxm8ZolapasWapm6ZplapatWa5m+ZoValasWalm5ZpValatWa1m9Zo1atasWatm7Zp1atatWa9m/ZoNajas2ahm45pNajat2axm85otaras2apm669w1yE1h9ccUXNkzVE1R9ccU3NszXE1x9ecUHNizUk1J9ecUnNqzWk1p9ecUfObmt/W/K7m9zVn1pxVc3bNOTXn1pwXfueH3wXhd2H4XRR+F4ffJeF3afhdFn6Xh98V4Xdl+F0VfleH3zXhd234XRd+14ffDeF3Y/jdFH43h98t4Xdr+N0WfreH3x3hd2f43RV+d4ffPeF3b/jdF35Dw29Y+N0ffg+E34Ph91D4PTySu46oeafm3Zr3at6v+aDmw5qPaj6u+aTm08/ekxglMWpitMToiTESYybGSoydGCfxncR3E99LfD/xg8QPE+MmxkuMn5ggMWFiokRfokiUiSpRJ1IiJ5pEm+gSvUR/YlBi4sQkiUkTkyUmT0yRmDIxVWLqxDSJaRODE9Mlpk/MkJgxMVNi5sQsiVkTsyVmT8yRmDN9+T1XTayWWD2xRmLNxFqJtRPrJNZNrJdYP7FBYsPERomNE5skNk1sltg8sUViy8RWia0TP038LPHzxC8S2yS2TWyX2D6xQ+KXiV8lfp3YMbFTYufELnHTruG3W/jtHn57hN+e4bdX+O0dfvuE377ht1/47R9+B4TfgeF3UPgdHH6HhN+h4XdY+A0Jv8PD74jwOzL8jgq/o8PvmPA7NvyOC7/jw++E8Dsx/E4aiT2vTVyXuD5xQ+LGxE2JmxO3JG5N3Ja4PXFH4s7EXYm7E/ck7k3clxiaGJa4P/FA4sHEQ4mHE48k/pD4Y+JP4fdo+D0Wfo+H35/D7y/h99fweyL8ngy/p8Lv6fB7JvyeDb/nwu/58Hvhc+4cHn6vhd/r4fdG+L0Zfm+F39vhNyL83gm/d8PvvfB7P/w+CL8Pw++j8Ps4/D4Jv08/e3ZmlMyo+cvv2Z8ZlJk4M0lm0sxkmckzU2SmzEyVmTozTWbazODMdJnpMzNkZszMlJk5M0tm1sxsmdkzc2TmzMyVmTszT2bezI8y82Xmz/w485PMApkFMwtlFs4sklk0s1hm8cwSn3PncpnlMytkVsyslFk5s0pm1cxqmdUza2TWzKyVWTuzTmbdzHqZ9TMbZDbMbDQSe+6V2TuzT2bfzH6Z/TMHZA7MHJQ5OHNI5tDMYZkhmcMzR2SOzByVOTpzTObYzHGZ4zMnZE7MnJQ5OXNK5tTwOy38Tg+/M8LvN+H32/D7Xfj9PvzODL+zwu/s8Dsn/M4Nv/PC7/zwu+AL7rw8/K4IvyvD76rwuzr8rgm/a8PvuvC7PvxuCL8bw++m8Ls5/G4Jv1vD77bwuz387gi/O8PvrpHY88XMS5mXM69kXs0Mz7yWeT3zRubNzFuZtzMjMu9k3s28l3k/80Hmw8xHmY8zn2Q+/eybGkZpGLVhtIbRG8ZoGLNhrIaxG8Zp+E7Ddxu+1/D9hh80/LBh3IbxGsZvmKBhwubz70gNuaFpaBu6hl5Df8OghokbJmmYtGGyhskbpmiYsmGqhqkbpmmYtmHwF7znn7Vkw1INSzcs07Bsw3INyzes0LBiw0oNKzes0rBqw2oNqzes0bBmw1oNazes07Buw3oN6zds0LBhw0YNGzds0rBpw2YNmzds0bBlw1YNWzf8tOFnDT9v+EXDNg3bNmzXsH3DDl9w5y7xv13Db7fw2z389gi/PcNvr/DbO/z2Cb99w2+/8Ns//A4IvwPD76DwOzj8Dgm/Q8PvsPAbMhJ7XthwUcPFDZc0XNpwWcPlDVc0XNlwVcPVDdc0XNtwXcP1DTc03NhwU8PNDbc03NpwW8PtDXc03NlwV8PdDfc03Bt+94Xf0PAbFn73h98D4fdg+D0Ufg+H3yPh94fw+2P4/Sn8Hg2/x8Lv8S+48+nweyb8ng2/58Lv+fB7IfxeDL+Xwu/l8Hsl/F4Nv+Hh91r4vR5+b4Tfm+H3Vvi9HX4jRmLLv9fXUrSULVVL3ZJackvT0rZ0Lb2W/pZBLRO3TNIyactkLZO3TNEyZctULVO3TNMybcvglulapm+ZoWXGlplaZm6ZpWXWltlaZm+Zo2XOlrla5m6Zp2Xelh+1zNcyf/uPb1i4ZZGWRVsWa1m8ZYmWJVuWalm6ZZmWZVuWa1m+ZYWWFVtWaln5c547Mu3YslPLzi27xPN3bdmtZfeWPVr2bNmrZe+WfVr2bdmvZf+WA1oObDmo5eCWQ1oObTmsZUjL4S1HtBzZclT4HR1+x4TfseF3XPgdH34nhN+J4XdS+J0cfqeE36nhd1r4nR5+Z4Tfbz7n7rPD75zwOzf8zgu/88PvgvC7MPwuCr+Lw++S8Ls0/C4Lv8vD74rwuzL8rvoPbPlZT7Q82fJUy9Mtz7Q82/Jcy/MtL7S82PJSy8str7S82jK85bWW11veaHmz5a2Wt1tGtLzT8m7Ley3vt3zQ8mHLR+H3cfh9En6ffnZTxygdo3aM1jF6xxgdY3aM1TF2xzjd53//uB3jdYzfMUHHhB0TdfR1FB1lR9VRd6SO/AXP+ipaoGPBjoU6Fu5YpGPRjsU6Fu9YomPJjqU6lu5YpmPZjuU6lv+cb1u1Y7WO1TvW6FizY62OtTvW6Vi3Y72O9Ts26NiwY6OOjTs26di0Y7OOzTu26NjyCzbYpmPbju06tu/YoeOXHb/q+HXHjh07dezcsct/eMu/d2bHWR1nd5zTcW7HeR3nd1zQcWHHRR0Xd1zyL37TdR3Xd9zQcWPHTR03d9wSfreG323hd3v43RF+d4bfXeF3d/jdE373ht994Tc0/IaF3/3/wjsfDb/Hwu/x8Ptz+P0l/P4afk+E35Ph91T4Pf017fnPmqhHX+/f+82gHhP3mKTHpD0m6zF5jyl6TNljqh5T95imx7Q9BveYrsf0PWboMWOPmXrM/G++d74e8/f4cY+f9Figx4I9Fvo3n/Pf2D499u2xX4/9exzQ48AeB/U4uMchPQ7tcViPIT0O73FEjyPD76j/gfu/6l7u8UqPV3sM7/Faj9d7vNHjzR5v9Xi7x4ge7/R4t8d7Pd7v8cHAnv+wZfpZtp/l+lm+nxX6WbGflfpZuZ9V+lm1n9X6v+kv/fZ0aT+X9XN5P1f0c2U/V/VzdT/XDOz4paoHkQb939/NINpB3/QXDTTQQAMNNNBAAw000EADDTQy/Q2j+kpm
+ </data></layer>
+ <layer id="5" name="Trails" width="84" height="48"><data encoding="base64" compression="zlib">
+eJzt2XewHVUdB/BP8u7u3t29d8vd+wALKMFRBIEUBRL0D6VIcyQUBaSDUhLQQHQGsIAK/GFXOgTUGYUUQCGhB7BQpCRBDfylRqULzKioEIIlY5yE8PJ4Ga55eWE/f545+5uz3z1nd85ZarVarVar1Wq1169d2+zWHu5RbDhmtpm1Is85bZ4ueabk2XK4RzaypBmtjHZGlpFnFBn7dJjcYd8O+3XYv8MBneEe7frrxIyTMj6Z8amMaRknZ5ySMT1jbod5Ha7vcEOHGzvc1OHmDrd0mNllVpfZXeZ0uao73Hc0fJb08VzJ30r+XvKP1db0I308mPHLbGXb1V2u6fKjLj/+T37b5Gybs13O2JxxOeNzJuTr/HaG1c4NdmlwYIeDOhw8wBrevcF7crYfYjbn5pyXc37OBTkXvg4y/UGDHza4osGVDW7tMH+ALGc3mNPgopyL1zKXpTkv5izL+VXGrzMWZ0O4cIRpBsQBSUAarLlfFpAHFAEvvYY5dkTBDjk75kzMmbQBzdcpAVMDTgw4aZAspwWcHHBKwPRB+g3VJTmX5szIuSzn8hGQ6RYVb6te2X5OxQMBCwIWBiwKePBVMloc8FDAwz3IclWjCkYX9BW9rdtr40LGh0wIV7ZtH7JDyI4hE0MmhewUDlZlpa81+XqTbzR7O87vNDm3yXmvUvfRhMcSHk94ImHTAebJa9VfsVHFxhWbDFD//JALQi4MuSjk4pBLQi4NmTHEHP/nz03+0uSvTZ7rcabPN3mhydIVdZc12TVlt5QPpuyeskfKnil7peydcub/Ic9TK06rOL3isxWfq/h8xRcqXghZGvJiyLKQl0L+GfKv5TlGjIoYHdEX0YgIopfXnhyzb8x+MfvHHBDzkZiPxhwYc2TBUQVHFxyzylo9tuC4gucH2Ye+ueKgmINjPhZzSMyhMYfFHB5zRMzMlFkps1PmpFyVcnXKNWnvcxzIkorfV/yh4o8Vh0YcFnH4ipyOjDgq4uiIYyI+HvGJiGMjjos4PuKEiCkRUyPmxVwfc0PMjTE3xdwcc0vMrTF3FtxVcHfBPQW/KLi34L6C+wsOGWTveUbF/JjbYm6PuSPmJzE/jflZzM9j2i2yFnmLokXZotNaN1kOxZ0Rd0XcHXHPiozvjbgv4v6IByIWRCyMWBTxhoQ3Jrwp+W/fTRM2S15ec6uSrUveVbJNybYl25WMLbljkDwfqdg8Ycxq9d6e8I6ELROmrZLd9BafbvGZdZTntV2u6zJ3DXvkLZu8s8lWTbYe4N03tsm4JuObTGjy7tX6nJFwZsIXk1deu9w3S75V8u0enDV9JeGrCYtbPNTi4WGYk5tVvKXircufe8WYikcrHqt4vOKJiicrnhrkHf7+Lh/osnOXXbpMbDOpzU5t3tvmfYOcfT6d8EzCs2vIe23F/ST9pP20+ntTc219qeLLFWdVnF2xR5c9u+zVZe8uHxri+c4VXa7sMqPNZW0ub/PdNt9r8/0BMv1wyj4pk9fRd2KkGpUxOqMvo5ERZIQZUUZzxZ772pTrUuamzKvzXCvHZ5yQMSVjakZ/i41abNxik/XouzuSLMhYmLEo49QWp7U4vc6yJ37T4rctftdiSZ1pT8wvuK3g9vX8LGOk2LxkTMkW9T/Onjir5OySc+o8e+LJkqdK/lTnWavVarVarVar1Wq1Wq1W28D9Gz7s5Fs=
+ </data></layer>
+ <layer id="6" name="Ground shadows" width="84" height="48"><data encoding="base64" compression="zlib">
+eJzt2HewXVUVx/EPJAFMKCHhnH3K3jfYnbFgoVggoAECgooSIJYR/Ee6hYSEYgN1rJQZWhIF0iCUNEdBSGIbdaxIUUkbQEhQR1GBBJNARO8bnjMxE52XeO/Ly3C+/+y559yz116/s/Zaax8aGhoaGhoaGhoanp98OHBq4LTA6YEzwn/en1AxseLcikkVkyu+UGyv1Q48vljxk8BPAz8L/Dzwi8AvA3cFfrWZnksrllUsr1hRsbLizwWPFfyl4K/PU23/1KNDxWMVryx4VcGrC15TsF8fNRldc2jNu0qOK3l3yXtKji8ZV3bbg+3PMTXH1ryj5p09OtQcV3NZweUdiKvbSm4v+XbJHSV3lizaQXXdM2OvjOEZe2eMyBiZPXfvipwrc67KuTrnmpwpOVNzpuWdX8uXKr5c8ZWKr/aMXbDRbc7JmJAxMePcjEkZkzPOa4/rctbnbMh5OueZnI05/8h5tsu+Pl7xt5zHc57IeTJnTc7anKcGsM73ZyzNWJaxPGNFxsre+Hx/4AO9deWDgZMDpwQ+tEmtmV4zo2Zmzaya2fW2reP6xPTEjPTc73E1xwfGBU4InBg4KTA+8N7A+wKrClZvhzo2p+ammptrbqm5tWZuzZty3pzzlpyDcw7JGZ1zaM5h7fF7ge8HfhC2PO+gyODIkMgukV0ju8Xu+LAosDiwJPCdwHcDY0uOKjm6H3Pt0MiwyO6RPSJ7RvaKDI9cm3NdzvU503Nm5MzMmZUzuz2+uOAlBS8teNkW4uDUyGmR0yNnRM6MnNUlPXsYVbBvwQsLXtS7nrkl80rmlywoWdhFbc+OfCTy0cjHIh+PnBOZEJkY2Smwc2BQYHBgyH+Jw4HCZws+V/D5Td7t8Iq9K0ZUjKzYpyKryKvO2T0zcFZgTcHagqcK/l6wrmB9wYaCp9vveGZiVmJ24obEjalza9icSyourbis4vIO+Hp35J7IvZH7Ir+O/Cby28j9kaWRszsUH3cH7unJ3yXjOxT/yyLLIysiK7dhTz9R8WTFmva5c+3/qefrE29I7J84IHFg4qDEGzeLh3sD93VI0/0LFpcs6ZCeBycOSYzexhg+oebEmpNqxm9jD7C1HFBwYMFBHegBphSMqti3g3lkR2NqwbQu9VMPRB7sYu39Nw9HHomsiqyOPNoPNvubwxJvTbwtMSZxeB/27JzETYmbE7dsxR4/InFkYmziqMTRibdv8vytibmJeYn5fZx3QWJhH/67LrE+saGLdXVQi8EthrTYpdX351oV82rm1yyoWVjzjT7mvV1b7NbiBS2Gthi2id0sI88IWd/m+mbNt2puq7m91/4d7bPInTWLahbXLOm9vnuLPbbCx/7iooqLe/q6yIjIyMg+kawDe/f8jAsyLuyDnnkkRIpIGal67cf2WSRFWpFR2zGfXJ24JjElMTXxUMXvKh6ueKRiVcXqikcrft/zLT0yKTI5cl7k/E3WflfkmYKNvfl+WuJria8nrk1cl/jDFnx9IOPBjIf6oOcFbRsXRj4R+WTkU5FPt+f8TPssclHk4gGSmzf25pcxNYfXHFFzZM3YPuzn/dq57LWJ17Xfx8klp/T2Y88m/tkzb4udWuzc4pj/kcfG5PxxgOixPbkicWXiqnZt+2HJj0p+vBU97g05N+bMyTm2i3VjR+TlFa/Yhv52aGDYAP9W0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQP/wLBSMITQ==
+ </data></layer>
+ <layer id="7" name="Wildflowers and grain" width="84" height="48"><data encoding="base64" compression="zlib">
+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
+ </data></layer>
+ <layer id="8" name="Bridge and landing" width="84" height="48"><data encoding="base64" compression="zlib">
+eJzt17eyDlAUhuHnNlCylhxaucJFiCOHSq5QyhyhlXtZLWetXKGUXYHCDfzHKc6cme9pd7Pmnb1m9iYiIiIiIiIiIiIiIiJG0/JiRbGyWFWsLtbUv7O1NdrTjS3jirvFveJ+8aB4WDwqHhdPivHFhHQdyL5iYjOpqaabyc2UZmozrdlfHEjPgXwqDjaHmsPNkeZoc6w53pxoPhdf0nMgS5qvzbfme/Oj+dn8an43f5qlzbIe7UnHhi3F1eJacb24UdwsbhW3izvF1mJb7mdEREREDGhdsb7YUGwsNuUtOSJPi2fF8+JF8TI9R2R6M6OZ2cxqZufvOCInm6HmVHO6OZOe/21zsb3YUewsdhW7iz3F3uz9sL0qXhdvirfFu+J98aH4mJ7DNqeZ28xr5jcLmoXNomZx9n7YzjbnmvPNheZic6m53FxJz4iIiIgIfwGcL00J
+ </data></layer>
+ <layer id="9" name="Falls and sea glints" width="84" height="48"><data encoding="base64" compression="zlib">
+eJztmq1TxDAUxHf65iQShUKhUCgUCoVCoVAoFArF34ysvBmmw2ToZJLmNc03+zN3vWs6L5vNJu0dQAghhBBCCCHEcJ5+Xy/k77P1+4XvqWxNJTlP28chRtZmD/NOHU6iOCmA7VNCiJ5LAa4EuK40j5b5myIHWuFGgFsB7ir2yZfDPa5T9wI8CPAowFMmTXvUJZZnAV4EeBXgbaB5V4t3AT4E+BTgi3p2z0hrERmH5Z6U3iwHtSatwGcc6flPe/7UUDtyhL3PiQkh/bH3dzQNJfflre27UvQ9x5jY9Jrvpu5cHktxXZe2IZ+25mObEvvJXj1p8GnU2l68RL60gs9TZr5tzbv1d7k0mx3/6+kNPoc7hk8/bW4Y72jGIXROyOc1MjrXmu+63lrzHLndU/ZuZZLdD60vbE1d7exzjmqWchxjPOjSsee817Ie2yNj6Gtraziqpq31q2aGhXKm1j1EKU22vGCyya6l1P5sTrh2pl57U2lgrqOtL2Yt03pJW4O276VyJmaO+mo7Ke7jfIT0i6kz1MY1Fj84y0FD
+ </data></layer>
+ <layer id="10" name="Ridge forest" width="84" height="48"><data encoding="base64" compression="zlib">
+eJzt0kWvXlUUBuBniM2wupHcvda+Ibj8BaDeW8EZE2yG1pUWd/kT0PbWKTAkJDgzArSpe3FN+AgfoSGkNyncCt3PaJ+ck33e9WbRNE3TNM2x6us50QlOPmcUziycVTi7cE45+vf9Pazp9riuh/VHdLqpe958GvZ8Z7e3uwp3F+4p3Fu4b4A+hxaGFYYXRhRGFkYVRhfGFMYWxhUuGuCeU9k73dnePWLG9wrvFz4ofFj4qPBx4ZPCp0fpYnZhTmFu55t5hfmFBYWFhUWFxYUlhaWFZZ3df/QU7bUnKEHEH881/np3cfd8SXBpcFlweXBFcGVwVXB1cE1wbfzz/X/aUtja7WhbYXthR2FnYVdhd2FPYW9hX2f395+ifS4PVgSPBY8HTwRPBk8FTwfPBM8GzwXPBy8ELwYvBS8HrwSvDtDlQMYHE4KJwaRgcjCle+e0oC+YHswIZgaz/uX/Bsv+4EBwMDgUHA6+Cr4Ovgm+Db4Lvg9+CH4Mfgp+Dn4Jfv2P51rZ2f1Vnd1f3dn9/s7ur+ns/trO7q8L1gcbgo3BppOgz/HJhGRiMimZnExJpibTkr5kejIjmZnMSm5MbkpuTm5Jbk1uS25P7sjByzokGZoMS4YnI5KRyahkdDImGZuMSy46IkdPUgYx15FeS15PViarktVJf7ImWZusS9YnG5KNyabkjWRz8mbyVvL2ccr6u9nJnGRu55/zkvnJgmRhsihZnCxJlibLurmWJyuOQ8ZzK+dVzq9cULmwMqQytDKsMrwyojKyMqoyug5+poFsSbZ2u9mWbE92JDuTXcnuZE+yN9mX7E8OJAeTQ8nhQez1/soDlQcrD1UerjxSmV2ZU5nb7W9+ZUFl4UnQ599dV7m+ckNlfGVCN+OkyuTKlMrUyrRKX2X6IM/wWff+zytfVL6sbKlsPQm7Oxb9lTWVtZV1lfWVDf+T2U6UYb0M72VELyN7GdV7ohOd+uZ2OpzXy/zWZdM0TdM0TdM0TdM0TdM0TdM0TdM0TdM0TdM0zWnrN46GuSE=
+ </data></layer>
+ <layer id="11" name="Spruces and groves" width="84" height="48"><data encoding="base64" compression="zlib">
+eJzt2NeuVFUYwPGfoiJFikgsaKImrPWtfSe9l0TFnug72OigtFiwv4GiRqqABcWYWC98AE2k9xIV7E8h4lyQEzieAYaSs35Xk0n2zDf/7P3tmaGqqqqqqqq61A1L3JAYnnp+TL9C/8KAwsDSyekuH0ta/ZYllidWtNFzXmF+YUFhYe3pQOJgq9/hxJHE0TZ67izsKuwu7OmlPSdmJmUmZ6ZkpmamZaZnZuT2Xmtsw7iG8Q0Tmk5NfGlbnVmTWZtZl1mf2dDquDGzKbO5za7t+nok34zk25GdfZ/z4bv/mfGK4MqgT3BVcHX893zf4NqgX9A/GBCdm3FE4tbEbW3slovh9sQdiTu7mfPx4IngyeCpVrPZwZxgbjAvmB8s6GDPlSfmeynxcuKVi9D0g8KHhY+62fmvJl5LvJ54o5sZvw9+6NJqW7A92BHsDHYFuzvU81jieOLXxG+J3y9CzwENAxuuaxh0hr3/R+LPxF+Jv9uccVRhdGFMYWxhXGF8B+/XszL3Ze7PPNDa1R8ntlygtgsaFjYsalh8hp4PZh7KPJx55CzuJ6sKbxfeKbzbTctFweJzPHe3ZD7JfJrZ2pp1UGZwZkiH74X/2t2wp2FvD76TfN7hefYG+4L9wYGz7Do4GBIMPeX4xZlnMs9egJ6XigmFiYVJhcmFKedxJ+zL7M8c6EU93yusLqwprC2sO887dnIwpYPfK86XrYnP2tz1S4Klrc+2vMtnvLKhTy/9PTQ0c31mWOs6Gt7D6+lgcCg4HBwJjl4G582FsCSzNLMsszyzooc9pxamFaYXZhRm9tL/O7o6mDmUOZw5kjnapeejmcdO03h9YUPh/cLGwqbC5trU1GBaMD2YEcw85br9IvNl5qsznLPXNPRt7cl+vXRfns6GVsONwabW4xuDm4Kbg1uCEWe5H/vWc/ak54LngxeCF4OVbfZ8ujC7MKcwtzb1U/Bz8EtwLDjeZs8fC9sK2ws7as+T7i7cU7i3MKvNJnc1jGoY3TCm7tZz9mbDWw2rasuqqqqqqqqqqqqqqqqqqqqqqk74Bzq0nbA=
+ </data></layer>
+ <layer id="12" name="Buildings" width="84" height="48"><data encoding="base64" compression="zlib">
+eJzt19mOFVUUgOEPFF5AgVtEaexaq1CMQ+LwBjggKqDIoKDwHqACgiRCEBWFJxAcGLuZQRF4DwVxBgFBxaQTSafjRWN7zknWd7nrZtVfO9m1KaWUUspIrjVcbzo9Re9bFCwOlgRLo9PT9LYjwdHgWHA8OBGcrKajNj3pS2Yk9yb9SZOdnqp3rUnWJuuSt5P1yYbqWf4DKxpW9uh5fLGfS/2dnuIfpxvONJwd1vPB4KHg4eCRLj1X5jcsaHixS/bCzOC+4P5gVvDAULctwXvB1uD94IPgwy5sOtAw2HCwAz3XBxuCd4KNN7V5N9gUbL5p7ffgWnA9+CP48+9nXXi2TA3uCqYN+9Z9wYwx/P4/Bj8FPwe/BL8GF4NLwW/B5eBKcHVohsXJkmRp8kryarKsC3uuClYHbwRvBm8Fa4K1wbox7Plc8nzyQjIvmZ8sGOrzUrIweTlZNLR2LDmenEhOJl8mX3Vhz2+Cb4Nzwfngu+BC8H3wwxj23JvsS/YnB5KBZDA5mBxKDidHkqNd2OzfzE6eTJ5Knk6eSeYkzyZzO/Au01rubrmnZXpLX/v/zzBanyQ7k13Jp8lnyefJF8nuZE+P7Y1Ou6PlzpZJLZNbpvTQXiillJE8GjwWPB480YV3ql6yLfgo+DjYfuPusqN63pJxyfjktuT2ZEIysf5bRm158lryerIiWVktb8mp5OvkdHLmxt3lbPUspZRSSimllFJKKaWUUkopPe4viWN/GA==
+ </data></layer>
+ <layer id="13" name="Lamps and joinery" width="84" height="48"><data encoding="base64" compression="zlib">
+eJztmEmsFFUUhj8EBGQSxAguxBgXdp//ghpAUKYHDyFEIEwCutTgAhMQUUGFBMRhpwzGgSgOgIBCNCqDmujOAacwCcokIM6KqAyiYDXWooTu96p53dVD7reqrpy+95y/znCrwOPxeDwej8fj8USZn4YFaViYLrUn1cHhNBxJw9EK1fMyJbPPAYtve3MetuXGQ4KHE9B0qOBIzH3eNXivAjU9Kjgm+CsBPY/nsceiOmp9tmBOQjU1tAKfaTZOZvTMEcs3ggMJ6LnKYHWV6HmLwa0ljOV8QTtBe8EFCdVCLh4QzC2xDw1lmuAuwd1Bz78noVi25djnW8F3Fa5nIflb8E9EjxOCk5nf7v92vR30cdDXnbHEKRrluF8KzqnHl8ZF8PXyoE6bOGjq4NzI+l8Jdgh2Ch6M6NzMQXMHLULbxVfA2EjPG28woY4e+L7BBzF75Icx7FYLNhh8bPCJwafhf3YJdueolz3h/c+L0KsfybFnPwf9HdQ4+L6OOm6cgvUGbxm8bfBO6GN/gxqDAQZfR/5vAsXsC07QpR7b9g66Cq4UXCW4OmI/MEf+1Yb3uwm6C/aWsE9tNNgUajYxBbel/ru+RNBZcGno2xKDpQbLDAZF4npU8FhM/+cFs3Z+DNsFgoWCx/PQ5QnBk4KnBNeXsEf1EFwT+v1RCjakzrRpJmh+ls/8B8GPgp+KlDP7ymxmPi1YFPrUJQ1ds7zTTAr0uD2H3/vriWe4gxFFzJfBZTQv4/JZHZoNqcB4ypnzvJ6eMuOG4Gw4LMtZ72fBL2U2HyqBVw1eC/V83eCN8Hqkg1G+/vOmQ3A2vDDMw4uCc1/H03LyV8FBn6exmS6YIbhXcJ/g/oh2LR2MdjDG52netHLQ2kEbr13B2WywxWBrljk1KninHW0wpkq+kydBT0EvwbWCLwy2hdq9abDGYK3BuirXc7vBlwWM8RnBs4LrBL3DntpJcHGkv+6sYk37CPoK+hV4Fi8WPBeuOVMwK7J+jeC3Kp39zwteELyYUHxLBEsFY6twfh0S/C74Q/Cn4HCBNN2VpZ53G+zJfIc22Guwz2B/keu+NvOdNsHecqODcQ7GO5jg4KYC5cwAQdvT1hooqBUMynzrFQwWDEmgJlYYrKzwfr0si04vCZYLVghWCl4WvCJYVURNWwlaC9pknm+V9uukmBy8704J5t4dgqlBX7vT69kgNgk2B3Nvi2Br5jzs9fR4PB6Px+NpEP8CRDi40g==
+ </data></layer>
+ <layer id="14" name="Foreground" width="84" height="48"><data encoding="base64" compression="zlib">
+eJzt1levFkUcwOEHvoEFNYLeqJTA/GfmRGP3HgXpqLEr6AdQ8E7RGxXpxqixxC9AU6SIxoqi3moUvDSWKL3Y2yF5TQgh4chZOGDmudnkze5k9rc77w5N0zRN0zRN0zRN0zQnz6TE5DTUs/j/WJNY23p25uxgRAz1LI7u1sRtidvb8+7E24l3Eu922POzxOen2fOZ2NF8LwouDi4JRnewhi4PrgiuDK46Rdfk0axMrEqsHmTXx4MngieDhR3c/wvBi8FLwcunUc8zgjODszqY845gZ7Crg7H+PjRGZlhmeB78eCfLvGB+8NAgG0zJTM1My0zPzMjMzMzKzD7OHnMycztsOe4/rMFLE5cdx5rdFmwPvurgnVrXu/f1mQ2ZjZlNmTcymwfYZcth523tsOWixOLEksTSxLLE8sSKxNO9bs/0js8mnks8P4CeDyQeTMxLzD9B387zCyMLowoXFC4sx75mTGFsYVzv3PGFCQO4biB2J/Yk9ib2Jfb3NzjQ3+Bgf4OfEj8nfkn8mvgt8Xvij8Sfib/+bRQMC4Yf8d59kfgysS2x/QT1fLjwSH+LBYVHC48do8vCwlOFRYXFhSWFpYVlheUdNJ0RzAxmBbOPsQ7vCO4M7gruDu4J7g3mBHOD+4L7Dxvj6uCa4NrguhP43fy61+GbwreF7wrf9377ofBjYUdhZ2FXYXdhT2FvYV9hf+FA4WAHPTf077029u+9Ng3gft8L3g8+CLYEHwYfBVuDj4NPgk+PGOeVk7j/mFi5vnJDZVJlcuXGypTK1Mq0yvTKjMrMyqzK7MpNlZsrt9TBz2FkZlTmggH8H4/OjMmMzYzrnT8+MyGTMpHJQ7jfWFlZVVldWVNZW3m18lplXeX1yvrKhiO6ba68WXmrg56HLBhEg6WZZZnlmRWn2N5tRB/n9HFuH+f1DfVsmqZpmqZpmqZpmqZpmqZpmqZpmubU8g8CYKUb
+ </data></layer>
+ <layer id="15" name="Windmill sails" width="84" height="48"><data encoding="base64" compression="zlib">
+eJzt0KFOkFEAQOHv3s1AZSNY2YgWNqKFzWihEYwEgpFAIBKIBIORYCASiAQiwUA0EIg8gIHmC5Aov/92vic4OyRJkiRJ8n+Z2MQ2drG/dNCKHeAIJzjHD/zC7dJhK/WAP3jBKzYGHwefxtJl6/R58HXwbfB9cDa4HFz1811uBveDx8Hz4O/gw2RrLl22TjuTvcmXyeHkeHI6uejnu/2cXE/uJr8nT71MkiRJkiRJkiRJkiRJkiRv+AeQKxWL
+ </data></layer>
+ <objectgroup id="16" name="scenes">
+  <object id="1" name="Alpenglow Pass" x="0" y="0" width="1344" height="768"><properties><property name="dn_cycle" value="true"/><property name="weatherExposure" value="outdoor"/><property name="ambience" value="meadow"/></properties></object>
+ </objectgroup>
+ <objectgroup id="17" name="checkpoints">
+  <object id="2" name="Sunwheel Mill" x="352" y="288" width="16" height="16"><properties><property name="checkpointId" value="1"/><property name="starting" value="true"/></properties></object>
+  <object id="3" name="Snowcap Lodge" x="640" y="112" width="16" height="16"><properties><property name="checkpointId" value="2"/><property name="starting" value="false"/></properties></object>
+  <object id="4" name="Lantern Point" x="960" y="288" width="16" height="16"><properties><property name="checkpointId" value="3"/><property name="starting" value="false"/></properties></object>
+  <object id="5" name="Gull Pier" x="672" y="560" width="16" height="16"><properties><property name="checkpointId" value="4"/><property name="starting" value="false"/></properties></object>
+ </objectgroup>
+ <objectgroup id="18" name="fishing">
+  <object id="6" name="Gull Pier" x="624" y="624" width="112" height="16"><properties><property name="scope" value="area"/><property name="level" value="1"/><property name="fish" value="sunskipjack:common,coralbream:uncommon,stormray:rare"/></properties></object>
+ </objectgroup>
+ <objectgroup id="19" name="lights">
+  <object id="7" name="Lamp 1" x="264" y="242" width="64" height="64"><properties><property name="intensity" value="0.68"/><property name="color" value="255,175,84"/></properties><ellipse/></object>
+  <object id="8" name="Lamp 2" x="952" y="132" width="160" height="160"><properties><property name="intensity" value="0.94"/><property name="color" value="255,175,84"/></properties><ellipse/></object>
+  <object id="9" name="Lamp 3" x="997" y="262" width="64" height="64"><properties><property name="intensity" value="0.68"/><property name="color" value="255,175,84"/></properties><ellipse/></object>
+  <object id="10" name="Lamp 4" x="534" y="91" width="96" height="96"><properties><property name="intensity" value="0.68"/><property name="color" value="255,175,84"/></properties><ellipse/></object>
+  <object id="11" name="Lamp 5" x="1041" y="234" width="96" height="96"><properties><property name="intensity" value="0.68"/><property name="color" value="255,175,84"/></properties><ellipse/></object>
+  <object id="12" name="Lamp 6" x="547" y="376" width="96" height="96"><properties><property name="intensity" value="0.68"/><property name="color" value="255,175,84"/></properties><ellipse/></object>
+  <object id="13" name="Lamp 7" x="135" y="228" width="96" height="96"><properties><property name="intensity" value="0.68"/><property name="color" value="255,175,84"/></properties><ellipse/></object>
+  <object id="14" name="Lamp 8" x="327" y="200" width="96" height="96"><properties><property name="intensity" value="0.68"/><property name="color" value="255,175,84"/></properties><ellipse/></object>
+  <object id="15" name="Lamp 9" x="263" y="233" width="96" height="96"><properties><property name="intensity" value="0.68"/><property name="color" value="255,175,84"/></properties><ellipse/></object>
+  <object id="16" name="Lamp 10" x="396" y="249" width="96" height="96"><properties><property name="intensity" value="0.68"/><property name="color" value="255,175,84"/></properties><ellipse/></object>
+  <object id="17" name="Lamp 11" x="458" y="136" width="96" height="96"><properties><property name="intensity" value="0.68"/><property name="color" value="255,175,84"/></properties><ellipse/></object>
+  <object id="18" name="Lamp 12" x="634" y="133" width="96" height="96"><properties><property name="intensity" value="0.68"/><property name="color" value="255,175,84"/></properties><ellipse/></object>
+  <object id="19" name="Lamp 13" x="701" y="265" width="96" height="96"><properties><property name="intensity" value="0.68"/><property name="color" value="255,175,84"/></properties><ellipse/></object>
+  <object id="20" name="Lamp 14" x="868" y="264" width="96" height="96"><properties><property name="intensity" value="0.68"/><property name="color" value="255,175,84"/></properties><ellipse/></object>
+  <object id="21" name="Lamp 15" x="949" y="249" width="96" height="96"><properties><property name="intensity" value="0.68"/><property name="color" value="255,175,84"/></properties><ellipse/></object>
+  <object id="22" name="Lamp 16" x="1031" y="299" width="96" height="96"><properties><property name="intensity" value="0.68"/><property name="color" value="255,175,84"/></properties><ellipse/></object>
+  <object id="23" name="Lamp 17" x="606" y="480" width="96" height="96"><properties><property name="intensity" value="0.68"/><property name="color" value="255,175,84"/></properties><ellipse/></object>
+  <object id="24" name="Lamp 18" x="657" y="480" width="96" height="96"><properties><property name="intensity" value="0.68"/><property name="color" value="255,175,84"/></properties><ellipse/></object>
+  <object id="25" name="Lamp 19" x="583" y="542" width="96" height="96"><properties><property name="intensity" value="0.68"/><property name="color" value="255,175,84"/></properties><ellipse/></object>
+  <object id="26" name="Lamp 20" x="521" y="326" width="96" height="96"><properties><property name="intensity" value="0.68"/><property name="color" value="255,175,84"/></properties><ellipse/></object>
+  <object id="27" name="Lamp 21" x="478" y="382" width="96" height="96"><properties><property name="intensity" value="0.68"/><property name="color" value="255,175,84"/></properties><ellipse/></object>
+  <object id="28" name="Lamp 22" x="270" y="296" width="96" height="96"><properties><property name="intensity" value="0.68"/><property name="color" value="255,175,84"/></properties><ellipse/></object>
+ </objectgroup>
+</map>
